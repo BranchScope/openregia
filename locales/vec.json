@@ -1,6 +1,5 @@
 {
   "_name": "Vèneto",
-  "_fallback": "it",
   "general": {
     "this_page_didnt_open": "Sta pagina no la se ga verto",
     "reload_the_page": "Recarga la pagina",
@@ -417,7 +416,7 @@
     "without_an_artist": "Sensa artista",
     "without_a_cover": "Sensa copertina",
     "delete_what": "Vuto scancelar {what}?",
-    "the_files_are_deleted": "I file i vien scancelài da la libraria e cavài da tute le playlist. No se pol tornar indrìo.",
+    "the_files_are_deleted": "",
     "upload_tracks": "Carga tochi",
     "more_music_actions": "Altre asion de la musica",
     "found_found_files_added_new_removed": "Catài {found} file: {added} novi, {removed} sparìi, {updated} agiornài",
@@ -544,9 +543,7 @@
     "measured_loudness_lufs": "Mesurà: {loudness} LUFS",
     "search_by_title_artist_or_album": "Serca par titolo, artista o album",
     "no_tracks_found_sentence": "Nissun toco catà.",
-    "doubles": "",
     "find_doubles": "",
-    "find_doubles_help": "",
     "doubles_intro": "",
     "doubles_how": "",
     "look_for_doubles": "",
@@ -601,7 +598,15 @@
     "keep_for_n": {
       "one": "",
       "other": ""
-    }
+    },
+    "only_the_first_are_shown": "",
+    "same_title_and_artist": "",
+    "same_title_explained": "",
+    "choose_the_files_on_this_device": "",
+    "what_you_upload_goes_on_air": "",
+    "playlists_of_this_track": "",
+    "lyrics_and_rights": "",
+    "label_composer_isrc": ""
   },
   "my_account": {
     "my_profile": "El me profilo",
@@ -733,7 +738,8 @@
     "to_the_day": "Al dì",
     "play_each_track_only_once_then": "Sona ogni toco na volta sola, dopo torna a la rotasion",
     "start_and_end_are_the_same": "Scuminsio e fine i xe conpagni: la playlist la parte a quela ora e la sona na volta.",
-    "add_a_time_slot": "Zonta na fassa oraria"
+    "add_a_time_slot": "Zonta na fassa oraria",
+    "only_in_a_period": ""
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogni DJ el ga le so credensiai. Co el se cone, la programasion normal la ghe lassa el posto a la direta, dopo la riparte da sola.",
@@ -905,7 +911,7 @@
     "the_round_starts_again": "El giro el scuminsia da capo",
     "the_tracks_stay_in_your_music": "I tochi i resta in te la to musica. Va via la playlist e le so fasse orarie.",
     "playlist_deleted": "Playlist scancelada",
-    "each_playlist_decides_what_plays": "Ogni playlist la decide cossa che sona e quando. Quele in rotasion le fa a turno col peso; quele co na fassa oraria le passa davanti.",
+    "each_playlist_decides_what_plays": "",
     "new_playlist": "Playlist nova",
     "no_playlists": "Nissuna playlist",
     "without_an_active_playlist_the_station": "Sensa na playlist inpissà la stasion no la sa cossa sonar. Crèaghene una e mètighe drento i to tochi.",
@@ -959,7 +965,6 @@
     "every_hour_at_minute_minute": "Ogni ora, al minuto {minute}",
     "managed_by_the_audio_code": "La gestisse el còdese audio",
     "in_rotation": "In rotasion",
-    "when_all_day": "{when} tuto el dì",
     "when_in_n_time_slots": "{when}, in {n} fasse orarie",
     "settings_of_name": "Inpostasion de {name}",
     "create_the_playlist": "Crea la playlist",
@@ -988,23 +993,17 @@
     "a_list_of_files_m3u": "Un elenco de file (M3U o PLS)",
     "safety_margin": "Màrgine de sicuressa",
     "how_many_seconds_to_store_up": "Quanti secondi méter da parte prima de scuminsiar.",
-    "its_the_normal_programming_the_higher": "La xe la programasion normal. Pi alto xe el peso, pi spesso la vien sielta.",
     "one_every_so_many_tracks": "Una ogni tanti tochi",
-    "good_for_jingles": "La va ben par le sigle.",
     "one_every_so_many_minutes": "Una ogni tanti minuti",
     "once_an_hour": "Na volta a l'ora",
-    "at_an_exact_minute_news_time": "A un minuto preciso: notissie, segnal orario.",
     "i_manage_it_in_the_audio": "La gestisso in tel còdese audio",
     "available_as_a_source": "La xe a disposision come fonte in te la configurasion avansà; da sola no la sona.",
-    "weight_weight": "Peso: {weight}",
-    "it_only_matters_compared": "El conta solo a confronto co le altre playlist in rotasion a quela ora.",
     "every_how_many_tracks": "Ogni quanti tochi",
     "tracks_lowercase": "tochi",
     "every_how_many_minutes": "Ogni quanti minuti",
     "at_minute": "Al minuto",
     "for_example_at_first_at_second": "Par esenpio a le {first}, a le {second}…",
     "time_slots": "Fasse orarie",
-    "without_time_slots_the_playlist": "Sensa fasse orarie la playlist la xe senpre a disposision. Co na fassa oraria la sona solo a quela ora, e la passa davanti a quele in rotasion.",
     "when_its_off_it_keeps": "Stuà la se tien i tochi ma no la va in onda.",
     "interrupts_the_current_track": "La interonpe el toco che sona",
     "at_the_set_time_it_starts": "A l'ora giusta la parte sùbito, sensa spetar che finissa el toco.",
@@ -1015,7 +1014,30 @@
     "can_be_requested": "Se pol domandar",
     "if_listener_requests_are_turned_on": "Se le richieste de chi che scolta le xe inpissàe.",
     "can_be_listened_to_on_demand": "Se pol scoltar co se vol",
-    "if_listening_to_single_tracks": "Se su la pagina pùblica se pol scoltar i tochi un a la volta."
+    "if_listening_to_single_tracks": "Se su la pagina pùblica se pol scoltar i tochi un a la volta.",
+    "plays_all_day": "",
+    "plays_all_day_help": "",
+    "plays_at_certain_times": "",
+    "plays_at_certain_times_help": "",
+    "plays_now_and_then": "",
+    "plays_now_and_then_help": "",
+    "how_often": "",
+    "how_often_weight": "",
+    "share_of_the_tracks": "",
+    "the_only_one_all_day": "",
+    "the_rest_of_the_time": "",
+    "nothing_the_rest_of_the_time": "",
+    "n_more_playlists": {
+      "one": "",
+      "other": ""
+    },
+    "if_two_play_at_the_same_time": "",
+    "they_take_turns_by_weight": "",
+    "only_from_a_lineup_or_the_code": "",
+    "turned_off_group": "",
+    "search_a_playlist": "",
+    "no_playlist_plays_all_day": "",
+    "to_add_many_at_once": ""
   },
   "podcasts": {
     "arts": "Arte",
@@ -1333,7 +1355,7 @@
     "used_of_most": ""
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Va via playlist, palinsesto, DJ, storia e statìsteghe. No se pol tornar indrìo.",
+    "playlists_schedule_djs_history_and_statistics": "",
     "delete_the_station": "Scancela la stasion",
     "name_deleted": "{name} scancelada",
     "count_right_now": "{count} desso.",
@@ -1594,7 +1616,7 @@
       "one": "",
       "other": ""
     },
-    "podcast_lowercase": "",
+    "an_episode_of_podcast": "",
     "to_try_in_month": "",
     "how_the_month_is_counted": "",
     "how_the_month_is_counted_without_people": "",
@@ -1794,10 +1816,10 @@
       "one": "ripartìa {n} volta",
       "other": "ripartìa {n} volte"
     },
-    "created_lowercase": "ga creà",
-    "edited": "ga canbià",
-    "deleted_lowercase": "ga scancelà",
-    "ran": "ga fato",
+    "who_created_what": "",
+    "who_edited_what": "",
+    "who_deleted_what": "",
+    "who_ran_what": "",
     "empty": "vodo",
     "yes_lowercase": "sì",
     "who_changed_what_and_when": "Chi che ga canbià cossa, e quando.",
@@ -2703,18 +2725,38 @@
     "november": "",
     "december": "",
     "month_and_year": "",
-    "day_of_the_month": "",
+    "day_in_january": "",
+    "day_in_february": "",
+    "day_in_march": "",
+    "day_in_april": "",
+    "day_in_may": "",
+    "day_in_june": "",
+    "day_in_july": "",
+    "day_in_august": "",
+    "day_in_september": "",
+    "day_in_october": "",
+    "day_in_november": "",
+    "day_in_december": "",
     "choose_another_month": "",
     "this_month_is_not_over": "",
     "nobody_to_send_the_month_to": "",
     "too_many_addresses": "",
     "month_of_station": "",
-    "month_hours_listened": "",
+    "month_hours_listened": {
+      "one": "",
+      "other": ""
+    },
     "month_more_than": "",
     "month_less_than": "",
     "month_same_as": "",
-    "month_people": "",
-    "month_people_a_day": "",
+    "month_people": {
+      "one": "",
+      "other": ""
+    },
+    "month_people_a_day": {
+      "one": "",
+      "other": ""
+    },
     "month_peak": "",
     "month_first_show": "",
     "month_first_track": "",
@@ -2722,9 +2764,18 @@
     "open_the_page_of_the_month": "",
     "why_this_mail": "",
     "month_of_sponsor": "",
-    "sponsor_plays": "",
-    "sponsor_contacts": "",
-    "sponsor_people": "",
+    "sponsor_plays": {
+      "one": "",
+      "other": ""
+    },
+    "sponsor_contacts": {
+      "one": "",
+      "other": ""
+    },
+    "sponsor_people": {
+      "one": "",
+      "other": ""
+    },
     "open_the_report": "",
     "why_this_mail_sponsor": "",
     "page_of_the_month": "",
@@ -2790,6 +2841,15 @@
     "cleaning_needs_n_gb_free": "",
     "this_backup_is_of_a_newer_version": "",
     "almost_all_the_tracks_are_missing": "",
+    "the_backups_go_to_this_storage": "",
+    "the_certificate_expires_and_is_not_renewed": "",
+    "the_certificate_has_expired": "",
+    "port_80_has_to_reach_this_server": "",
+    "check_the_storage_and_make_one_by_hand": "",
+    "the_continuous_backup_is_stuck": "",
+    "making_a_backup_needs_n_gb": "",
+    "the_email_server_refused_address": "",
+    "the_address_has_moved_to": "",
     "this_key_can_only_read": "",
     "this_key_has_expired": "",
     "choose_at_least_one_permission": "",
@@ -4588,7 +4648,7 @@
       "other": ""
     },
     "no_show_chosen": "Nissun",
-    "put_back_lowercase": "",
+    "who_put_what_back": "",
     "put_back_on_date": "",
     "everything_is_as_it_was": "",
     "put_this_back_as_it_was": "",
@@ -5353,7 +5413,10 @@
     "take_it_out_of_the_video": "Càveło dal vìdeo",
     "drag_the_pieces_where_you_want": "Strasina i tochi dove che te vol. Tira el balin bianco par farli pì grandi o pì picenini.",
     "back_to_the_usual_places": "Torna ai posti de senpre",
-    "next_track": "Pròsimo toco"
+    "next_track": "Pròsimo toco",
+    "the_microphone_was_disconnected": "",
+    "the_camera_was_disconnected": "",
+    "your_microphone_is_gone": ""
   },
   "extensions": {
     "extensions": "",

@@ -269,7 +269,7 @@ func (m *Mount) wake(sec float64) int64 {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.lazy == nil || m.src != nil && !m.awake { // or a station not restarted yet still sends it already encoded
+	if m.gone || m.lazy == nil || m.src != nil && !m.awake { // or a station not restarted yet still sends it already encoded
 		return 0
 	}
 	m.quiet = time.Now()

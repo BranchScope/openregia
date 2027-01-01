@@ -214,7 +214,7 @@ function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {
   const pod = x.podcast_id
   return (
     <Dialog open onClose={onClose} size="lg" title={t('recordings_of_name', { name: x.name })}>
-      {q.error ? (
+      {q.error && !q.data ? (
         <ErrorBox error={q.error} />
       ) : !q.data ? (
         <Loading />

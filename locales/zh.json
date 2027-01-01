@@ -1,6 +1,5 @@
 {
   "_name": "简体中文",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "此页面无法打开",
     "reload_the_page": "重新加载页面",
@@ -403,7 +402,7 @@
     "without_an_artist": "没有艺人",
     "without_a_cover": "没有封面",
     "delete_what": "删除 {what}?",
-    "the_files_are_deleted": "文件会从曲库中删除,并从所有播放列表中移除。此操作无法撤销。",
+    "the_files_are_deleted": "它们会从曲库和所有播放列表中消失。在回收站期间可以找回：点击“撤销”，或从操作记录中恢复。",
     "upload_tracks": "上传曲目",
     "more_music_actions": "更多音乐操作",
     "found_found_files_added_new_removed": "找到 {found} 个文件:新增 {added},消失 {removed},更新 {updated}",
@@ -525,12 +524,10 @@
     "measured_loudness_lufs": "测得:{loudness} LUFS",
     "search_by_title_artist_or_album": "按标题、艺人或专辑搜索",
     "no_tracks_found_sentence": "未找到曲目。",
-    "doubles": "重复录音",
-    "find_doubles": "按声音查找重复录音",
-    "find_doubles_help": "这些曲目的标题和艺人相同。“重复录音”能按声音认出同一个录音，即使名称不同。",
+    "find_doubles": "查找重复曲目",
     "doubles_intro": "同一个录音在曲库中出现多次，名称可能不同。选择要保留的副本：它会在播放列表、点歌和统计中取代其他副本。",
     "doubles_how": "OpenRegia 会在后台把每首曲目听一遍，然后告诉你哪些是同一个录音。在你确认之前不会删除任何内容。",
-    "look_for_doubles": "查找重复录音",
+    "look_for_doubles": "查找重复曲目",
     "listening_to_the_library": "已听 {done} 首，共 {total} 首。",
     "about_time_to_go": "大约还需 {time}。",
     "doubles_in_the_background": "服务器空闲时一次处理一首。你可以关闭此页面：如果服务器重启，会从中断处继续。",
@@ -550,7 +547,7 @@
       "other": "{n} 个录音还有其他副本，占用 {size}"
     },
     "no_doubles": "没有可显示的内容",
-    "nobody_has_looked_yet": "点击“查找重复录音”开始。",
+    "nobody_has_looked_yet": "点击“查找重复曲目”开始。",
     "nothing_set_apart": "你还没有分开任何曲目",
     "suggested": "推荐",
     "was_saved_at": "听起来像 {kbps} kbit/s",
@@ -576,7 +573,15 @@
     "keep_all_intro": "听完了？你可以一次保留本页所有录音的选中副本。",
     "keep_for_n": {
       "other": "保留 {n} 个录音的选中副本"
-    }
+    },
+    "only_the_first_are_shown": "仅显示前 {n} 个，共 {total} 个：输入几个词来查找其他的。",
+    "same_title_and_artist": "标题和艺人相同",
+    "same_title_explained": "这些曲目的标题和艺人相同，但仍可能不一样：现场版、混音版。删除前请先听一听。",
+    "choose_the_files_on_this_device": "选择本设备上的文件：标题、艺人和封面会从文件中读取。",
+    "what_you_upload_goes_on_air": "你上传的内容会在播放列表 {name} 中自动播出。",
+    "playlists_of_this_track": "所在的播放列表",
+    "lyrics_and_rights": "歌词与版权",
+    "label_composer_isrc": "厂牌、作曲、ISRC"
   },
   "my_account": {
     "my_profile": "我的资料",
@@ -707,7 +712,8 @@
     "to_the_day": "截止日",
     "play_each_track_only_once_then": "每首曲目只播一次,然后恢复轮播",
     "start_and_end_are_the_same": "开始与结束时间相同:播放列表到点开始,只播放一遍。",
-    "add_a_time_slot": "添加时段"
+    "add_a_time_slot": "添加时段",
+    "only_in_a_period": "仅在一年中的某段时间"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "每位 DJ 都有自己的登录凭据。连接后,常规节目让位给直播,结束后自动恢复。",
@@ -876,7 +882,7 @@
     "the_round_starts_again": "新一轮从头开始",
     "the_tracks_stay_in_your_music": "曲目会保留在你的音乐中。播放列表及其在节目表中的时段会被删除。",
     "playlist_deleted": "播放列表已删除",
-    "each_playlist_decides_what_plays": "每个播放列表决定播什么、何时播。轮播中的列表按权重轮流播放;设有时段的列表优先。",
+    "each_playlist_decides_what_plays": "每个播放列表决定播什么、何时播。全天播放的列表轮流播放；有固定时间的列表优先。",
     "new_playlist": "新建播放列表",
     "no_playlists": "没有播放列表",
     "without_an_active_playlist_the_station": "没有启用的播放列表,电台就不知道播什么。创建一个并添加你的曲目吧。",
@@ -927,7 +933,6 @@
     "every_hour_at_minute_minute": "每小时的第 {minute} 分钟",
     "managed_by_the_audio_code": "由音频代码管理",
     "in_rotation": "轮播中",
-    "when_all_day": "{when},全天",
     "when_in_n_time_slots": "{when},在 {n} 个时段内",
     "settings_of_name": "{name} 的设置",
     "create_the_playlist": "创建播放列表",
@@ -956,23 +961,17 @@
     "a_list_of_files_m3u": "文件列表(M3U 或 PLS)",
     "safety_margin": "安全缓冲",
     "how_many_seconds_to_store_up": "开始前预先缓存多少秒。",
-    "its_the_normal_programming_the_higher": "这是常规节目。权重越高,被选中的次数越多。",
     "one_every_so_many_tracks": "每隔若干曲目一次",
-    "good_for_jingles": "适合片花。",
     "one_every_so_many_minutes": "每隔若干分钟一次",
     "once_an_hour": "每小时一次",
-    "at_an_exact_minute_news_time": "在固定的分钟:新闻、报时。",
     "i_manage_it_in_the_audio": "我在音频代码中管理",
     "available_as_a_source": "可在高级配置中作为音源使用;不会自行播放。",
-    "weight_weight": "权重:{weight}",
-    "it_only_matters_compared": "只在与同时轮播的其他播放列表相比时才有意义。",
     "every_how_many_tracks": "每隔多少首曲目",
     "tracks_lowercase": "首",
     "every_how_many_minutes": "每隔多少分钟",
     "at_minute": "第几分钟",
     "for_example_at_first_at_second": "例如 {first}、{second}……",
     "time_slots": "时段",
-    "without_time_slots_the_playlist": "没有时段时,播放列表随时可用。设有时段时,只在该时间播放,并优先于轮播中的播放列表。",
     "when_its_off_it_keeps": "关闭时会保留曲目,但不会播出。",
     "interrupts_the_current_track": "打断当前曲目",
     "at_the_set_time_it_starts": "到了设定时间立即开始,不等当前曲目结束。",
@@ -983,7 +982,29 @@
     "can_be_requested": "可以点播",
     "if_listener_requests_are_turned_on": "前提是已开启听众点歌。",
     "can_be_listened_to_on_demand": "可以随时单独收听",
-    "if_listening_to_single_tracks": "前提是公开页面已开启单曲收听。"
+    "if_listening_to_single_tracks": "前提是公开页面已开启单曲收听。",
+    "plays_all_day": "全天播放，与其他列表轮流",
+    "plays_all_day_help": "电台的日常音乐。",
+    "plays_at_certain_times": "仅在特定时间",
+    "plays_at_certain_times_help": "例如每晚 20 点到 22 点。在这些时段，它会取代其他列表。",
+    "plays_now_and_then": "不时穿插在曲目之间",
+    "plays_now_and_then_help": "适用于片花、新闻和整点报时。",
+    "how_often": "频率",
+    "how_often_weight": "被选中的频率：权重 {weight}",
+    "share_of_the_tracks": "约 {percent}% 的曲目来自这里，其余来自 {names}。",
+    "the_only_one_all_day": "没有其他全天播放的列表：所有音乐都来自这里。",
+    "the_rest_of_the_time": "其余时间播放：{names}。",
+    "nothing_the_rest_of_the_time": "其余时间没有可播放的内容：没有全天播放的列表。请创建一个，否则电台会没有声音。",
+    "n_more_playlists": {
+      "other": "另外 {n} 个"
+    },
+    "if_two_play_at_the_same_time": "如果与其他列表同时段",
+    "they_take_turns_by_weight": "它们轮流播放：权重越高，被选中得越频繁。",
+    "only_from_a_lineup_or_the_code": "仅由编排或音频代码调用",
+    "turned_off_group": "已关闭",
+    "search_a_playlist": "搜索播放列表",
+    "no_playlist_plays_all_day": "没有全天播放的列表：在没有列表安排的时段，没有可播放的内容。",
+    "to_add_many_at_once": "要一次添加多首，请在<a>音乐</a>中勾选它们，然后点击“播放列表”。"
   },
   "podcasts": {
     "arts": "艺术",
@@ -1301,7 +1322,7 @@
     "used_of_most": ""
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "播放列表、节目表、DJ、播放记录和统计都会被删除。此操作无法撤销。",
+    "playlists_schedule_djs_history_and_statistics": "播放列表、节目表、DJ、播放记录和统计都会消失。电台在回收站期间可以用“撤销”找回，但不含播放记录和统计。",
     "delete_the_station": "删除电台",
     "name_deleted": "{name} 已删除",
     "count_right_now": "目前{count}。",
@@ -1556,7 +1577,7 @@
     "n_people_at_most": {
       "other": "最多 {n} 人"
     },
-    "podcast_lowercase": "单集：",
+    "an_episode_of_podcast": "<b>{name}</b>，{podcast} 的单集",
     "to_try_in_month": "{month}可以尝试什么",
     "how_the_month_is_counted": "收听时长是所有人时间的总和，包括在其他平台收看的人。长度不同的月份按日均比较。自动收听的程序不计入。",
     "how_the_month_is_counted_without_people": "只保留了每分钟的连接人数：无法知道他们是谁、来自哪里。",
@@ -1752,10 +1773,10 @@
     "n_restarts": {
       "other": "重新启动 {n} 次"
     },
-    "created_lowercase": "创建",
-    "edited": "编辑",
-    "deleted_lowercase": "删除",
-    "ran": "执行",
+    "who_created_what": "<b>{who}</b> 创建了 {what}",
+    "who_edited_what": "<b>{who}</b> 编辑了 {what}",
+    "who_deleted_what": "<b>{who}</b> 删除了 {what}",
+    "who_ran_what": "<b>{who}</b> 执行了 {what}",
     "empty": "空",
     "yes_lowercase": "是",
     "who_changed_what_and_when": "谁在何时更改了什么。",
@@ -2653,18 +2674,35 @@
     "november": "11月",
     "december": "12月",
     "month_and_year": "{year}年{month}",
-    "day_of_the_month": "{month}{day}日",
+    "day_in_january": "1月{day}日",
+    "day_in_february": "2月{day}日",
+    "day_in_march": "3月{day}日",
+    "day_in_april": "4月{day}日",
+    "day_in_may": "5月{day}日",
+    "day_in_june": "6月{day}日",
+    "day_in_july": "7月{day}日",
+    "day_in_august": "8月{day}日",
+    "day_in_september": "9月{day}日",
+    "day_in_october": "10月{day}日",
+    "day_in_november": "11月{day}日",
+    "day_in_december": "12月{day}日",
     "choose_another_month": "这个月没有可显示的内容：请选择其他月份。",
     "this_month_is_not_over": "本月还没结束：结束后才能发送。",
     "nobody_to_send_the_month_to": "没有接收人：请先选择接收人。",
     "too_many_addresses": "地址太多：最多 20 个。",
     "month_of_station": "{station} 的{month}",
-    "month_hours_listened": "收听 {n} 小时",
+    "month_hours_listened": {
+      "other": "收听 {n} 小时"
+    },
     "month_more_than": "比{month}多 {n}%",
     "month_less_than": "比{month}少 {n}%",
     "month_same_as": "与{month}差不多",
-    "month_people": "{n} 位不同的听众",
-    "month_people_a_day": "日均 {n} 人",
+    "month_people": {
+      "other": "{n} 位不同的听众"
+    },
+    "month_people_a_day": {
+      "other": "日均 {n} 人"
+    },
     "month_peak": "最高同时人数：{n}（{day}）",
     "month_first_show": "收听最多的节目：{name}",
     "month_first_track": "收听最多的曲目：{title}，{artist}",
@@ -2672,9 +2710,15 @@
     "open_the_page_of_the_month": "打开月度页面",
     "why_this_mail": "你每月收到一次这封邮件，是因为 {station} 选择了你的地址。如需停止，请联系电台管理者。",
     "month_of_sponsor": "{station} 上的 {name}，{month}",
-    "sponsor_plays": "播出 {n} 次",
-    "sponsor_contacts": "完整收听 {n} 次",
-    "sponsor_people": "来自 {n} 位不同的听众",
+    "sponsor_plays": {
+      "other": "播出 {n} 次"
+    },
+    "sponsor_contacts": {
+      "other": "完整收听 {n} 次"
+    },
+    "sponsor_people": {
+      "other": "来自 {n} 位不同的听众"
+    },
     "open_the_report": "打开报告",
     "why_this_mail_sponsor": "你每月收到一次这封邮件，是因为你是 {station} 的赞助商。如需停止，请写信给电台。",
     "page_of_the_month": "月度页面",
@@ -2740,6 +2784,15 @@
     "cleaning_needs_n_gb_free": "服务器磁盘需要 {n} GB 可用空间，目前有 {free} GB。请删除一些内容后重试。",
     "this_backup_is_of_a_newer_version": "此备份由 OpenRegia {version} 创建，而这里是 {here}：请先更新 OpenRegia，再恢复备份",
     "almost_all_the_tracks_are_missing": "存储中已找不到 {n} 首曲目，几乎是全部：磁盘连接好了吗？它们会连同播放列表和你填写的内容一起保留在曲库中。如果是你自己删除了文件，请在“音乐”中也删除这些曲目。",
+    "the_backups_go_to_this_storage": "自动备份保存在此存储中：请先为它们选择另一个存储",
+    "the_certificate_expires_and_is_not_renewed": "{domain} 的 HTTPS 证书将于 {date} 到期，但未能续期。{error}",
+    "the_certificate_has_expired": "{domain} 的 HTTPS 证书已于 {date} 到期。{error}",
+    "port_80_has_to_reach_this_server": "要续期，Let’s Encrypt 必须能通过 80 端口访问此服务器：请检查域名、路由器和防火墙。系统会自动重试。",
+    "check_the_storage_and_make_one_by_hand": "打开“系统 > 备份”手动创建一份。如果再次失败，请检查存储或选择另一个。",
+    "the_continuous_backup_is_stuck": "连续备份已有数小时未能到达其存储：{error}",
+    "making_a_backup_needs_n_gb": "创建备份需要 {need} GB 可用磁盘空间，现在只有 {free} GB：请腾出一些空间后重试",
+    "the_email_server_refused_address": "邮件服务器拒绝了 {address}：{error}",
+    "the_address_has_moved_to": "该地址已移至 {address}：请在此处修改，否则消息会在途中丢失",
     "this_key_can_only_read": "",
     "this_key_has_expired": "",
     "choose_at_least_one_permission": "",
@@ -4524,7 +4577,7 @@
       "other": "正在制作 {n} 个视频:{list}"
     },
     "no_show_chosen": "无",
-    "put_back_lowercase": "恢复了原样",
+    "who_put_what_back": "<b>{who}</b> 把 {what} 恢复了原样",
     "put_back_on_date": "已于 {date} 恢复原样",
     "everything_is_as_it_was": "一切已恢复原样",
     "put_this_back_as_it_was": "恢复成原来的样子？",
@@ -5282,7 +5335,10 @@
     "take_it_out_of_the_video": "从视频中移除",
     "drag_the_pieces_where_you_want": "把元素拖到想要的位置。拉动白点可改变大小。",
     "back_to_the_usual_places": "恢复常用布局",
-    "next_track": "下一首"
+    "next_track": "下一首",
+    "the_microphone_was_disconnected": "麦克风已断开：重新连接后再打开它。",
+    "the_camera_was_disconnected": "摄像头已断开：重新连接后请再次打开。",
+    "your_microphone_is_gone": "您的麦克风已断开。接上一个，它会自动打开。"
   },
   "extensions": {
     "extensions": "",

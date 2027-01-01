@@ -13,7 +13,7 @@ import (
 
 // pretend is an encoder that gives two pictures a second, as long as on says so.
 func pretend(ctx context.Context, q Quality, helper func() *Far, expects *atomic.Bool, on func() bool) *encoder {
-	x := &encoder{q: q, helper: helper, expects: expects, log: slog.Default(), out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
+	x := &encoder{q: q, long: longest, helper: helper, expects: expects, log: slog.Default(), out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
 	how, picture := []byte{0x17, 0, 0, 0, 0, 1}, []byte{0x17, 1, 0, 0, 0, 1}
 	if code := flv.FourCC[q.Codec]; code != "" {
 		how, picture = append([]byte{0x90}, code+"xxxx"...), append([]byte{0x93}, code+"xxxx"...)

@@ -41,8 +41,9 @@ type cache struct {
 	dir  string
 	mu   sync.Mutex
 	busy map[string]*download
-	down time.Time // how long to consider the storage unreachable
-	bad  bool      // the last attempt failed
+	tidy sync.Mutex // one at a time: two would throw away twice as much
+	down time.Time  // how long to consider the storage unreachable
+	bad  bool       // the last attempt failed
 }
 
 type download struct {
@@ -160,6 +161,8 @@ func (c *cache) fetch(d Driver, p string) (string, error) {
 
 // trim deletes the least recently used copies when the cache goes over its limit.
 func (c *cache) trim(keep string) {
+	c.tidy.Lock()
+	defer c.tidy.Unlock()
 	entries, _ := os.ReadDir(c.dir)
 	type f struct {
 		p string

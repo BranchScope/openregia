@@ -63,7 +63,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
         gifts: () => again('goals', 'gifts'),
         shifts: () => again('shifts', 'calendar'),
       },
-      () => qc.invalidateQueries({ queryKey: [id] }),
+      () => qc.invalidateQueries({ predicate: ({ queryKey: [x, k] }) => x === id && !['station', 'layouts', 'checkup'].includes(k as string) }), // not what somebody is filling in
     )
     return () => {
       clearTimeout(timer)

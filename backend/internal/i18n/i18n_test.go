@@ -84,3 +84,38 @@ func TestClock(t *testing.T) {
 		t.Errorf("clock: %q, %q", en, other)
 	}
 }
+
+// The languages that count in more than two ways, by the rules the browsers follow.
+func TestPlural(t *testing.T) {
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"en.json": `{"a": {"n_hours": {"one": "{n} hour", "other": "{n} hours"}}}`,
+		"it.json": `{"a": {"n_hours": {"one": "{n} ora", "other": "{n} ore"}}}`,
+		"ve.json": `{"_fallback": "it", "a": {"n_hours": {"one": "", "other": ""}}}`,
+		"fr.json": `{"a": {"n_hours": {"one": "{n} heure", "other": "{n} heures"}}}`,
+		"ja.json": `{"a": {"n_hours": {"other": "{n}時間"}}}`,
+		"pl.json": `{"a": {"n_hours": {"one": "{n} godzina", "few": "{n} godziny", "many": "{n} godzin"}}}`,
+		"ru.json": `{"a": {"n_hours": {"one": "{n} час", "few": "{n} часа", "many": "{n} часов"}}}`,
+		"uk.json": `{"a": {"n_hours": {"one": "{n} година", "few": "{n} години", "many": "{n} годин"}}}`,
+		"ro.json": `{"a": {"n_hours": {"one": "{n} oră", "few": "{n} ore", "other": "{n} de ore"}}}`,
+	} {
+		os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600)
+	}
+	Load(dir)
+	for _, c := range []struct {
+		lang string
+		n    float64
+		want string
+	}{
+		{"en", 1, "1 hour"}, {"en", 1.5, "1.5 hours"}, {"en", 0, "0 hours"}, {"??", 2, "2 hours"},
+		{"it", 1, "1 ora"}, {"it", 2, "2 ore"}, {"ve", 1, "1 ora"}, {"ve", 2, "2 ore"},
+		{"fr", 0, "0 heure"}, {"fr", 2, "2 heures"}, {"ja", 1, "1時間"},
+		{"pl", 1, "1 godzina"}, {"pl", 3, "3 godziny"}, {"pl", 12, "12 godzin"}, {"pl", 21, "21 godzin"}, {"pl", 22, "22 godziny"}, {"pl", 1.5, "1.5 godziny"},
+		{"ru", 21, "21 час"}, {"ru", 11, "11 часов"}, {"ru", 104, "104 часа"}, {"uk", 4, "4 години"}, {"uk", 14, "14 годин"},
+		{"ro", 1, "1 oră"}, {"ro", 15, "15 ore"}, {"ro", 20, "20 de ore"}, {"ro", 101, "101 ore"},
+	} {
+		if got := Plural(c.lang, c.n, "n_hours", "n", c.n); got != c.want {
+			t.Errorf("%s %v: got %q, want %q", c.lang, c.n, got, c.want)
+		}
+	}
+}

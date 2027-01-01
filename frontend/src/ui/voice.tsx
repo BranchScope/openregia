@@ -28,8 +28,10 @@ export function VoiceDialog({ onClose, link, onSaved }: { onClose: () => void; l
   const [over, setOver] = useState(link?.next ? 5 : 0)
   const heading = link ? t('record_a_link') : t('record_a_voice_clip')
   const live = useRef<MediaRecorder | null>(null)
+  const turn = useRef(0)
   useEffect(
     () => () => {
+      turn.current++
       if (live.current?.state === 'recording') live.current.stop()
       live.current?.stream.getTracks().forEach((track) => track.stop())
     },
@@ -48,8 +50,10 @@ export function VoiceDialog({ onClose, link, onSaved }: { onClose: () => void; l
       </Dialog>
     )
   const go = async () => {
+    const mine = ++turn.current
     try {
       const st = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (mine !== turn.current) return st.getTracks().forEach((track) => track.stop()) // pressed twice, or closed before answering the browser
       // the voice sounds as it does in the studio
       const { tone, clean } = voiceSettings()
       const ctx = tone !== 'off' || clean ? new AudioContext() : null

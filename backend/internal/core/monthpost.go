@@ -332,17 +332,28 @@ func (e *Engine) writeMonth(x *model.MonthSent) error {
 
 var monthNames = i18n.Keys("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
 
+// The days too: many languages write the name of a month in another way next to a day.
+var dayNames = i18n.Keys("day_in_january", "day_in_february", "day_in_march", "day_in_april", "day_in_may", "day_in_june", "day_in_july", "day_in_august", "day_in_september", "day_in_october", "day_in_november", "day_in_december")
+
 // monthName writes "December 2026". With a day, "December 13".
 func monthName(lang, month string, day int) string {
 	t, err := time.Parse(monthForm, month)
 	if err != nil {
 		return month
 	}
-	name := i18n.T(lang, monthNames[t.Month()-1])
 	if day > 0 {
-		return i18n.T(lang, "day_of_the_month", "month", name, "day", day)
+		return i18n.T(lang, dayNames[t.Month()-1], "day", day)
 	}
-	return i18n.T(lang, "month_and_year", "month", name, "year", t.Year())
+	return i18n.T(lang, "month_and_year", "month", i18n.T(lang, monthNames[t.Month()-1]), "year", t.Year())
+}
+
+// amount writes how many, with the plural of the language.
+func amount(id, lang string, n float64) string {
+	shown := math.Round(n)
+	if n < 10 {
+		shown = math.Round(n*10) / 10 // what figure writes
+	}
+	return i18n.Plural(lang, shown, id, "n", figure(lang, n))
 }
 
 // figure writes a number the way a language does: 12,345 or 12.345, and 1.5 or 1,5 below ten.
@@ -370,7 +381,7 @@ func figure(lang string, n float64) string {
 func (e *Engine) monthWords(lang string, m *Month) (title string, lines []string) {
 	note := func(id string, args ...any) { lines = append(lines, i18n.T(lang, id, args...)) }
 	title = i18n.T(lang, "month_of_station", "month", monthName(lang, m.Month, 0), "station", e.st.Load().Name)
-	note("month_hours_listened", "n", figure(lang, m.Heard.Seconds/3600))
+	lines = append(lines, amount("month_hours_listened", lang, m.Heard.Seconds/3600))
 	if b := m.Before; b != nil {
 		switch p := math.Round(b.Change * 100); {
 		case p > 0:
@@ -384,9 +395,9 @@ func (e *Engine) monthWords(lang string, m *Month) (title string, lines []string
 	switch {
 	case m.Heard.People == 0:
 	case m.Level == "full":
-		note("month_people", "n", figure(lang, float64(m.Heard.People)))
+		lines = append(lines, amount("month_people", lang, float64(m.Heard.People)))
 	default:
-		note("month_people_a_day", "n", figure(lang, float64(m.Heard.People)))
+		lines = append(lines, amount("month_people_a_day", lang, float64(m.Heard.People)))
 	}
 	if m.Peak > 0 && m.PeakAt != nil {
 		note("month_peak", "n", figure(lang, float64(m.Peak)), "day", monthName(lang, m.Month, m.PeakAt.In(e.Loc()).Day()))
@@ -404,14 +415,13 @@ func (e *Engine) monthWords(lang string, m *Month) (title string, lines []string
 }
 
 func (e *Engine) sponsorWords(lang string, m *SponsorMonth) (title string, lines []string) {
-	note := func(id string, args ...any) { lines = append(lines, i18n.T(lang, id, args...)) }
 	title = i18n.T(lang, "month_of_sponsor", "name", m.Name, "month", monthName(lang, m.Month, 0), "station", e.st.Load().Name)
-	note("sponsor_plays", "n", figure(lang, float64(m.Plays)))
+	lines = append(lines, amount("sponsor_plays", lang, float64(m.Plays)))
 	if m.Contacts > 0 {
-		note("sponsor_contacts", "n", figure(lang, float64(m.Contacts)))
+		lines = append(lines, amount("sponsor_contacts", lang, float64(m.Contacts)))
 	}
 	if m.People > 0 {
-		note("sponsor_people", "n", figure(lang, float64(m.People)))
+		lines = append(lines, amount("sponsor_people", lang, float64(m.People)))
 	}
 	return title, lines
 }

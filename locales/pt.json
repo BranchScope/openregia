@@ -1,6 +1,5 @@
 {
   "_name": "Português (Brasil)",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Esta página não abriu",
     "reload_the_page": "Recarregar a página",
@@ -417,7 +416,7 @@
     "without_an_artist": "Sem artista",
     "without_a_cover": "Sem capa",
     "delete_what": "Apagar {what}?",
-    "the_files_are_deleted": "Os arquivos são apagados da biblioteca e removidos de todas as playlists. Não dá para desfazer.",
+    "the_files_are_deleted": "Eles somem da biblioteca e de todas as playlists. Enquanto estiverem na lixeira, você pode recuperá-los: com Desfazer ou pelo Registro de atividades.",
     "upload_tracks": "Enviar faixas",
     "more_music_actions": "Mais ações da música",
     "found_found_files_added_new_removed": "{found} arquivos encontrados: {added} novos, {removed} sumidos, {updated} atualizados",
@@ -544,9 +543,7 @@
     "measured_loudness_lufs": "Medido: {loudness} LUFS",
     "search_by_title_artist_or_album": "Buscar por título, artista ou álbum",
     "no_tracks_found_sentence": "Nenhuma faixa encontrada.",
-    "doubles": "Duplicados",
-    "find_doubles": "Achar os duplicados pelo som",
-    "find_doubles_help": "Estas faixas têm o mesmo título e artista. Duplicados reconhece a mesma gravação pelo som, mesmo com outros nomes.",
+    "find_doubles": "Achar duplicados",
     "doubles_intro": "A mesma gravação mais de uma vez na biblioteca, mesmo com nomes diferentes. Escolha a cópia que fica: ela toma o lugar das outras nas playlists, nos pedidos e nas estatísticas.",
     "doubles_how": "O OpenRegia ouve cada faixa uma única vez, em segundo plano, e depois diz quais são a mesma gravação. Nada é apagado enquanto você não mandar.",
     "look_for_doubles": "Procurar duplicados",
@@ -601,7 +598,15 @@
     "keep_for_n": {
       "one": "Manter a cópia escolhida de {n} gravação",
       "other": "Manter as cópias escolhidas de {n} gravações"
-    }
+    },
+    "only_the_first_are_shown": "As primeiras {n} de {total}: escreva algumas palavras para achar as outras.",
+    "same_title_and_artist": "Mesmo título e artista",
+    "same_title_explained": "Estas faixas têm o mesmo título e artista. Mesmo assim podem ser diferentes: uma versão ao vivo, um remix. Ouça antes de apagar uma.",
+    "choose_the_files_on_this_device": "Escolha os arquivos neste aparelho: o título, o artista e a capa são lidos deles.",
+    "what_you_upload_goes_on_air": "O que você enviar vai ao ar sozinho, na playlist {name}.",
+    "playlists_of_this_track": "Em quais playlists",
+    "lyrics_and_rights": "Letra e direitos",
+    "label_composer_isrc": "Gravadora, compositor, ISRC"
   },
   "my_account": {
     "my_profile": "Meu perfil",
@@ -733,7 +738,8 @@
     "to_the_day": "Até o dia",
     "play_each_track_only_once_then": "Tocar cada faixa só uma vez e depois voltar à rotação",
     "start_and_end_are_the_same": "O início e o fim são iguais: a playlist começa nessa hora e toca uma vez.",
-    "add_a_time_slot": "Adicionar um horário"
+    "add_a_time_slot": "Adicionar um horário",
+    "only_in_a_period": "Só em um período do ano"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Cada DJ tem os seus próprios dados de acesso. Quando ele se conecta, a programação normal dá lugar ao programa ao vivo e depois volta sozinha.",
@@ -905,7 +911,7 @@
     "the_round_starts_again": "A rodada recomeça do início",
     "the_tracks_stay_in_your_music": "As faixas ficam na sua música. A playlist e os horários dela na programação somem.",
     "playlist_deleted": "Playlist apagada",
-    "each_playlist_decides_what_plays": "Cada playlist decide o que toca e quando. As em rotação se alternam conforme o peso; as com horário vêm primeiro.",
+    "each_playlist_decides_what_plays": "Cada playlist decide o que toca e quando. As que tocam o dia todo se revezam; as com horário próprio vêm primeiro.",
     "new_playlist": "Nova playlist",
     "no_playlists": "Nenhuma playlist",
     "without_an_active_playlist_the_station": "Sem uma playlist ativa, a estação não sabe o que tocar. Crie uma e adicione as suas faixas.",
@@ -959,7 +965,6 @@
     "every_hour_at_minute_minute": "A cada hora, no minuto {minute}",
     "managed_by_the_audio_code": "Controlada pelo código de áudio",
     "in_rotation": "Em rotação",
-    "when_all_day": "{when} o dia todo",
     "when_in_n_time_slots": "{when}, em {n} horários",
     "settings_of_name": "Configurações de {name}",
     "create_the_playlist": "Criar a playlist",
@@ -988,23 +993,17 @@
     "a_list_of_files_m3u": "Uma lista de arquivos (M3U ou PLS)",
     "safety_margin": "Margem de segurança",
     "how_many_seconds_to_store_up": "Quantos segundos guardar antes de começar.",
-    "its_the_normal_programming_the_higher": "É a programação normal. Quanto maior o peso, mais vezes ela é escolhida.",
     "one_every_so_many_tracks": "Uma a cada tantas faixas",
-    "good_for_jingles": "Bom para vinhetas.",
     "one_every_so_many_minutes": "Uma a cada tantos minutos",
     "once_an_hour": "Uma vez por hora",
-    "at_an_exact_minute_news_time": "Em um minuto exato: notícias, hora certa.",
     "i_manage_it_in_the_audio": "Eu controlo no código de áudio",
     "available_as_a_source": "Disponível como fonte na configuração avançada; não toca sozinha.",
-    "weight_weight": "Peso: {weight}",
-    "it_only_matters_compared": "Só conta em comparação com as outras playlists em rotação na mesma hora.",
     "every_how_many_tracks": "A cada quantas faixas",
     "tracks_lowercase": "faixas",
     "every_how_many_minutes": "A cada quantos minutos",
     "at_minute": "No minuto",
     "for_example_at_first_at_second": "Por exemplo às {first}, às {second}…",
     "time_slots": "Horários",
-    "without_time_slots_the_playlist": "Sem horário, a playlist está sempre disponível. Com um horário, só toca nele e vem antes das playlists em rotação.",
     "when_its_off_it_keeps": "Desligada, ela mantém as faixas mas não vai ao ar.",
     "interrupts_the_current_track": "Interrompe a faixa atual",
     "at_the_set_time_it_starts": "Na hora marcada ela começa logo, sem esperar a faixa terminar.",
@@ -1015,7 +1014,30 @@
     "can_be_requested": "Pode ser pedida",
     "if_listener_requests_are_turned_on": "Se os pedidos dos ouvintes estiverem ligados.",
     "can_be_listened_to_on_demand": "Pode ser ouvida quando quiser",
-    "if_listening_to_single_tracks": "Se ouvir faixas avulsas estiver ligado na página pública."
+    "if_listening_to_single_tracks": "Se ouvir faixas avulsas estiver ligado na página pública.",
+    "plays_all_day": "O dia todo, revezando com as outras",
+    "plays_all_day_help": "A música de sempre da estação.",
+    "plays_at_certain_times": "Só em certos horários",
+    "plays_at_certain_times_help": "Por exemplo, toda noite das 20h às 22h. Nesse horário, ela toma o lugar das outras.",
+    "plays_now_and_then": "De vez em quando, entre as faixas",
+    "plays_now_and_then_help": "Para vinhetas, notícias e a hora certa.",
+    "how_often": "De quanto em quanto tempo",
+    "how_often_weight": "Com que frequência é escolhida: peso {weight}",
+    "share_of_the_tracks": "Cerca de {percent}% das faixas vêm daqui, as outras de {names}.",
+    "the_only_one_all_day": "Nenhuma outra playlist toca o dia todo: toda a música vem daqui.",
+    "the_rest_of_the_time": "No resto do tempo tocam: {names}.",
+    "nothing_the_rest_of_the_time": "No resto do tempo não há nada para tocar: nenhuma outra playlist toca o dia todo. Crie uma, ou a estação fica em silêncio.",
+    "n_more_playlists": {
+      "one": "mais {n}",
+      "other": "mais {n}"
+    },
+    "if_two_play_at_the_same_time": "Se outra tocar no mesmo horário",
+    "they_take_turns_by_weight": "Elas se alternam: quanto maior o peso, mais vezes é escolhida.",
+    "only_from_a_lineup_or_the_code": "Só a partir de uma sequência ou do código de áudio",
+    "turned_off_group": "Desligadas",
+    "search_a_playlist": "Buscar uma playlist",
+    "no_playlist_plays_all_day": "Nenhuma playlist toca o dia todo: nos horários sem playlist não há nada para tocar.",
+    "to_add_many_at_once": "Para adicionar várias de uma vez, marque-as em <a>Música</a> e aperte Playlists."
   },
   "podcasts": {
     "arts": "Artes",
@@ -1333,7 +1355,7 @@
     "used_of_most": ""
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Somem as playlists, a programação, os DJs, o histórico e as estatísticas. Não dá para desfazer.",
+    "playlists_schedule_djs_history_and_statistics": "Somem as playlists, a programação, os DJs, o histórico e as estatísticas. Enquanto estiver na lixeira, você pode recuperá-la com Desfazer, mas sem histórico nem estatísticas.",
     "delete_the_station": "Apagar a estação",
     "name_deleted": "{name} apagada",
     "count_right_now": "{count} agora.",
@@ -1594,7 +1616,7 @@
       "one": "no máximo {n} pessoa",
       "other": "no máximo {n} pessoas"
     },
-    "podcast_lowercase": "um episódio de",
+    "an_episode_of_podcast": "<b>{name}</b>, um episódio de {podcast}",
     "to_try_in_month": "O que experimentar em {month}",
     "how_the_month_is_counted": "As horas de audição somam o tempo de todos, também de quem acompanha em outras plataformas. Meses de duração diferente são comparados por dia. Programas que ouvem sozinhos não contam.",
     "how_the_month_is_counted_without_people": "Só ficou guardado o número de pessoas ligadas, minuto a minuto: não diz quem eram nem de onde vinham.",
@@ -1794,10 +1816,10 @@
       "one": "{n} reinício",
       "other": "{n} reinícios"
     },
-    "created_lowercase": "criou",
-    "edited": "editou",
-    "deleted_lowercase": "apagou",
-    "ran": "executou",
+    "who_created_what": "<b>{who}</b> criou {what}",
+    "who_edited_what": "<b>{who}</b> editou {what}",
+    "who_deleted_what": "<b>{who}</b> apagou {what}",
+    "who_ran_what": "<b>{who}</b> executou {what}",
     "empty": "vazio",
     "yes_lowercase": "sim",
     "who_changed_what_and_when": "Quem mudou o quê, e quando.",
@@ -1861,7 +1883,7 @@
     "without_the_speed_the_network_is_missing": "Falta a rede nesta conta, e muitas vezes é ela que cede primeiro. Escreva acima a velocidade de upload do servidor.",
     "crowd_tried_on": "Testado em {when} com {station}.",
     "n_pretend_listeners_together": {
-      "one": "{n} ouvinte falso.",
+      "one": "até {n} ouvinte falso.",
       "other": "até {n} ouvintes falsos ao mesmo tempo."
     },
     "a_thousand_take": "Mil ocupam {cores} núcleos do processador e {memory} de memória; dezenove em cada vinte recebem o primeiro som em menos de {time} ms.",
@@ -2703,18 +2725,38 @@
     "november": "novembro",
     "december": "dezembro",
     "month_and_year": "{month} de {year}",
-    "day_of_the_month": "{day} de {month}",
+    "day_in_january": "{day} de janeiro",
+    "day_in_february": "{day} de fevereiro",
+    "day_in_march": "{day} de março",
+    "day_in_april": "{day} de abril",
+    "day_in_may": "{day} de maio",
+    "day_in_june": "{day} de junho",
+    "day_in_july": "{day} de julho",
+    "day_in_august": "{day} de agosto",
+    "day_in_september": "{day} de setembro",
+    "day_in_october": "{day} de outubro",
+    "day_in_november": "{day} de novembro",
+    "day_in_december": "{day} de dezembro",
     "choose_another_month": "Não há nada para mostrar neste mês: escolha outro.",
     "this_month_is_not_over": "Este mês ainda não terminou: poderá ser enviado quando terminar.",
     "nobody_to_send_the_month_to": "Não há ninguém para enviar: primeiro escolha quem recebe.",
     "too_many_addresses": "Há endereços demais: 20 no máximo.",
     "month_of_station": "{month} na {station}",
-    "month_hours_listened": "{n} horas de audição",
+    "month_hours_listened": {
+      "one": "{n} hora de audição",
+      "other": "{n} horas de audição"
+    },
     "month_more_than": "{n}% a mais que em {month}",
     "month_less_than": "{n}% a menos que em {month}",
     "month_same_as": "Mais ou menos como em {month}",
-    "month_people": "{n} pessoas diferentes",
-    "month_people_a_day": "{n} pessoas por dia, em média",
+    "month_people": {
+      "one": "{n} pessoa",
+      "other": "{n} pessoas diferentes"
+    },
+    "month_people_a_day": {
+      "one": "{n} pessoa por dia, em média",
+      "other": "{n} pessoas por dia, em média"
+    },
     "month_peak": "Máximo de pessoas ao mesmo tempo: {n}, em {day}",
     "month_first_show": "O programa mais ouvido: {name}",
     "month_first_track": "A faixa mais ouvida: {title}, {artist}",
@@ -2722,9 +2764,18 @@
     "open_the_page_of_the_month": "Abrir a página do mês",
     "why_this_mail": "Você recebe este e-mail uma vez por mês porque a {station} escolheu o seu endereço. Para não receber mais, peça a quem cuida da rádio.",
     "month_of_sponsor": "{name} na {station}, {month}",
-    "sponsor_plays": "No ar {n} vezes",
-    "sponsor_contacts": "Ouvido {n} vezes do início ao fim",
-    "sponsor_people": "Por {n} pessoas diferentes",
+    "sponsor_plays": {
+      "one": "No ar {n} vez",
+      "other": "No ar {n} vezes"
+    },
+    "sponsor_contacts": {
+      "one": "Ouvido {n} vez do início ao fim",
+      "other": "Ouvido {n} vezes do início ao fim"
+    },
+    "sponsor_people": {
+      "one": "Por {n} pessoa",
+      "other": "Por {n} pessoas diferentes"
+    },
     "open_the_report": "Abrir o relatório",
     "why_this_mail_sponsor": "Você recebe este e-mail uma vez por mês porque é patrocinador da {station}. Para não receber mais, escreva à rádio.",
     "page_of_the_month": "Página do mês",
@@ -2790,6 +2841,15 @@
     "cleaning_needs_n_gb_free": "São precisos {n} GB livres no disco do servidor, e há {free} GB. Apague algo e tente de novo.",
     "this_backup_is_of_a_newer_version": "Este backup foi feito com o OpenRegia {version} e aqui está o {here}: atualize primeiro o OpenRegia e depois restaure",
     "almost_all_the_tracks_are_missing": "{n} faixas já não estão no armazenamento, quase todas: o disco está conectado? Elas continuam na biblioteca com as playlists e tudo o que você escreveu. Se você mesmo apagou os arquivos, apague também as faixas em Música.",
+    "the_backups_go_to_this_storage": "Os backups automáticos vão para este armazenamento: escolha antes outro para eles",
+    "the_certificate_expires_and_is_not_renewed": "O certificado HTTPS de {domain} expira em {date} e não pôde ser renovado. {error}",
+    "the_certificate_has_expired": "O certificado HTTPS de {domain} expirou em {date}. {error}",
+    "port_80_has_to_reach_this_server": "Para renová-lo, o Let’s Encrypt precisa alcançar este servidor pela porta 80: verifique o domínio, o roteador e o firewall. Uma nova tentativa é feita sozinha.",
+    "check_the_storage_and_make_one_by_hand": "Abra Sistema > Backups e faça um manualmente. Se falhar de novo, verifique o armazenamento ou escolha outro.",
+    "the_continuous_backup_is_stuck": "O backup contínuo não chega ao seu armazenamento há horas: {error}",
+    "making_a_backup_needs_n_gb": "Um backup precisa de {need} GB livres no disco e há {free} GB: libere espaço e tente de novo",
+    "the_email_server_refused_address": "O servidor de e-mail recusou {address}: {error}",
+    "the_address_has_moved_to": "O endereço mudou para {address}: altere-o aqui, ou as mensagens se perdem no caminho",
     "this_key_can_only_read": "",
     "this_key_has_expired": "",
     "choose_at_least_one_permission": "",
@@ -4588,7 +4648,7 @@
       "other": "Ele faz {n} vídeos: {list}"
     },
     "no_show_chosen": "Nenhum",
-    "put_back_lowercase": "restaurou",
+    "who_put_what_back": "<b>{who}</b> restaurou {what}",
     "put_back_on_date": "Restaurado em {date}",
     "everything_is_as_it_was": "Está tudo como antes",
     "put_this_back_as_it_was": "Voltar a deixar como antes?",
@@ -5353,7 +5413,10 @@
     "take_it_out_of_the_video": "Tirar do vídeo",
     "drag_the_pieces_where_you_want": "Arrasta as peças para onde quiseres. Puxa o ponto branco para mudar o tamanho.",
     "back_to_the_usual_places": "Voltar à disposição habitual",
-    "next_track": "Próxima faixa"
+    "next_track": "Próxima faixa",
+    "the_microphone_was_disconnected": "O microfone sumiu: abra-o de novo quando estiver conectado.",
+    "the_camera_was_disconnected": "A câmera não está mais aí: ligue-a de novo quando estiver conectada.",
+    "your_microphone_is_gone": "Seu microfone não está mais aí. Conecte um e ele abre sozinho."
   },
   "extensions": {
     "extensions": "",

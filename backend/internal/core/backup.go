@@ -43,6 +43,7 @@ const (
 	backupPrefix = "openregia-"
 	backupEnd    = ".tar.gz"
 	madeBy       = "OPENREGIA.version" // in the header of the database: the version that made the backup
+	backupRoom   = 200 << 20           // free disk that stays free
 )
 
 // IsBackup recognizes a backup from its name, encrypted or not.
@@ -90,6 +91,9 @@ func (a *App) Backup(storageID uint, withMedia bool) (string, error) {
 		return "", err
 	}
 	defer os.Remove(tmp)
+	if l, ok := dst.(*storage.Local); ok && l.Take(name, tmp) == nil { // on the same disk: a copy would need as much room again
+		return name, nil
+	}
 	return name, dst.Put(name, tmp)
 }
 
@@ -106,11 +110,54 @@ func (a *App) BackupLocal(withMedia bool) (string, error) {
 	return name, os.Rename(tmp, a.Path("backups", name))
 }
 
+// roomFor refuses a backup that would not fit. It is made on this disk, and the database is there in plain text too, for a while: a
+// disk that gets full stops the database, and the station with it.
+func (a *App) roomFor(withMedia bool) error {
+	if a.DB == nil { // a test
+		return nil
+	}
+	var need uint64
+	if err := a.DB.Raw(`SELECT coalesce(sum(pg_table_size(oid)), 0)::bigint FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace`).Row().Scan(&need); err != nil {
+		return err
+	}
+	if withMedia {
+		for _, l := range a.onThisDisk() {
+			_ = filepath.WalkDir(l.Path, func(_ string, d os.DirEntry, err error) error {
+				if err == nil && d.Type().IsRegular() {
+					if fi, err := d.Info(); err == nil {
+						need += uint64(fi.Size())
+					}
+				}
+				return nil
+			})
+		}
+	}
+	if need, free := need+backupRoom, a.freeDisk(); free < need {
+		return i18n.Err("making_a_backup_needs_n_gb", "need", gb(need), "free", gb(free))
+	}
+	return nil
+}
+
+// onThisDisk are the storages a whole backup takes with it.
+func (a *App) onThisDisk() (out []model.StorageLocation) {
+	var ls []model.StorageLocation
+	a.DB.Where("adapter = 'local' AND type <> ?", model.StoreBackup).Find(&ls)
+	for _, l := range ls {
+		if rel, err := filepath.Rel(a.Cfg.DataDir, l.Path); err == nil && !strings.HasPrefix(rel, "..") {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
 // archive prepares a temporary .tar.gz with database, images and, on request, every audio file. The secrets in the database are
 // always sealed; encrypt closes the whole file too, and then its name ends with .age.
 func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 	env, err := a.pgEnv()
 	if err != nil {
+		return "", "", err
+	}
+	if err := a.roomFor(withMedia); err != nil {
 		return "", "", err
 	}
 	sql := a.Path("tmp", Token(8)+".sql")
@@ -173,10 +220,8 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 		}
 	}
 	if err == nil && withMedia {
-		var ls []model.StorageLocation
-		a.DB.Where("adapter = 'local' AND type <> ?", model.StoreBackup).Find(&ls)
-		for _, l := range ls {
-			if rel, e := filepath.Rel(a.Cfg.DataDir, l.Path); e == nil && !strings.HasPrefix(rel, "..") && err == nil {
+		for _, l := range a.onThisDisk() {
+			if rel, e := filepath.Rel(a.Cfg.DataDir, l.Path); e == nil && err == nil {
 				err = dir(l.Path, filepath.ToSlash(rel))
 			}
 		}
@@ -228,15 +273,22 @@ func sortBackups(l []BackupFile) {
 	slices.SortStableFunc(l, func(x, y BackupFile) int { return y.CreatedAt.Compare(x.CreatedAt) })
 }
 
-func (a *App) scheduledBackup() {
-	s := a.Settings()
-	if !s.BackupEnabled {
-		return
-	}
-	now := time.Now()
+// backupDue tells whether the backup of today is still to be made. If the server was off at the planned time, it runs as soon as
+// possible. If it failed it is tried again every hour, for a while: a storage that is down for ten minutes is not worth a day.
+func backupDue(s *Settings, now time.Time) bool {
 	due := time.Date(now.Year(), now.Month(), now.Day(), s.BackupTime/100, s.BackupTime%100, 0, 0, now.Location())
-	// If the server was off at the planned time, the backup runs as soon as possible.
-	if now.Before(due) || (s.BackupLast != nil && !s.BackupLast.Before(due)) || now.Sub(a.Started) < 2*time.Minute {
+	if !s.BackupEnabled || now.Before(due) {
+		return false
+	}
+	if last := s.BackupLast; last != nil && !last.Before(due) {
+		return s.BackupLastError != "" && now.Sub(*last) >= time.Hour && now.Sub(due) < 5*time.Hour
+	}
+	return true
+}
+
+func (a *App) scheduledBackup() {
+	s, now := a.Settings(), time.Now()
+	if !backupDue(s, now) || now.Sub(a.Started) < 2*time.Minute {
 		return
 	}
 	_, err := a.Backup(s.BackupStorageID, s.BackupMedia)
@@ -264,6 +316,18 @@ func (a *App) scheduledBackup() {
 			}
 		}
 	}
+}
+
+// BackupTrouble is for who looks after the server, until a backup goes well.
+func (a *App) BackupTrouble() *Warning {
+	s := a.Settings()
+	if s.BackupEnabled && s.BackupLastError != "" {
+		return &Warning{"backup", i18n.Note("the_last_automatic_backup_failed_error", "error", s.BackupLastError), i18n.Note("check_the_storage_and_make_one_by_hand")}
+	}
+	if m := a.MomentsState(); s.BackupContinuous && m != nil && m.Error != "" && time.Since(m.failing) > momentsPatience {
+		return &Warning{"moments", i18n.Note("the_continuous_backup_is_stuck", "error", m.Error), i18n.Note("check_the_storage_and_make_one_by_hand")}
+	}
+	return nil
 }
 
 // Asker gets from a person what opens a backup when the keys of this server do not: a recovery code, a password, the text of
@@ -411,6 +475,9 @@ func Restore(cfg Config, file string, who *Asker) error {
 		return err
 	}
 	defer root.Close()
+	if err := root.MkdirAll("tmp", 0o755); err != nil { // emptied at every start: a restore that is stopped halfway leaves nothing behind
+		return err
+	}
 	tr := tar.NewReader(gz)
 	done, changes := false, ""
 	for {
@@ -426,7 +493,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 		}
 		name := filepath.ToSlash(filepath.Clean(h.Name))
 		if name == "changes.jsonl" { // what came after the copy: see moments.go
-			changes = filepath.Join(cfg.DataDir, "restore.jsonl")
+			changes = filepath.Join(cfg.DataDir, "tmp", "restore.jsonl")
 			_ = os.Remove(changes)
 			defer os.Remove(changes)
 			if err := save(changes, tr); err != nil {
@@ -438,7 +505,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 			if v := h.PAXRecords[madeBy]; Newer(v, Version) { // nothing has been touched yet: the database comes first
 				return i18n.Err("this_backup_is_of_a_newer_version", "version", v, "here", Version)
 			}
-			tmp := filepath.Join(cfg.DataDir, "restore.sql")
+			tmp := filepath.Join(cfg.DataDir, "tmp", "restore.sql")
 			_ = os.Remove(tmp)
 			out, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // every secret is in there
 			if err != nil {

@@ -162,13 +162,18 @@ func (p *Past) Since() (at time.Time, ok bool) {
 func (p *Past) record(ctx context.Context, m *Mount) {
 	awake := time.NewTicker(Rest / 2)
 	defer awake.Stop()
+	var told time.Time
 	for ctx.Err() == nil {
 		m.wake(0)
 		sound, leave := m.follow(math.MaxInt64) // from now on
 		err := p.write(ctx, m, sound, awake.C)
 		leave()
-		if err != nil {
-			slog.Warn("the last minutes of a station cannot be kept", "mount", m.Key, "err", err)
+		if err != nil { // the disk may be full: what is there gets old all the same, and makes room
+			p.expire(time.Now())
+			if time.Since(told) > 10*time.Minute {
+				told = time.Now()
+				slog.Warn("the last minutes of a station cannot be kept", "mount", m.Key, "err", err)
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -185,6 +190,9 @@ func (p *Past) write(ctx context.Context, m *Mount, sound <-chan *chunk, awake <
 	defer func() {
 		if f != nil {
 			f.Close()
+			if x.at == 0 { // nothing of it can be heard
+				os.Remove(f.Name())
+			}
 		}
 	}()
 	for {
@@ -238,16 +246,25 @@ func (m *Mount) lasts(c *chunk) time.Duration {
 
 func (p *Past) add(x part) {
 	p.mu.Lock()
-	old := map[string]bool{}
 	p.parts = append(p.parts, x)
-	for x.till.Sub(p.parts[0].from) > p.Keep+fileLength/2 { // a little more than promised: who is at the very beginning stays there
+	close(p.more)
+	p.more = make(chan struct{})
+	p.mu.Unlock()
+	p.expire(x.till)
+}
+
+// expire throws away what is too old at a certain moment.
+func (p *Past) expire(now time.Time) {
+	p.mu.Lock()
+	old := map[string]bool{}
+	for len(p.parts) > 0 && now.Sub(p.parts[0].from) > p.Keep+fileLength/2 { // a little more than promised: who is at the very beginning stays there
 		old[p.parts[0].file] = true
 		p.parts = p.parts[1:]
 		p.first++
 	}
-	delete(old, p.parts[0].file)
-	close(p.more)
-	p.more = make(chan struct{})
+	if len(p.parts) > 0 {
+		delete(old, p.parts[0].file)
+	}
 	p.mu.Unlock()
 	for f := range old {
 		os.Remove(f)

@@ -141,6 +141,13 @@ func (p *seat) send(m roomMsg) {
 	}
 }
 
+// pass hands on what a guest writes. However much they write, there is room for what the server has to say.
+func (p *seat) pass(m roomMsg) {
+	if len(p.out) < cap(p.out)/2 {
+		p.send(m)
+	}
+}
+
 // enter gives the room of a host, the same as before if it has not been too long.
 func (r *rooms) enter(owner, name string, station, dj uint, host *seat, renew bool) (x *room, token string) {
 	r.mu.Lock()
@@ -298,8 +305,9 @@ func (s *Server) ice(name string) []iceServer {
 	return out
 }
 
-// talk opens the line with one of the two sides. The first message says who it is.
-func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMsg), sound func([]byte)) {
+// talk opens the line with one of the two sides. The first message says who it is. Of what arrives beyond so many bytes a second
+// nothing is done.
+func (s *Server) talk(c *Ctx, most int, hello func(roomMsg, *seat) error, each func(roomMsg), sound func([]byte)) {
 	ws, err := websocket.Accept(c.W, c.R, nil)
 	if err != nil {
 		return
@@ -327,19 +335,30 @@ func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMs
 		ws.Close(websocket.StatusPolicyViolation, "")
 		return
 	}
-	go func() {
+	go func() { // on its own: the answer to a ping takes a while, and the sound cannot wait for it
 		beat := time.NewTicker(25 * time.Second) // proxies close the connections where nothing passes
 		defer beat.Stop()
+		for {
+			select {
+			case <-beat.C:
+			case <-ctx.Done():
+				return
+			}
+			w, done := context.WithTimeout(ctx, 20*time.Second)
+			err := ws.Ping(w)
+			done()
+			if err != nil { // gone without saying so
+				cancel()
+				return
+			}
+		}
+	}()
+	go func() {
 		defer ws.CloseNow()
 		for {
 			select {
 			case b := <-p.out:
 				if write(b) != nil {
-					cancel()
-					return
-				}
-			case <-beat.C:
-				if ws.Ping(ctx) != nil {
 					cancel()
 					return
 				}
@@ -364,13 +383,14 @@ func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMs
 		if err != nil {
 			return
 		}
+		if now := time.Now().Unix(); now != second {
+			second, heard = now, 0
+		}
+		if heard += len(b); heard > most {
+			continue
+		}
 		if kind == websocket.MessageBinary {
-			if now := time.Now().Unix(); now != second {
-				second, heard = now, 0
-			}
-			if heard += len(b); heard <= soundMax*maxGuests {
-				sound(b)
-			}
+			sound(b)
 			continue
 		}
 		var m roomMsg
@@ -385,7 +405,7 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, err
 	var x *room
 	var me *seat
 	var side *person // who sits beside another host
-	s.talk(c, func(m roomMsg, p *seat) error {
+	s.talk(c, soundMax*maxGuests, func(m roomMsg, p *seat) error {
 		d, owner, err := who(m)
 		if err != nil {
 			return err
@@ -407,8 +427,8 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, err
 			x.desk.Again()
 		}
 		s.rooms.onAir(d.ID)
+		s.rooms.phone(c.Station.ID, x)
 		s.rooms.mu.Lock()
-		s.rooms.phone(x)
 		s.rooms.link1(x, true)
 		s.rooms.mu.Unlock()
 		return nil
@@ -445,8 +465,8 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, err
 		case "calls":
 			s.rooms.mu.Lock()
 			x.deaf = !m.On
-			s.rooms.phone(x)
 			s.rooms.mu.Unlock()
+			s.rooms.phone(x.station, x)
 			return
 		case "dial":
 			if x.desk != nil {
@@ -546,7 +566,7 @@ func (r *rooms) onAir(dj uint) {
 		if x.dj != dj || x.hall == nil || x.tape != nil || l == nil || l.StreamerID != dj || !e.Station().Broadcast.RecordVoices {
 			continue
 		}
-		if dir, err := os.MkdirTemp(r.app.Path("tmp"), "voices-"); err == nil {
+		if dir, err := os.MkdirTemp(r.app.Path("tmp"), "voices-"+itoa(l.SessionID)+"-"); err == nil {
 			x.tape = x.hall.Record(dir, l.Started, l.SessionID)
 		}
 	}
@@ -559,7 +579,10 @@ func (r *rooms) offAir(dj uint) {
 		if x.dj == dj && x.tape != nil {
 			t, h, e := x.tape, x.hall, r.app.Engine(x.station)
 			x.tape = nil
-			go func() { e.KeepVoices(t.Session, t.Dir, h.Stop(t)) }()
+			go func() {
+				h.Stop(t)
+				e.KeepVoices(t.Session)
+			}()
 		}
 	}
 }
@@ -639,7 +662,7 @@ func (s *Server) fromBeside(c *Ctx, x *room, g *person, m roomMsg) {
 		}
 	case "do", "signal":
 		if h := s.rooms.hostOf(x); h != nil {
-			h.send(roomMsg{Type: m.Type, ID: g.id, Data: m.Data})
+			h.pass(roomMsg{Type: m.Type, ID: g.id, Data: m.Data})
 		}
 	}
 }
@@ -692,29 +715,26 @@ func (r *rooms) ring(station uint, c *phone.Call) bool {
 	return true
 }
 
-// phone tells a host which number brings people here, and whether it works. With r.mu held.
-func (r *rooms) phone(x *room) {
-	if x.host == nil {
-		return
-	}
+// phone tells the hosts of a station, or only one of them, which number brings people here, and whether it works. The database is
+// asked before taking the lock: while it is slow, the others go on talking.
+func (r *rooms) phone(station uint, only *room) {
 	var p model.PhoneLine
-	m := roomMsg{Type: "phone", On: !x.deaf}
-	if r.app.DB.Where("station_id = ? AND is_enabled", x.station).First(&p).Error == nil && x.hall != nil {
+	m := roomMsg{Type: "phone"}
+	if r.app.DB.Where("station_id = ? AND is_enabled", station).Limit(1).Find(&p); p.ID != 0 && r.app.RTC != nil {
 		m.Phone, m.Name = true, cmp.Or(p.Number, p.User)
-		m.Hall = r.app.PhoneState(x.station).Up
+		m.Hall = r.app.PhoneState(station).Up
 	}
-	x.host.send(m)
-}
-
-func (r *rooms) phones(station uint) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, x := range r.host {
-		if x.station == station {
-			r.phone(x)
+		if x.station == station && x.host != nil && (only == nil || x == only) {
+			m.On = !x.deaf
+			x.host.send(m)
 		}
 	}
 }
+
+func (r *rooms) phones(station uint) { r.phone(station, nil) }
 
 func (s *Server) guestRoutes() {
 	s.rooms.app = s.app
@@ -753,7 +773,7 @@ func (s *Server) guestRoom(c *Ctx) error {
 	var x *room
 	var me *person
 	var mine *seat
-	s.talk(c, func(m roomMsg, p *seat) error {
+	s.talk(c, soundMax, func(m roomMsg, p *seat) error {
 		name := strings.TrimSpace(m.Name)
 		if r := []rune(name); len(r) > 40 {
 			name = string(r[:40])
@@ -783,7 +803,7 @@ func (s *Server) guestRoom(c *Ctx) error {
 			s.openLine(c, me.line, mine, m)
 		case "signal":
 			if h != nil {
-				h.send(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
+				h.pass(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
 			}
 		}
 	}, func(b []byte) {

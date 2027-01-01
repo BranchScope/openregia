@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shirou/gopsutil/v4/disk"
+
 	"openregia/internal/flv"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -378,7 +380,7 @@ func (e *Engine) videoOutputs() []video.Output {
 		q := lightQuality(st.Video.PageQuality, pace(pageVideo, st.Video.PageFrames))
 		out = append(out, video.Output{ID: pageVideo, Quality: q, Dir: e.quickVideo("video", q)})
 	}
-	if f := e.show; f != nil {
+	if f := e.show; f != nil && !f.full {
 		out = append(out, video.Output{ID: showVideo, Quality: f.quality, File: f.file})
 	}
 	if q, frames, calls := e.botsVideo(); calls {
@@ -436,6 +438,12 @@ func (e *Engine) syncVideo() {
 		e.whole = e.whole || e.wholes.Load() > 0
 	case time.Since(e.filmed) > 12*time.Second: // who watches from here is some seconds behind
 		e.whole = false
+	}
+	if f := e.show; f != nil && !f.full {
+		if d, err := disk.Usage(e.app.Cfg.DataDir); err == nil && !f.fits(d.Free) {
+			f.full = true
+			slog.Warn("the video of the show ends here: the disk is almost full", "station", e.id)
+		}
 	}
 	var want []video.Output
 	st := e.Station()

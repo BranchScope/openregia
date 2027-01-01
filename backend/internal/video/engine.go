@@ -561,7 +561,7 @@ func locate(ctx context.Context, c *Clip, piece []float32, n int64, guess float6
 
 func (e *Engine) newEncoder(q Quality) *encoder {
 	ctx, cancel := context.WithCancel(context.Background())
-	x := &encoder{q: q, away: e.away, helper: e.Helper, expects: &e.expects, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
+	x := &encoder{q: q, long: longest, away: e.away, helper: e.Helper, expects: &e.expects, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
 	x.asleep.Store(true)
 	go x.run(ctx)
 	return x

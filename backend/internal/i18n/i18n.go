@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -29,7 +30,8 @@ import (
 const CookieName = "openregia-lang"
 
 type language struct {
-	texts    map[string]string // id → text
+	texts    map[string]string            // id → text
+	plurals  map[string]map[string]string // id → form → text
 	fallback string
 }
 
@@ -54,7 +56,7 @@ func Load(dir string) {
 			slog.Warn("language file not readable", "file", f, "err", err)
 			continue
 		}
-		l := &language{texts: map[string]string{}, fallback: "en"}
+		l := &language{texts: map[string]string{}, plurals: map[string]map[string]string{}, fallback: "en"}
 		for name, sec := range sections {
 			if name == "_fallback" {
 				_ = json.Unmarshal(sec, &l.fallback)
@@ -65,8 +67,13 @@ func Load(dir string) {
 			}
 			for id, v := range texts {
 				var s string
-				if json.Unmarshal(v, &s) == nil && s != "" { // plural forms are only used by the interface
-					l.texts[id] = s
+				var forms map[string]string
+				if json.Unmarshal(v, &s) == nil {
+					if s != "" {
+						l.texts[id] = s
+					}
+				} else if json.Unmarshal(v, &forms) == nil && forms[form(code, 2)] != "" {
+					l.plurals[id] = forms
 				}
 			}
 		}
@@ -103,6 +110,9 @@ func find(lang, id string) (string, bool) {
 	}
 	return "", false
 }
+
+// Languages are the codes of those available.
+func Languages() []string { return codes }
 
 // Match returns the available language closest to the requested one, or "".
 func Match(want string) string {
@@ -143,6 +153,70 @@ func T(lang, id string, args ...any) string {
 	if !ok {
 		s = id
 	}
+	return fill(lang, s, args)
+}
+
+// Plural returns the form of a text that goes with n: "1 hour", "2 hours". How n is written is up to the caller, in args.
+func Plural(lang string, n float64, id string, args ...any) string {
+	for l := lang; ; {
+		x := langs[l]
+		if x == nil {
+			if l == "en" {
+				return id
+			}
+			l = "en"
+			continue
+		}
+		if f := x.plurals[id]; f != nil {
+			s := f[form(l, n)]
+			if s == "" {
+				s = f["other"]
+			}
+			return fill(lang, s, args)
+		}
+		if l == "en" {
+			return id
+		}
+		l = x.fallback
+	}
+}
+
+// form is the plural form a language uses for n, by the rules of Unicode CLDR that the browsers follow too.
+// A number with decimals takes the form of 2 where the browsers would ask for one more form, which the files do not have.
+func form(lang string, n float64) string {
+	i, whole := int(math.Abs(n)), n == math.Trunc(n)
+	few := i%10 >= 2 && i%10 <= 4 && (i%100 < 12 || i%100 > 14)
+	switch base, _, _ := strings.Cut(lang, "-"); base {
+	case "ja", "zh", "ko", "th", "vi", "id":
+		return "other"
+	case "fr", "pt":
+		if i < 2 {
+			return "one"
+		}
+	case "ro":
+		switch {
+		case whole && i == 1:
+			return "one"
+		case !whole || i == 0 || i%100 > 0 && i%100 < 20:
+			return "few"
+		}
+	case "pl", "ru", "uk":
+		switch {
+		case !whole || few:
+			return "few"
+		case i == 1 || base != "pl" && i%10 == 1 && i%100 != 11:
+			return "one"
+		}
+		return "many"
+	default:
+		if n == 1 {
+			return "one"
+		}
+	}
+	return "other"
+}
+
+func fill(lang, s string, args []any) string {
 	if len(args) < 2 {
 		return s
 	}

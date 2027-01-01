@@ -183,7 +183,7 @@ func (h *HLS) Seed(p HLSPieces, shift map[string]int64) {
 func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int64, encode Encoder, began time.Time, path string) []carry.File {
 	long := h.frames() * 1024
 	x := &HLS{Key: h.Key, Seconds: h.Seconds, List: h.List, Low: h.Low, Qualities: h.Qualities, upTo: to/long - 1,
-		Lazy: &Lazy{Format: "aac", Encode: encode, Master: func() *Mount { return t.m }}, pieces: map[string][]*hlsPiece{}, open: map[string]*hlsPiece{}, heads: map[string][]byte{}, news: make(chan struct{}), shift: map[string]int64{}}
+		Lazy: &Lazy{Format: "aac", Encode: encode, Master: func() *Mount { return t.m }}, pieces: map[string][]*hlsPiece{}, open: map[string]*hlsPiece{}, heads: map[string][]byte{}, news: make(chan struct{}), shift: map[string]int64{}, reach: map[string]int64{}}
 	shift := h.Shift()
 	var wg sync.WaitGroup
 	for _, q := range h.Qualities {

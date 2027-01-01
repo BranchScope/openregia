@@ -119,10 +119,14 @@ func (e *Engine) QueueRemove(id uint) error {
 	return nil
 }
 
+// QueueClear chooses the whole queue again. The tracks it had go to the end of the round: taken from where they were, they
+// would be the very same ones.
 func (e *Engine) QueueClear() {
 	e.mu.Lock()
 	for _, q := range e.rows() {
-		e.restore(q)
+		if e.restore(q); q.Playlist != nil && q.Playlist.Order == model.OrderShuffle {
+			e.app.DB.Exec(`UPDATE playlist_media SET shuffle_pos = 2000000000 + floor(random()*100000000)::int WHERE playlist_id = ? AND media_id = ?`, q.PlaylistID, q.MediaID)
+		}
 	}
 	e.fill()
 	e.mu.Unlock()

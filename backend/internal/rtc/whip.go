@@ -22,12 +22,16 @@ type clock struct {
 	rate   float64
 	begun  bool
 	first  uint32
+	last   uint32
+	passed int64 // from the first to the last: the number in the packets starts again from zero every few hours
 	offset time.Duration
 	report time.Time // when the first packet was made, by the clock of the program
 }
 
 func (c *clock) at(ts uint32) time.Duration {
-	return c.offset + time.Duration(float64(int32(ts-c.first))/c.rate*float64(time.Second))
+	c.passed += int64(int32(ts - c.last))
+	c.last = ts
+	return c.offset + time.Duration(float64(c.passed)/c.rate*float64(time.Second))
 }
 
 // Take receives what a program sends (WHIP) until it leaves.
@@ -84,7 +88,7 @@ func (s *Server) Take(offer string, where []string, to Sink, over func()) (answe
 		first := func(ts uint32) {
 			mu.Lock()
 			if !c.begun {
-				c.begun, c.first, c.offset = true, ts, time.Since(born)
+				c.begun, c.first, c.last, c.offset = true, ts, ts, time.Since(born)
 			}
 			mu.Unlock()
 		}

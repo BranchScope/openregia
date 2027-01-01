@@ -31,10 +31,14 @@ func (a *App) MovePath(storageID uint, from, to string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := d.Stat(from); err != nil {
+	if there, err := storage.Exists(d, from); err != nil {
+		return i18n.Err("the_storage_cant_be_reached_error", "error", Explain(err))
+	} else if !there {
 		return i18n.Err("the_file_or_folder_no_longer")
 	}
-	if _, err := d.Stat(to); err == nil && !strings.EqualFold(from, to) {
+	if there, err := storage.Exists(d, to); err != nil {
+		return i18n.Err("the_storage_cant_be_reached_error", "error", Explain(err))
+	} else if there && !strings.EqualFold(from, to) {
 		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(to))
 	}
 	mv := movesIn(storageID)
@@ -103,13 +107,16 @@ func Each(ids []uint, change func(part []uint) *gorm.DB) (n int64) {
 	return n
 }
 
-// FreeName returns a name not used yet: "track.mp3" → "track (2).mp3".
-func FreeName(d storage.Driver, p string) string {
+// FreeName returns a name not used yet: "track.mp3" → "track (2).mp3". When the storage does not say whether a name is free, it is an
+// error: writing there could take away a file that nobody meant to touch.
+func FreeName(d storage.Driver, p string) (string, error) {
 	ext := path.Ext(p)
 	base := strings.TrimSuffix(p, ext)
 	for i := 2; ; i++ {
-		if _, err := d.Stat(p); err != nil {
-			return p
+		if there, err := storage.Exists(d, p); err != nil {
+			return "", i18n.Err("the_storage_cant_be_reached_error", "error", Explain(err))
+		} else if !there {
+			return p, nil
 		}
 		p = base + " (" + strconv.Itoa(i) + ")" + ext
 	}

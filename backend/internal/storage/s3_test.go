@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -23,6 +24,7 @@ type bucket struct {
 	files map[string][]byte
 	fail  func(*http.Request) bool // this one goes wrong
 	stall chan struct{}            // downloads stop halfway until it closes
+	deaf  chan struct{}            // uploads are not read until it closes
 }
 
 func (b *bucket) names() (out []string) {
@@ -38,6 +40,10 @@ func (b *bucket) names() (out []string) {
 func (b *bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if b.fail != nil && b.fail(r) {
 		http.Error(w, "", http.StatusForbidden) // the client does not try this one again
+		return
+	}
+	if b.deaf != nil && r.Method == http.MethodPut {
+		<-b.deaf
 		return
 	}
 	b.mu.Lock()
@@ -149,5 +155,47 @@ func TestStalledDownload(t *testing.T) {
 	}
 	if l, _ := os.ReadDir(d.(*s3driver).cache.dir); len(l) > 0 {
 		t.Errorf("something was left in the cache: %v", l)
+	}
+}
+
+// An upload that stops halfway with the connection still open ends, instead of holding whoever waits for it forever.
+func TestStalledUpload(t *testing.T) {
+	b := &bucket{files: map[string][]byte{}, deaf: make(chan struct{})}
+	d := openBucket(t, b)
+	defer close(b.deaf)
+	defer func(was time.Duration) { patienceUp = was }(patienceUp)
+	patienceUp = 500 * time.Millisecond
+	f := filepath.Join(t.TempDir(), "f")
+	if err := os.WriteFile(f, bytes.Repeat([]byte("x"), 15<<20), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- d.Put("song.mp3", f) }()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("it says that it has arrived")
+		}
+	case <-time.After(8 * time.Second):
+		t.Error("it is still waiting")
+	}
+}
+
+// A storage that does not answer a question has not said that the name is free.
+func TestTakenOrUnknown(t *testing.T) {
+	b := &bucket{files: map[string][]byte{"a": []byte("a"), "b": []byte("b")}}
+	d := openBucket(t, b)
+	if there, err := Exists(d, "a"); !there || err != nil {
+		t.Error("a:", there, err)
+	}
+	if there, err := Exists(d, "c"); there || err != nil {
+		t.Error("c:", there, err)
+	}
+	b.fail = func(r *http.Request) bool { return r.Method == http.MethodHead && strings.HasSuffix(r.URL.Path, "/b") }
+	if there, err := Exists(d, "b"); there || err == nil {
+		t.Error("b:", there, err)
+	}
+	if err := d.Rename("a", "b"); err == nil || string(b.files["b"]) != "b" {
+		t.Errorf("a file took the place of another: %v, %s", err, b.files["b"])
 	}
 }

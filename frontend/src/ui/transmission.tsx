@@ -141,7 +141,7 @@ function Path({ d, levels }: { d: Transmission; levels: { current?: (l: Levels) 
 }
 const Stage = ({ title, head, children }: { title: string; head: ReactNode; children: ReactNode }) => (
   <div className="grid min-w-0 content-start gap-2 border-rail-line p-5 in-data-dense:gap-1 in-data-dense:px-4 in-data-dense:py-3 short:in-data-dense:py-2 not-last:border-b sm:not-last:border-r sm:not-last:border-b-0">
-    <h3 className="text-note text-rail-muted">{title}</h3>
+    <h2 className="text-note text-rail-muted">{title}</h2>
     <div className="wide min-h-8 truncate text-xl leading-8 font-extrabold">{head}</div>
     <div className="grid gap-1 text-sm in-data-dense:gap-0.5">{children}</div>
   </div>
@@ -203,7 +203,7 @@ function AudioOut({ d }: { d: Transmission }) {
   const type = (a: Transmission['audio'][number]) => `${format(a.format)}${a.format === 'flac' ? '' : ` ${a.bitrate}`}, ${khz(a.rate)}`
   return (
     <section className="grid content-start gap-2 in-data-dense:gap-0.5">
-      <h3 className="wide font-bold">{t('audio')}</h3>
+      <h2 className="wide font-bold">{t('audio')}</h2>
       <div className="-mx-4 sm:mx-0 in-data-dense:[&_td]:py-1.5 in-data-dense:[&_th]:py-1.5 short:in-data-dense:[&_td]:py-0.5 short:in-data-dense:[&_th]:py-0.5">
         <Table head={[t('address'), t('format'), { label: t('measured'), className: 'text-right' }, { label: t('listeners'), className: 'text-right' }, { label: t('to_the_listeners'), className: 'text-right max-sm:hidden' }]}>
           {rows.map((a) => (
@@ -235,7 +235,7 @@ function VideoOut({ d }: { d: Transmission }) {
   const v = d.video
   return (
     <section className="grid gap-3 in-data-dense:gap-1.5">
-      <h3 className="wide font-bold">{t('video')}</h3>
+      <h2 className="wide font-bold">{t('video')}</h2>
       {v.device && <p className="text-sm">{t('on_the_public_page_the_devices_draw_it', { people: plural(v.watchers, 'n_people') })}</p>}
       {!v.outputs.length && !v.device && <p className="text-sm text-muted">{t('no_video_is_going_out')}</p>}
       {v.outputs.map((o, i) => (
@@ -273,7 +273,7 @@ function ServerLoad({ d }: { d: Transmission }) {
   const x = d.server
   return (
     <section className="grid content-start gap-3 in-data-dense:gap-1.5">
-      <h3 className="wide font-bold">{t('server')}</h3>
+      <h2 className="wide font-bold">{t('server')}</h2>
       <div className="grid gap-x-8 gap-y-4 text-sm in-data-dense:gap-y-2 sm:grid-cols-3 lg:in-data-dense:grid-cols-1 in-data-dense:[&>div]:gap-0.5">
         <div className="grid content-start gap-1.5">
           <span className="text-muted">{t('processor')}</span>

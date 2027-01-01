@@ -106,13 +106,20 @@ func (x *calls) begin(c *Ctx) error {
 	}
 	key := strings.TrimSpace(strings.TrimPrefix(c.R.Header.Get("Authorization"), "Bearer "))
 	id := core.Token(18)
-	answer, leave, err := c.App.WHIP(c.R.Context(), c.Station.ShortName, key, string(offer), c.R.Host, c.IP())
+	over := make(chan struct{})
+	answer, leave, err := c.App.WHIP(c.R.Context(), c.Station.ShortName, key, string(offer), c.R.Host, c.IP(), func() { close(over) })
 	if err != nil {
 		return &Error{403, err, ""}
 	}
 	x.mu.Lock()
 	x.list[id] = leave
 	x.mu.Unlock()
+	go func() { // most programs just go away
+		<-over
+		x.mu.Lock()
+		delete(x.list, id)
+		x.mu.Unlock()
+	}()
 	h := c.W.Header()
 	h.Set("Content-Type", "application/sdp")
 	h.Set("Location", "/api/public/"+c.Station.ShortName+"/whip/"+id)

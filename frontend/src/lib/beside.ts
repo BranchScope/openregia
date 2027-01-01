@@ -251,6 +251,8 @@ export class Beside implements Table, Call {
     this.camera = undefined
     try {
       if (on) this.camera = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' } })
+      const x = this.camera?.getVideoTracks()[0]
+      if (x) x.onended = () => void this.film(false) // unplugged
     } finally {
       await this.hall?.film(this.camera?.getVideoTracks()[0] ?? null, 2_500_000)
       this.send({ type: 'signal', data: { camera: !!this.camera } })

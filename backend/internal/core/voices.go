@@ -15,26 +15,37 @@ import (
 	"openregia/internal/rtc"
 )
 
-// KeepVoices stores what each person said during a show, one file each, in a single archive. The folder where they were
-// written goes away.
-func (e *Engine) KeepVoices(session uint, dir string, list []rtc.Voice) {
-	defer os.RemoveAll(dir)
-	var l model.LiveSession
-	if len(list) == 0 || e.app.DB.Preload("Streamer").First(&l, session).Error != nil || time.Since(l.StartedAt) < 10*time.Second {
+// KeepVoices stores what each person said during a show, one file each, in a single archive. Then the folders where they were
+// written go away: there is more than one if the program ended and began again during the show.
+func (e *Engine) KeepVoices(session uint) {
+	if e.app.ctx.Err() != nil { // the show may go on after the restart: see rescue
 		return
 	}
-	who := "show"
-	if l.Streamer != nil {
-		who = l.Streamer.Username
+	dirs, _ := filepath.Glob(e.app.Path("tmp", "voices-"+utoa(session)+"-*"))
+	var list []rtc.Voice
+	for _, d := range dirs {
+		list = append(list, rtc.Found(d)...)
 	}
-	base := l.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")
-	tmp := filepath.Join(dir, "voices.zip")
-	err := zipVoices(tmp, base, list)
-	if err == nil {
-		err = e.app.keep(leftover{e.id, l.ID, "voices", path.Join(SafeName(who), base+"_voices.zip")}, tmp)
+	var l model.LiveSession
+	if len(list) > 0 && e.app.DB.Preload("Streamer").First(&l, session).Error == nil && time.Since(l.StartedAt) >= 10*time.Second {
+		who := "show"
+		if l.Streamer != nil {
+			who = l.Streamer.Username
+		}
+		base := l.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")
+		tmp := filepath.Join(dirs[0], "voices.zip")
+		err := zipVoices(tmp, base, list)
+		if err == nil {
+			err = e.app.keep(leftover{e.id, l.ID, "voices", path.Join(SafeName(who), base+"_voices.zip")}, tmp)
+		}
+		if err != nil {
+			slog.Error("voices of the show not saved", "station", e.id, "error", err)
+			e.app.later(cutFile{"voices", session, dirs[0]})
+			return
+		}
 	}
-	if err != nil {
-		slog.Error("voices of the show not saved", "station", e.id, "error", err)
+	for _, d := range dirs {
+		os.RemoveAll(d)
 	}
 }
 

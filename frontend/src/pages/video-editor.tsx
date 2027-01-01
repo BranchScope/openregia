@@ -41,8 +41,10 @@ export function VideoEditor() {
   const q = useQuery({ queryKey: [s.id, 'layouts'], queryFn: () => api.get<{ usual: Layouts; mine: Partial<Layouts> | null }>(s.base + '/video/layouts'), refetchOnWindowFocus: false, gcTime: 0 })
   const st = useQuery({ queryKey: [s.id, 'station'], queryFn: () => api.get<Station>(s.base), refetchOnWindowFocus: false })
   const v = useQuery({ queryKey: [s.id, 'video'], queryFn: () => api.get<VideoInfo>(s.base + '/video') })
-  if (q.error || st.error || v.error) return <ErrorBox error={q.error ?? st.error ?? v.error} />
-  if (!q.data || !st.data || !v.data) return <Loading rows={8} />
+  if (!q.data || !st.data || !v.data) {
+    const error = q.error ?? st.error ?? v.error
+    return error ? <ErrorBox error={error} /> : <Loading rows={8} />
+  }
   const set = v.data.settings
   return <Editor usual={q.data.usual} first={{ layouts: { ...q.data.usual, ...q.data.mine }, off: { bars: set.still, next: set.hide_next, address: set.hide_address }, tagline: st.data.branding.tagline }} st={st.data} />
 }

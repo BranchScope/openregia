@@ -1,6 +1,5 @@
 {
   "_name": "日本語",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "このページを開けませんでした",
     "reload_the_page": "ページを再読み込み",
@@ -403,7 +402,7 @@
     "without_an_artist": "アーティストなし",
     "without_a_cover": "カバーなし",
     "delete_what": "{what}を削除しますか?",
-    "the_files_are_deleted": "ファイルはライブラリから削除され、すべてのプレイリストから外れます。元に戻せません。",
+    "the_files_are_deleted": "ライブラリとすべてのプレイリストから消えます。ごみ箱にある間は、「元に戻す」または操作の記録から戻せます。",
     "upload_tracks": "曲をアップロード",
     "more_music_actions": "音楽のその他の操作",
     "found_found_files_added_new_removed": "{found}個のファイル: 新規{added}、削除{removed}、更新{updated}",
@@ -525,9 +524,7 @@
     "measured_loudness_lufs": "測定値: {loudness} LUFS",
     "search_by_title_artist_or_album": "タイトル、アーティスト、アルバムで検索",
     "no_tracks_found_sentence": "曲が見つかりません。",
-    "doubles": "ダブり",
-    "find_doubles": "音からダブりを見つける",
-    "find_doubles_help": "これらの曲はタイトルとアーティストが同じです。「ダブり」は、名前が違っていても同じ録音を音で見分けます。",
+    "find_doubles": "ダブりを見つける",
     "doubles_intro": "名前が違っていても、同じ録音がライブラリに複数あるものです。残すコピーを選んでください。プレイリスト、リクエスト、統計で、ほかのコピーの代わりになります。",
     "doubles_how": "OpenRegia は裏で全曲を1回ずつ聴いて、どれが同じ録音かを知らせます。指示があるまで何も削除しません。",
     "look_for_doubles": "ダブりを探す",
@@ -576,7 +573,15 @@
     "keep_all_intro": "聴き終わりましたか? このページのすべての録音で、選んだコピーをまとめて残せます。",
     "keep_for_n": {
       "other": "{n}件の録音で選んだコピーを残す"
-    }
+    },
+    "only_the_first_are_shown": "{total}件中、最初の{n}件を表示しています。ほかを探すには、言葉を入力してください。",
+    "same_title_and_artist": "タイトルとアーティストが同じ",
+    "same_title_explained": "これらの曲はタイトルとアーティストが同じです。それでもライブ版やリミックスなど、別のものかもしれません。削除する前に聴いて確かめてください。",
+    "choose_the_files_on_this_device": "この端末のファイルを選んでください。タイトル、アーティスト、カバーはファイルから読み取ります。",
+    "what_you_upload_goes_on_air": "アップロードした曲は、プレイリスト「{name}」で自動的に放送されます。",
+    "playlists_of_this_track": "入っているプレイリスト",
+    "lyrics_and_rights": "歌詞と権利",
+    "label_composer_isrc": "レーベル、作曲者、ISRC"
   },
   "my_account": {
     "my_profile": "マイプロフィール",
@@ -707,7 +712,8 @@
     "to_the_day": "終了日",
     "play_each_track_only_once_then": "各曲を1回だけ流し、ローテーションに戻る",
     "start_and_end_are_the_same": "開始と終了が同じです。その時刻に始まり、1回だけ流れます。",
-    "add_a_time_slot": "時間枠を追加"
+    "add_a_time_slot": "時間枠を追加",
+    "only_in_a_period": "1年のうち特定の期間だけ"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "DJごとに接続情報があります。接続すると通常の番組が生放送に切り替わり、終わると自動で戻ります。",
@@ -876,7 +882,7 @@
     "the_round_starts_again": "一巡を最初から始めます",
     "the_tracks_stay_in_your_music": "曲は音楽に残ります。プレイリストと番組表の時間枠は削除されます。",
     "playlist_deleted": "プレイリストを削除しました",
-    "each_playlist_decides_what_plays": "何をいつ流すかはプレイリストが決めます。ローテーション中のものは重みに応じて交代で流れ、時間枠のあるものが優先されます。",
+    "each_playlist_decides_what_plays": "何をいつ流すかはプレイリストが決めます。終日流れるものは交代で流れ、時間が決まっているものが優先されます。",
     "new_playlist": "新しいプレイリスト",
     "no_playlists": "プレイリストがありません",
     "without_an_active_playlist_the_station": "有効なプレイリストがないと、何を流せばよいか分かりません。作成して曲を追加してください。",
@@ -927,7 +933,6 @@
     "every_hour_at_minute_minute": "毎時 {minute}分",
     "managed_by_the_audio_code": "音声コードで管理",
     "in_rotation": "ローテーション中",
-    "when_all_day": "{when}、終日",
     "when_in_n_time_slots": "{when}、時間枠{n}件",
     "settings_of_name": "{name} の設定",
     "create_the_playlist": "プレイリストを作成",
@@ -956,23 +961,17 @@
     "a_list_of_files_m3u": "ファイルのリスト(M3UまたはPLS)",
     "safety_margin": "余裕",
     "how_many_seconds_to_store_up": "始める前にためておく秒数。",
-    "its_the_normal_programming_the_higher": "通常の番組です。重みが大きいほどよく選ばれます。",
     "one_every_so_many_tracks": "数曲ごとに1回",
-    "good_for_jingles": "ジングルに向いています。",
     "one_every_so_many_minutes": "数分ごとに1回",
     "once_an_hour": "1時間に1回",
-    "at_an_exact_minute_news_time": "決まった分に流します。ニュースや時報など。",
     "i_manage_it_in_the_audio": "音声コードで自分で管理",
     "available_as_a_source": "詳細設定でソースとして使えます。自動では流れません。",
-    "weight_weight": "重み: {weight}",
-    "it_only_matters_compared": "同じ時間にローテーションに入っているほかのプレイリストとの比較でだけ意味を持ちます。",
     "every_how_many_tracks": "何曲ごと",
     "tracks_lowercase": "曲",
     "every_how_many_minutes": "何分ごと",
     "at_minute": "何分に",
     "for_example_at_first_at_second": "例: {first}、{second}…",
     "time_slots": "時間枠",
-    "without_time_slots_the_playlist": "時間枠がなければ、プレイリストはいつでも使われます。時間枠があると、その時間だけ流れ、ローテーション中のものより優先されます。",
     "when_its_off_it_keeps": "オフの間も曲は残りますが、放送には出ません。",
     "interrupts_the_current_track": "再生中の曲を中断する",
     "at_the_set_time_it_starts": "設定した時刻に、曲の終わりを待たずにすぐ始まります。",
@@ -983,7 +982,29 @@
     "can_be_requested": "リクエスト可能",
     "if_listener_requests_are_turned_on": "リスナーのリクエストがオンの場合。",
     "can_be_listened_to_on_demand": "個別に聴ける",
-    "if_listening_to_single_tracks": "公開ページで曲ごとの試聴がオンの場合。"
+    "if_listening_to_single_tracks": "公開ページで曲ごとの試聴がオンの場合。",
+    "plays_all_day": "終日、ほかと交代で",
+    "plays_all_day_help": "ステーションのふだんの音楽です。",
+    "plays_at_certain_times": "決まった時間だけ",
+    "plays_at_certain_times_help": "たとえば毎晩20時から22時まで。その時間は、ほかのプレイリストの代わりに流れます。",
+    "plays_now_and_then": "ときどき、曲の合間に",
+    "plays_now_and_then_help": "ジングル、ニュース、時報向けです。",
+    "how_often": "頻度",
+    "how_often_weight": "選ばれる頻度: 重み {weight}",
+    "share_of_the_tracks": "曲の約{percent}%がここから流れ、残りは{names}からです。",
+    "the_only_one_all_day": "終日流れるプレイリストはほかにありません。音楽はすべてここから流れます。",
+    "the_rest_of_the_time": "それ以外の時間に流れるもの: {names}。",
+    "nothing_the_rest_of_the_time": "それ以外の時間に流すものがありません。終日流れるプレイリストがないためです。作成しないと、ステーションは無音になります。",
+    "n_more_playlists": {
+      "other": "ほか{n}件"
+    },
+    "if_two_play_at_the_same_time": "ほかと時間が重なる場合",
+    "they_take_turns_by_weight": "交代で流れます。重みが大きいほど、多く選ばれます。",
+    "only_from_a_lineup_or_the_code": "構成または音声コードからのみ",
+    "turned_off_group": "オフ",
+    "search_a_playlist": "プレイリストを検索",
+    "no_playlist_plays_all_day": "終日流れるプレイリストがありません。どのプレイリストの時間でもないときは、流すものがありません。",
+    "to_add_many_at_once": "まとめて追加するには、<a>音楽</a>で曲にチェックを入れて「プレイリスト」を押してください。"
   },
   "podcasts": {
     "arts": "アート",
@@ -1301,7 +1322,7 @@
     "used_of_most": ""
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "プレイリスト、番組表、DJ、履歴、統計が削除されます。元に戻せません。",
+    "playlists_schedule_djs_history_and_statistics": "プレイリスト、番組表、DJ、履歴、統計が削除されます。ごみ箱にある間は「元に戻す」で戻せますが、履歴と統計は戻りません。",
     "delete_the_station": "ステーションを削除",
     "name_deleted": "{name} を削除しました",
     "count_right_now": "現在{count}。",
@@ -1556,7 +1577,7 @@
     "n_people_at_most": {
       "other": "最大{n}人"
     },
-    "podcast_lowercase": "エピソード:",
+    "an_episode_of_podcast": "<b>{name}</b>（{podcast}のエピソード）",
     "to_try_in_month": "{month}に試すこと",
     "how_the_month_is_counted": "聴取時間は、ほかのプラットフォームで視聴している人も含めた全員の合計です。長さの違う月は1日あたりで比べます。自動で聴くプログラムは数えません。",
     "how_the_month_is_counted_without_people": "残っているのは1分ごとの接続人数だけです。誰がどこから聴いたかはわかりません。",
@@ -1752,10 +1773,10 @@
     "n_restarts": {
       "other": "再起動{n}回"
     },
-    "created_lowercase": "作成",
-    "edited": "編集",
-    "deleted_lowercase": "削除",
-    "ran": "実行",
+    "who_created_what": "<b>{who}</b>が{what}を作成しました",
+    "who_edited_what": "<b>{who}</b>が{what}を編集しました",
+    "who_deleted_what": "<b>{who}</b>が{what}を削除しました",
+    "who_ran_what": "<b>{who}</b>が{what}を実行しました",
     "empty": "空",
     "yes_lowercase": "はい",
     "who_changed_what_and_when": "だれが何をいつ変更したか。",
@@ -2653,18 +2674,35 @@
     "november": "11月",
     "december": "12月",
     "month_and_year": "{year}年{month}",
-    "day_of_the_month": "{month}{day}日",
+    "day_in_january": "1月{day}日",
+    "day_in_february": "2月{day}日",
+    "day_in_march": "3月{day}日",
+    "day_in_april": "4月{day}日",
+    "day_in_may": "5月{day}日",
+    "day_in_june": "6月{day}日",
+    "day_in_july": "7月{day}日",
+    "day_in_august": "8月{day}日",
+    "day_in_september": "9月{day}日",
+    "day_in_october": "10月{day}日",
+    "day_in_november": "11月{day}日",
+    "day_in_december": "12月{day}日",
     "choose_another_month": "この月は表示するものがありません。別の月を選んでください。",
     "this_month_is_not_over": "今月はまだ終わっていません。終わると送れます。",
     "nobody_to_send_the_month_to": "送り先がありません。先に受け取る人を選んでください。",
     "too_many_addresses": "アドレスが多すぎます。最大20件です。",
     "month_of_station": "{station} の{month}",
-    "month_hours_listened": "聴取時間 {n}時間",
+    "month_hours_listened": {
+      "other": "聴取時間 {n}時間"
+    },
     "month_more_than": "{month}より{n}%増",
     "month_less_than": "{month}より{n}%減",
     "month_same_as": "{month}とほぼ同じ",
-    "month_people": "{n}人が聴きました",
-    "month_people_a_day": "1日平均{n}人",
+    "month_people": {
+      "other": "{n}人が聴きました"
+    },
+    "month_people_a_day": {
+      "other": "1日平均{n}人"
+    },
     "month_peak": "最大同時人数: {n}人({day})",
     "month_first_show": "一番聴かれた番組: {name}",
     "month_first_track": "一番聴かれた曲: {title}、{artist}",
@@ -2672,9 +2710,15 @@
     "open_the_page_of_the_month": "月のページを開く",
     "why_this_mail": "このメールは、{station} があなたのアドレスを指定したため、月に1回届きます。停止するには、ステーションの運営者に連絡してください。",
     "month_of_sponsor": "{station} の{name}、{month}",
-    "sponsor_plays": "放送 {n}回",
-    "sponsor_contacts": "最後まで聴かれた回数 {n}回",
-    "sponsor_people": "聴いた人 {n}人",
+    "sponsor_plays": {
+      "other": "放送 {n}回"
+    },
+    "sponsor_contacts": {
+      "other": "最後まで聴かれた回数 {n}回"
+    },
+    "sponsor_people": {
+      "other": "聴いた人 {n}人"
+    },
     "open_the_report": "レポートを開く",
     "why_this_mail_sponsor": "このメールは、あなたが {station} のスポンサーのため、月に1回届きます。停止するには、ステーションに連絡してください。",
     "page_of_the_month": "月のページ",
@@ -2740,6 +2784,15 @@
     "cleaning_needs_n_gb_free": "サーバーのディスクに {n} GB の空きが必要ですが、{free} GB しかありません。何か削除してもう一度お試しください。",
     "this_backup_is_of_a_newer_version": "このバックアップは OpenRegia {version} で作成されましたが、こちらは {here} です。先に OpenRegia を更新してから復元してください",
     "almost_all_the_tracks_are_missing": "{n} 曲がストレージに見つかりません。ほとんどすべてです。ディスクは接続されていますか？曲はプレイリストや入力した内容と一緒にライブラリに残ります。自分でファイルを削除した場合は、「音楽」でも曲を削除してください。",
+    "the_backups_go_to_this_storage": "自動バックアップの保存先がこのストレージです。先に別の保存先を選んでください",
+    "the_certificate_expires_and_is_not_renewed": "{domain} の HTTPS 証明書は {date} に期限が切れますが、更新できませんでした。{error}",
+    "the_certificate_has_expired": "{domain} の HTTPS 証明書は {date} に期限が切れました。{error}",
+    "port_80_has_to_reach_this_server": "更新するには、Let’s Encrypt がポート 80 でこのサーバーに接続できる必要があります。ドメイン、ルーター、ファイアウォールを確認してください。自動的に再試行されます。",
+    "check_the_storage_and_make_one_by_hand": "「システム > バックアップ」を開いて手動で作成してください。再び失敗する場合は、ストレージを確認するか別のものを選んでください。",
+    "the_continuous_backup_is_stuck": "連続バックアップが何時間もストレージに届いていません: {error}",
+    "making_a_backup_needs_n_gb": "バックアップには {need} GB の空き容量が必要ですが、残りは {free} GB です。空きを増やしてからもう一度お試しください",
+    "the_email_server_refused_address": "メールサーバーが {address} を拒否しました: {error}",
+    "the_address_has_moved_to": "アドレスは {address} に移動しました。ここで変更しないとメッセージが途中で失われます",
     "this_key_can_only_read": "",
     "this_key_has_expired": "",
     "choose_at_least_one_permission": "",
@@ -4524,7 +4577,7 @@
       "other": "動画を{n}本作成中: {list}"
     },
     "no_show_chosen": "なし",
-    "put_back_lowercase": "元に戻しました",
+    "who_put_what_back": "<b>{who}</b>が{what}を元に戻しました",
     "put_back_on_date": "{date}に元に戻しました",
     "everything_is_as_it_was": "すべて元どおりです",
     "put_this_back_as_it_was": "元の状態に戻しますか?",
@@ -5282,7 +5335,10 @@
     "take_it_out_of_the_video": "映像から外す",
     "drag_the_pieces_where_you_want": "要素を好きな場所へドラッグします。白い点を引くと大きさが変わります。",
     "back_to_the_usual_places": "いつもの配置に戻す",
-    "next_track": "次の曲"
+    "next_track": "次の曲",
+    "the_microphone_was_disconnected": "マイクが見つかりません。接続し直してから、もう一度オンにしてください。",
+    "the_camera_was_disconnected": "カメラの接続が切れました。つなぎ直してからもう一度オンにしてください。",
+    "your_microphone_is_gone": "マイクの接続が切れました。マイクをつなぐと自動的にオンになります。"
   },
   "extensions": {
     "extensions": "",

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"hash/crc32"
 	"io"
 	"os"
@@ -55,6 +56,11 @@ func receiveChunk(c *Ctx) (string, error) {
 			return "", &Error{409, i18n.Err("resuming_the_upload"), "resume"}
 		}
 	}
+	if !c.App.HasRoom(total - offset) { // found at once, not after an hour of upload, and the database needs room to write too
+		os.Remove(p)
+		_, _ = io.Copy(io.Discard, io.LimitReader(c.R.Body, 64<<20)) // otherwise the browser sees a connection that drops, and tries again
+		return "", bad("the_disk_is_full")
+	}
 	f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return "", err
@@ -98,9 +104,9 @@ func uploadMedia(c *Ctx) error {
 	lock.Lock()
 	defer lock.Unlock()
 	// Same name but a different file: both are kept, nothing is silently overwritten.
-	if old, err := d.Stat(dst); err == nil {
-		if fi, e := os.Stat(tmp); e == nil && fi.Size() != old.Size && c.Q("overwrite") != "1" {
-			dst = core.FreeName(d, dst)
+	if c.Q("overwrite") != "1" && !sameFile(d, dst, tmp) {
+		if dst, err = core.FreeName(d, dst); err != nil {
+			return err
 		}
 	}
 	m, err := c.App.StoreUpload(c.Station.MediaStorageID, dst, tmp)
@@ -115,4 +121,41 @@ func uploadMedia(c *Ctx) error {
 	}
 	c.Audit("create", "track", m.ID, m.Path, nil)
 	return c.JSON(map[string]any{"done": true, "media": m})
+}
+
+// sameFile tells whether a storage already has this very file under that name. The same length is not enough: a spot made again in the
+// same program often has exactly that of the one before.
+func sameFile(d storage.Driver, p, file string) bool {
+	old, err := d.Stat(p)
+	if err != nil || old.Dir {
+		return false
+	}
+	if fi, err := os.Stat(file); err != nil || fi.Size() != old.Size {
+		return false
+	}
+	there, err := d.Local(p)
+	if err != nil {
+		return false
+	}
+	x, err := os.Open(there)
+	if err != nil {
+		return false
+	}
+	defer x.Close()
+	y, err := os.Open(file)
+	if err != nil {
+		return false
+	}
+	defer y.Close()
+	a, b := make([]byte, 1<<16), make([]byte, 1<<16)
+	for {
+		n, e := io.ReadFull(x, a)
+		m, _ := io.ReadFull(y, b)
+		if !bytes.Equal(a[:n], b[:m]) {
+			return false
+		}
+		if e != nil {
+			return e == io.EOF || e == io.ErrUnexpectedEOF
+		}
+	}
 }

@@ -232,7 +232,7 @@ func (a *App) Here(ctx context.Context, host string) []string {
 }
 
 // WHIP takes in a program that uses WebRTC, and gives it the answer.
-func (a *App) WHIP(ctx context.Context, station, key, offer, host, from string) (answer string, leave func(), err error) {
+func (a *App) WHIP(ctx context.Context, station, key, offer, host, from string, ended func()) (answer string, leave func(), err error) {
 	if a.RTC == nil {
 		return "", nil, i18n.Err("webrtc_is_not_available_on_this_server")
 	}
@@ -249,7 +249,7 @@ func (a *App) WHIP(ctx context.Context, station, key, offer, host, from string) 
 	if err != nil {
 		return "", nil, err
 	}
-	answer, leave, err = a.RTC.Take(offer, a.Here(ctx, host), ingest.NewWebRTC(f, gone), func() { close(gone); over() })
+	answer, leave, err = a.RTC.Take(offer, a.Here(ctx, host), ingest.NewWebRTC(f, gone), func() { close(gone); over(); ended() })
 	mu.Lock()
 	bye = leave
 	mu.Unlock()

@@ -9,15 +9,19 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/stream"
 	"openregia/internal/vault"
 )
 
@@ -69,8 +73,28 @@ func postJSON(a *App, u string, body any, hdr map[string]string) error {
 	return a.do("POST", u, "application/json", bytes.NewReader(b), hdr, nil)
 }
 
+// arrived is an error after which the other side may have what was sent all the same: a second attempt could make two of it.
+type arrived struct{ error }
+
+func (e arrived) Unwrap() error { return e.error }
+
+// stay refuses an address that only sends to its twin, almost always from http to https: a message that follows it arrives empty. The
+// services that take the message and then show another page are fine.
+func stay(r *http.Request, via []*http.Request) error {
+	same := func(u *url.URL) string {
+		return strings.ToLower(strings.TrimPrefix(u.Hostname(), "www.")) + strings.TrimRight(u.Path, "/")
+	}
+	if first := via[0]; first.Method != r.Method && same(first.URL) == same(r.URL) {
+		return i18n.Err("the_address_has_moved_to", "address", r.URL.Scheme+"://"+r.URL.Host)
+	}
+	if len(via) >= 10 {
+		return errors.New("too many redirects")
+	}
+	return nil
+}
+
 func (a *App) do(method, u, ct string, body io.Reader, hdr map[string]string, out any) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hookWait)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, method, u, body)
 	if err != nil {
@@ -83,11 +107,18 @@ func (a *App) do(method, u, ct string, body io.Reader, hdr map[string]string, ou
 	for k, v := range hdr {
 		req.Header.Set(k, v)
 	}
-	res, err := a.far.Do(req)
+	var gone atomic.Bool
+	req = req.WithContext(httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{WroteRequest: func(i httptrace.WroteRequestInfo) { gone.Store(i.Err == nil) }}))
+	far := *a.far
+	far.CheckRedirect = stay
+	res, err := far.Do(req)
 	if err != nil {
 		var ue *url.Error
 		if errors.As(err, &ue) { // the address may contain secret keys: keep it out of the logs
 			err = ue.Err
+		}
+		if gone.Load() && errors.Is(err, context.DeadlineExceeded) {
+			return arrived{err}
 		}
 		return err
 	}
@@ -238,13 +269,10 @@ var WebhookTypes = []WebhookType{
 		Fields: []WebhookField{{Key: "measurement_id", Label: i18n.Note("measurement_id_g"), Type: "text", Required: true}, {Key: "api_secret", Label: "API secret", Type: "password", Required: true}},
 		send: func(a *App, c map[string]string, _ string, np *NowPlaying, _ func(string) string) error {
 			u := "https://www.google-analytics.com/mp/collect?" + url.Values{"measurement_id": {c["measurement_id"]}, "api_secret": {c["api_secret"]}}.Encode()
-			for _, l := range a.Hub.Clients(np.Station.ID) { // no IP address is transmitted
+			return several(a.Hub.Clients(np.Station.ID), func(l *stream.Client) error { // no IP address is transmitted
 				id := HashToken(l.Hash + a.Settings().Secret)[:20]
-				if err := postJSON(a, u, map[string]any{"client_id": id, "events": []any{map[string]any{"name": "listening", "params": map[string]any{"station": np.Station.ShortName, "engagement_time_msec": 60000, "session_id": id}}}}, nil); err != nil {
-					return err
-				}
-			}
-			return nil
+				return postJSON(a, u, map[string]any{"client_id": id, "events": []any{map[string]any{"name": "listening", "params": map[string]any{"station": np.Station.ShortName, "engagement_time_msec": 60000, "session_id": id}}}}, nil)
+			})
 		}},
 	{Type: "matomo", Name: "Matomo", Description: i18n.Note("every_minute_sends_the_number"), Triggers: []string{"periodic"},
 		Fields: []WebhookField{{Key: "url", Label: i18n.Note("matomo_address"), Type: "url", Required: true}, {Key: "site_id", Label: i18n.Note("site_id"), Type: "text", Required: true}, {Key: "token", Label: i18n.Note("token_optional"), Type: "password"}},
@@ -253,15 +281,43 @@ var WebhookTypes = []WebhookType{
 			for _, l := range a.Hub.Clients(np.Station.ID) {
 				reqs = append(reqs, "?"+url.Values{"idsite": {c["site_id"]}, "rec": {"1"}, "_id": {HashToken(l.Hash + a.Settings().Secret)[:16]}, "action_name": {"Listening / " + np.Station.Name}, "url": {a.URL("/listen/" + l.Mount)}, "ua": {l.UserAgent}, "ping": {"1"}}.Encode())
 			}
-			if len(reqs) == 0 {
-				return nil
+			for some := range slices.Chunk(reqs, 200) { // it writes them down one by one, and would not answer in time
+				body := map[string]any{"requests": some}
+				if c["token"] != "" {
+					body["token_auth"] = c["token"]
+				}
+				if err := postJSON(a, strings.TrimRight(c["url"], "/")+"/matomo.php", body, nil); err != nil {
+					return err
+				}
 			}
-			body := map[string]any{"requests": reqs}
-			if c["token"] != "" {
-				body["token_auth"] = c["token"]
-			}
-			return postJSON(a, strings.TrimRight(c["url"], "/")+"/matomo.php", body, nil)
+			return nil
 		}},
+}
+
+// several sends one thing for each listener, a few at a time, and stops at the first that goes wrong.
+func several[T any](list []T, send func(T) error) error {
+	var next atomic.Int64
+	var failed atomic.Bool
+	var wg sync.WaitGroup
+	out := make(chan error, 10)
+	for range cap(out) {
+		wg.Go(func() {
+			for !failed.Load() {
+				i := int(next.Add(1)) - 1
+				if i >= len(list) {
+					return
+				}
+				if err := send(list[i]); err != nil {
+					failed.Store(true)
+					out <- err
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	close(out)
+	return <-out
 }
 
 // short cuts a text at the length a service takes.
@@ -330,6 +386,12 @@ func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
 			np = a.Engine(station).NowPlaying()
 		}
 		go func() {
+			done, ok := a.hooks.turn(h.ID, trigger == "periodic")
+			if !ok {
+				slog.Warn("an integration does not keep up: something was not sent", "name", h.Name, "type", h.Type, "event", trigger)
+				return
+			}
+			defer done()
 			if err := a.sendHook(&h, t, trigger, np); err != nil {
 				slog.Warn("integration failed", "name", h.Name, "type", h.Type, "err", err)
 			}
@@ -343,20 +405,7 @@ func (a *App) sendHook(h *model.Webhook, t *WebhookType, trigger string, np *Now
 			return i18n.Err("the_field_name_is_missing", "name", f.Label)
 		}
 	}
-	var err error
-	for i := range 2 { // a second attempt covers momentary outages
-		if err = t.send(a, h.Config, trigger, np, func(s string) string {
-			if np.Show != nil && s == h.Config["message"] && !strings.Contains(s, "{{show.") { // the text is about the music: here it would say nothing
-				return np.Show.Text()
-			}
-			return Render(a.Settings().Locale, s, trigger, np)
-		}); err == nil {
-			break
-		}
-		if i == 0 {
-			time.Sleep(3 * time.Second)
-		}
-	}
+	err := a.deliver(h, t, trigger, np)
 	up := map[string]any{"last_error": ""}
 	if err != nil {
 		up["last_error"] = Explain(err)
@@ -364,6 +413,73 @@ func (a *App) sendHook(h *model.Webhook, t *WebhookType, trigger string, np *Now
 		up["last_sent"] = time.Now()
 	}
 	a.DB.Model(&model.Webhook{}).Where("id = ?", h.ID).Updates(up)
+	return err
+}
+
+// hookTurns keep what each integration has to say from piling up. A service that answers slowly, when a thousand listeners come
+// together, would have a thousand connections.
+type hookTurns struct {
+	mu sync.Mutex
+	by map[uint]*hookTurn
+}
+
+type hookTurn struct {
+	places  chan bool
+	waiting int
+}
+
+var (
+	hookWait  = 15 * time.Second // for an answer
+	hookPause = 3 * time.Second  // between one attempt and the other
+)
+
+const (
+	hooksTogether = 8
+	hooksWaiting  = 2000
+)
+
+// turn waits for a place. What is sent every minute does not wait: if the last time is not over yet, the next one will do.
+func (q *hookTurns) turn(hook uint, regular bool) (done func(), ok bool) {
+	q.mu.Lock()
+	t := q.by[hook]
+	if t == nil {
+		if q.by == nil {
+			q.by = map[uint]*hookTurn{}
+		}
+		t = &hookTurn{places: make(chan bool, hooksTogether)}
+		q.by[hook] = t
+	}
+	if regular && t.waiting > 0 || t.waiting >= hooksWaiting {
+		q.mu.Unlock()
+		return nil, false
+	}
+	t.waiting++
+	q.mu.Unlock()
+	t.places <- true
+	return func() {
+		<-t.places
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		if t.waiting--; t.waiting == 0 {
+			delete(q.by, hook)
+		}
+	}, true
+}
+
+func (a *App) deliver(h *model.Webhook, t *WebhookType, trigger string, np *NowPlaying) (err error) {
+	for i := range 2 { // a second attempt covers momentary outages
+		if err = t.send(a, h.Config, trigger, np, func(s string) string {
+			if np.Show != nil && s == h.Config["message"] && !strings.Contains(s, "{{show.") { // the text is about the music: here it would say nothing
+				return np.Show.Text()
+			}
+			return Render(a.Settings().Locale, s, trigger, np)
+		}); err == nil || trigger == "periodic" || errors.As(err, new(arrived)) {
+			break
+		}
+		if i == 0 {
+			time.Sleep(hookPause)
+		}
+	}
 	return err
 }
 

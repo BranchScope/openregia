@@ -27,6 +27,7 @@ const MaxSteps = 10
 type automations struct {
 	mu    sync.Mutex
 	busy  map[uint]bool
+	clock time.Time     // up to when those that go by the clock have been looked at
 	above map[uint]bool // automations on the listeners that are already past their number
 }
 
@@ -64,20 +65,58 @@ func (a *App) automate(station uint, trigger string, np *NowPlaying, rec *model.
 	}
 }
 
-// runClocks starts, once a minute, those that go by the clock.
+// runClocks starts, once a minute, those that go by the clock. It looks at all the time since it last did: during an update, or when
+// the database is slow, a minute can pass without anybody looking.
 func (a *App) runClocks() {
-	var l []model.Automation
-	a.DB.Where("is_enabled AND trigger = 'clock'").Order("id").Find(&l)
-	for _, x := range l {
-		now := time.Now().In(a.Engine(x.StationID).Loc())
-		if now.Hour()*100+now.Minute() != x.Clock || len(x.Days) > 0 && !slices.Contains(x.Days, (int(now.Weekday())+6)%7+1) {
-			continue
-		}
-		if x.LastRun != nil && time.Since(*x.LastRun) < 2*time.Minute {
-			continue
-		}
-		go a.runAutomation(x, "clock", nil, nil, false)
+	now := time.Now()
+	after := now.Add(-3 * time.Minute)
+	if a.autos.clock.After(after) {
+		after = a.autos.clock
 	}
+	var l []model.Automation
+	if a.DB.Where("is_enabled AND trigger = 'clock'").Order("id").Find(&l).Error != nil {
+		return
+	}
+	a.autos.clock = now
+	for _, x := range l {
+		if at := lastClock(&x, now.In(a.Engine(x.StationID).Loc()), after); !at.IsZero() && (x.LastRun == nil || x.LastRun.Before(at)) {
+			go a.runAutomation(x, "clock", nil, nil, false)
+		}
+	}
+}
+
+// lastClock is the last time the hour of an automation struck, after a moment and up to now. Zero if it did not.
+func lastClock(x *model.Automation, now, after time.Time) time.Time {
+	for d := now; ; d = d.AddDate(0, 0, -1) {
+		day := time.Date(d.Year(), d.Month(), d.Day(), 12, 0, 0, 0, d.Location())
+		t := strikes(day, x.Clock)
+		if !t.After(after) {
+			return time.Time{}
+		}
+		if !t.After(now) && (len(x.Days) == 0 || slices.Contains(x.Days, (int(day.Weekday())+6)%7+1)) {
+			return t
+		}
+	}
+}
+
+// strikes is when the clock shows an hour (HHMM) on a day. Once a year the clocks jump over an hour: what was due in it starts as
+// they jump. And once a year an hour comes twice: only the first counts.
+func strikes(day time.Time, clock int) time.Time {
+	t := time.Date(day.Year(), day.Month(), day.Day(), clock/100, clock%100, 0, 0, day.Location())
+	from, to := t.ZoneBounds()
+	if shown := t.Hour()*100 + t.Minute(); shown > clock {
+		return from
+	} else if shown < clock {
+		return to
+	}
+	if !from.IsZero() {
+		_, before := from.Add(-time.Second).Zone()
+		_, since := t.Zone()
+		if first := t.Add(time.Duration(since-before) * time.Second); first.Before(from) && first.Hour()*100+first.Minute() == clock {
+			return first
+		}
+	}
+	return t
 }
 
 // RunAutomation runs one now, to try it.

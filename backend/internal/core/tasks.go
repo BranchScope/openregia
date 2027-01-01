@@ -64,6 +64,7 @@ func (a *App) runScheduler() {
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
 		{10, 8, guard("trial of the backups", a.scheduledTrial)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
+		{2, 1, guard("shows cut by a restart", a.rescue)},
 		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes(); a.tendBin(); a.tendChanges(); a.tendLocal() })},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
@@ -172,11 +173,12 @@ func (a *App) cleanup() {
 	now := time.Now()
 	a.DB.Where("expires_at < ?", now).Delete(&model.Session{})
 	a.DB.Where("expires_at < ?", now).Delete(&model.LoginToken{})
+	// The stations are named because the indexes begin with them: otherwise these two read years of rows, every hour.
 	if s.HistoryDays > 0 {
-		a.DB.Where("started_at < ?", now.AddDate(0, 0, -s.HistoryDays)).Delete(&model.SongHistory{})
+		a.DB.Where("station_id IN (SELECT id FROM stations) AND started_at < ?", now.AddDate(0, 0, -s.HistoryDays)).Delete(&model.SongHistory{})
 	}
 	if s.ListenerDays > 0 {
-		a.DB.Where("started_at < ? AND ended_at IS NOT NULL", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.Listener{})
+		a.DB.Where("station_id IN (SELECT id FROM stations) AND started_at < ? AND ended_at IS NOT NULL", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.Listener{})
 	}
 	a.DB.Where("moment < ?", now.AddDate(-2, 0, 0)).Delete(&model.ViewerSample{})
 	a.cleanMessages(now.AddDate(0, 0, -30))

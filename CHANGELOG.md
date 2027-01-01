@@ -26,6 +26,130 @@ The pages, the addresses, the music and the settings are the ones you know. What
 
 **Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.
 
+## 1.11.10
+
+**Music and playlists in everyday words**
+
+- 🗓️ A playlist now asks when it plays like this: all day in turn with the others, only at certain times, or now and then between the tracks. Before there were "rotation", "weight" and "time slots". It also says how many of the tracks come from it
+- 📂 The list of the **Playlists** is in the same groups, with a search when they are many. An empty playlist offers what fills it: tracks, files or a folder
+- 🎼 An empty library has the button to upload right there, and says in which playlist the tracks go
+- 👯 "Doubles" and "Duplicates" are one page, **Music > Duplicates**, with what to compare at the top: the same recording, or the same title
+- 🏷️ The menu of a track also says which playlists it is in. Lyrics, label and the codes for the rights are folded
+- 🗑️ Deleting a track no longer says that it can't be undone: it can, from the bin
+
+Your playlists play as before: only the words changed.
+
+## 1.11.9
+
+**The panel keeps your place**
+
+From here on the fixes are about what was hard to use. We went through the panel like somebody who opens it for the first time, from a phone and from a computer.
+
+- ↩️ Going back, a page is where you left it. A page opened from the menu starts from its top
+- ✍️ Esc on a form with something written in it asks before throwing it away
+- ⌨️ **Ctrl+Z** undoes what you just did, like the Undo button, which also stays on the screen longer
+- 💾 The forms of a quiz, of the chart and of a gift close once saved. They stayed open as if nothing had happened, and whoever pressed Save again had two
+- 👆 Small boxes and the menu button have room for a finger
+- 🌍 "On air 1 times" is gone: plurals, dates and sentences are written the way each language does
+- ♿ The focus goes where you expect after every window, and comes back to the button that opened it
+
+There is nothing to turn on.
+
+## 1.11.8
+
+**Large stations open in a moment**
+
+We tried OpenRegia with 20 million listens in the archive, as a large radio has after some years.
+
+- 💿 The list for royalties took more than five minutes for two days of music. Now 0.6 seconds, and 3 seconds for a month
+- 💡 The advice in **Statistics** took two minutes. Now 10 seconds
+- 🚀 Starting, and the cleanup of every hour, no longer read all the past listens: 4 to 8 GB less from the disk each time
+- 🎶 Many people can open the list of the tracks to request at the same time without slowing the radio: it is read once every five seconds, and not once for each of them
+
+There is nothing to turn on.
+
+## 1.11.7
+
+**The server notices by itself when something goes wrong**
+
+- 💾 If the backup of the night fails, you get a notice and OpenRegia tries again every hour until the morning. Before, it was only written in **System > Backups**
+- 🈵 A backup or an upload that doesn't fit on the disk is refused at once, and 200 MB always stay free. With a full disk the database stops, and the station with it
+- 🔐 When the HTTPS certificate can't be renewed you get a notice long before it expires, with the reason. An expired one is replaced without restarting
+- ⬆️ An upload never takes the place of a different file with the same name, even when the storage doesn't say if the name is free
+- 🗄️ A storage that stops answering no longer holds up the others
+- 📬 If one address no longer exists, everybody else still gets the mail, once. Servers that refused the mail because of how OpenRegia introduced itself now take it
+- 🔗 Integrations: if an address has moved, a message says where to. Before, its messages arrived empty
+- 📣 A Telegram notice such as "the disk is almost full" is sent again if it doesn't get through
+- ⏰ Automations at a fixed time start once on the nights when the clocks change
+- 🧹 A restore stopped halfway no longer leaves a copy of the database among the files
+
+There is nothing to turn on.
+
+## 1.11.6
+
+**Live shows that keep everything, and keep going**
+
+- 🎙️ An update, a power cut or a sudden stop in the middle of a show no longer throws away its recording. What was recorded goes to the storage a minute after the start, and if the show goes on, its video and the voices recorded on their own go on too
+- 🧑‍🎤 "Record each voice" goes on to the end even if the line of the DJ drops, or the studio is opened on a second page
+- 🈵 With the disk full the DJ stays on air, and what was recorded until then is kept
+- 🎧 A microphone that is unplugged is heard again as soon as there is another one. A camera that is unplugged turns off, instead of leaving its last picture in the video
+- 📺 A live video that never stops no longer freezes after 24 days and 20 hours, which is when the times written in the video run out
+- 🧠 A long show with a camera and the program for the PC no longer fills the memory of the server
+- 🤖 The bots stay in the calls of Telegram and Discord when the database or the station restarts
+- 📡 An address that relays another radio comes back by itself when that radio goes mute without hanging up
+- ⏱️ With the short delay, players no longer stall for 8 seconds at a time after the station restarts
+- 🔒 Strangers can no longer take all the places for who sends by SRT, and the password of the phone number never goes to another server by itself
+
+There is nothing to turn on.
+
+## 1.11.5
+
+**What goes on air is what you asked for**
+
+- 💼 On a busy station a sponsor could play twice as many times as it bought: 8 instead of 4. Now the count is right, whatever the station plays in between
+- 📋 A lineup every hour took over almost the whole program, 22 tracks out of 24. Now it plays once an hour. And "play once" means once
+- 🔇 After a lineup with its own hours the station could stay silent, if there was no other music. Now it plays the same tracks by themselves
+- 🆕 In playlists that fill by themselves, "at most 100 tracks, the newest first" took any 100. Now it takes the newest. With 50,000 tracks it also takes 0.4 seconds
+- 🎷 "Genre is not jazz" also leaves out "Rock; Jazz", and the copy of such a playlist also lets tracks go
+- 🕰️ The times in the **Queue** are the ones at which the tracks start, also with jingles in between
+- 🔄 **Rebuild the queue** really chooses other tracks
+- 🎭 The dress rehearsal counts the sponsors right, and sees what has just been on air
+- 🌦️ An announcement with the weather is said even when the forecast doesn't answer
+- 🌙 The night summer time ends, the news plays once an hour
+- 📄 The track details exported as CSV have every track, once. You can edit the file and import it again in every language
+- 🩹 A damaged file no longer makes the queue start over every five minutes
+
+There is nothing to turn on.
+
+## 1.11.4
+
+**The standby server, the Telegram bot and the automations**
+
+- 🛟 If the [standby server](docs/standby-server.md) had to go on air in the middle of a copy, the copy could take it off the air, or delete what it had recorded. Now it stays on air, with everything it records
+- 👤 After a copy, who was signed in on the standby server could become another person. Now only the same person stays in
+- ⏰ An automation that goes by the clock also runs when an update falls on its minute
+- 🤖 The Telegram bot answers again after you change it for another one, or after a week without messages. It also shows the last messages when they are long
+- 🔌 If too many files were open for a moment, programs that use Shoutcast and SFTP could no longer connect until a restart. Now they can
+- ❓ A quiz closes even when its winner can't be drawn, and you can draw again
+
+There is nothing to turn on.
+
+## 1.11.3
+
+**Live shows that don't close by themselves**
+
+- 📶 When the phone woke up or the line came back, one request without an answer was enough to close the **Studio**, and the show with it. Now what is open stays open. The public page no longer says that the station doesn't exist
+- 🎙️ If the microphone is unplugged, or a headset goes out of range, the Studio tells you, and the next press opens the microphone that is there
+- 🔴 The microphone no longer stays on after a voice message, if you pressed twice or left the page
+- 👥 A guest whose phone goes off no longer keeps a place, nor holds back the sound of the others. And one who writes without stopping can no longer put the host out
+- 🐢 Guests go on talking also while the database is slow: before, up to 6.4 seconds of silence
+- 🎥 Video sent from OBS with WHIP keeps its time after six hours and a half, and programs that vanish leave nothing behind
+- 🎧 If the line drops during an episode, the page goes on with the episode from where it was, and not with the live radio
+- 😴 The sleep timer can still be put off in its last five seconds, while the sound is going down
+- 🔔 The control panel shows the messages and requests that arrived while its line was down
+
+There is nothing to turn on.
+
 ## 1.11.2
 
 **Nothing gets lost in the library**

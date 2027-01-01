@@ -1,6 +1,5 @@
 {
   "_name": "Barese",
-  "_fallback": "it",
   "general": {
     "this_page_didnt_open": "Chessa pàgene non z'ha aperte",
     "reload_the_page": "Careche arrete la pàgene",
@@ -417,7 +416,7 @@
     "without_an_artist": "Senza artiste",
     "without_a_cover": "Senza coperdine",
     "delete_what": "Ue scangellà {what}?",
-    "the_files_are_deleted": "Le file se scangèllene da la librerì e se lèvene da tutte le playlist. Non ze pote turnà arrete.",
+    "the_files_are_deleted": "",
     "upload_tracks": "Careche pezze",
     "more_music_actions": "Alde aziune de la museche",
     "found_found_files_added_new_removed": "Acchiate {found} file: {added} nueve, {removed} sparite, {updated} aggiornate",
@@ -544,9 +543,7 @@
     "measured_loudness_lufs": "Mesurate: {loudness} LUFS",
     "search_by_title_artist_or_album": "Cirche pe titole, artiste o album",
     "no_tracks_found_sentence": "Nesciune pezze acchiate.",
-    "doubles": "",
     "find_doubles": "",
-    "find_doubles_help": "",
     "doubles_intro": "",
     "doubles_how": "",
     "look_for_doubles": "",
@@ -601,7 +598,15 @@
     "keep_for_n": {
       "one": "",
       "other": ""
-    }
+    },
+    "only_the_first_are_shown": "",
+    "same_title_and_artist": "",
+    "same_title_explained": "",
+    "choose_the_files_on_this_device": "",
+    "what_you_upload_goes_on_air": "",
+    "playlists_of_this_track": "",
+    "lyrics_and_rights": "",
+    "label_composer_isrc": ""
   },
   "my_account": {
     "my_profile": "U profile mì",
@@ -733,7 +738,8 @@
     "to_the_day": "O dì",
     "play_each_track_only_once_then": "Sone ogne pezze na volta sole, pò turne a la rotazione",
     "start_and_end_are_the_same": "Accumenze e fine sonde uguale: la playlist parte a cchedd'ore e sone na volte.",
-    "add_a_time_slot": "Aggiunge na fascia orarie"
+    "add_a_time_slot": "Aggiunge na fascia orarie",
+    "only_in_a_period": ""
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogne DJ tene le credenziale sò. Quanne se colleghe, la programmazione normale lasse u poste a la dirette, pò ripigghie da sole.",
@@ -905,7 +911,7 @@
     "the_round_starts_again": "U gire accumenze da cape",
     "the_tracks_stay_in_your_music": "Le pezze remanene jind'a la museca tò. Se ne vonne la playlist e le fasce orarie sò.",
     "playlist_deleted": "Playlist scangellate",
-    "each_playlist_decides_what_plays": "Ogne playlist decide ce sone e quanne. Chedde n'rotazione se fascene u turne chu pese; chedde che na fascia orarie passene nnande.",
+    "each_playlist_decides_what_plays": "",
     "new_playlist": "Playlist nove",
     "no_playlists": "Nesciuna playlist",
     "without_an_active_playlist_the_station": "Senza na playlist appecciate la stazione non zape ce ha da sunà. Crìene iune e mìttenge le pezze tu.",
@@ -959,7 +965,6 @@
     "every_hour_at_minute_minute": "Ogne ore, o menute {minute}",
     "managed_by_the_audio_code": "La gestisce u codece audio",
     "in_rotation": "N'rotazione",
-    "when_all_day": "{when} tutte u dì",
     "when_in_n_time_slots": "{when}, jind'a {n} fasce orarie",
     "settings_of_name": "Mbostaziune de {name}",
     "create_the_playlist": "Cree la playlist",
@@ -988,23 +993,17 @@
     "a_list_of_files_m3u": "N'elenghe de file (M3U o PLS)",
     "safety_margin": "Margine de secherezze",
     "how_many_seconds_to_store_up": "Quanda seconde stipà prime d'accumenzà.",
-    "its_the_normal_programming_the_higher": "Iè la programmazione normale. Cchiù iè ierte u pese, cchiù spisse vene scelte.",
     "one_every_so_many_tracks": "Iune ogne tanda pezze",
-    "good_for_jingles": "Bbune pe le sigle.",
     "one_every_so_many_minutes": "Iune ogne tanda menute",
     "once_an_hour": "Na volte a l'ore",
-    "at_an_exact_minute_news_time": "A nu menute precise: notizie, segnale orarie.",
     "i_manage_it_in_the_audio": "La gestische jind'o codece audio",
     "available_as_a_source": "Stà a desposizione come fonde jind'a la configurazione avanzate; da sole non zone.",
-    "weight_weight": "Pese: {weight}",
-    "it_only_matters_compared": "Conde sole rispette a l'alde playlist n'rotazione a cchedd'ore.",
     "every_how_many_tracks": "Ogne quanda pezze",
     "tracks_lowercase": "pezze",
     "every_how_many_minutes": "Ogne quanda menute",
     "at_minute": "O menute",
     "for_example_at_first_at_second": "Pe esembie a le {first}, a le {second}…",
     "time_slots": "Fasce orarie",
-    "without_time_slots_the_playlist": "Senza fasce orarie la playlist stà sembe a desposizione. Che na fascia orarie sone sole a cchedd'ore, e passe nnande a chedde n'rotazione.",
     "when_its_off_it_keeps": "Stutate se tene le pezze ma non va n'onde.",
     "interrupts_the_current_track": "Interrombe u pezze ca stà a sunà",
     "at_the_set_time_it_starts": "A l'ore giuste parte subbete, senza spettà ca fenisce u pezze.",
@@ -1015,7 +1014,30 @@
     "can_be_requested": "Se pote richiede",
     "if_listener_requests_are_turned_on": "Ce le richieste de ci sende stonne appecciate.",
     "can_be_listened_to_on_demand": "Se pote sende quanne se vole",
-    "if_listening_to_single_tracks": "Ce sope a la pàgene pubbleche se podene sende le pezze iune a la volte."
+    "if_listening_to_single_tracks": "Ce sope a la pàgene pubbleche se podene sende le pezze iune a la volte.",
+    "plays_all_day": "",
+    "plays_all_day_help": "",
+    "plays_at_certain_times": "",
+    "plays_at_certain_times_help": "",
+    "plays_now_and_then": "",
+    "plays_now_and_then_help": "",
+    "how_often": "",
+    "how_often_weight": "",
+    "share_of_the_tracks": "",
+    "the_only_one_all_day": "",
+    "the_rest_of_the_time": "",
+    "nothing_the_rest_of_the_time": "",
+    "n_more_playlists": {
+      "one": "",
+      "other": ""
+    },
+    "if_two_play_at_the_same_time": "",
+    "they_take_turns_by_weight": "",
+    "only_from_a_lineup_or_the_code": "",
+    "turned_off_group": "",
+    "search_a_playlist": "",
+    "no_playlist_plays_all_day": "",
+    "to_add_many_at_once": ""
   },
   "podcasts": {
     "arts": "Arte",
@@ -1333,7 +1355,7 @@
     "used_of_most": ""
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Se ne vonne playlist, palinsèste, DJ, storie e statisteche. Non ze pote turnà arrete.",
+    "playlists_schedule_djs_history_and_statistics": "",
     "delete_the_station": "Scangille la stazione",
     "name_deleted": "{name} scangellate",
     "count_right_now": "{count} mo.",
@@ -1594,7 +1616,7 @@
       "one": "",
       "other": ""
     },
-    "podcast_lowercase": "",
+    "an_episode_of_podcast": "",
     "to_try_in_month": "",
     "how_the_month_is_counted": "",
     "how_the_month_is_counted_without_people": "",
@@ -1794,10 +1816,10 @@
       "one": "{n} ripartenze",
       "other": "{n} ripartenze"
     },
-    "created_lowercase": "criate",
-    "edited": "cangiate",
-    "deleted_lowercase": "scangellate",
-    "ran": "eseguite",
+    "who_created_what": "",
+    "who_edited_what": "",
+    "who_deleted_what": "",
+    "who_ran_what": "",
     "empty": "vacande",
     "yes_lowercase": "sìne",
     "who_changed_what_and_when": "Ci ha cangiate ce cose, e quanne.",
@@ -2703,18 +2725,38 @@
     "november": "",
     "december": "",
     "month_and_year": "",
-    "day_of_the_month": "",
+    "day_in_january": "",
+    "day_in_february": "",
+    "day_in_march": "",
+    "day_in_april": "",
+    "day_in_may": "",
+    "day_in_june": "",
+    "day_in_july": "",
+    "day_in_august": "",
+    "day_in_september": "",
+    "day_in_october": "",
+    "day_in_november": "",
+    "day_in_december": "",
     "choose_another_month": "",
     "this_month_is_not_over": "",
     "nobody_to_send_the_month_to": "",
     "too_many_addresses": "",
     "month_of_station": "",
-    "month_hours_listened": "",
+    "month_hours_listened": {
+      "one": "",
+      "other": ""
+    },
     "month_more_than": "",
     "month_less_than": "",
     "month_same_as": "",
-    "month_people": "",
-    "month_people_a_day": "",
+    "month_people": {
+      "one": "",
+      "other": ""
+    },
+    "month_people_a_day": {
+      "one": "",
+      "other": ""
+    },
     "month_peak": "",
     "month_first_show": "",
     "month_first_track": "",
@@ -2722,9 +2764,18 @@
     "open_the_page_of_the_month": "",
     "why_this_mail": "",
     "month_of_sponsor": "",
-    "sponsor_plays": "",
-    "sponsor_contacts": "",
-    "sponsor_people": "",
+    "sponsor_plays": {
+      "one": "",
+      "other": ""
+    },
+    "sponsor_contacts": {
+      "one": "",
+      "other": ""
+    },
+    "sponsor_people": {
+      "one": "",
+      "other": ""
+    },
     "open_the_report": "",
     "why_this_mail_sponsor": "",
     "page_of_the_month": "",
@@ -2790,6 +2841,15 @@
     "cleaning_needs_n_gb_free": "",
     "this_backup_is_of_a_newer_version": "",
     "almost_all_the_tracks_are_missing": "",
+    "the_backups_go_to_this_storage": "",
+    "the_certificate_expires_and_is_not_renewed": "",
+    "the_certificate_has_expired": "",
+    "port_80_has_to_reach_this_server": "",
+    "check_the_storage_and_make_one_by_hand": "",
+    "the_continuous_backup_is_stuck": "",
+    "making_a_backup_needs_n_gb": "",
+    "the_email_server_refused_address": "",
+    "the_address_has_moved_to": "",
     "this_key_can_only_read": "",
     "this_key_has_expired": "",
     "choose_at_least_one_permission": "",
@@ -4588,7 +4648,7 @@
       "other": ""
     },
     "no_show_chosen": "Nesciune",
-    "put_back_lowercase": "",
+    "who_put_what_back": "",
     "put_back_on_date": "",
     "everything_is_as_it_was": "",
     "put_this_back_as_it_was": "",
@@ -5353,7 +5413,10 @@
     "take_it_out_of_the_video": "Livele d'o video",
     "drag_the_pieces_where_you_want": "Trascine le pezze addò le vuè. Tire 'u pallene bianghe pe falle cchiù grosse o cchiù picche.",
     "back_to_the_usual_places": "Tuèrne a le poste de sembe",
-    "next_track": "Prossime pezze"
+    "next_track": "Prossime pezze",
+    "the_microphone_was_disconnected": "",
+    "the_camera_was_disconnected": "",
+    "your_microphone_is_gone": ""
   },
   "extensions": {
     "extensions": "",

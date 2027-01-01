@@ -506,6 +506,7 @@ func (f *Far) watch(t *tick) {
 		f.filmed = now
 		f.tellAs(msgCamera, now)
 	}
+	maps.DeleteFunc(f.taken, func(k *take, _ bool) bool { return !slices.Contains(takes, k) })
 	for _, k := range takes {
 		if f.taken[k] || !k.whole() {
 			continue

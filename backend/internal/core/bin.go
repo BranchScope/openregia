@@ -143,7 +143,9 @@ func (u *undoing) files(rows []undoRow) error {
 		if _, err := d.Stat(b.Bin); err != nil {
 			return i18n.Err("name_is_no_longer_in_the_bin", "name", path.Base(b.Path))
 		}
-		if _, err := d.Stat(b.Path); err == nil {
+		if there, err := storage.Exists(d, b.Path); err != nil {
+			return i18n.Err("the_storage_cant_be_reached_error", "error", Explain(err))
+		} else if there {
 			return i18n.Err("name_has_taken_its_place", "name", path.Base(b.Path))
 		}
 		if err := d.Rename(b.Bin, b.Path); err != nil {

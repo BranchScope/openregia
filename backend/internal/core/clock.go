@@ -23,8 +23,10 @@ type clockHour struct {
 	start time.Time
 }
 
+// hourOf gives the beginning of the hour. It goes back from the instant, because the time alone does not tell which of the
+// two hours from two to three it is, when summer time ends.
 func hourOf(t time.Time) time.Time {
-	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), 0, 0, 0, t.Location())
+	return t.Add(-time.Duration(t.Minute())*time.Minute - time.Duration(t.Second())*time.Second - time.Duration(t.Nanosecond()))
 }
 
 // clockAt finds the clock of the hour that holds an instant. When two of them ask for the same hour, the first one wins.

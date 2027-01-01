@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf16"
 
 	"openregia/internal/core"
 	"openregia/internal/i18n"
@@ -211,7 +212,7 @@ type tgUpdate struct {
 
 // listenTelegram asks Telegram for news. Nothing has to be reachable from outside.
 func (s *Server) listenTelegram() {
-	ctx, offset, said := s.app.Context(), int64(0), ""
+	ctx, offset, said, whose := s.app.Context(), int64(0), "", ""
 	pause := func(d time.Duration, changed <-chan struct{}) {
 		select {
 		case <-ctx.Done():
@@ -225,6 +226,9 @@ func (s *Server) listenTelegram() {
 			pause(time.Minute, changed)
 			continue
 		}
+		if b.Name != whose { // each bot counts on its own
+			offset, whose = 0, b.Name
+		}
 		var news []tgUpdate
 		err := s.app.Telegram(ctx, b, "getUpdates", map[string]any{"offset": offset, "timeout": 50, "allowed_updates": []string{"message", "callback_query"}}, &news)
 		if err != nil {
@@ -235,7 +239,7 @@ func (s *Server) listenTelegram() {
 			pause(10*time.Second, changed)
 			continue
 		}
-		said = ""
+		said, offset = "", 0 // told once, it is enough: after a quiet week Telegram begins to count from another number, maybe a lower one
 		for _, u := range news {
 			offset = u.ID + 1
 			s.answer(ctx, b, &u)
@@ -617,7 +621,9 @@ func (c *chat) messages(edit int64) {
 			}
 			lines = append(lines, mark+m.CreatedAt.In(loc).Format("15:04")+" "+cmp.Or(m.Name, "?")+": "+voiceMark(&m)+clip(m.Text, 400))
 		}
-		text = strings.Join(lines, "\n\n")
+		for text = strings.Join(lines, "\n\n"); len(utf16.Encode([]rune(text))) > 4096 && len(lines) > 1; text = strings.Join(lines, "\n\n") {
+			lines = lines[1:] // Telegram takes no more than this, and an emoji counts for two
+		}
 		_ = c.do("POST", c.base()+"/messages/read", nil, nil)
 	}
 	c.send(c.row.ChatID, edit, text, [][]button{{{"🔄 " + c.t("refresh"), "messages"}}, c.back()})

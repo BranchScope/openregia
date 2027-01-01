@@ -408,6 +408,7 @@ type weather struct {
 type weathers struct {
 	mu   sync.Mutex
 	seen map[string]weather
+	slow time.Time // when it last took too long
 }
 
 // The forecast comes from the Norwegian Meteorological Institute: the whole world, free for everybody, no key.
@@ -419,6 +420,9 @@ func (a *App) weather(ctx context.Context, lat, lon float64) (weather, error) {
 	defer a.weathers.mu.Unlock()
 	if w, ok := a.weathers.seen[key]; ok && time.Since(w.at) < 20*time.Minute {
 		return w, nil
+	}
+	if time.Since(a.weathers.slow) < time.Minute { // the next city would wait as long, and the voice would come too late
+		return weather{}, context.DeadlineExceeded
 	}
 	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
@@ -442,6 +446,9 @@ func (a *App) weather(ctx context.Context, lat, lon float64) (weather, error) {
 		}
 	}
 	if err := getJSON(ctx, weatherAddress+key, &f); err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			a.weathers.slow = time.Now()
+		}
 		return weather{}, err
 	}
 	for i, t := range f.Properties.Timeseries {

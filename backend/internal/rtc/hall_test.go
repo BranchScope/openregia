@@ -277,10 +277,10 @@ func TestHall(t *testing.T) {
 		return same(ann.hears(), map[string]byte{"host": 1, "eve": 4}) && same(eve.hears(), map[string]byte{"host": 1, "ann": 2})
 	})
 
-	list := h.Stop(tape)
+	h.Stop(tape)
 	took := time.Since(tape.begun)
 	names := map[string]string{}
-	for _, v := range list {
+	for _, v := range Found(dir) {
 		names[v.Name] = v.Path
 	}
 	for _, who := range []string{"host", "ann", "bob", "eve"} {

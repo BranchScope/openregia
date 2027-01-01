@@ -245,7 +245,10 @@ func saveVoiceClip(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	dst := core.FreeName(d, storage.Clean(core.VoiceDir+"/"+core.SafeName(title)+".mp3"))
+	dst, err := core.FreeName(d, storage.Clean(core.VoiceDir+"/"+core.SafeName(title)+".mp3"))
+	if err != nil {
+		return err
+	}
 	m, err := c.App.StoreUpload(c.Station.MediaStorageID, dst, out)
 	if err != nil {
 		return err
@@ -369,7 +372,9 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 	defer cancel()
 	if !hi.Late {
 		go func() { // it goes on after this connection: the next one finds it on air
+			mine := false // the connections after the first one find it on air, and come back from here at once
 			_ = l.Air(func(x *core.Live) {
+				mine = true
 				s.rooms.onAir(d.ID)
 				after := "resume"
 				if !x.Resumes() {
@@ -377,7 +382,9 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 				}
 				_ = tell(ctx, ws, map[string]string{"type": "ready", "after": after})
 			})
-			s.rooms.offAir(d.ID)
+			if mine {
+				s.rooms.offAir(d.ID)
+			}
 		}()
 	}
 	go func() {
@@ -486,7 +493,9 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 		}
 		return tell(ctx, ws, map[string]string{"type": "ready", "after": after})
 	})
-	s.rooms.offAir(d.ID)
+	if live != nil { // otherwise they are on air from another page
+		s.rooms.offAir(d.ID)
+	}
 	if err != nil {
 		_ = say("error", i18n.Error(c.Lang(), err))
 		ws.Close(websocket.StatusPolicyViolation, "")

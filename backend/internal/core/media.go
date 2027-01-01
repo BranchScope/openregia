@@ -177,6 +177,9 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 			a.DB.Model(&k).UpdateColumn("mtime", f.Mtime)
 			continue
 		}
+		if badAt[k.Path] == f.Mtime && f.Mtime != 0 { // damaged, and already looked at
+			continue
+		}
 		if f.Mtime != k.Mtime || f.Size != k.Size {
 			jobs = append(jobs, job{f, &k})
 			res.Updated++
@@ -277,6 +280,13 @@ func (a *App) storageChanged(id uint) {
 		a.Bus.Publish(s, "media", nil, false)
 	}
 	a.smartLater()
+}
+
+// ForgetTracks takes the tracks of a storage out of the library, with what was kept for them.
+func (a *App) ForgetTracks(storageID uint) {
+	var ids []uint
+	a.DB.Model(&model.Media{}).Where("storage_id = ?", storageID).Pluck("id", &ids)
+	a.removeMedia(ids)
 }
 
 func (a *App) removeMedia(ids []uint) {

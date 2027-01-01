@@ -101,3 +101,39 @@ func TestFits(t *testing.T) {
 		t.Errorf("seven minutes left: got track %d", got)
 	}
 }
+
+// When summer time ends, the hour from two to three happens twice: what plays every hour plays in both.
+func TestHourThatHappensTwice(t *testing.T) {
+	rome, _ := time.LoadLocation("Europe/Rome")
+	from := time.Date(2027, 10, 31, 0, 30, 0, 0, rome) // at 3:00 it is 2:00 again
+	for name, set := range map[string]func(*planner){
+		"announcement": func(p *planner) { p.announce = []*model.Announcement{{ID: 7, Minute: 10}} },
+		"playlist": func(p *planner) {
+			x := pl(2, "per_hour")
+			x.PerHourMinute = 10
+			p.pls = append(p.pls, x)
+		},
+		"clock": func(p *planner) {
+			p.pls = append(p.pls, pl(2, "advanced"))
+			p.clocks = onClock(model.ClockSlot{At: 10, Do: "playlist", PlaylistID: 2, Count: 1})
+		},
+	} {
+		it := &memItems{all: map[uint][]plItem{1: songs(1, 300), 2: songs(400, 30)}}
+		p := newPlanner(it, pl(1, "default"))
+		set(p)
+		var when []string
+		for now := from; now.Before(from.Add(4 * time.Hour)); now = now.Add(4 * time.Minute) {
+			k := p.next(now)[0]
+			p.remember(k.Playlist, k.Item, now)
+			if it.take(k.Playlist.ID, k.Item.MediaID); k.Announce != nil {
+				p.recent[0].Announce = k.Announce.ID
+			}
+			if k.Announce != nil || k.Playlist.ID == 2 {
+				when = append(when, now.Format("15:04 MST"))
+			}
+		}
+		if want := []string{"01:10 CEST", "02:10 CEST", "02:10 CET", "03:10 CET"}; !slices.Equal(when, want) {
+			t.Errorf("%s: %v instead of %v", name, when, want)
+		}
+	}
+}

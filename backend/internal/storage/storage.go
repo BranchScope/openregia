@@ -3,6 +3,7 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -52,6 +54,15 @@ func Clean(p string) string {
 	return strings.TrimPrefix(path.Clean("/"+p), "/")
 }
 
+// Exists tells whether something is there. An error means that the storage did not say: it is not the same as no.
+func Exists(d Driver, p string) (bool, error) {
+	_, err := d.Stat(p)
+	if err != nil && Missing(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // Under tells whether p is inside the folder dir (compared segment by segment:
 // "Rock" does not contain "Rock Classics/x.mp3").
 func Under(p, dir string) bool {
@@ -91,8 +102,29 @@ func (m *Manager) For(l *model.StorageLocation) (Driver, error) {
 	if err != nil {
 		return nil, err
 	}
+	if e, ok := m.drivers[l.ID]; ok {
+		time.AfterFunc(retire, func() { Close(e.d) })
+	}
 	m.drivers[l.ID] = entry{k, d}
 	return d, nil
+}
+
+// Forget is for a storage that is not there any more.
+func (m *Manager) Forget(id uint) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if e, ok := m.drivers[id]; ok {
+		go Close(e.d)
+	}
+	delete(m.drivers, id)
+	delete(m.mirrors, id)
+}
+
+// Close ends the connection of a driver, if it keeps one open.
+func Close(d Driver) {
+	if c, ok := d.(io.Closer); ok {
+		_ = c.Close()
+	}
 }
 
 // Mirrored returns d with its second copy, always the same object as long as neither changes.
@@ -203,6 +235,12 @@ func (l *Local) Put(p, localFile string) error {
 		os.Remove(tmp.Name())
 	}
 	return err
+}
+
+// Take moves here a file of the same disk, without copying it.
+func (l *Local) Take(p, file string) error {
+	dst := l.abs(p)
+	return errors.Join(os.MkdirAll(filepath.Dir(dst), 0o755), os.Chmod(file, 0o644), os.Rename(file, dst))
 }
 
 func (l *Local) Delete(p string) error {

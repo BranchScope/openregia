@@ -133,7 +133,7 @@ function Private({ children }: { children: ReactNode }) {
   }, [user?.theme, user?.locale]) // eslint-disable-line
   if (st.data && !st.data.setup_done) return <Navigate to="/setup" replace />
   if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
-  if (me.error)
+  if (me.error && !me.data) // otherwise the page stays: a live show can be going on in it
     return (
       <Page title={t('openregia_isnt_responding')}>
         <p className="text-muted">{me.error.message}</p>

@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/model"
 )
 
@@ -119,7 +121,9 @@ func (a *App) put(x leftover, file string) error {
 		return err
 	}
 	var l model.LiveSession
-	if err := a.DB.First(&l, x.Session).Error; err != nil {
+	if err := a.DB.First(&l, x.Session).Error; errors.Is(err, gorm.ErrRecordNotFound) { // somebody has deleted the show while this was going up
+		return d.Delete(x.To)
+	} else if err != nil {
 		return err
 	}
 	first := l.RecordingPath == ""

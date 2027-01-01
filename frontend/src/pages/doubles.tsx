@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CopyCheck, Ear, Pause, Play, Square } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { api, qs } from '@/lib/api'
 import { bytes, clock, dec, int, songLabel, span } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
@@ -38,6 +38,25 @@ interface Doubles {
 }
 type Kind = 'same' | 'similar' | 'apart'
 const LIMIT = 20
+
+/** Four ways to look at what is there twice. The titles are in the list of Music, the sounds here. */
+export function DuplicatesTabs({ value }: { value: Kind | 'title' }) {
+  const s = useStation()
+  const nav = useNavigate()
+  return (
+    <Segmented<Kind | 'title'>
+      label={t('duplicates')}
+      value={value}
+      onChange={(v) => void nav(v === 'title' ? s.link('music?filter=duplicates') : s.link('music/doubles') + (v === 'same' ? '' : `?show=${v}`))}
+      options={[
+        { value: 'same', label: t('same_recording') },
+        { value: 'similar', label: t('similar_not_the_same') },
+        { value: 'title', label: t('same_title_and_artist') },
+        { value: 'apart', label: t('set_apart') },
+      ]}
+    />
+  )
+}
 
 /** The same recording more than once in the library, whatever the names say. */
 export function DoublesPage() {
@@ -78,7 +97,7 @@ export function DoublesPage() {
   const fresh = search.total - search.done
 
   return (
-    <Page title={t('doubles')} intro={t('doubles_intro')}>
+    <Page title={t('duplicates')} intro={t('doubles_intro')}>
       <Panel>
         <div className="grid gap-4">
           {running ? (
@@ -92,7 +111,7 @@ export function DoublesPage() {
                   {t('stop')}
                 </Button>
               </div>
-              <Meter progress value={search.done} max={search.total} label={t('doubles')} />
+              <Meter progress value={search.done} max={search.total} label={t('duplicates')} />
               <p className="text-note text-muted">{t('doubles_in_the_background')}</p>
             </div>
           ) : fresh > 0 ? (
@@ -110,16 +129,7 @@ export function DoublesPage() {
       </Panel>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented<Kind>
-          label={t('show')}
-          value={kind}
-          onChange={(v) => setSp(v === 'same' ? {} : { show: v })}
-          options={[
-            { value: 'same', label: t('same_recording') },
-            { value: 'similar', label: t('similar_not_the_same') },
-            { value: 'apart', label: t('set_apart') },
-          ]}
-        />
+        <DuplicatesTabs value={kind} />
         {kind === 'same' && total > 0 && <span className="num text-sm text-muted">{plural(total, 'n_recordings_take', { size: bytes(spare) })}</span>}
       </div>
       {kind === 'similar' && total > 0 && <Notice tone="neutral">{t('similar_explained')}</Notice>}

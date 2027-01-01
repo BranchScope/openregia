@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -34,12 +35,16 @@ func exportMedia(c *Ctx) error {
 	head := append(append([]string{"id", "path"}, csvText...), "artists")
 	head = append(head, csvNum...)
 	for _, f := range fields {
-		head = append(head, "campo:"+f.ShortName)
+		head = append(head, "field:"+f.ShortName)
 	}
 	head = append(head, "length", "playlists")
 	return c.CSV("music-"+c.Station.ShortName+".csv", head, func(add func(...any)) {
-		var ms []model.Media
-		c.DB.Where("storage_id = ?", c.Station.MediaStorageID).Order("path, id").FindInBatches(&ms, 500, func(*gorm.DB, int) error {
+		for after := ""; ; { // FindInBatches goes on from the last id, which is not the order of the paths
+			var ms []model.Media
+			if c.DB.Where("storage_id = ? AND path > ?", c.Station.MediaStorageID, after).Order("path").Limit(500).Find(&ms); len(ms) == 0 {
+				return
+			}
+			after = ms[len(ms)-1].Path
 			for _, m := range c.withPlaylists(ms) {
 				row := []any{m.UniqueID, m.Path}
 				tx, nm := mediaText(&m), mediaNum(&m)
@@ -63,8 +68,7 @@ func exportMedia(c *Ctx) error {
 				}
 				add(append(row, fmt.Sprintf("%.2f", m.Length), strings.Join(pl, "|"))...)
 			}
-			return nil
-		})
+		}
 	})
 }
 
@@ -73,6 +77,30 @@ func cutField(column string) (string, bool) {
 		return f, true
 	}
 	return strings.CutPrefix(column, "campo:") // files exported by version 1.0
+}
+
+// csvColumns finds the columns by name, also as our own export writes them: in the language of whoever made the file. In
+// some of them artist and artists are the same word: the first column is the artist.
+func csvColumns(head []string, lang string) (best map[string]int) {
+	most := -1
+	for _, l := range append([]string{lang}, i18n.Languages()...) {
+		col, n := map[string]int{}, 0
+		for i, h := range head {
+			h = strings.ToLower(strings.TrimSpace(h))
+			for _, k := range slices.Concat(csvText, []string{"artists"}, csvNum) {
+				if _, taken := col[k]; !taken && (h == k || h == strings.ToLower(i18n.T(l, k))) {
+					h = k
+					n++
+					break
+				}
+			}
+			col[h] = i
+		}
+		if n > most {
+			best, most = col, n
+		}
+	}
+	return best
 }
 
 // importMedia updates only the columns present in the file; empty cells clear the value
@@ -95,10 +123,7 @@ func importMedia(c *Ctx) error {
 	if err != nil {
 		return bad("the_csv_file_is_empty")
 	}
-	col := map[string]int{}
-	for i, h := range head {
-		col[strings.ToLower(strings.TrimSpace(h))] = i
-	}
+	col := csvColumns(head, c.Lang())
 	_, hasID := col["id"]
 	_, hasPath := col["path"]
 	if !hasID && !hasPath {
@@ -106,6 +131,12 @@ func importMedia(c *Ctx) error {
 	}
 	empty := c.Q("empty") == "1"
 	updated, same, missing := 0, 0, []string{}
+	defer func() { // also when it stops at a wrong row: the ones before are in
+		if updated > 0 {
+			c.App.StorageChanged(c.Station.MediaStorageID)
+			c.Audit("update", "track", "", i18n.Note("csv_import_n_tracks", "n", updated), nil)
+		}
+	}()
 	for {
 		row, err := r.Read()
 		if err == io.EOF {
@@ -187,7 +218,5 @@ func importMedia(c *Ctx) error {
 		}
 		updated++
 	}
-	c.App.StorageChanged(c.Station.MediaStorageID)
-	c.Audit("update", "track", "", i18n.Note("csv_import_n_tracks", "n", updated), nil)
 	return c.JSON(map[string]any{"updated": updated, "unchanged": same, "missing": missing})
 }

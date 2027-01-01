@@ -1,6 +1,5 @@
 {
   "_name": "Nederlands",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Deze pagina ging niet open",
     "reload_the_page": "Pagina opnieuw laden",
@@ -417,7 +416,7 @@
     "without_an_artist": "Zonder artiest",
     "without_a_cover": "Zonder hoes",
     "delete_what": "{what} verwijderen?",
-    "the_files_are_deleted": "De bestanden worden uit de bibliotheek en uit alle playlists verwijderd. Dit kan niet ongedaan worden gemaakt.",
+    "the_files_are_deleted": "Ze verdwijnen uit de bibliotheek en uit alle playlists. Zolang ze in de prullenbak zitten, kun je ze terughalen: met Ongedaan maken of via het activiteitenlogboek.",
     "upload_tracks": "Nummers uploaden",
     "more_music_actions": "Meer muziekacties",
     "found_found_files_added_new_removed": "{found} bestanden gevonden: {added} nieuw, {removed} weg, {updated} bijgewerkt",
@@ -544,9 +543,7 @@
     "measured_loudness_lufs": "Gemeten: {loudness} LUFS",
     "search_by_title_artist_or_album": "Zoeken op titel, artiest of album",
     "no_tracks_found_sentence": "Geen nummers gevonden.",
-    "doubles": "Dubbele",
-    "find_doubles": "Dubbele nummers vinden op klank",
-    "find_doubles_help": "Deze nummers hebben dezelfde titel en artiest. Dubbele herkent dezelfde opname aan de klank, ook onder andere namen.",
+    "find_doubles": "Dubbele nummers vinden",
     "doubles_intro": "Dezelfde opname meer dan eens in de bibliotheek, ook onder andere namen. Kies de kopie die blijft: die neemt de plaats van de andere in, in playlists, verzoeken en statistieken.",
     "doubles_how": "OpenRegia beluistert elk nummer één keer, op de achtergrond, en vertelt je daarna welke dezelfde opname zijn. Er wordt niets verwijderd tot jij het zegt.",
     "look_for_doubles": "Dubbele zoeken",
@@ -601,7 +598,15 @@
     "keep_for_n": {
       "one": "Gekozen kopie van {n} opname houden",
       "other": "Gekozen kopieën van {n} opnames houden"
-    }
+    },
+    "only_the_first_are_shown": "De eerste {n} van {total}: typ een paar woorden om de andere te vinden.",
+    "same_title_and_artist": "Zelfde titel en artiest",
+    "same_title_explained": "Deze nummers hebben dezelfde titel en artiest. Ze kunnen toch verschillen: een liveversie, een remix. Luister eerst voor je er een verwijdert.",
+    "choose_the_files_on_this_device": "Kies de bestanden op dit apparaat: titel, artiest en hoes worden eruit gelezen.",
+    "what_you_upload_goes_on_air": "Wat je uploadt, gaat vanzelf de lucht in, in de playlist {name}.",
+    "playlists_of_this_track": "In welke playlists",
+    "lyrics_and_rights": "Songtekst en rechten",
+    "label_composer_isrc": "Label, componist, ISRC"
   },
   "my_account": {
     "my_profile": "Mijn profiel",
@@ -733,7 +738,8 @@
     "to_the_day": "Tot en met de dag",
     "play_each_track_only_once_then": "Elk nummer één keer spelen, daarna terug naar de rotatie",
     "start_and_end_are_the_same": "Begin en einde zijn gelijk: de playlist begint op dat moment en wordt één keer gespeeld.",
-    "add_a_time_slot": "Tijdvak toevoegen"
+    "add_a_time_slot": "Tijdvak toevoegen",
+    "only_in_a_period": "Alleen in een deel van het jaar"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Elke dj heeft eigen inloggegevens. Als een dj verbinding maakt, wijkt de gewone programmering voor de live-uitzending en gaat ze daarna vanzelf verder.",
@@ -905,7 +911,7 @@
     "the_round_starts_again": "De ronde begint weer van voren af aan",
     "the_tracks_stay_in_your_music": "De nummers blijven in je muziek. De playlist en de tijdvakken in het schema verdwijnen.",
     "playlist_deleted": "Playlist verwijderd",
-    "each_playlist_decides_what_plays": "Elke playlist bepaalt wat er speelt en wanneer. Die in rotatie wisselen elkaar af naar gewicht; die met een tijdvak gaan voor.",
+    "each_playlist_decides_what_plays": "Elke playlist bepaalt wat er speelt en wanneer. Die de hele dag spelen, wisselen elkaar af; die met eigen tijden gaan voor.",
     "new_playlist": "Nieuwe playlist",
     "no_playlists": "Geen playlists",
     "without_an_active_playlist_the_station": "Zonder actieve playlist weet de zender niet wat hij moet spelen. Maak er een en voeg je nummers toe.",
@@ -959,7 +965,6 @@
     "every_hour_at_minute_minute": "Elk uur, op minuut {minute}",
     "managed_by_the_audio_code": "Beheerd door de audiocode",
     "in_rotation": "In rotatie",
-    "when_all_day": "{when} de hele dag",
     "when_in_n_time_slots": "{when}, in {n} tijdvakken",
     "settings_of_name": "Instellingen van {name}",
     "create_the_playlist": "Playlist aanmaken",
@@ -988,23 +993,17 @@
     "a_list_of_files_m3u": "Een lijst met bestanden (M3U of PLS)",
     "safety_margin": "Veiligheidsmarge",
     "how_many_seconds_to_store_up": "Hoeveel seconden er vooraf worden verzameld.",
-    "its_the_normal_programming_the_higher": "Dit is de gewone programmering. Hoe hoger het gewicht, hoe vaker hij gekozen wordt.",
     "one_every_so_many_tracks": "Eén per zoveel nummers",
-    "good_for_jingles": "Goed voor jingles.",
     "one_every_so_many_minutes": "Eén per zoveel minuten",
     "once_an_hour": "Eén keer per uur",
-    "at_an_exact_minute_news_time": "Op een vaste minuut: nieuws, tijdsein.",
     "i_manage_it_in_the_audio": "Ik regel het in de audiocode",
     "available_as_a_source": "Beschikbaar als bron in de geavanceerde configuratie; speelt niet uit zichzelf.",
-    "weight_weight": "Gewicht: {weight}",
-    "it_only_matters_compared": "Telt alleen vergeleken met de andere playlists die tegelijk in rotatie zijn.",
     "every_how_many_tracks": "Om de hoeveel nummers",
     "tracks_lowercase": "nummers",
     "every_how_many_minutes": "Om de hoeveel minuten",
     "at_minute": "Op minuut",
     "for_example_at_first_at_second": "Bijvoorbeeld om {first}, om {second}…",
     "time_slots": "Tijdvakken",
-    "without_time_slots_the_playlist": "Zonder tijdvakken is de playlist altijd beschikbaar. Met een tijdvak speelt hij alleen dan, en gaat hij voor op de playlists in rotatie.",
     "when_its_off_it_keeps": "Staat hij uit, dan houdt hij zijn nummers maar gaat hij niet de lucht in.",
     "interrupts_the_current_track": "Onderbreekt het huidige nummer",
     "at_the_set_time_it_starts": "Op de ingestelde tijd begint hij meteen, zonder op het einde van het nummer te wachten.",
@@ -1015,7 +1014,30 @@
     "can_be_requested": "Mag aangevraagd worden",
     "if_listener_requests_are_turned_on": "Als verzoeken van luisteraars aan staan.",
     "can_be_listened_to_on_demand": "Op aanvraag te beluisteren",
-    "if_listening_to_single_tracks": "Als losse nummers beluisteren aan staat voor de openbare pagina."
+    "if_listening_to_single_tracks": "Als losse nummers beluisteren aan staat voor de openbare pagina.",
+    "plays_all_day": "De hele dag, om de beurt met de andere",
+    "plays_all_day_help": "De gewone muziek van de zender.",
+    "plays_at_certain_times": "Alleen op bepaalde tijden",
+    "plays_at_certain_times_help": "Bijvoorbeeld elke avond van 20 tot 22 uur. In die uren neemt hij de plaats van de andere in.",
+    "plays_now_and_then": "Af en toe, tussen de nummers",
+    "plays_now_and_then_help": "Voor jingles, nieuws en tijdsein.",
+    "how_often": "Hoe vaak",
+    "how_often_weight": "Hoe vaak hij wordt gekozen: gewicht {weight}",
+    "share_of_the_tracks": "Ongeveer {percent}% van de nummers komt hieruit, de rest uit {names}.",
+    "the_only_one_all_day": "Geen andere playlist speelt de hele dag: alle muziek komt hieruit.",
+    "the_rest_of_the_time": "De rest van de tijd spelen: {names}.",
+    "nothing_the_rest_of_the_time": "De rest van de tijd is er niets om te spelen: geen andere playlist speelt de hele dag. Maak er een, anders blijft de zender stil.",
+    "n_more_playlists": {
+      "one": "nog {n}",
+      "other": "nog {n}"
+    },
+    "if_two_play_at_the_same_time": "Als er tegelijk een andere speelt",
+    "they_take_turns_by_weight": "Ze wisselen elkaar af: hoe hoger het gewicht, hoe vaker hij wordt gekozen.",
+    "only_from_a_lineup_or_the_code": "Alleen via een opbouw of de audiocode",
+    "turned_off_group": "Uitgeschakeld",
+    "search_a_playlist": "Zoek een playlist",
+    "no_playlist_plays_all_day": "Geen playlist speelt de hele dag: op tijden zonder playlist is er niets om te spelen.",
+    "to_add_many_at_once": "Wil je er veel tegelijk toevoegen, vink ze dan aan in <a>Muziek</a> en druk op Playlists."
   },
   "podcasts": {
     "arts": "Kunst",
@@ -1333,7 +1355,7 @@
     "used_of_most": ""
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Playlists, schema, dj's, geschiedenis en statistieken verdwijnen. Dit kan niet ongedaan worden gemaakt.",
+    "playlists_schedule_djs_history_and_statistics": "Playlists, schema, dj's, geschiedenis en statistieken verdwijnen. Zolang de zender in de prullenbak zit, kun je hem terughalen met Ongedaan maken, maar zonder geschiedenis en statistieken.",
     "delete_the_station": "Zender verwijderen",
     "name_deleted": "{name} verwijderd",
     "count_right_now": "{count} op dit moment.",
@@ -1594,7 +1616,7 @@
       "one": "hoogstens {n} persoon",
       "other": "hoogstens {n} mensen"
     },
-    "podcast_lowercase": "een aflevering van",
+    "an_episode_of_podcast": "<b>{name}</b>, een aflevering van {podcast}",
     "to_try_in_month": "Wat je in {month} kunt proberen",
     "how_the_month_is_counted": "De luisteruren tellen de tijd van iedereen op, ook van wie op andere platforms volgt. Maanden van verschillende lengte worden per dag vergeleken. Automatische programma's tellen niet mee.",
     "how_the_month_is_counted_without_people": "Alleen het aantal verbonden mensen is bewaard, minuut per minuut: het zegt niet wie ze waren of waar ze vandaan kwamen.",
@@ -1794,10 +1816,10 @@
       "one": "{n} herstart",
       "other": "{n} herstarts"
     },
-    "created_lowercase": "aangemaakt",
-    "edited": "bewerkt",
-    "deleted_lowercase": "verwijderd",
-    "ran": "uitgevoerd",
+    "who_created_what": "<b>{who}</b> heeft {what} aangemaakt",
+    "who_edited_what": "<b>{who}</b> heeft {what} bewerkt",
+    "who_deleted_what": "<b>{who}</b> heeft {what} verwijderd",
+    "who_ran_what": "<b>{who}</b> heeft {what} uitgevoerd",
     "empty": "leeg",
     "yes_lowercase": "ja",
     "who_changed_what_and_when": "Wie wat heeft gewijzigd, en wanneer.",
@@ -1861,7 +1883,7 @@
     "without_the_speed_the_network_is_missing": "Het netwerk zit niet in deze berekening, en dat haakt vaak als eerste af. Vul hierboven de uploadsnelheid van de server in.",
     "crowd_tried_on": "Getest op {when} met {station}.",
     "n_pretend_listeners_together": {
-      "one": "{n} nepluisteraar.",
+      "one": "tot {n} nepluisteraar.",
       "other": "tot {n} nepluisteraars tegelijk."
     },
     "a_thousand_take": "Duizend ervan gebruiken {cores} processorkernen en {memory} geheugen; negentien van de twintig horen het eerste geluid binnen {time} ms.",
@@ -2703,18 +2725,38 @@
     "november": "november",
     "december": "december",
     "month_and_year": "{month} {year}",
-    "day_of_the_month": "{day} {month}",
+    "day_in_january": "{day} januari",
+    "day_in_february": "{day} februari",
+    "day_in_march": "{day} maart",
+    "day_in_april": "{day} april",
+    "day_in_may": "{day} mei",
+    "day_in_june": "{day} juni",
+    "day_in_july": "{day} juli",
+    "day_in_august": "{day} augustus",
+    "day_in_september": "{day} september",
+    "day_in_october": "{day} oktober",
+    "day_in_november": "{day} november",
+    "day_in_december": "{day} december",
     "choose_another_month": "Voor deze maand is er niets te tonen: kies een andere.",
     "this_month_is_not_over": "Deze maand is nog niet voorbij: versturen kan pas daarna.",
     "nobody_to_send_the_month_to": "Er is niemand om hem naartoe te sturen: kies eerst wie hem ontvangt.",
     "too_many_addresses": "Te veel adressen: maximaal 20.",
     "month_of_station": "{month} op {station}",
-    "month_hours_listened": "{n} uur geluisterd",
+    "month_hours_listened": {
+      "one": "{n} uur geluisterd",
+      "other": "{n} uur geluisterd"
+    },
     "month_more_than": "{n}% meer dan in {month}",
     "month_less_than": "{n}% minder dan in {month}",
     "month_same_as": "Ongeveer evenveel als in {month}",
-    "month_people": "{n} verschillende mensen",
-    "month_people_a_day": "{n} mensen per dag, gemiddeld",
+    "month_people": {
+      "one": "{n} persoon",
+      "other": "{n} verschillende mensen"
+    },
+    "month_people_a_day": {
+      "one": "{n} persoon per dag, gemiddeld",
+      "other": "{n} mensen per dag, gemiddeld"
+    },
     "month_peak": "Meeste mensen tegelijk: {n}, op {day}",
     "month_first_show": "Het meest beluisterde programma: {name}",
     "month_first_track": "Het meest beluisterde nummer: {title}, {artist}",
@@ -2722,9 +2764,18 @@
     "open_the_page_of_the_month": "Maandpagina openen",
     "why_this_mail": "Je krijgt deze e-mail één keer per maand omdat {station} je adres heeft gekozen. Wil je hem niet meer, vraag het dan aan wie de radio beheert.",
     "month_of_sponsor": "{name} op {station}, {month}",
-    "sponsor_plays": "{n} keer op zender",
-    "sponsor_contacts": "{n} keer van begin tot eind gehoord",
-    "sponsor_people": "Door {n} verschillende mensen",
+    "sponsor_plays": {
+      "one": "{n} keer op zender",
+      "other": "{n} keer op zender"
+    },
+    "sponsor_contacts": {
+      "one": "{n} keer van begin tot eind gehoord",
+      "other": "{n} keer van begin tot eind gehoord"
+    },
+    "sponsor_people": {
+      "one": "Door {n} persoon",
+      "other": "Door {n} verschillende mensen"
+    },
     "open_the_report": "Rapport openen",
     "why_this_mail_sponsor": "Je krijgt deze e-mail één keer per maand omdat je sponsor bent van {station}. Wil je hem niet meer, schrijf dan naar de zender.",
     "page_of_the_month": "Maandpagina",
@@ -2790,6 +2841,15 @@
     "cleaning_needs_n_gb_free": "Hiervoor is {n} GB vrije ruimte op de schijf van de server nodig, en er is {free} GB. Verwijder iets en probeer opnieuw.",
     "this_backup_is_of_a_newer_version": "Deze back-up is gemaakt met OpenRegia {version} en hier draait {here}: werk eerst OpenRegia bij en zet hem dan terug",
     "almost_all_the_tracks_are_missing": "{n} nummers staan niet meer in de opslag, bijna allemaal: is de schijf aangesloten? Ze blijven in de bibliotheek, met hun playlists en alles wat je hebt geschreven. Heb je de bestanden zelf verwijderd, verwijder de nummers dan ook in Muziek.",
+    "the_backups_go_to_this_storage": "De automatische back-ups gaan naar deze opslag: kies er eerst een andere voor",
+    "the_certificate_expires_and_is_not_renewed": "Het HTTPS-certificaat van {domain} verloopt op {date} en kon niet worden vernieuwd. {error}",
+    "the_certificate_has_expired": "Het HTTPS-certificaat van {domain} is op {date} verlopen. {error}",
+    "port_80_has_to_reach_this_server": "Om het te vernieuwen moet Let’s Encrypt deze server bereiken op poort 80: controleer het domein, de router en de firewall. Het wordt vanzelf opnieuw geprobeerd.",
+    "check_the_storage_and_make_one_by_hand": "Open Systeem > Back-ups en maak er een met de hand. Mislukt het weer, controleer dan de opslag of kies een andere.",
+    "the_continuous_backup_is_stuck": "De doorlopende back-up heeft zijn opslag al uren niet bereikt: {error}",
+    "making_a_backup_needs_n_gb": "Een back-up heeft {need} GB vrije schijfruimte nodig en er is {free} GB: maak ruimte en probeer het opnieuw",
+    "the_email_server_refused_address": "De mailserver weigerde {address}: {error}",
+    "the_address_has_moved_to": "Het adres is verhuisd naar {address}: wijzig het hier, anders raken berichten onderweg kwijt",
     "this_key_can_only_read": "",
     "this_key_has_expired": "",
     "choose_at_least_one_permission": "",
@@ -4588,7 +4648,7 @@
       "other": "Hij maakt {n} video's: {list}"
     },
     "no_show_chosen": "Geen",
-    "put_back_lowercase": "heeft teruggezet",
+    "who_put_what_back": "<b>{who}</b> heeft {what} teruggezet",
     "put_back_on_date": "Teruggezet op {date}",
     "everything_is_as_it_was": "Alles is weer zoals het was",
     "put_this_back_as_it_was": "Terugzetten zoals het was?",
@@ -5353,7 +5413,10 @@
     "take_it_out_of_the_video": "Uit de video halen",
     "drag_the_pieces_where_you_want": "Sleep de onderdelen naar hun plek. Trek aan de witte stip om de grootte te wijzigen.",
     "back_to_the_usual_places": "Terug naar de gewone plaatsen",
-    "next_track": "Volgend nummer"
+    "next_track": "Volgend nummer",
+    "the_microphone_was_disconnected": "De microfoon is weg: zet hem weer aan zodra hij is aangesloten.",
+    "the_camera_was_disconnected": "De camera is weg: zet hem weer aan zodra hij is aangesloten.",
+    "your_microphone_is_gone": "Je microfoon is weg. Sluit er een aan, hij gaat vanzelf open."
   },
   "extensions": {
     "extensions": "",

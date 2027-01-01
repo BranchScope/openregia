@@ -259,6 +259,8 @@ func (a *App) JoinMain(code, address string) error {
 
 // Promote makes this server a main one: it stops watching the other and keeps what it has.
 func (a *App) Promote() {
+	airMu.Lock()
+	defer airMu.Unlock()
 	s := a.standby.Swap(nil)
 	if s == nil {
 		return
@@ -448,6 +450,19 @@ func (a *App) runStandby(s *Standby) {
 
 var copyMu sync.Mutex
 
+// airMu keeps apart going on air and what only a server off the air may do.
+var airMu sync.Mutex
+
+// offAir does something during which this server cannot go on air, unless it is there already.
+func (a *App) offAir(do func() error) error {
+	airMu.Lock()
+	defer airMu.Unlock()
+	if !a.Passive() {
+		return i18n.Err("while_this_server_is_on_air")
+	}
+	return do()
+}
+
 // CopyMain copies database, images and music from the main server.
 func (a *App) CopyMain(ctx context.Context) error {
 	if !copyMu.TryLock() {
@@ -503,7 +518,7 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 	if err != nil {
 		return err
 	}
-	if err := a.restoreLive(file); err != nil {
+	if err := a.offAir(func() error { return a.restoreLive(file) }); err != nil {
 		return err
 	}
 	var ls []model.StorageLocation
@@ -520,8 +535,13 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 		if err != nil {
 			return err
 		}
-		for _, p := range gone(from, to) {
-			_ = dst.Delete(p)
+		if old := gone(from, to); len(old) > 0 { // on air it may have recordings of its own
+			_ = a.offAir(func() error {
+				for _, p := range old {
+					_ = dst.Delete(p)
+				}
+				return nil
+			})
 		}
 	}
 	return nil
@@ -529,8 +549,11 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 
 // restoreLive replaces the database while the server is running. No station is on air here.
 func (a *App) restoreLive(file string) error {
-	var sessions []model.Session // whoever is looking at this server stays signed in
-	a.DB.Find(&sessions)
+	var sessions []struct { // whoever is looking at this server stays signed in
+		model.Session
+		Email string
+	}
+	a.DB.Raw("SELECT s.*, u.email FROM sessions s JOIN users u ON u.id = s.user_id").Scan(&sessions)
 	db, err := a.DB.DB()
 	if err != nil {
 		return err
@@ -540,8 +563,10 @@ func (a *App) restoreLive(file string) error {
 	}
 	db.SetMaxIdleConns(0) // open connections remember the old tables
 	db.SetMaxIdleConns(10)
-	for _, s := range sessions {
-		a.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&s)
+	for _, s := range sessions { // the same number can be another person over there
+		if a.DB.Model(&model.User{}).Select("id").Where("email = ?", s.Email).Scan(&s.UserID).RowsAffected == 1 {
+			a.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&s.Session)
+		}
 	}
 	if err := a.loadSettings(); err != nil {
 		return err
@@ -610,6 +635,8 @@ func (d *peerDriver) Open(p string) (io.ReadSeekCloser, error) {
 func (a *App) TakeOver() { a.takeOver(true) }
 
 func (a *App) takeOver(forced bool) {
+	airMu.Lock()
+	defer airMu.Unlock()
 	st := a.StandbyState()
 	if st == nil || st.Active {
 		return

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"log/slog"
 	"math"
 	"slices"
@@ -23,7 +24,7 @@ type smartField struct {
 	kind string // text, number, bool
 }
 
-// what each rule looks at. ? stands for the station.
+// what each rule looks at: m is the track, h its history on the station, v its votes.
 var smartFields = map[string]smartField{
 	"title":     {"m.title", "text"},
 	"artist":    {"m.artist", "text"},
@@ -35,17 +36,15 @@ var smartFields = map[string]smartField{
 	"minutes":   {"m.length / 60", "number"},
 	"bpm":       {"nullif(m.bpm, 0)", "number"},
 	"added":     {"extract(epoch FROM now() - m.uploaded_at) / 86400", "number"}, // days ago
-	"played":    {"coalesce((SELECT extract(epoch FROM now() - max(h.started_at)) / 86400 FROM song_histories h WHERE h.station_id = ? AND h.media_id = m.id), 100000)", "number"},
-	"plays":     {"(SELECT count(*) FROM song_histories h WHERE h.station_id = ? AND h.media_id = m.id AND h.started_at > now() - interval '30 days')", "number"},
-	"likes":     {"(SELECT coalesce(sum(v.value), 0) FROM song_votes v WHERE v.station_id = ? AND v.song_id = m.song_id)", "number"},
+	"played":    {"coalesce(extract(epoch FROM now() - h.last) / 86400, 100000)", "number"},
+	"plays":     {"coalesce(h.month, 0)", "number"},
+	"likes":     {"coalesce(v.n, 0)", "number"},
 	"has_video": {"m.has_video", "bool"},
 }
 
 var smartSorts = map[string]string{
 	"newest": "m.uploaded_at DESC", "oldest": "m.uploaded_at",
-	"liked":        "(SELECT coalesce(sum(v.value), 0) FROM song_votes v WHERE v.station_id = @station AND v.song_id = m.song_id) DESC",
-	"most_played":  "(SELECT count(*) FROM song_histories h WHERE h.station_id = @station AND h.media_id = m.id AND h.started_at > now() - interval '30 days') DESC",
-	"least_played": "(SELECT count(*) FROM song_histories h WHERE h.station_id = @station AND h.media_id = m.id AND h.started_at > now() - interval '30 days')",
+	"liked": "coalesce(v.n, 0) DESC", "most_played": "coalesce(h.month, 0) DESC", "least_played": "coalesce(h.month, 0)",
 }
 
 // like makes a text safe inside a LIKE.
@@ -108,11 +107,8 @@ func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 	for _, x := range r.Rules {
 		f := smartFields[x.Field]
 		sql := f.sql
-		if strings.Contains(sql, "?") {
-			args = append(args, station)
-		}
 		switch x.Op {
-		case "is":
+		case "is", "is_not":
 			if f.kind == "number" {
 				v, _ := strconv.ParseFloat(x.Value, 64)
 				sql, args = "round(("+sql+")::numeric) = round(?::numeric)", append(args, v)
@@ -123,11 +119,8 @@ func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 			} else {
 				sql, args = sql+" ILIKE ?", append(args, Like(x.Value))
 			}
-		case "is_not":
-			if x.Field == "folder" {
-				sql, args = sql+" NOT ILIKE ?", append(args, Like(strings.Trim(x.Value, "/"))+"/%")
-			} else {
-				sql, args = sql+" NOT ILIKE ?", append(args, Like(x.Value))
+			if x.Op == "is_not" {
+				sql = "(" + sql + ") IS NOT TRUE"
 			}
 		case "contains":
 			sql, args = sql+" ILIKE ?", append(args, "%"+Like(x.Value)+"%")
@@ -153,8 +146,18 @@ func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 	if len(parts) > 0 {
 		q = q.Where("("+strings.Join(parts, join)+")", args...)
 	}
+	look := strings.Join(parts, "")
 	if r.Limit > 0 {
-		q = q.Order(gorm.Expr(strings.ReplaceAll(smartSorts[r.Sort], "@station", strconv.Itoa(int(station))) + ", m.id")).Limit(r.Limit)
+		by := cmp.Or(smartSorts[r.Sort], smartSorts["newest"])
+		look += by
+		q = q.Order(by + ", m.id").Limit(r.Limit)
+	}
+	// Added up once for all the tracks: asking for each of them takes seconds with a large library.
+	if strings.Contains(look, "h.") {
+		q = q.Joins("LEFT JOIN (SELECT media_id, max(started_at) AS last, count(*) FILTER (WHERE started_at > now() - interval '30 days') AS month FROM song_histories WHERE station_id = ? GROUP BY media_id) h ON h.media_id = m.id", station)
+	}
+	if strings.Contains(look, "v.") {
+		q = q.Joins("LEFT JOIN (SELECT song_id, sum(value) AS n FROM song_votes WHERE station_id = ? GROUP BY song_id) v ON v.song_id = m.song_id", station)
 	}
 	return q
 }

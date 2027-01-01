@@ -70,6 +70,7 @@ class RadioPlayer {
   private seen = { t: -1, at: 0 }
   private subs = new Set<() => void>()
   private quiet = 0
+  private fading = 0
   private chase: Chase | null = null
   private feed: Feed | null = null
   private native = !canFeed() || !!app
@@ -104,9 +105,13 @@ class RadioPlayer {
     e.addEventListener('pause', () => {
       // Pause requested by the system (headphones unplugged, phone call): a live stream has to be stopped, not put on hold.
       if (this.want && !this.s.file && Date.now() > this.quiet && !e.ended && !e.error) this.stop()
-      else if (this.want && this.s.file && Date.now() > this.quiet && !e.ended) this.set({ state: 'off' })
+      else if (this.want && this.s.file && Date.now() > this.quiet && !e.ended) {
+        this.want = false
+        this.set({ state: 'off' })
+      }
     })
-    e.addEventListener('timeupdate', () => this.s.file && this.set({ time: e.currentTime, length: Number.isFinite(e.duration) ? e.duration : 0 }))
+    e.addEventListener('loadedmetadata', () => this.s.file && this.s.time && (e.currentTime = this.s.time)) // it dropped: from where it was
+    e.addEventListener('timeupdate', () => this.s.file && Date.now() > this.quiet && this.set({ time: e.currentTime, length: Number.isFinite(e.duration) ? e.duration : 0 }))
     addEventListener('online', () => this.want && this.s.state === 'retry' && this.connect())
     setInterval(() => this.watch(), 2000)
     setInterval(() => this.s.state === 'on' && this.s.cast !== 'on' && this.chase?.tick(), 500)
@@ -162,6 +167,10 @@ class RadioPlayer {
   private dropped() {
     if (this.from) this.from = { ...this.from, at: this.moment()! } // it goes on from here
     clearTimeout(this.timer)
+    if (this.s.file && this.tries > 6) { // it is not there any more, or nothing gets through: who listens can try again
+      this.want = false
+      return this.set({ state: 'off' })
+    }
     this.set({ state: 'retry' })
     this.timer = window.setTimeout(() => this.connect(), Math.min(15_000, 800 * 2 ** this.tries++) * (0.75 + Math.random() / 2))
   }
@@ -185,9 +194,15 @@ class RadioPlayer {
   }
   private async connect() {
     clearTimeout(this.timer)
-    const s = this.src
-    if (!s || !this.want) return
+    const { src: s, s: { file } } = this
+    if (!this.want || (!s && !file)) return
     this.clear()
+    if (file) {
+      this.set({ state: 'wait' })
+      this.el.src = file.url
+      return this.start()
+    }
+    if (!s) return
     this.seen = { t: -1, at: Date.now() }
     this.tag = ''
     this.set({ state: 'wait' })
@@ -234,7 +249,7 @@ class RadioPlayer {
     this.from = null
     this.want = true
     this.tries = 0
-    this.el.volume = this.s.volume
+    this.stay()
     this.set({ file: null, time: 0, length: 0, past: false })
     void this.connect()
   }
@@ -285,17 +300,20 @@ class RadioPlayer {
     if (this.s.file?.url === f.url) return this.s.state === 'on' ? this.el.pause() : this.resume()
     this.want = true
     this.from = null
+    this.tries = 0
     this.clear()
     clearTimeout(this.timer)
     this.el.src = f.url
-    this.el.volume = this.s.volume
+    this.stay()
     this.set({ file: f, state: 'wait', time: 0, length: 0, past: false })
     this.info(f)
     this.start()
   }
   private resume() {
     this.want = true
-    this.start()
+    this.tries = 0
+    if (this.el.error) void this.connect()
+    else this.start()
   }
   toggleFile() {
     if (this.s.state === 'on') this.el.pause()
@@ -310,6 +328,7 @@ class RadioPlayer {
     clearTimeout(this.timer)
     this.clear()
     this.home = null
+    this.stay()
     this.set({ state: 'off', file: null, sleepAt: null, time: 0, length: 0, past: false })
     this.cast.rest()
   }
@@ -319,20 +338,22 @@ class RadioPlayer {
     this.set({ volume: v })
   }
   sleep(min: number) {
+    this.stay()
     this.set({ sleepAt: min ? Date.now() + min * 60_000 : null })
     this.phone?.sleep(this.s.sleepAt)
   }
   private fade() {
-    const v = this.s.volume
     this.set({ sleepAt: null })
     let k = 20
-    const id = setInterval(() => {
-      this.el.volume = Math.max(0, (v * --k) / 20)
-      if (k > 0) return
-      clearInterval(id)
-      this.stop()
-      this.el.volume = v
+    this.fading = window.setInterval(() => {
+      if (--k) this.el.volume = (this.s.volume * k) / 20
+      else this.stop()
     }, 250)
+  }
+  /** It was going away: it stays. */
+  private stay() {
+    clearInterval(this.fading)
+    this.el.volume = this.s.volume
   }
   /** Title and cover on the lock screen and in the car. */
   info(info: Omit<Track, 'url'>) {

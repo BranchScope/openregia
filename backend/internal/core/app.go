@@ -35,7 +35,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.11.2"
+var Version = "1.11.10"
 
 type Config struct {
 	DatabaseURL    string
@@ -151,12 +151,15 @@ type appState struct {
 	weathers  weathers
 	lyrics    lyricsDesk
 	moments   Moments
+	hooks     hookTurns
 	apart     apart
 	crowd     pretenders
 	trying    atomic.Pointer[TrialWork] // the trial of the backups
 	lines     lines
 	quick     quick
 	leaving   leaving
+	cutting   sync.Mutex
+	cut       []cutFile                   // with cutting held
 	doors     atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
 	stored    map[string]*comeback        // what people are hearing since OpenRegia left
 	Started   time.Time
@@ -181,9 +184,11 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 		return nil, nil, err
 	}
 	// Our questions are many and short: preparing machine code for the longer ones takes more than answering them. And on the
-	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using.
+	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using. With
+	// more room than the 4 MB it has by itself, the database reads a month of a large radio through them, and not all the years.
 	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
-		_, err := c.Exec(ctx, "SET jit = off; SET random_page_cost = 1.1")
+		_, err := c.Exec(ctx, `SET jit = off; SET random_page_cost = 1.1;
+			SELECT set_config('work_mem', '16MB', false) WHERE pg_size_bytes(current_setting('work_mem')) < 16 * 1024 * 1024`)
 		return err
 	})
 	var db *gorm.DB
@@ -239,6 +244,7 @@ func Migrate(db *gorm.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_listeners_span ON listeners USING gist (` + ListenSpan("listeners") + `)`,
 		`CREATE INDEX IF NOT EXISTS idx_hist_todo ON song_histories (id) WHERE listen_seconds IS NULL`,
 		`CREATE INDEX IF NOT EXISTS idx_listeners_open ON listeners (station_id) WHERE ended_at IS NULL`,
+		`CREATE INDEX IF NOT EXISTS idx_hist_open ON song_histories (station_id) WHERE ended_at IS NULL`,
 		`DROP INDEX IF EXISTS idx_media_search`, // up to 1.8.1: no search ever used it
 		`CREATE INDEX IF NOT EXISTS idx_requests_open ON song_requests (station_id) WHERE played_at IS NULL`,
 		// Up to version 1.0 the delay was fixed: 5 seconds for listeners and 4 for DJs.
@@ -246,9 +252,11 @@ func Migrate(db *gorm.DB) error {
 			WHERE broadcast->'listen_buffer' IS NULL`,
 		// Up to 1.4 a live on Telegram could be 1080p, or vertical: Telegram shows them all at 1280x720.
 		`UPDATE live_videos SET shape = 'horizontal', quality = CASE WHEN quality IN ('1080', '1440') THEN '720' ELSE quality END WHERE platform = 'telegram'`,
-		// Version 1.0 stored these names already translated.
+		// Version 1.0 stored these names already translated. Its role says whether this was one: looking through years of listeners
+		// at every start took too long.
+		`UPDATE listeners SET client = CASE client WHEN 'Sconosciuto' THEN '' ELSE client END, os = CASE os WHEN 'Sconosciuto' THEN '' ELSE os END WHERE 'Sconosciuto' IN (client, os)
+			AND EXISTS (SELECT 1 FROM roles WHERE is_super AND name NOT LIKE 'i18n:%')`,
 		`UPDATE roles SET name = 'i18n:["Administrator"]' WHERE is_super AND name NOT LIKE 'i18n:%'`,
-		`UPDATE listeners SET client = CASE client WHEN 'Sconosciuto' THEN '' ELSE client END, os = CASE os WHEN 'Sconosciuto' THEN '' ELSE os END WHERE 'Sconosciuto' IN (client, os)`,
 	} {
 		if err := db.Exec(q).Error; err != nil {
 			return err
@@ -326,7 +334,8 @@ func (a *App) seed() error {
 		a.DB.Create(&model.StorageLocation{Type: model.StoreBackup, Name: i18n.Note("local_backups"), Adapter: "local", Path: a.Path("backups")})
 	}
 	a.closeOpen()
-	os.RemoveAll(a.Path("tmp"))
+	os.Remove(a.Path("restore.sql")) // before 1.11.7 a restore that was stopped halfway left it here
+	a.emptyTmp()
 	return os.MkdirAll(a.Path("tmp"), 0o755)
 }
 

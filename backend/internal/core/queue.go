@@ -57,9 +57,16 @@ func (e *Engine) rows() []model.QueueItem {
 	return q
 }
 
+// memory is how far back the AutoDJ looks: a day and a bit, for what plays a number of times in a day, or as long as the
+// station does not want to hear the same track again.
+func (e *Engine) memory() time.Duration {
+	return max(26*time.Hour, min(time.Duration(e.st.Load().Broadcast.DuplicateWindow)*time.Minute, 14*24*time.Hour))
+}
+
 func (e *Engine) recent(queue []model.QueueItem) []played {
 	var hist []model.SongHistory
-	e.app.DB.Where("station_id = ? AND started_at > ?", e.id, time.Now().Add(-26*time.Hour)).Order("started_at DESC").Limit(600).Find(&hist)
+	e.app.DB.Select("song_id", "media_id", "artist", "started_at", "visible", "playlist_id", "campaign_id", "announce_id", "host").
+		Where("station_id = ? AND started_at > ?", e.id, time.Now().Add(-e.memory())).Order("started_at DESC").Find(&hist)
 	ids := make([]uint, 0, len(hist)+len(queue))
 	for _, h := range hist {
 		if h.MediaID != nil {
@@ -116,6 +123,15 @@ func (e *Engine) overlap() time.Duration {
 	return time.Duration(b.CrossfadeSeconds * float64(time.Second))
 }
 
+// crossing is how long something really plays together with what comes next: a jingle, or a very short track, is not eaten by
+// the crossfade (see annotate).
+func (e *Engine) crossing(jingle bool, seconds float64) time.Duration {
+	if jingle || seconds < 15 {
+		return min(e.overlap(), 600*time.Millisecond)
+	}
+	return e.overlap()
+}
+
 // fill brings the queue to the wanted length and recalculates the expected times. Call it with e.mu held.
 func (e *Engine) fill() { e.fillPast(nil) }
 
@@ -124,13 +140,19 @@ func (e *Engine) fillPast(stuck []uint) {
 	defer e.songs.forget()
 	rows := e.rows()
 	at := e.currentEnd()
+	if e.now != nil {
+		at = at.Add(-e.crossing(e.now.Jingle, e.now.Duration))
+	}
+	if now := time.Now(); at.Before(now) {
+		at = now
+	}
 	unsent := 0
 	for i := range rows {
 		if rows[i].PlayAt.Sub(at).Abs() > time.Second { // people read it to the second
 			rows[i].PlayAt = at
 			e.app.DB.Model(&model.QueueItem{}).Where("id = ?", rows[i].ID).UpdateColumn("play_at", at)
 		}
-		at = at.Add(time.Duration(rows[i].Duration*float64(time.Second)) - e.overlap())
+		at = at.Add(time.Duration(rows[i].Duration*float64(time.Second)) - e.crossing(rows[i].IsJingle, rows[i].Duration))
 		if !rows[i].Sent && !slices.Contains(stuck, rows[i].ID) {
 			unsent++
 		}
@@ -151,7 +173,7 @@ func (e *Engine) fillPast(stuck []uint) {
 			q.PlayAt = time.Now()
 		}
 		e.app.DB.Create(q)
-		at = at.Add(time.Duration(q.Duration*float64(time.Second)) - e.overlap())
+		at = at.Add(time.Duration(q.Duration*float64(time.Second)) - e.crossing(q.IsJingle, q.Duration))
 		unsent++
 	}
 	for guard := 0; unsent < want && guard < 40; guard++ {

@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import { DAYS, fromHhmm, hhmm, showHhmm } from '@/lib/format'
 import type { Slot } from '@/lib/types'
-import { Button, Checkbox, Field, IconButton, Input, cx } from '.'
+import { Button, Checkbox, Field, Fold, IconButton, Input, cx } from '.'
 
 export const newSlot = (o: Partial<Slot> = {}): Slot => ({ start_time: 900, end_time: 1200, start_date: '', end_date: '', days: [], loop_once: false, ...o })
 
@@ -42,7 +42,8 @@ export function DayButtons({ days, onChange }: { days: number[]; onChange: (d: n
   )
 }
 
-export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChange: (v: Slot[]) => void; dj?: boolean }) {
+/** keep: one time at least, because somebody chose to play only at certain times. */
+export function ScheduleEditor({ value, onChange, dj, keep }: { value: Slot[]; onChange: (v: Slot[]) => void; dj?: boolean; keep?: boolean }) {
   const set = (i: number, o: Partial<Slot>) => onChange(value.map((x, j) => (j === i ? { ...x, ...o } : x)))
   return (
     <div className="grid gap-3">
@@ -53,25 +54,31 @@ export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChang
             <legend className="sr-only">{t('time_slot_n', { n: i + 1 })}</legend>
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm font-semibold">{slotText(s)}</p>
-              <IconButton label={t('remove_this_time_slot')} className="-mt-2 -mr-2" onClick={() => onChange(value.filter((_, j) => j !== i))}>
-                <Trash2 className="size-4" />
-              </IconButton>
+              {!(keep && value.length === 1) && (
+                <IconButton label={t('remove_this_time_slot')} className="-mt-2 -mr-2" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+                  <Trash2 className="size-4" />
+                </IconButton>
+              )}
             </div>
             <DayButtons days={s.days ?? []} onChange={(d) => set(i, { days: d })} />
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="grid max-w-sm grid-cols-2 gap-4">
               <Field label={t('from_time')}>
                 <Input type="time" required value={hhmm(s.start_time)} onChange={(e) => set(i, { start_time: fromHhmm(e.target.value) })} />
               </Field>
               <Field label={t('to_time')}>
                 <Input type="time" required value={hhmm(s.end_time)} onChange={(e) => set(i, { end_time: fromHhmm(e.target.value) })} />
               </Field>
-              <Field label={t('from_the_day')}>
-                <Input type="date" value={s.start_date} onChange={(e) => set(i, { start_date: e.target.value })} />
-              </Field>
-              <Field label={t('to_the_day')}>
-                <Input type="date" value={s.end_date} onChange={(e) => set(i, { end_date: e.target.value })} />
-              </Field>
             </div>
+            <Fold title={t('only_in_a_period')} open={!!(s.start_date || s.end_date)}>
+              <div className="grid max-w-sm grid-cols-2 gap-4">
+                <Field label={t('from_the_day')}>
+                  <Input type="date" value={s.start_date} onChange={(e) => set(i, { start_date: e.target.value })} />
+                </Field>
+                <Field label={t('to_the_day')}>
+                  <Input type="date" value={s.end_date} onChange={(e) => set(i, { end_date: e.target.value })} />
+                </Field>
+              </div>
+            </Fold>
             {!dj && !point && <Checkbox checked={s.loop_once} onChange={(v) => set(i, { loop_once: v })} label={t('play_each_track_only_once_then')} />}
             {!dj && point && <p className="text-note text-muted">{t('start_and_end_are_the_same')}</p>}
           </fieldset>

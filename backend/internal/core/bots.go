@@ -30,7 +30,8 @@ type bots struct {
 	seen   time.Time
 	looked time.Time // when somebody last had the page of the calls open
 	states map[uint]*BotReport
-	steps  map[uint]*BotStep // sign-ins in progress. Never written to the database
+	steps  map[uint]*BotStep  // sign-ins in progress. Never written to the database
+	on     map[uint]time.Time // when each station was last on air
 }
 
 // BotReport is what the program says about an account.
@@ -125,7 +126,6 @@ func (a *App) BotsOn() bool {
 	return time.Since(a.bots.seen) < 15*time.Second
 }
 
-// SyncBots takes the news from the bots and returns what they have to do.
 // keepSession remembers the signed-in Telegram account, which now and then renews what it signs in with.
 func (a *App) keepSession(id uint, session string) {
 	b := model.BotAccount{}
@@ -135,11 +135,15 @@ func (a *App) keepSession(id uint, session string) {
 	}
 }
 
-func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
+// SyncBots takes the news from the bots and returns what they have to do. An error is not "nothing": they go on as they were.
+func (a *App) SyncBots(reports map[uint]*BotReport) ([]BotWork, error) {
 	a.bots.mu.Lock()
 	a.bots.seen, a.bots.states = time.Now(), reports
 	if a.bots.steps == nil {
 		a.bots.steps = map[uint]*BotStep{}
+	}
+	if a.bots.on == nil {
+		a.bots.on = map[uint]time.Time{}
 	}
 	for id, r := range reports {
 		if s := a.bots.steps[id]; s != nil && s.Seq == r.LoginSeq {
@@ -157,9 +161,11 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 	work := []BotWork{}
 	standby := a.StandbyState()
 	if standby != nil && !standby.Active {
-		return work
+		return work, nil
 	}
-	a.DB.Where("is_enabled").Order("id").Find(&accounts)
+	if err := a.DB.Where("is_enabled").Order("id").Find(&accounts).Error; err != nil {
+		return nil, err
+	}
 	for _, b := range accounts {
 		if vault.Locked(b.Token) || vault.Locked(b.APIHash) || vault.Locked(b.Session) {
 			continue
@@ -179,8 +185,12 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 		a.bots.mu.Lock()
 		w.Login, w.Look = a.bots.steps[b.ID], time.Since(a.bots.looked) < 15*time.Second
 		token := a.bots.token
-		a.bots.mu.Unlock()
 		if np.Online {
+			a.bots.on[st.ID] = time.Now()
+		}
+		back := st.IsEnabled && min(time.Since(a.bots.on[st.ID]), time.Since(a.Started)) < 20*time.Second // it is starting again: nobody leaves a call for that
+		a.bots.mu.Unlock()
+		if np.Online || back {
 			listen, best := np.ListenURL, -1 // for when the sound of the station itself cannot be had
 			for _, m := range np.Mounts {
 				if r := soundRank(m.Format, m.Bitrate); m.Kind == "mount" && r > best {
@@ -206,7 +216,7 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 		}
 		work = append(work, w)
 	}
-	return work
+	return work, nil
 }
 
 const inside = "http://openregia:8080" // this program, as the containers next to it see it

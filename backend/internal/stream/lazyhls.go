@@ -41,6 +41,7 @@ type HLS struct {
 	lists  map[string][]byte    // the playlists as they are now
 	news   chan struct{}        // closed when there is something new
 	shift  map[string]int64     // samples between where the next piece begins and where its number says: the sound had stopped for a while
+	reach  map[string]int64     // the sample of the broadcast each quality has got to
 }
 
 type hlsPiece struct {
@@ -84,7 +85,7 @@ func (h *HLS) Stop() {
 	defer h.mu.Unlock()
 	if h.cancel != nil {
 		h.cancel()
-		h.cancel, h.pieces, h.open, h.heads, h.lists, h.shift = nil, nil, nil, nil, nil, nil
+		h.cancel, h.pieces, h.open, h.heads, h.lists, h.shift, h.reach = nil, nil, nil, nil, nil, nil, nil
 	}
 }
 
@@ -106,7 +107,7 @@ func (h *HLS) wake() { // with mu held
 		h.shift = map[string]int64{}
 	}
 	h.news = make(chan struct{})
-	h.open, h.heads, h.lists = map[string]*hlsPiece{}, map[string][]byte{}, map[string][]byte{}
+	h.open, h.heads, h.lists, h.reach = map[string]*hlsPiece{}, map[string][]byte{}, map[string][]byte{}, map[string]int64{}
 	long := h.frames() * 1024
 	// From the first piece that is whole among what is set aside. At least three: they are the reserve of a player.
 	first := (max(master.oldest()+preroll*2048, master.position()-4*long) + long - 1) / long
@@ -200,7 +201,7 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
 					piece.bits = append(piece.bits, one)
 					h.open[q.Name] = piece
 					if count < long {
-						h.told(q.Name)
+						h.told(q.Name, next)
 					}
 					h.mu.Unlock()
 					bit, own = nil, nil
@@ -239,7 +240,7 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
 				l = l[max(0, len(l)-h.List-4):] // a few more than in the list, for who is slow
 			}
 			h.pieces[q.Name] = l
-			h.told(q.Name)
+			h.told(q.Name, next)
 			number, count = number+1, 0
 			h.shift[q.Name] = next - number*long
 			return h.upTo == 0 || number <= h.upTo
@@ -264,7 +265,8 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
 	}
 }
 
-func (h *HLS) told(quality string) { // with mu held
+func (h *HLS) told(quality string, reach int64) { // with mu held
+	h.reach[quality] = reach
 	delete(h.lists, quality)
 	close(h.news)
 	h.news = make(chan struct{})
@@ -413,8 +415,7 @@ func (h *HLS) close(quality string) bool {
 	if !h.Low || master == nil {
 		return true
 	}
-	n, k := h.last(quality)
-	return (n*h.frames()+int64(k+2)*bitFrames)*1024 > master.position()-masterRate/4
+	return h.reach[quality]+bitFrames*1024 > master.position()-masterRate/4
 }
 
 // until waits for something to come true. With mu held.

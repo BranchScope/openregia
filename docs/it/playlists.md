@@ -38,11 +38,13 @@ Se uno è sbagliato, apri il brano in **Musica** e correggi i suoi **Artisti**: 
 
 ## La stessa registrazione due volte
 
-_Dalla versione 1.11.0._ Un archivio cresciuto negli anni contiene la stessa canzone più volte, con nomi diversi. **Stazione > Musica**, poi il menu **⋮** e **Trova i doppioni dal suono**, li riconosce ascoltandoli.
+_Dalla versione 1.11.0._ Un archivio cresciuto negli anni contiene la stessa canzone più volte, con nomi diversi. **Stazione > Musica**, poi il menu **⋮** e **Trova i doppioni**, li riconosce ascoltandoli.
 
 1. Premi **Cerca i doppioni**. OpenRegia ascolta ogni brano una volta sola, uno alla volta e con la priorità più bassa: circa mezzo secondo per brano, quindi un archivio di 50.000 richiede più o meno otto ore. Puoi chiudere la pagina, e un riavvio non fa perdere il lavoro.
 2. In **Stessa registrazione** trovi i gruppi. Una copia è già scelta, e la pagina dice perché le altre sono peggiori: qualità più bassa, secondi di musica mancanti, oppure un file nato da uno peggiore. Ascoltale, e se vuoi scegline un'altra.
 3. Premi **Tieni quella scelta, elimina l'altra**. La copia che resta prende il posto delle altre in playlist, coda, richieste, voti, classifiche e cronologia, e riceve i dati e i punti di attacco che non aveva. **Gli altri file vengono eliminati.**
+
+**Stesso titolo e artista** mostra invece i brani con lo stesso nome, senza ascoltarli: possono anche essere due versioni di una canzone.
 
 Non viene eliminato niente finché non premi quel pulsante. Se due brani non sono uguali premi **Non sono uguali**: non vengono più proposti.
 

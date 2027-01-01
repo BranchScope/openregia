@@ -74,6 +74,7 @@ type planner struct {
 	pls     []*model.Playlist
 	items   itemSource
 	recent  []played
+	before  map[uint]int // tracks played before those, since a playlist that is not among them
 	dup     time.Duration
 	rnd     *rand.Rand
 	loc     *time.Location
@@ -88,17 +89,28 @@ type planner struct {
 	clocks   []*model.Clock
 }
 
-func (p *planner) lastPlayed(id uint) (time.Time, int, bool) {
-	songs := 0
+// lineup gives the playlists that play on behalf of this one: itself, or those of a lineup. The history only knows them.
+func lineup(pl *model.Playlist) []uint {
+	ids := []uint{pl.ID}
+	if pl.Source == model.SourceGroup {
+		for _, m := range pl.Members {
+			ids = append(ids, m.PlaylistID)
+		}
+	}
+	return ids
+}
+
+func (p *planner) lastPlayed(pl *model.Playlist) (time.Time, int, bool) {
+	songs, ids := 0, lineup(pl)
 	for _, h := range p.recent {
-		if h.PlaylistID == id {
+		if h.PlaylistID != 0 && slices.Contains(ids, h.PlaylistID) {
 			return h.At, songs, true
 		}
 		if !h.Jingle {
 			songs++
 		}
 	}
-	return time.Time{}, songs, false
+	return time.Time{}, songs + p.before[pl.ID], false
 }
 
 // scheduled tells whether the playlist has a time slot and whether now is its moment.
@@ -119,7 +131,7 @@ func (p *planner) scheduled(pl *model.Playlist, at time.Time) (has, active bool,
 }
 
 func (p *planner) due(pl *model.Playlist, at time.Time) (bool, string) {
-	last, songs, ever := p.lastPlayed(pl.ID)
+	last, songs, ever := p.lastPlayed(pl)
 	switch pl.Type {
 	case model.PlaylistPerSongs:
 		n := max(pl.PerSongs, 1)
@@ -129,7 +141,7 @@ func (p *planner) due(pl *model.Playlist, at time.Time) (bool, string) {
 		return !ever || at.Sub(last) >= m, i18n.Note("every_n_minutes", "n", pl.PerMinutes)
 	case model.PlaylistPerHour:
 		l := at.In(p.loc)
-		target := time.Date(l.Year(), l.Month(), l.Day(), l.Hour(), pl.PerHourMinute, 0, 0, p.loc)
+		target := hourOf(l).Add(time.Duration(pl.PerHourMinute) * time.Minute)
 		if target.After(l) {
 			target = target.Add(-time.Hour)
 		}
@@ -169,7 +181,7 @@ func (p *planner) next(at time.Time) []pick {
 		pl  *model.Playlist
 		why string
 	}
-	var special, specialSched, sched, general []cand
+	var special, specialSched, sched, general, blocks []cand
 	for _, pl := range p.pls {
 		if !pl.IsEnabled || pl.Type == model.PlaylistAdvanced || (pl.Source == model.SourceRemote && pl.RemoteType != "playlist") {
 			continue
@@ -190,11 +202,13 @@ func (p *planner) next(at time.Time) []pick {
 		}
 		if has {
 			sched = append(sched, cand{pl, i18n.Note("scheduled_at_this_time")})
-		} else if !inGroup[pl.ID] { // members of a lineup play only from there
-			general = append(general, cand{pl, i18n.Note("in_rotation_lowercase")})
+		} else if c := (cand{pl, i18n.Note("in_rotation_lowercase")}); inGroup[pl.ID] { // from the lineup only, unless there is nothing else
+			blocks = append(blocks, c)
+		} else {
+			general = append(general, c)
 		}
 	}
-	for _, tier := range [][]cand{specialSched, special, sched, general} {
+	for _, tier := range [][]cand{specialSched, special, sched, general, blocks} {
 		for len(tier) > 0 {
 			total := 0
 			for _, c := range tier {
@@ -224,6 +238,11 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 		if depth > 0 {
 			return nil // no lineups inside lineups
 		}
+		if has, active, occ, item := p.scheduled(pl, at); has && active && (item.LoopOnce || occ.Point) {
+			if last, _, ever := p.lastPlayed(pl); ever && last.After(occ.Start.Add(-time.Minute)) { // it may start a few seconds early
+				return nil
+			}
+		}
 		byID := map[uint]*model.Playlist{}
 		for _, x := range p.pls {
 			byID[x.ID] = x
@@ -242,11 +261,7 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 				got[0].Log = append(got[0].Log, i18n.Note("block_of_the_lineup_name", "name", pl.Name))
 				out = append(out, got...)
 				p.remember(sub, got[0].Item, at)
-				// the lineup itself counts as played, for the "every N" rules
 			}
-		}
-		if len(out) > 0 {
-			p.recent = append([]played{{PlaylistID: pl.ID, At: at, Jingle: true}}, p.recent...)
 		}
 		return out
 	}

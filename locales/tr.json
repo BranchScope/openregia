@@ -1,6 +1,5 @@
 {
   "_name": "Türkçe",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Bu sayfa açılmadı",
     "reload_the_page": "Sayfayı yenile",
@@ -417,7 +416,7 @@
     "without_an_artist": "Sanatçısı yok",
     "without_a_cover": "Kapağı yok",
     "delete_what": "{what} silinsin mi?",
-    "the_files_are_deleted": "Dosyalar arşivden silinir ve tüm çalma listelerinden çıkarılır. Bu geri alınamaz.",
+    "the_files_are_deleted": "Arşivden ve tüm çalma listelerinden kaldırılır. Çöp kutusunda oldukları sürece geri alabilirsin: Geri al ile ya da etkinlik günlüğünden.",
     "upload_tracks": "Parça yükle",
     "more_music_actions": "Diğer müzik işlemleri",
     "found_found_files_added_new_removed": "{found} dosya bulundu: {added} yeni, {removed} silinmiş, {updated} güncellenmiş",
@@ -544,9 +543,7 @@
     "measured_loudness_lufs": "Ölçülen: {loudness} LUFS",
     "search_by_title_artist_or_album": "Başlık, sanatçı ya da albüm ara",
     "no_tracks_found_sentence": "Parça bulunamadı.",
-    "doubles": "Çiftler",
-    "find_doubles": "Çiftleri seslerinden bul",
-    "find_doubles_help": "Bu parçaların başlığı ve sanatçısı aynı. Çiftler, aynı kaydı başka adlar altında bile sesinden tanır.",
+    "find_doubles": "Kopyaları bul",
     "doubles_intro": "Aynı kaydın arşivde birden fazla kez, farklı adlarla bile bulunması. Kalacak kopyayı seç: çalma listelerinde, isteklerde ve istatistiklerde diğerlerinin yerini alır.",
     "doubles_how": "OpenRegia her parçayı arka planda bir kez dinler, sonra hangilerinin aynı kayıt olduğunu söyler. Sen söylemeden hiçbir şey silinmez.",
     "look_for_doubles": "Çiftleri ara",
@@ -601,7 +598,15 @@
     "keep_for_n": {
       "one": "{n} kaydın seçili kopyasını tut",
       "other": "{n} kaydın seçili kopyalarını tut"
-    }
+    },
+    "only_the_first_are_shown": "{total} parçanın ilk {n} tanesi: diğerlerini bulmak için birkaç kelime yaz.",
+    "same_title_and_artist": "Aynı başlık ve sanatçı",
+    "same_title_explained": "Bu parçaların başlığı ve sanatçısı aynı. Yine de farklı olabilirler: canlı bir kayıt, bir remiks. Birini silmeden önce dinle.",
+    "choose_the_files_on_this_device": "Bu cihazdaki dosyaları seç: başlık, sanatçı ve kapak dosyalardan okunur.",
+    "what_you_upload_goes_on_air": "Yüklediklerin {name} çalma listesinde kendiliğinden yayına girer.",
+    "playlists_of_this_track": "Hangi çalma listelerinde",
+    "lyrics_and_rights": "Şarkı sözleri ve haklar",
+    "label_composer_isrc": "Plak şirketi, besteci, ISRC"
   },
   "my_account": {
     "my_profile": "Profilim",
@@ -733,7 +738,8 @@
     "to_the_day": "Son gün",
     "play_each_track_only_once_then": "Her parçayı bir kez çal, sonra dönüşüme dön",
     "start_and_end_are_the_same": "Başlangıç ve bitiş aynı: liste o saatte başlar ve bir kez çalınır.",
-    "add_a_time_slot": "Zaman dilimi ekle"
+    "add_a_time_slot": "Zaman dilimi ekle",
+    "only_in_a_period": "Yalnızca yılın bir döneminde"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Her DJ'in kendi giriş bilgileri vardır. Bağlandığında normal program yerini canlı yayına bırakır, sonra kendiliğinden devam eder.",
@@ -905,7 +911,7 @@
     "the_round_starts_again": "Tur baştan başlıyor",
     "the_tracks_stay_in_your_music": "Parçalar müziklerinde kalır. Liste ve yayın akışındaki dilimleri silinir.",
     "playlist_deleted": "Çalma listesi silindi",
-    "each_playlist_decides_what_plays": "Neyin ne zaman çalacağına çalma listeleri karar verir. Dönüşümdekiler ağırlıklarına göre sırayla çalar; zaman dilimi olanlar önce gelir.",
+    "each_playlist_decides_what_plays": "Neyin ne zaman çalacağına çalma listeleri karar verir. Tüm gün çalanlar sırayla çalar; kendi saatleri olanlar önce gelir.",
     "new_playlist": "Yeni çalma listesi",
     "no_playlists": "Çalma listesi yok",
     "without_an_active_playlist_the_station": "Etkin bir liste yoksa istasyon ne çalacağını bilemez. Bir tane oluştur ve parçalarını ekle.",
@@ -959,7 +965,6 @@
     "every_hour_at_minute_minute": "Her saat, {minute}. dakikada",
     "managed_by_the_audio_code": "Ses koduyla yönetiliyor",
     "in_rotation": "Dönüşümde",
-    "when_all_day": "{when}, bütün gün",
     "when_in_n_time_slots": "{when}, {n} zaman diliminde",
     "settings_of_name": "{name} ayarları",
     "create_the_playlist": "Çalma listesini oluştur",
@@ -988,23 +993,17 @@
     "a_list_of_files_m3u": "Bir dosya listesi (M3U ya da PLS)",
     "safety_margin": "Güvenlik payı",
     "how_many_seconds_to_store_up": "Başlamadan önce kaç saniye biriktirilsin.",
-    "its_the_normal_programming_the_higher": "Normal programdır. Ağırlık ne kadar yüksekse o kadar sık seçilir.",
     "one_every_so_many_tracks": "Belirli sayıda parçada bir",
-    "good_for_jingles": "Jingle'lar için iyidir.",
     "one_every_so_many_minutes": "Belirli dakikada bir",
     "once_an_hour": "Saatte bir",
-    "at_an_exact_minute_news_time": "Belirli bir dakikada: haberler, saat sinyali.",
     "i_manage_it_in_the_audio": "Ses kodunda ben yönetirim",
     "available_as_a_source": "Gelişmiş yapılandırmada kaynak olarak kullanılabilir; kendi başına çalmaz.",
-    "weight_weight": "Ağırlık: {weight}",
-    "it_only_matters_compared": "Yalnızca aynı anda dönüşümde olan diğer listelere göre önem taşır.",
     "every_how_many_tracks": "Kaç parçada bir",
     "tracks_lowercase": "parça",
     "every_how_many_minutes": "Kaç dakikada bir",
     "at_minute": "Dakika",
     "for_example_at_first_at_second": "Örneğin {first}, {second}…",
     "time_slots": "Zaman dilimleri",
-    "without_time_slots_the_playlist": "Zaman dilimi yoksa liste her zaman kullanılabilir. Zaman dilimi varsa yalnızca o saatte çalar ve dönüşümdeki listelerden önce gelir.",
     "when_its_off_it_keeps": "Kapalıyken parçalarını korur ama yayına girmez.",
     "interrupts_the_current_track": "Çalan parçayı keser",
     "at_the_set_time_it_starts": "Belirlenen saatte parçanın bitmesini beklemeden hemen başlar.",
@@ -1015,7 +1014,30 @@
     "can_be_requested": "İstenebilir",
     "if_listener_requests_are_turned_on": "Dinleyici istekleri açıksa.",
     "can_be_listened_to_on_demand": "İstendiğinde dinlenebilir",
-    "if_listening_to_single_tracks": "Herkese açık sayfada tek parça dinleme açıksa."
+    "if_listening_to_single_tracks": "Herkese açık sayfada tek parça dinleme açıksa.",
+    "plays_all_day": "Tüm gün, diğerleriyle sırayla",
+    "plays_all_day_help": "İstasyonun olağan müziği.",
+    "plays_at_certain_times": "Yalnızca belirli saatlerde",
+    "plays_at_certain_times_help": "Örneğin her akşam 20'den 22'ye. Bu saatlerde diğerlerinin yerini alır.",
+    "plays_now_and_then": "Ara sıra, parçaların arasında",
+    "plays_now_and_then_help": "Jingle'lar, haberler ve saat sinyali için.",
+    "how_often": "Ne sıklıkla",
+    "how_often_weight": "Ne sıklıkla seçildiği: ağırlık {weight}",
+    "share_of_the_tracks": "Parçaların yaklaşık %{percent} kadarı buradan, kalanı şuralardan gelir: {names}.",
+    "the_only_one_all_day": "Tüm gün çalan başka çalma listesi yok: müziğin tamamı buradan geliyor.",
+    "the_rest_of_the_time": "Kalan zamanda çalanlar: {names}.",
+    "nothing_the_rest_of_the_time": "Kalan zamanda çalacak bir şey yok: tüm gün çalan başka çalma listesi yok. Bir tane oluştur, yoksa istasyon sessiz kalır.",
+    "n_more_playlists": {
+      "one": "{n} tane daha",
+      "other": "{n} tane daha"
+    },
+    "if_two_play_at_the_same_time": "Aynı saatte başka bir liste çalıyorsa",
+    "they_take_turns_by_weight": "Sırayla çalarlar: ağırlık ne kadar yüksekse o kadar sık seçilir.",
+    "only_from_a_lineup_or_the_code": "Yalnızca bir dizilimden ya da ses kodundan",
+    "turned_off_group": "Kapalı",
+    "search_a_playlist": "Çalma listesi ara",
+    "no_playlist_plays_all_day": "Tüm gün çalan çalma listesi yok: listesi olmayan saatlerde çalacak bir şey yok.",
+    "to_add_many_at_once": "Birçoğunu birden eklemek için <a>Müzik</a> bölümünde işaretle ve Çalma listeleri'ne bas."
   },
   "podcasts": {
     "arts": "Sanat",
@@ -1333,7 +1355,7 @@
     "used_of_most": ""
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Çalma listeleri, yayın akışı, DJ'ler, geçmiş ve istatistikler silinir. Bu geri alınamaz.",
+    "playlists_schedule_djs_history_and_statistics": "Çalma listeleri, yayın akışı, DJ'ler, geçmiş ve istatistikler silinir. İstasyon çöp kutusundayken Geri al ile geri getirebilirsin, ama geçmiş ve istatistikler olmadan.",
     "delete_the_station": "İstasyonu sil",
     "name_deleted": "{name} silindi",
     "count_right_now": "Şu anda {count}.",
@@ -1594,7 +1616,7 @@
       "one": "en çok {n} kişi",
       "other": "en çok {n} kişi"
     },
-    "podcast_lowercase": "bölüm:",
+    "an_episode_of_podcast": "<b>{name}</b>, {podcast} podcast’inin bölümü",
     "to_try_in_month": "{month} ayında denenecekler",
     "how_the_month_is_counted": "Dinlenme saatleri, diğer platformlardan izleyenler dahil herkesin süresinin toplamıdır. Farklı uzunluktaki aylar günlük ortalamayla karşılaştırılır. Kendiliğinden dinleyen programlar sayılmaz.",
     "how_the_month_is_counted_without_people": "Yalnızca dakika dakika bağlı kişi sayısı saklanmış: kim oldukları ya da nereden geldikleri bilinmiyor.",
@@ -1794,10 +1816,10 @@
       "one": "{n} yeniden başlatma",
       "other": "{n} yeniden başlatma"
     },
-    "created_lowercase": "oluşturuldu",
-    "edited": "düzenlendi",
-    "deleted_lowercase": "silindi",
-    "ran": "çalıştırıldı",
+    "who_created_what": "<b>{who}</b> oluşturdu: {what}",
+    "who_edited_what": "<b>{who}</b> düzenledi: {what}",
+    "who_deleted_what": "<b>{who}</b> sildi: {what}",
+    "who_ran_what": "<b>{who}</b> çalıştırdı: {what}",
     "empty": "boş",
     "yes_lowercase": "evet",
     "who_changed_what_and_when": "Kim neyi, ne zaman değiştirdi.",
@@ -1861,7 +1883,7 @@
     "without_the_speed_the_network_is_missing": "Bu hesapta ağ yok ve çoğu zaman ilk zorlanan odur. Sunucunun yükleme hızını yukarıya yaz.",
     "crowd_tried_on": "Deneme zamanı: {when}, istasyon: {station}.",
     "n_pretend_listeners_together": {
-      "one": "{n} sahte dinleyici.",
+      "one": "en çok {n} sahte dinleyici.",
       "other": "aynı anda en çok {n} sahte dinleyici."
     },
     "a_thousand_take": "Bin dinleyici {cores} işlemci çekirdeği ve {memory} bellek kullanır; yirmide on dokuzu ilk sesi {time} ms içinde alır.",
@@ -2703,18 +2725,38 @@
     "november": "Kasım",
     "december": "Aralık",
     "month_and_year": "{month} {year}",
-    "day_of_the_month": "{day} {month}",
+    "day_in_january": "{day} Ocak",
+    "day_in_february": "{day} Şubat",
+    "day_in_march": "{day} Mart",
+    "day_in_april": "{day} Nisan",
+    "day_in_may": "{day} Mayıs",
+    "day_in_june": "{day} Haziran",
+    "day_in_july": "{day} Temmuz",
+    "day_in_august": "{day} Ağustos",
+    "day_in_september": "{day} Eylül",
+    "day_in_october": "{day} Ekim",
+    "day_in_november": "{day} Kasım",
+    "day_in_december": "{day} Aralık",
     "choose_another_month": "Bu ay için gösterilecek bir şey yok: başka bir ay seç.",
     "this_month_is_not_over": "Bu ay henüz bitmedi: bitince gönderilebilir.",
     "nobody_to_send_the_month_to": "Gönderilecek kimse yok: önce kimlerin alacağını seç.",
     "too_many_addresses": "Çok fazla adres var: en çok 20.",
     "month_of_station": "{station}: {month}",
-    "month_hours_listened": "{n} saat dinlenme",
+    "month_hours_listened": {
+      "one": "{n} saat dinlenme",
+      "other": "{n} saat dinlenme"
+    },
     "month_more_than": "{month} ayına göre %{n} daha fazla",
     "month_less_than": "{month} ayına göre %{n} daha az",
     "month_same_as": "{month} ayıyla aşağı yukarı aynı",
-    "month_people": "{n} farklı kişi",
-    "month_people_a_day": "Günde ortalama {n} kişi",
+    "month_people": {
+      "one": "{n} kişi",
+      "other": "{n} farklı kişi"
+    },
+    "month_people_a_day": {
+      "one": "Günde ortalama {n} kişi",
+      "other": "Günde ortalama {n} kişi"
+    },
     "month_peak": "Aynı anda en çok kişi: {n}, gün: {day}",
     "month_first_show": "En çok dinlenen program: {name}",
     "month_first_track": "En çok dinlenen parça: {title}, {artist}",
@@ -2722,9 +2764,18 @@
     "open_the_page_of_the_month": "Ayın sayfasını aç",
     "why_this_mail": "Bu e-postayı ayda bir alıyorsun, çünkü {station} adresini seçti. Durdurmak için istasyonu yöneten kişiye başvur.",
     "month_of_sponsor": "{name}, {station}, {month}",
-    "sponsor_plays": "{n} kez yayında",
-    "sponsor_contacts": "{n} kez baştan sona dinlendi",
-    "sponsor_people": "{n} farklı kişi tarafından",
+    "sponsor_plays": {
+      "one": "{n} kez yayında",
+      "other": "{n} kez yayında"
+    },
+    "sponsor_contacts": {
+      "one": "{n} kez baştan sona dinlendi",
+      "other": "{n} kez baştan sona dinlendi"
+    },
+    "sponsor_people": {
+      "one": "{n} kişi tarafından",
+      "other": "{n} farklı kişi tarafından"
+    },
     "open_the_report": "Raporu aç",
     "why_this_mail_sponsor": "Bu e-postayı ayda bir alıyorsun, çünkü sponsorumuzsun. İstasyon: {station}. Durdurmak için istasyona yaz.",
     "page_of_the_month": "Ayın sayfası",
@@ -2790,6 +2841,15 @@
     "cleaning_needs_n_gb_free": "Bunun için sunucu diskinde {n} GB boş yer gerekiyor, {free} GB var. Bir şeyler sil ve yeniden dene.",
     "this_backup_is_of_a_newer_version": "Bu yedek OpenRegia {version} ile alınmış, burada ise {here} var: önce OpenRegia’yı güncelleyin, sonra geri yükleyin",
     "almost_all_the_tracks_are_missing": "{n} parça artık depolamada yok, neredeyse hepsi: disk bağlı mı? Çalma listeleri ve yazdığınız her şeyle birlikte kitaplıkta kalırlar. Dosyaları siz sildiyseniz parçaları Müzik bölümünden de silin.",
+    "the_backups_go_to_this_storage": "Otomatik yedekler bu depoya gidiyor: önce onlar için başka bir depo seçin",
+    "the_certificate_expires_and_is_not_renewed": "{domain} alan adının HTTPS sertifikası {date} tarihinde doluyor ve yenilenemedi. {error}",
+    "the_certificate_has_expired": "{domain} alan adının HTTPS sertifikasının süresi {date} tarihinde doldu. {error}",
+    "port_80_has_to_reach_this_server": "Yenilemek için Let’s Encrypt’in bu sunucuya 80 numaralı porttan ulaşması gerekir: alan adını, yönlendiriciyi ve güvenlik duvarını kontrol edin. Kendiliğinden yeniden denenir.",
+    "check_the_storage_and_make_one_by_hand": "Sistem > Yedekler bölümünü açıp elle bir yedek alın. Yine başarısız olursa depoyu kontrol edin veya başka birini seçin.",
+    "the_continuous_backup_is_stuck": "Sürekli yedek saatlerdir deposuna ulaşamıyor: {error}",
+    "making_a_backup_needs_n_gb": "Yedek almak için diskte {need} GB boş alan gerekiyor, {free} GB var: biraz yer açıp yeniden deneyin",
+    "the_email_server_refused_address": "E-posta sunucusu {address} adresini reddetti: {error}",
+    "the_address_has_moved_to": "Adres {address} olarak değişti: burada güncelleyin, yoksa mesajlar yolda kaybolur",
     "this_key_can_only_read": "",
     "this_key_has_expired": "",
     "choose_at_least_one_permission": "",
@@ -4588,7 +4648,7 @@
       "other": "{n} video yapıyor: {list}"
     },
     "no_show_chosen": "Yok",
-    "put_back_lowercase": "geri aldı",
+    "who_put_what_back": "<b>{who}</b> geri aldı: {what}",
     "put_back_on_date": "Geri alınma tarihi: {date}",
     "everything_is_as_it_was": "Her şey eski hâlinde",
     "put_this_back_as_it_was": "Eski hâline getirilsin mi?",
@@ -5353,7 +5413,10 @@
     "take_it_out_of_the_video": "Videodan çıkar",
     "drag_the_pieces_where_you_want": "Parçaları istediğin yere sürükle. Boyut için beyaz noktayı çek.",
     "back_to_the_usual_places": "Olağan yerleşime dön",
-    "next_track": "Sıradaki parça"
+    "next_track": "Sıradaki parça",
+    "the_microphone_was_disconnected": "Mikrofon artık yok: bağlandığında yeniden açın.",
+    "the_camera_was_disconnected": "Kamera gitti: bağlanınca yeniden açın.",
+    "your_microphone_is_gone": "Mikrofonunuz gitti. Birini bağlayın, kendiliğinden açılır."
   },
   "extensions": {
     "extensions": "",

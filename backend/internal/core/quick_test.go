@@ -87,8 +87,8 @@ func TestRecorder(t *testing.T) {
 	}
 	close(r.in)
 	<-r.done
-	if fi, err := os.Stat(f.Name()); r.lost || err != nil || fi.Size() != 40000 {
-		t.Error(r.lost, fi, err)
+	if fi, err := os.Stat(f.Name()); r.cut || err != nil || fi.Size() != 40000 {
+		t.Error(r.cut, fi, err)
 	}
 	f, _ = os.Open(f.Name()) // cannot be written
 	r = record(f)
@@ -96,7 +96,10 @@ func TestRecorder(t *testing.T) {
 		r.in <- []byte("x")
 	}
 	close(r.in)
-	if <-r.done; !r.lost {
+	if <-r.done; !r.cut {
 		t.Error("nobody noticed")
+	}
+	if fi, err := os.Stat(f.Name()); err != nil || fi.Size() != 40000 {
+		t.Error("what was written before is gone:", fi, err)
 	}
 }

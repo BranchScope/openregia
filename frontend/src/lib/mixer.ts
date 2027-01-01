@@ -249,6 +249,14 @@ export class Mixer implements Table {
       split.connect(x.meter, i)
     })
     this.mic = { stream, node, split }
+    stream.getAudioTracks()[0].onended = () => { // unplugged, or taken by a call: it never comes back by itself
+      if (this.mic?.stream !== stream) return
+      split.disconnect()
+      node.disconnect()
+      this.mic = undefined
+      void this.setMic(false)
+      toast(t('the_microphone_was_disconnected'), 'error')
+    }
     clearInterval(this.listen)
     this.listen = window.setInterval(() => this.center(), 100)
   }

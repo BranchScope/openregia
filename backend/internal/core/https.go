@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"io"
 	"log/slog"
@@ -27,6 +29,8 @@ type Cert struct {
 	Domain  string     `json:"domain"`
 	Expires *time.Time `json:"expires"`
 	Error   string     `json:"error"`
+	Late    string     `json:"late"` // it should have been renewed by now: why it was not
+	ended   *time.Time // it was good until then
 }
 
 type httpsState struct {
@@ -144,7 +148,11 @@ func (a *App) obtain(t *certTry) *Cert {
 	t.next = time.Now().Add(time.Minute)
 	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
 	defer cancel()
-	if _, err := a.https.acme.Cache.Get(ctx, t.domain); err != nil { // never had one: first see where the domain leads
+	was := a.savedCert(ctx, t.domain)
+	if was != nil && time.Now().After(was.NotAfter) {
+		c.ended = &was.NotAfter
+	}
+	if was == nil || c.ended != nil { // never had one, or it has expired: first see where the domain leads
 		if _, err := net.DefaultResolver.LookupHost(ctx, t.domain); err != nil {
 			t.here = false
 			return fail(i18n.Note("the_domain_doesnt_exist_yet"))
@@ -160,9 +168,16 @@ func (a *App) obtain(t *certTry) *Cert {
 	}
 	x, err := a.https.acme.GetCertificate(&tls.ClientHelloInfo{ServerName: t.domain, SignatureSchemes: []tls.SignatureScheme{tls.ECDSAWithP256AndSHA256},
 		SupportedCurves: []tls.CurveID{tls.CurveP256}, CipherSuites: []uint16{tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256}})
-	if err == nil && x.Leaf != nil {
+	if err == nil && x.Leaf != nil && time.Now().Before(x.Leaf.NotAfter) { // autocert goes on giving one that has expired
 		t.fails, t.next = 0, time.Now().Add(time.Hour)
 		c.Expires = &x.Leaf.NotAfter
+		if late(x.Leaf, time.Now()) {
+			ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second) // it may have waited for long
+			defer cancel()
+			if c.Late = i18n.Note("the_domain_doesnt_lead"); a.pointsHere(ctx, t.domain) {
+				c.Late = i18n.Note("the_domain_leads_here_but_lets", "domain", t.domain)
+			}
+		}
 		return c
 	}
 	// Let's Encrypt blocks those who insist: after each error the wait gets longer, up to two hours.
@@ -178,6 +193,42 @@ func (a *App) obtain(t *certTry) *Cert {
 		return fail(i18n.Note("the_domain_doesnt_lead"))
 	}
 	return fail(i18n.Note("the_domain_leads_here_but_lets", "domain", t.domain))
+}
+
+// savedCert is the certificate on the disk, good or not. nil: there is none.
+func (a *App) savedCert(ctx context.Context, domain string) *x509.Certificate {
+	b, err := a.https.acme.Cache.Get(ctx, domain)
+	if err != nil {
+		return nil
+	}
+	for p, rest := pem.Decode(b); p != nil; p, rest = pem.Decode(rest) {
+		if p.Type == "CERTIFICATE" { // the first is ours, the others are of who signed it
+			x, _ := x509.ParseCertificate(p.Bytes)
+			return x
+		}
+	}
+	return nil
+}
+
+// late: a certificate is renewed when a third of its life is left, a month at most. Halfway through that something is wrong, and
+// there is still time.
+func late(x *x509.Certificate, now time.Time) bool {
+	return x.NotAfter.Sub(now) < min(x.NotAfter.Sub(x.NotBefore)/3, 30*24*time.Hour)/2
+}
+
+// CertTrouble is for who looks after the server: without a certificate nobody can listen over HTTPS any more.
+func (a *App) CertTrouble() *Warning {
+	c := a.Cert()
+	if c == nil || c.Domain != a.Settings().HTTPSDomain || a.Passive() {
+		return nil
+	}
+	if c.Late != "" {
+		return &Warning{"certificate", i18n.Note("the_certificate_expires_and_is_not_renewed", "domain", c.Domain, "date", c.Expires.Format(time.DateOnly), "error", c.Late), i18n.Note("port_80_has_to_reach_this_server")}
+	}
+	if c.Error != "" && c.ended != nil {
+		return &Warning{"certificate", i18n.Note("the_certificate_has_expired", "domain", c.Domain, "date", c.ended.Format(time.DateOnly), "error", c.Error), i18n.Note("port_80_has_to_reach_this_server")}
+	}
+	return nil
 }
 
 // temporaryURL recognizes provisional addresses, used before having a domain.

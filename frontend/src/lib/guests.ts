@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n'
+import { toast } from '@/ui'
 import type { Side } from './camera'
 import { Hall } from './hall'
 import { loudest } from './meter'
@@ -486,7 +487,9 @@ export class Visit {
   private ctx?: AudioContext
   private meter?: AnalyserNode
   private mic?: MediaStream
+  private plugged?: AudioNode
   private voice?: AudioNode
+  private clean = false
   private line?: Line
   private tunnel?: Tunnel
   private ws?: WebSocket
@@ -505,16 +508,43 @@ export class Visit {
     // The page plays sound only after a tap: this one.
     this.ctx = new AudioContext()
     void this.ctx.resume()
+    this.voice = this.ctx.createGain()
+    this.meter = Object.assign(this.ctx.createAnalyser(), { fftSize: 1024 })
+    this.voice.connect(this.meter)
+    this.clean = !headphones
     try {
-      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !headphones, noiseSuppression: !headphones, autoGainControl: !headphones } })
+      await this.plug()
     } catch (e: any) {
       return this.set('error', e.name === 'NotAllowedError' ? t('the_browser_isnt_allowed_to_use') : e.name === 'NotFoundError' ? t('i_cant_find_a_microphone') : t('the_microphone_isnt_available_another_program'))
     }
-    this.meter = Object.assign(this.ctx.createAnalyser(), { fftSize: 1024 })
-    this.voice = this.ctx.createMediaStreamSource(this.mic)
-    this.voice.connect(this.meter)
+    if (this.mic) this.call(token, name)
+  }
+  private async plug() {
+    const ctx = this.ctx
+    const on = this.clean
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: on, noiseSuppression: on, autoGainControl: on } })
+    if (!ctx || this.ctx !== ctx) return mic.getTracks().forEach((x) => x.stop()) // they left meanwhile
+    this.plugged?.disconnect()
+    this.mic = mic
+    this.plugged = ctx.createMediaStreamSource(mic)
+    this.plugged.connect(this.voice!)
+    const track = mic.getAudioTracks()[0]
+    track.onended = () => this.mic === mic && void this.again()
     this.mute(this.muted)
-    this.call(token, name)
+    this.hall?.speak(track)
+    for (const x of this.line?.pc.getSenders() ?? []) if (x.track?.kind === 'audio') void x.replaceTrack(track)
+  }
+  /** It was unplugged, and the browser closed it for good: the one that is there takes its place, now or as soon as there is one. */
+  private async again() {
+    const ctx = this.ctx
+    for (let told = false; this.ctx === ctx; told = true) {
+      try {
+        return await this.plug()
+      } catch {
+        if (!told) toast(t('your_microphone_is_gone'), 'error')
+      }
+      await new Promise((ok) => setTimeout(ok, 1000))
+    }
   }
   private call(token: string, name: string) {
     const ws = new WebSocket(this.url.replace(/^http/, 'ws'))
@@ -669,6 +699,8 @@ export class Visit {
     this.side = side
     try {
       if (on) this.camera ??= await open(side)
+      const x = this.camera?.getVideoTracks()[0]
+      if (x) x.onended = () => void this.film(false) // unplugged: without this the host goes on seeing the last picture
     } finally {
       const x = this.line?.pc.getTransceivers().find((o) => o.receiver.track.kind === 'video')
       if (x) await this.aim(x.sender)
@@ -713,6 +745,7 @@ export class Visit {
     this.line = undefined
     this.mic?.getTracks().forEach((x) => x.stop())
     this.mic = undefined
+    this.plugged = this.voice = undefined
     this.camera?.getTracks().forEach((x) => x.stop())
     this.camera = undefined
     this.meter = undefined

@@ -39,7 +39,7 @@ export function WordsPage() {
         </LinkButton>
       }
     >
-      {q.error || e.error ? (
+      {(q.error && !d) || (e.error && !e.data) ? (
         <ErrorBox error={q.error ?? e.error} />
       ) : !d || !e.data ? (
         <Loading />

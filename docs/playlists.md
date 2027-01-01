@@ -38,11 +38,13 @@ If one is wrong, open the track in **Music** and fix its **Artists**: what you w
 
 ## The same recording twice
 
-_Since version 1.11.0._ A library that has grown for years holds the same song more than once, under different names. **Station > Music**, then the **⋮** menu and **Find the doubles by their sound**, recognizes them by listening to them.
+_Since version 1.11.0._ A library that has grown for years holds the same song more than once, under different names. **Station > Music**, then the **⋮** menu and **Find duplicates**, recognizes them by listening to them.
 
-1. Press **Look for doubles**. OpenRegia listens to each track once, one at a time and with the lowest priority: about half a second per track, so a library of 50,000 takes around eight hours. You can close the page, and a restart doesn't lose the work.
+1. Press **Look for duplicates**. OpenRegia listens to each track once, one at a time and with the lowest priority: about half a second per track, so a library of 50,000 takes around eight hours. You can close the page, and a restart doesn't lose the work.
 2. Under **Same recording** you find the groups. One copy is already chosen, and the page says why the others are worse: a lower quality, seconds of music missing, or a file made from a worse one. Listen to them, and choose another if you like.
 3. Press **Keep the chosen one, delete the other**. The copy that stays takes the place of the others in playlists, queue, requests, votes, charts and history, and gets the details and the cue points it didn't have. **The other files are deleted.**
+
+**Same title and artist** shows the tracks with the same name instead, without listening to them: they can also be two versions of a song.
 
 Nothing is deleted until you press that button. If two tracks are not the same, press **They are not the same**: they aren't proposed again.
 
