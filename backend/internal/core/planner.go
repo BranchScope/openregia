@@ -89,17 +89,28 @@ type planner struct {
 	clocks   []*model.Clock
 }
 
-func (p *planner) lastPlayed(id uint) (time.Time, int, bool) {
-	songs := 0
+// lineup gives the playlists that play on behalf of this one: itself, or those of a lineup. The history only knows them.
+func lineup(pl *model.Playlist) []uint {
+	ids := []uint{pl.ID}
+	if pl.Source == model.SourceGroup {
+		for _, m := range pl.Members {
+			ids = append(ids, m.PlaylistID)
+		}
+	}
+	return ids
+}
+
+func (p *planner) lastPlayed(pl *model.Playlist) (time.Time, int, bool) {
+	songs, ids := 0, lineup(pl)
 	for _, h := range p.recent {
-		if h.PlaylistID == id {
+		if h.PlaylistID != 0 && slices.Contains(ids, h.PlaylistID) {
 			return h.At, songs, true
 		}
 		if !h.Jingle {
 			songs++
 		}
 	}
-	return time.Time{}, songs + p.before[id], false
+	return time.Time{}, songs + p.before[pl.ID], false
 }
 
 // scheduled tells whether the playlist has a time slot and whether now is its moment.
@@ -120,7 +131,7 @@ func (p *planner) scheduled(pl *model.Playlist, at time.Time) (has, active bool,
 }
 
 func (p *planner) due(pl *model.Playlist, at time.Time) (bool, string) {
-	last, songs, ever := p.lastPlayed(pl.ID)
+	last, songs, ever := p.lastPlayed(pl)
 	switch pl.Type {
 	case model.PlaylistPerSongs:
 		n := max(pl.PerSongs, 1)
@@ -243,11 +254,7 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 				got[0].Log = append(got[0].Log, i18n.Note("block_of_the_lineup_name", "name", pl.Name))
 				out = append(out, got...)
 				p.remember(sub, got[0].Item, at)
-				// the lineup itself counts as played, for the "every N" rules
 			}
-		}
-		if len(out) > 0 {
-			p.recent = append([]played{{PlaylistID: pl.ID, At: at, Jingle: true}}, p.recent...)
 		}
 		return out
 	}

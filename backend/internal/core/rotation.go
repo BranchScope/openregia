@@ -28,10 +28,10 @@ func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planne
 		p.host = &h
 	}
 	for _, pl := range pls {
-		if _, songs, ever := p.lastPlayed(pl.ID); pl.Type == model.PlaylistPerSongs && pl.IsEnabled && !ever && songs < pl.PerSongs {
+		if _, songs, ever := p.lastPlayed(pl); pl.Type == model.PlaylistPerSongs && pl.IsEnabled && !ever && songs < pl.PerSongs {
 			var n int
 			e.app.DB.Raw(`SELECT count(*) FROM (SELECT 1 FROM song_histories WHERE station_id = ? AND visible AND started_at <= ?
-				AND started_at > coalesce((SELECT max(started_at) FROM song_histories WHERE playlist_id = ?), '-infinity') LIMIT ?) AS x`, e.id, time.Now().Add(-e.memory()), pl.ID, pl.PerSongs).Scan(&n)
+				AND started_at > coalesce((SELECT max(started_at) FROM song_histories WHERE playlist_id IN ?), '-infinity') LIMIT ?) AS x`, e.id, time.Now().Add(-e.memory()), lineup(pl), pl.PerSongs).Scan(&n)
 			if p.before == nil {
 				p.before = map[uint]int{}
 			}

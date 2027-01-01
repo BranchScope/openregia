@@ -49,3 +49,51 @@ func TestHistoryOfABusyDay(t *testing.T) {
 		t.Errorf("1,000 tracks later, a playlist that plays every 900 is not due: %s", why)
 	}
 }
+
+// A lineup every hour: once it has played, it waits its hour like any other playlist.
+func TestLineupEveryHour(t *testing.T) {
+	a, e := trial(t)
+	ms := e.music(t, 40, 180)
+	list := func(name string, from, n int) *model.Playlist {
+		p := &model.Playlist{StationID: e.id, Name: name, IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Weight: 3}
+		if err := a.DB.Create(p).Error; err != nil {
+			t.Fatal(err)
+		}
+		for i := range n {
+			if err := a.DB.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: ms[from+i].ID, Position: i + 1, Pending: true}).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		return p
+	}
+	list("Rotation", 0, 30)
+	news := list("News", 30, 10)
+	lineup := &model.Playlist{StationID: e.id, Name: "Lineup", IsEnabled: true, Type: model.PlaylistPerMinutes, PerMinutes: 60, Source: model.SourceGroup, Order: model.OrderShuffle, Weight: 3, Members: []model.GroupMember{{PlaylistID: news.ID, Count: 2}}}
+	if err := a.DB.Create(lineup).Error; err != nil {
+		t.Fatal(err)
+	}
+	var played []string
+	for range 24 { // an hour and ten minutes of tracks, one at a time as they go on air
+		e.locked(e.fill)
+		q := e.rows()[0]
+		played = append(played, q.Title)
+		id := q.ID
+		if err := a.DB.Create(&model.SongHistory{StationID: e.id, StartedAt: q.PlayAt, SongID: q.SongID, MediaID: q.MediaID, PlaylistID: q.PlaylistID, Title: q.Title, Visible: true}).Error; err != nil {
+			t.Fatal(err)
+		}
+		a.DB.Model(&model.SongHistory{}).Where("station_id = ?", e.id).Update("started_at", modelExpr("started_at - interval '3 minutes'"))
+		a.DB.Model(&model.QueueItem{}).Where("station_id = ?", e.id).Update("play_at", modelExpr("play_at - interval '3 minutes'"))
+		a.DB.Delete(&model.QueueItem{}, id)
+	}
+	n := 0
+	for _, x := range played {
+		for _, m := range ms[30:] {
+			if m.Title == x {
+				n++
+			}
+		}
+	}
+	if n < 2 || n > 4 { // at the beginning, and again after an hour
+		t.Errorf("%d tracks out of %d come from a lineup that plays 2 every hour: %q", n, len(played), played)
+	}
+}
