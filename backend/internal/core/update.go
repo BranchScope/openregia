@@ -40,6 +40,7 @@ type Updates struct {
 	Target    string     `json:"target"`
 	Bots      string     `json:"bots"` // the same as state, for the last time the container of the bots was turned on or off
 	Log       string     `json:"log"`
+	Night     *Night     `json:"night"`
 }
 
 type updates struct {
@@ -47,6 +48,7 @@ type updates struct {
 	news []News
 	at   time.Time
 	err  error
+	why  string // it was not updated by itself: see night.go
 }
 
 var numbered = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
@@ -74,7 +76,7 @@ func (a *App) checkUpdates() {
 	a.upd.mu.Lock()
 	old := time.Since(a.upd.at) > 23*time.Hour || a.upd.err != nil
 	a.upd.mu.Unlock()
-	if old && a.Settings().UpdateCheck {
+	if s := a.Settings(); old && (s.UpdateCheck || s.AutoUpdate != "") {
 		_ = a.CheckUpdates()
 	}
 }
@@ -179,7 +181,7 @@ func (a *App) Updates() Updates {
 	}
 	if fresh("request", time.Minute) {
 		b, _ := os.ReadFile(filepath.Join(updatesDir(), "request"))
-		u.State, u.Target, u.Log = "running", string(b), ""
+		u.State, u.Target, u.Log = "running", strings.TrimPrefix(string(b), "auto "), ""
 	}
 	if strings.HasPrefix(u.Target, "bots ") {
 		u.Bots, u.State, u.Target, u.Log = u.State, "", "", ""

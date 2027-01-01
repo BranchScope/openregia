@@ -24,7 +24,7 @@ import (
 func (s *Server) systemRoutes() {
 	s.handle("GET", "/api/system/azuracast", "super", "progress_of_the_move", func(c *Ctx) error { return c.JSON(c.App.Move()) })
 	s.handle("POST", "/api/system/azuracast", "super", "move_from_azuracast", moveFromAzuraCast)
-	s.handle("GET", "/api/system/updates", "super", "updates_of_openregia", func(c *Ctx) error { return c.JSON(c.App.Updates()) })
+	s.handle("GET", "/api/system/updates", "super", "updates_of_openregia", func(c *Ctx) error { return c.JSON(updatesView(c)) })
 	s.handle("POST", "/api/system/updates/check", "super", "look_for_updates_now", s.lookForUpdates)
 	s.handle("POST", "/api/system/updates", "super", "install_an_update", installUpdate)
 	s.handle("POST", "/api/system/bots", "super", "turn_the_bots_on_or_off", turnBots)
@@ -72,7 +72,13 @@ func (s *Server) lookForUpdates(c *Ctx) error {
 		return errSlow
 	}
 	_ = c.App.CheckUpdates() // what went wrong is in the answer
-	return c.JSON(c.App.Updates())
+	return c.JSON(updatesView(c))
+}
+
+func updatesView(c *Ctx) core.Updates {
+	u := c.App.Updates()
+	u.Night = c.App.Night()
+	return u
 }
 
 func installUpdate(c *Ctx) error {

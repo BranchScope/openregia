@@ -236,7 +236,9 @@ function Update-Radio {
   Copy-Item docker-compose.yml, $EnvFile, nginx $before -Recurse
   $arrived = $false
   try {
-    Get-Release (Get-Setting 'OPENREGIA_VERSION')
+    $v = Get-Setting 'OPENREGIA_VERSION'
+    if ($v -and (Get-Setting 'OPENREGIA_FOLLOWS') -eq "latest@$v") { $v = 'latest'; Set-Setting 'OPENREGIA_VERSION' $v } # an update by itself had chosen the number
+    Get-Release $v
     docker compose pull
     if ($LASTEXITCODE -ne 0) { Stop-Script 'The new version did not arrive whole, and nothing was changed. The reason is above: no room left on the disk, perhaps, or no network.' }
     if (-not (Test-Signed)) { Stop-Script "The new version was not installed, and nothing was changed. $Why" }

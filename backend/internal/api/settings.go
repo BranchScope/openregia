@@ -27,6 +27,7 @@ func settingsView(s *core.Settings) map[string]any {
 // checkSettings puts new settings in order, and refuses those that cannot work.
 func checkSettings(c *Ctx, old, n *core.Settings) error {
 	if !core.IsSuper(c.User) { // from here one could read everyone's email, and with it get into their accounts
+		n.AutoUpdate, n.AutoUpdateFrom, n.AutoUpdateTo = old.AutoUpdate, old.AutoUpdateFrom, old.AutoUpdateTo
 		n.BaseURL, n.HTTPSDomain, n.ForceHTTPS, n.TrustProxy = old.BaseURL, old.HTTPSDomain, old.ForceHTTPS, old.TrustProxy
 		n.SMTPHost, n.SMTPPort, n.SMTPSecure, n.SMTPUser, n.SMTPPassword, n.SMTPFrom, n.SMTPFromName = old.SMTPHost, old.SMTPPort, old.SMTPSecure, old.SMTPUser, old.SMTPPassword, old.SMTPFrom, old.SMTPFromName
 	}
@@ -69,6 +70,9 @@ func checkSettings(c *Ctx, old, n *core.Settings) error {
 	}
 	if !oneOf(n.AnalyticsLevel, "full", "anonymous", "none") {
 		return bad("invalid_statistics_level")
+	}
+	if !oneOf(n.AutoUpdate, "", "fixes", "all") || min(n.AutoUpdateFrom, n.AutoUpdateTo) < 0 || max(n.AutoUpdateFrom, n.AutoUpdateTo) > 23 {
+		return bad("choose_the_hours_of_the_updates")
 	}
 	if n.BackupTime/100 > 23 || n.BackupTime%100 > 59 || n.BackupTime < 0 {
 		return bad("invalid_backup_time")

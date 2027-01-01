@@ -220,10 +220,14 @@ back() { # the files and the images of the version before; the data too, once th
   dc up -d --force-recreate --wait nginx
 }
 
+heard() { # the new version listens to the stations that were on air. It waits for the end of the track that people are hearing
+  say "Listening to the stations…"; dc exec -T openregia openregia heard
+}
+
 cmd_update() {
   need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
-  local id name a new=''
-  for a in "$@"; do if [ "$a" = --unsigned ]; then UNSIGNED=1; else new=$a; fi; done
+  local id name a new='' alone=''
+  for a in "$@"; do case "$a" in --unsigned) UNSIGNED=1 ;; --by-itself) alone=1 ;; *) new=$a ;; esac; done # by itself: OpenRegia asked for it at night
   if [ -n "$(dc ps -q --status running openregia)" ]; then
     say "Saving a backup of the data, without the music…"; cmd_backup
     IMAGES=$(dc ps -aq | xargs $DOCKER inspect -f '{{.Image}} {{.Config.Image}}' | grep "ghcr.io/branchscope/openregia" || true) # what is running now
@@ -232,22 +236,25 @@ cmd_update() {
     say "Source install: update with git pull; rebuilding what is here."
     up; front; finish; return
   fi
-  local v; v=$(get OPENREGIA_VERSION)
-  if [ -n "$new" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$new; fi # who follows "latest" goes on following it
+  local v f follows=''; v=$(get OPENREGIA_VERSION); f=$(get OPENREGIA_FOLLOWS)
+  [ "${f#*@}" != "$v" ] || v=${f%@*} # an update by itself had chosen the number
+  if [ -n "$alone" ]; then [ "$v" != latest ] || follows="latest@$new"; v=$new # this one and no other, even if a newer one came out meanwhile
+  elif [ -n "$new" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$new; fi # who follows "latest" goes on following it
   # Ctrl+C, a full disk, a connection to the server that drops: an update either arrives at its end or leaves everything as it was.
   trap 'exit 130' INT TERM HUP
   trap '[ -z "$BEFORE" ] || { { say "The update stopped halfway: going back to the version before." >&2; } || true; back; }' EXIT
-  moved; fetch "$v" keep; put OPENREGIA_VERSION "$v"
+  moved; fetch "$v" keep; put OPENREGIA_VERSION "$v"; [ -z "$follows" ] || put OPENREGIA_FOLLOWS "$follows"
   if ! dc pull; then back; die "The new version did not arrive whole, and nothing was changed. The reason is above: no room left on the disk, perhaps, or no network."; fi
   if ! signed; then back; die "The new version was not installed, and nothing was changed. $WHY"; fi
-  STARTED=1
-  if ! (up; front "$BEFORE"); then
+  STARTED=1; a="The new version did not start"
+  if ! (up; front "$BEFORE") || { [ -n "$alone" ] && a="Not every station is heard with the new version" && ! heard; }; then
     if [ -z "$IMAGES" ]; then back; exit 1; fi
     say "
-The new version did not start: going back to the one before."
+$a: going back to the one before."
     dc logs --tail 30 openregia || true
     back
-    die "OpenRegia is back as it was before the update. Tell us what happened: https://github.com/$REPO/issues"
+    say "OpenRegia is back as it was before the update. Tell us what happened: https://github.com/$REPO/issues" >&2
+    exit 3 # for updater/run.sh: it was tried, and it does not work here
   fi
   BEFORE=''; rm -rf ./.before.* # those of an update that a power cut interrupted too
   while read -r id name; do # the old images take up a lot of room

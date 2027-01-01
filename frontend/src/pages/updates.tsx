@@ -2,10 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, RefreshCw } from 'lucide-react'
 import { Fragment, type ReactNode, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
-import { ago, day } from '@/lib/format'
+import { ago, dateTime, day, fromHhmm, hour, showHhmm, timeOfDay } from '@/lib/format'
 import { rich, t } from '@/lib/i18n'
 import { releaseOf, useStatus } from '@/lib/station'
-import { Button, CopyText, ErrorBox, Loading, Notice, Page, Switch, confirm, useAction } from '@/ui'
+import { Button, Choice, CopyText, ErrorBox, Field, Loading, Notice, Page, Section, Select, Switch, confirm, useAction } from '@/ui'
 import { LogText } from './settings'
 
 interface News {
@@ -26,6 +26,21 @@ export interface Updates {
   target: string
   bots: '' | 'running' | 'done' | 'failed' // turning on the container of the voice and of the calls
   log: string
+  night: Night | null
+}
+interface Night {
+  version: string
+  next: string
+  clock: string
+  why: string
+  refused: boolean
+  last: { version: string; from: string; at: string; result: '' | 'heard' | 'silent' | 'back' | 'missing'; silent?: string[] } | null
+}
+interface Auto {
+  update_check: boolean
+  auto_update: '' | 'fixes' | 'all'
+  auto_update_from: number
+  auto_update_to: number
 }
 
 /** The little Markdown that the notes of a version use: lists, bold and links. */
@@ -47,12 +62,64 @@ function Notes({ text }: { text: string }) {
   )
 }
 
+/** The new versions installed without asking, in the hour with the fewest listeners. */
+function AtNight({ u, s, save }: { u: Updates; s: Auto; save: (v: Partial<Auto>) => void }) {
+  const n = u.night
+  const hours = Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{timeOfDay(h)}</option>)
+  const last = n?.last
+  const names = last?.silent?.join(', ')
+  const next = n ? `${n.next.slice(0, 19)}Z` : '' // as the clock of the server says it, like the hours above
+  return (
+    <Section title={t('by_itself_at_night')} intro={t('openregia_installs_new_versions_by_itself')}>
+      {u.way !== 'button' && (
+        <Notice tone={s.auto_update ? 'amber' : 'neutral'}>
+          <p>{t('it_needs_the_button_first')}</p>
+          <CopyText text="./openregia.sh updates on" />
+        </Notice>
+      )}
+      <Choice
+        name="auto_update"
+        value={s.auto_update}
+        onChange={(v) => save({ auto_update: v })}
+        options={[
+          { value: '', label: t('never_i_press_the_button') },
+          { value: 'fixes', label: t('only_the_fixes'), help: t('from_1_14_0_to_1_14_1') },
+          { value: 'all', label: t('fixes_and_new_versions'), help: t('also_from_1_14_to_1_15') },
+        ]}
+      />
+      {s.auto_update && n && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('not_before')} help={t('the_server_says_it_is_time', { time: showHhmm(fromHhmm(n.clock)) })}>
+              <Select value={s.auto_update_from} onChange={(e) => save({ auto_update_from: +e.target.value })}>{hours}</Select>
+            </Field>
+            <Field label={t('not_after')}>
+              <Select value={s.auto_update_to} onChange={(e) => save({ auto_update_to: +e.target.value })}>{hours}</Select>
+            </Field>
+          </div>
+          <p className="text-sm">
+            {n.version ? t('version_will_be_installed_when', { version: n.version, when: dateTime(next, 'UTC') }) : t('nothing_to_install_now_it_would_be_at', { time: hour(next, 'UTC') })} {t('it_is_the_hour_with_the_fewest_listeners')}
+          </p>
+          {n.why && <Notice tone="neutral">{t('last_time_it_waited', { why: n.why })}</Notice>}
+          {n.refused && !n.version && <Notice tone="amber">{t('this_version_was_tried_and_stays_out', { version: u.latest })}</Notice>}
+        </>
+      )}
+      {last?.result && last.result !== 'silent' && (
+        <p className="text-sm text-muted">
+          {last.result === 'heard' ? t('on_date_it_moved_to_version', { date: dateTime(last.at), version: last.version }) : last.result === 'back' ? t('on_date_it_went_back', { date: dateTime(last.at), version: last.version, from: last.from }) : t('on_date_it_could_not_install', { date: dateTime(last.at), version: last.version })}
+          {names && <> {t('stations_not_heard', { names })}</>}
+        </p>
+      )}
+    </Section>
+  )
+}
+
 export function UpdatesPage() {
   const qc = useQueryClient()
   const { run, busy } = useAction()
   const [going, setGoing] = useState('') // the version being installed
   const q = useQuery({ queryKey: ['updates'], queryFn: () => api.get<Updates>('/system/updates'), refetchInterval: (x) => (going || x.state.data?.state === 'running' ? 3000 : 60_000), retry: !going })
-  const set = useQuery({ queryKey: ['settings'], queryFn: () => api.get<{ update_check: boolean }>('/settings') })
+  const set = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Auto>('/settings') })
   const live = useStatus().data?.version
   const u = q.data
   useEffect(() => {
@@ -68,6 +135,11 @@ export function UpdatesPage() {
       setGoing(u.latest)
     })
   }
+  const save = (v: Partial<Auto>) =>
+    run('set', async () => {
+      await api.put('/settings', v)
+      await Promise.all(['settings', 'updates'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    })
   return (
     <Page
       title={t('updates')}
@@ -120,12 +192,14 @@ export function UpdatesPage() {
       ))}
       {set.data && (
         <Switch
-          checked={set.data.update_check}
-          onChange={(v) => run('set', async () => void (await api.put('/settings', { update_check: v }), await qc.invalidateQueries({ queryKey: ['settings'] })))}
+          checked={set.data.update_check || !!set.data.auto_update}
+          disabled={!!set.data.auto_update}
+          onChange={(v) => save({ update_check: v })}
           label={t('ask_github_once_a_day')}
           help={t('it_says_nothing_about_your_server')}
         />
       )}
+      {set.data && <AtNight u={u} s={set.data} save={save} />}
     </Page>
   )
 }

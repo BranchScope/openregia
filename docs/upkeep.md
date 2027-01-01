@@ -108,3 +108,28 @@ To update from the control panel, run this once on the server:
 From then on the page has a button that does the same things, and shows them step by step. On Windows the command is `.\openregia.ps1 updates on`.
 
 The button needs a small extra container that is allowed to use Docker, which on a server means being allowed to do everything. For this reason it is off until you ask for it, nobody can reach it from the network, and OpenRegia can only ask it for two things: to install a version that is on GitHub, and to turn the container of the [voice](between-the-songs.md#announcements) and of the [calls](calls.md) on or off. To remove it: `./openregia.sh updates off`.
+
+### By itself, at night
+
+_From version 1.14.0._ **System > Updates > By itself, at night.** It is off until you turn it on, and it needs the [button](#with-a-button). Choose one of the two:
+
+- **Only the fixes**: from 1.14.0 to 1.14.1, but not to 1.15.0.
+- **Fixes and new versions**: to 1.15.0 too. A version 2 is always up to you.
+
+Then choose the hours when it may, for example not before 2 and not after 6. The hours follow the clock of the server. Among them OpenRegia picks the one with the fewest listeners in the last four weeks, all the stations together, and the page tells you which.
+
+What it does:
+
+1. It saves a backup in the `backups` folder, then downloads the new version, checks its signature and starts it.
+2. The new version listens to every station that was on air. It waits for the end of the track that people are hearing, so it can take a quarter of an hour.
+3. If one is not heard within three minutes, or if the new version does not start, it goes back to the version and the data of before.
+4. It tells you how it went on the [Telegram remote control](remote-control.md) and by email, to the administrators, if you use them.
+
+It leaves everything as it is when a DJ is live, when a station is rebroadcasting another stream, or when one of the two is planned within an hour and a half. Then it tries the next hour, or the next night, and the page says what it waited for.
+
+Good to know:
+
+- A version that did not work here is not tried again by itself: OpenRegia waits for the next one. If instead it could not be downloaded, it tries for three nights.
+- When the new version does not start, the music set aside goes on while OpenRegia goes back. When it starts but a station is silent, who is listening stays connected and hears nothing for about four minutes: three to be sure, and one to go back. What happened in those few minutes, such as tracks played and messages, is lost with the data of the new version.
+- A station that rebroadcasts another stream all day long never leaves a good moment. In that case update with the button.
+- It checks that there is sound, not that everything else works as before.

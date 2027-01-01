@@ -499,9 +499,12 @@ type Settings struct {
 	HistoryDays    int    `json:"history_days"`    // 0 = forever
 	ListenerDays   int    `json:"listener_days"`
 	SyncMinutes    int    `json:"sync_minutes"`
-	BinDays        int    `json:"bin_days"`     // what was deleted can be put back for this long. 0: it is deleted at once
-	UpdateCheck    bool   `json:"update_check"` // asks GitHub once a day whether a new version is out
-	CacheGB        int    `json:"cache_gb"`     // local copies of each remote storage
+	BinDays        int    `json:"bin_days"`         // what was deleted can be put back for this long. 0: it is deleted at once
+	UpdateCheck    bool   `json:"update_check"`     // asks GitHub once a day whether a new version is out
+	AutoUpdate     string `json:"auto_update"`      // installs the new versions by itself: see night.go. Empty: never, fixes, all
+	AutoUpdateFrom int    `json:"auto_update_from"` // the hours of the clock between which it may
+	AutoUpdateTo   int    `json:"auto_update_to"`
+	CacheGB        int    `json:"cache_gb"` // local copies of each remote storage
 	GeoAuto        bool   `json:"geo_auto"`
 	CustomCSS      string `json:"custom_css"`
 
@@ -553,7 +556,7 @@ func (a *App) StunServer() string {
 }
 
 func defaultSettings() *Settings {
-	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, BinDays: 7, CacheGB: 5,
+	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, AutoUpdateFrom: 2, AutoUpdateTo: 6, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, BinDays: 7, CacheGB: 5,
 		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, BackupTest: true, Secret: Token(24)}
 }
 

@@ -108,3 +108,28 @@ Per aggiornare dal pannello di controllo, esegui questo una volta sul server:
 Da quel momento la pagina ha un pulsante che fa le stesse cose e le mostra un passo alla volta. Su Windows il comando è `.\openregia.ps1 updates on`.
 
 Il pulsante ha bisogno di un piccolo contenitore aggiuntivo che può usare Docker, e su un server questo vuol dire poter fare tutto. Per questo è spento finché non lo chiedi, dalla rete nessuno può raggiungerlo, e OpenRegia può chiedergli soltanto due cose: installare una versione che sta su GitHub, e accendere o spegnere il contenitore della [voce](between-the-songs.md#annunci) e delle [chiamate](calls.md). Per toglierlo: `./openregia.sh updates off`.
+
+### Da solo, di notte
+
+_Dalla versione 1.14.0._ **Sistema > Aggiornamenti > Da solo, di notte.** È spento finché non lo accendi, e gli serve il [pulsante](#con-un-pulsante). Scegli tra due modi:
+
+- **Solo le correzioni**: dalla 1.14.0 alla 1.14.1, ma non alla 1.15.0.
+- **Correzioni e versioni nuove**: anche alla 1.15.0. Una versione 2 la scegli sempre tu.
+
+Poi scegli le ore in cui può farlo, per esempio non prima delle 2 e non dopo le 6. Le ore seguono l'orologio del server. Tra queste OpenRegia prende quella con meno ascoltatori nelle ultime quattro settimane, contando tutte le stazioni, e la pagina ti dice qual è.
+
+Che cosa fa:
+
+1. Salva un backup nella cartella `backups`, poi scarica la versione nuova, ne controlla la firma e la avvia.
+2. La versione nuova ascolta ogni stazione che era in onda. Aspetta la fine del brano che la gente sta sentendo, quindi può volerci un quarto d'ora.
+3. Se una non si sente entro tre minuti, o se la versione nuova non parte, torna alla versione e ai dati di prima.
+4. Ti dice com'è andata sul [telecomando di Telegram](remote-control.md) e per email, agli amministratori, se li usi.
+
+Lascia tutto com'è quando un DJ è in diretta, quando una stazione sta ritrasmettendo un altro flusso, o quando una delle due cose è prevista entro un'ora e mezza. Allora prova l'ora dopo, o la notte dopo, e la pagina dice che cosa ha aspettato.
+
+Buono a sapersi:
+
+- Una versione che qui non ha funzionato non viene più provata da sola: OpenRegia aspetta la prossima. Se invece non è riuscito a scaricarla, ci prova per tre notti.
+- Se la versione nuova non parte, mentre OpenRegia torna indietro continua la musica messa da parte. Se parte ma una stazione è muta, chi ascolta resta collegato e non sente niente per circa quattro minuti: tre per esserne sicuri, uno per tornare indietro. Quello che è successo in quei pochi minuti, come i brani passati e i messaggi, si perde con i dati della versione nuova.
+- Una stazione che ritrasmette un altro flusso tutto il giorno non lascia mai un momento buono. In quel caso aggiorna con il pulsante.
+- Controlla che ci sia il suono, non che tutto il resto funzioni come prima.

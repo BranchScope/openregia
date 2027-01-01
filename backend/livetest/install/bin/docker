@@ -20,6 +20,7 @@ case "$a" in
   "compose pull") bad pull ;;
   "compose run"*"cat >"*) bad cat; cat >/dev/null ;;
   "compose run"*" restore "*) bad restore ;;
+  "compose exec -T openregia openregia heard") bad heard ;;
   "compose exec -T openregia openregia backup"*) bad backup; echo "saved openregia-data-2027-01-01_00-00-00.tar.gz" ;;
   "compose exec -T openregia cat"*) bad copy; echo data ;;
   "compose restart"*) echo "$a" > $ST/restarted ;;

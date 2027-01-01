@@ -83,6 +83,8 @@ func main() {
 		if err == nil {
 			fmt.Println("Restore complete: now start OpenRegia.")
 		}
+	case "heard": // not for people: openregia.sh asks whether the stations are on air again after an update by itself
+		err = core.WaitHeard()
 	case "clean": // not for people: the server runs it to clean a recording
 		err = core.CleanApart(context.Background(), os.Stdin, os.Stdout)
 	case "recovery-code":
