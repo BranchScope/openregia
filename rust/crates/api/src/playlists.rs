@@ -92,6 +92,10 @@ impl Resource for Playlist {
         self.name.clone()
     }
 
+    fn hide(&mut self) {
+        self.remote_url = crate::auth::bare(&self.remote_url);
+    }
+
     async fn defaults(c: &Ctx, p: &mut Self) -> Result<(), Fault> {
         let n = c.app.db.count::<Playlist>("WHERE station_id = $1", &[&c.st.id]).await? as usize;
         *p = Playlist {

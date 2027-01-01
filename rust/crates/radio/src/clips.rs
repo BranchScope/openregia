@@ -275,7 +275,8 @@ impl App {
         let to = Copy { path: self.tmp(&format!("edited-{}.{end}", token(8))), mine: true };
         files::take_out(&src.path, &to.path, &cuts, &|p| tell("working", p)).await?;
         let (length, size) = (files::probe(&to.path).await?.duration, tokio::fs::metadata(&to.path).await?.len());
-        let d = self.driver(self.engine(s.station_id).st().recordings_storage_id).await?;
+        let storage = self.engine(s.station_id).st().recordings_storage_id;
+        let d = self.driver(storage).await?;
         let whole = Path::new(&s.recording_path).with_extension("").to_string_lossy().into_owned();
         let place = format!("{whole}-edited-{}.{end}", base36(Time::now().unix()));
         d.put(&place, &to.path).await?;
@@ -290,7 +291,7 @@ impl App {
         if !matches!(kept, Ok(true)) {
             let _ = d.delete(&place).await;
         } else if !old.is_empty() {
-            let _ = d.delete(&old).await;
+            let _ = self.discard(storage, &d, &old).await;
         }
         Ok(kept.map(|_| ())?)
     }
@@ -298,7 +299,7 @@ impl App {
     /// Deletes the edited copy of a recording.
     pub async fn forget_edit(&self, st: &data::Station, s: &mut LiveSession) -> Result<()> {
         if !s.edited_path.is_empty() {
-            self.driver(st.recordings_storage_id).await?.delete(&s.edited_path).await?;
+            self.discard_recording(st, &s.edited_path).await?;
         }
         (s.edited_path, s.edited_size, s.edited_length, s.cuts) = Default::default();
         self.db.update(s, &["edited_path", "edited_size", "edited_length", "cuts"]).await?;
@@ -395,7 +396,7 @@ impl App {
     }
 
     pub async fn delete_clip(&self, c: &Clip) -> Result<()> {
-        let _ = tokio::fs::remove_file(self.clip_path(c.id)).await;
+        self.discard_local(&self.clip_path(c.id)).await;
         self.db.delete::<Clip>(c.id).await?;
         Ok(())
     }

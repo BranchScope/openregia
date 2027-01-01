@@ -107,6 +107,8 @@ pub struct Visitor {
     pub part: String,
     /// Seconds they may stay. 0: as long as they want.
     pub most: f64,
+    /// Nobody is there: the server is being tried. They do not count as listeners.
+    pub pretend: bool,
 }
 
 /// A listener who is there.

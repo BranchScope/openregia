@@ -309,12 +309,12 @@ async fn begin_enter(c: Ctx) -> Answer {
 }
 
 /// Whether this is the answer to our question, with a key that we know. The key then remembers what it said.
-fn proves(k: &mut Kept, s: &Sent, u: &User, question: &[u8], here: &Here) -> Option<()> {
+fn proves(k: &mut Kept, s: &Sent, question: &[u8], here: &Here) -> Option<()> {
     let (client, about) = (raw(&s.response.client)?, raw(&s.response.authenticator_data)?);
     saw(&client, "webauthn.get", question, here)?;
     let seen = look(&about, here)?;
-    let who = raw(s.response.user_handle.as_deref().unwrap_or_default())?;
-    if who != handle(u) || k.flags.backup_eligible != seen.flags.backup_eligible {
+    // What it calls the account was made out of the email, which can have changed: the key itself says whose it is.
+    if k.flags.backup_eligible != seen.flags.backup_eligible {
         return None;
     }
     let said = [&about, digest(&SHA256, &client).as_ref()].concat();
@@ -337,7 +337,7 @@ async fn enter(c: Ctx) -> Answer {
     let mut pk = c.app.db.one::<Passkey>("WHERE cred_id = $1", &[&id]).await?.ok_or_else(unknown)?;
     let u = c.app.db.get::<User>(pk.user_id).await?.ok_or_else(unknown)?;
     let mut k: Kept = serde_json::from_slice(&pk.data).map_err(|_| unknown())?;
-    proves(&mut k, &s, &u, &q, &here).ok_or_else(unknown)?;
+    proves(&mut k, &s, &q, &here).ok_or_else(unknown)?;
     (pk.data, pk.last_used) = (serde_json::to_vec(&k)?, Some(Time::now()));
     c.app.db.update(&mut pk, &["data", "last_used"]).await?;
     c.let_in(&u, true).await?;
@@ -508,16 +508,16 @@ mod tests {
         assert!(learn(&key.create(b"one", "https://radio.example.evil"), b"one", &here).is_none(), "another site");
 
         k = serde_json::from_slice(&serde_json::to_vec(&k).unwrap()).unwrap();
-        assert!(proves(&mut k, &key.get(b"q", &here.origin, &u, 1), &u, b"q", &here).is_some());
+        assert!(proves(&mut k, &key.get(b"q", &here.origin, &u, 1), b"q", &here).is_some());
         assert_eq!((k.authenticator.sign_count, k.authenticator.clone_warning), (1, false));
-        assert!(proves(&mut k, &key.get(b"q", &here.origin, &u, 1), &u, b"other", &here).is_none(), "an old answer");
-        assert!(proves(&mut k, &key.get(b"q", "http://radio.example", &u, 2), &u, b"q", &here).is_none());
+        assert!(proves(&mut k, &key.get(b"q", &here.origin, &u, 1), b"other", &here).is_none(), "an old answer");
+        assert!(proves(&mut k, &key.get(b"q", "http://radio.example", &u, 2), b"q", &here).is_none());
         let other = User { email: "b@radio.example".into(), ..u.clone() };
-        assert!(proves(&mut k, &key.get(b"q", &here.origin, &other, 2), &u, b"q", &here).is_none(), "another person");
+        assert!(proves(&mut k, &key.get(b"q", &here.origin, &other, 2), b"q", &here).is_some(), "the email has changed");
         let mut bent = key.get(b"q", &here.origin, &u, 2);
         bent.response.signature = Key::new("radio.example").get(b"q", &here.origin, &u, 2).response.signature;
-        assert!(proves(&mut k, &bent, &u, b"q", &here).is_none(), "another key");
-        assert!(proves(&mut k, &key.get(b"q", &here.origin, &u, 1), &u, b"q", &here).is_some() && k.authenticator.clone_warning, "the count went back");
+        assert!(proves(&mut k, &bent, b"q", &here).is_none(), "another key");
+        assert!(proves(&mut k, &key.get(b"q", &here.origin, &u, 1), b"q", &here).is_some() && k.authenticator.clone_warning, "the count went back");
     }
 
     #[test]

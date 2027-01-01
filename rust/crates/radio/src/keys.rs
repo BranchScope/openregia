@@ -2,7 +2,7 @@
 //! database knows about that key, and what people can do with it.
 
 use crate::{App, Noted, Result, refuse, said, token};
-use data::{Column, Time, Tx, Vault};
+use data::{Column, Db, Time, Tx, Vault};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
@@ -162,6 +162,46 @@ async fn seal_all(tx: &Tx) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// A secret of a database, as it is written there.
+pub(crate) struct Sealed {
+    /// What it is sealed for.
+    pub place: String,
+    pub text: String,
+    /// How to ask whether another database has the same one, and for which row.
+    live: String,
+    row: String,
+}
+
+impl Sealed {
+    pub async fn same_in(&self, db: &Db) -> bool {
+        db.value::<bool>(&self.live, &[&self.row, &self.text]).await.unwrap_or(false)
+    }
+}
+
+/// Every secret of a database, which may be of another version: what it does not know is not looked for.
+pub(crate) async fn sealed_in(db: &Db) -> Result<Vec<Sealed>> {
+    let mut out = vec![];
+    let there = "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2)";
+    for (table, c) in sealed() {
+        if !db.value::<bool>(there, &[&table, &c.name]).await? {
+            continue;
+        }
+        let t = text(c);
+        for r in db.rows(&format!("SELECT id::text, {t} FROM public.{table} WHERE coalesce({t}, '') NOT IN ('', '{{}}', '[]')"), &[]).await? {
+            let live = format!("SELECT EXISTS (SELECT 1 FROM {table} WHERE id::text = $1 AND {t} = $2)");
+            out.push(Sealed { place: format!("{table}.{}", c.name), text: r.get(1), live, row: r.get(0) });
+        }
+    }
+    for (key, fields) in ROWS {
+        for f in fields {
+            let live = format!("SELECT EXISTS (SELECT 1 FROM setting_rows WHERE key = $1 AND value->>'{f}' = $2)");
+            let l: Vec<String> = db.list(&format!("SELECT coalesce(value->>'{f}', '') FROM public.setting_rows WHERE key = $1"), &[&key]).await?;
+            out.extend(l.into_iter().filter(|t| !t.is_empty()).map(|text| Sealed { place: format!("{key}.{f}"), text, live: live.clone(), row: key.into() }));
+        }
+    }
+    Ok(out)
 }
 
 /// Opens the folder of the keys.
@@ -326,6 +366,8 @@ impl App {
         all.keys.push(new);
         let tx = self.db.begin().await?;
         tx.put_setting(ROW, &all).await?;
+        // How things were is sealed with the key of before.
+        tx.run("DELETE FROM openregia_undo WHERE tbl NOT LIKE '@%'", &[]).await?;
         seal_all(&tx).await?;
         tx.commit().await?;
         Ok(code)

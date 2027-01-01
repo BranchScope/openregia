@@ -62,10 +62,11 @@ pub fn routes(r: &mut Table) {
         if !e.media_path.is_empty()
             && let Ok(d) = c.app.driver(p.storage_id).await
         {
-            let _ = d.delete(&e.media_path).await; // the file of the library stays where it is
+            let _ = c.app.discard(p.storage_id, &d, &e.media_path).await; // the file of the library stays where it is
         }
-        let _ = tokio::fs::remove_file(episode_art(&c, e.id)).await;
+        c.app.discard_local(&episode_art(&c, e.id)).await;
         c.app.db.delete::<Episode>(e.id).await?;
+        c.app.count_podcasts(p.storage_id).await?;
         c.ok()
     });
     on(r, "POST", "/episodes/{episode}/art", "episode_cover", |c, p| async move {
@@ -145,10 +146,11 @@ impl Resource for Podcast {
     async fn after(c: &Ctx, old: Option<&Self>, p: Option<&Self>) {
         match (old, p) {
             (Some(old), None) => {
-                let _ = tokio::fs::remove_file(podcast_art(c, old.id)).await;
+                c.app.discard_local(&podcast_art(c, old.id)).await;
                 if let Ok(d) = c.app.driver(old.storage_id).await {
-                    let _ = d.delete(&format!("podcast-{}", old.id)).await;
+                    let _ = c.app.discard(old.storage_id, &d, &format!("podcast-{}", old.id)).await;
                 }
+                let _ = c.app.count_podcasts(old.storage_id).await;
             }
             (_, Some(p)) if p.source == "playlist" => drop(c.app.sync_podcast(p).await),
             _ => {}
@@ -167,6 +169,9 @@ async fn episode(c: &Ctx, p: &Podcast) -> Result<Episode, Fault> {
     c.app.db.one::<Episode>("WHERE podcast_id = $1 AND id = $2", &[&p.id, &c.id("episode")]).await?.ok_or_else(missing)
 }
 
+/// What people write of an episode.
+const WRITTEN: [&str; 9] = ["guid", "title", "link", "description", "season", "number", "explicit", "publish_at", "created_at"];
+
 async fn save(c: &Ctx, mut e: Episode) -> Answer {
     let old = e.clone();
     patch(&mut e, c.change().await?)?;
@@ -184,7 +189,12 @@ async fn save(c: &Ctx, mut e: Episode) -> Answer {
     if e.title.trim().is_empty() {
         return Err(bad("give_the_episode_a_title"));
     }
-    c.app.db.save(&mut e).await?;
+    if e.id == 0 {
+        c.app.db.insert(&mut e).await?;
+    } else {
+        // Its sound or its cover can be arriving right now: those are not touched.
+        c.app.db.update(&mut e, &WRITTEN).await?;
+    }
     e.is_published = published(&e);
     c.json(&e)
 }
@@ -196,6 +206,7 @@ async fn sound(c: Ctx, p: Podcast) -> Answer {
     let done = async {
         let i = files::probe(&tmp).await.map_err(|_| bad("the_file_isnt_valid_audio"))?;
         let size = tokio::fs::metadata(&tmp).await?.len() as i64;
+        c.app.count_podcasts(p.storage_id).await?;
         let l = c.app.db.get::<StorageLocation>(p.storage_id).await?;
         if l.is_some_and(|l| l.quota_bytes > 0 && l.used_bytes + size > l.quota_bytes) {
             return Err(bad("no_space_left_the_podcast_storage"));
@@ -206,16 +217,17 @@ async fn sound(c: Ctx, p: Podcast) -> Answer {
         let d = c.app.driver(p.storage_id).await?;
         let to = episode_path(p.id, e.id, &name);
         d.put(&to, &tmp).await?;
-        if !e.media_path.is_empty() {
-            let _ = d.delete(&e.media_path).await;
-        }
+        let old = std::mem::take(&mut e.media_path);
         if i.has_art && e.art_at == 0 && files::extract_art(&tmp, &episode_art(&c, e.id), &i).await.is_ok() {
             e.art_at = base::time::unix();
+            c.app.db.update(&mut e, &["art_at"]).await?;
         }
         (e.media_path, e.mime, e.media_name) = (to, files::mime(&name).into(), name);
         (e.size, e.length, e.media_id) = (size, i.duration, None);
-        c.app.db.save(&mut e).await?;
-        c.app.db.run("UPDATE storage_locations SET used_bytes = used_bytes + $1 WHERE id = $2", &[&size, &p.storage_id]).await?;
+        c.app.save_sound(&p, &mut e).await?;
+        if !old.is_empty() && old != e.media_path {
+            let _ = c.app.discard(p.storage_id, &d, &old).await;
+        }
         c.json(&json!({"done": true, "episode": e}))
     }
     .await;

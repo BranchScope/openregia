@@ -26,6 +26,8 @@ pub struct Synced {
     pub failed: usize,
     /// Just written: left to the next round.
     pub fresh: usize,
+    /// Not found, but so many that it must be the disk.
+    pub kept: usize,
 }
 
 /// Work on the tracks that can wait: loudness, silences, tempo and key.
@@ -33,12 +35,28 @@ pub struct Jobs {
     analyze: mpsc::Sender<i64>,
     measure: mpsc::Sender<i64>,
     todo: Mutex<Option<(mpsc::Receiver<i64>, mpsc::Receiver<i64>)>>,
+    /// Who listens to a track from the beginning to the end, for its tempo or to recognize it: one at a time, nobody is in a hurry.
+    pub(crate) measuring: tokio::sync::Mutex<()>,
 }
+
+/// What changes place in a storage, and how many times. While something moves, for a moment the file is already in the new place and the
+/// library still says the old one: whoever looked just then would take the tracks away, with their playlists.
+#[derive(Default)]
+pub(crate) struct Motion(Mutex<HashMap<i64, Arc<tokio::sync::Mutex<u64>>>>);
+
+impl Motion {
+    fn of(&self, storage: i64) -> Arc<tokio::sync::Mutex<u64>> {
+        self.0.lock().unwrap().entry(storage).or_default().clone()
+    }
+}
+
+/// The date of a file that we moved: on S3 it gets a new one, which does not mean that it has changed.
+const UNDATED: i64 = -1;
 
 impl Default for Jobs {
     fn default() -> Jobs {
         let ((analyze, a), (measure, m)) = (mpsc::channel(10_000), mpsc::channel(10_000));
-        Jobs { analyze, measure, todo: Mutex::new(Some((a, m))) }
+        Jobs { analyze, measure, todo: Mutex::new(Some((a, m))), measuring: Default::default() }
     }
 }
 
@@ -116,12 +134,19 @@ impl App {
     }
 
     async fn look_at_storage(&self, id: i64, complete: bool) -> Result<Synced> {
-        let (db, d) = (&self.db, self.driver(id).await?);
+        let (db, d, motion) = (&self.db, self.driver(id).await?, self.motion.of(id));
+        // How many moves there have been, when nothing is moving right now.
+        let still = || motion.try_lock().map(|n| *n).map_err(|_| said!("a_scan_is_already_running"));
+        let before = still()?;
         let all = d.walk().await.map_err(|e| said!("the_storage_cant_be_read_nothing", "error" = Error::from(e).pack()))?;
         let used: i64 = all.iter().filter(|i| !i.dir).map(|i| i.size).sum();
         let files: HashMap<String, store::Info> = all.into_iter().filter(|i| !i.dir && files::is_audio(&i.path)).map(|i| (i.path.clone(), i)).collect();
         db.run("UPDATE storage_locations SET used_bytes = $2 WHERE id = $1", &[&id, &used]).await?;
         let mut out = Synced { found: files.len(), ..Default::default() };
+        let known = db.rows("SELECT id, path, mtime, size FROM media WHERE storage_id = $1", &[&id]).await?;
+        if still()? != before {
+            refuse!("a_scan_is_already_running"); // what was read is half old and half new: the next round will tell
+        }
 
         let mut bad = HashMap::new();
         for b in db.all::<UnprocessableMedia>("WHERE storage_id = $1", &[&id]).await? {
@@ -132,7 +157,7 @@ impl App {
             }
         }
         let (mut jobs, mut seen, mut gone, mut by_sign) = (vec![], HashSet::new(), HashSet::new(), HashMap::<(i64, i64), Vec<i64>>::new());
-        for r in db.rows("SELECT id, path, mtime, size FROM media WHERE storage_id = $1", &[&id]).await? {
+        for r in &known {
             let (media, path, mtime, size): (i64, String, i64, i64) = (r.get(0), r.get(1), r.get(2), r.get(3));
             match files.get(&path) {
                 None => {
@@ -140,7 +165,9 @@ impl App {
                     by_sign.entry((size, mtime)).or_default().push(media);
                 }
                 Some(f) => {
-                    if (f.mtime, f.size) != (mtime, size) {
+                    if mtime == UNDATED && f.size == size {
+                        db.run("UPDATE media SET mtime = $2 WHERE id = $1", &[&media, &f.mtime]).await?;
+                    } else if (f.mtime, f.size) != (mtime, size) {
                         jobs.push(path.clone());
                         out.updated += 1;
                     }
@@ -170,6 +197,11 @@ impl App {
             jobs.push(p.clone());
             out.added += 1;
         }
+        // Almost nothing is left of the library: a disk that is not connected, most likely. Without the tracks, their places in the
+        // playlists, their points and everything written by hand would be lost for good.
+        if files.len() * 10 < known.len() {
+            out.kept = std::mem::take(&mut gone).len();
+        }
         let (mut set, most) = (JoinSet::new(), hands(2));
         for p in jobs {
             while set.len() >= most {
@@ -187,16 +219,19 @@ impl App {
         while let Some(r) = set.join_next().await {
             out.failed += !r.unwrap_or(false) as usize;
         }
-        // Meanwhile a file may have been moved from the management area: they are looked at again.
         let gone: Vec<i64> = gone.into_iter().collect();
-        let mut removed = vec![];
-        for r in db.rows("SELECT id, path FROM media WHERE id = ANY($1)", &[&gone]).await? {
-            if d.stat(&r.get::<_, String>(1)).await.is_err() {
-                removed.push(r.get(0));
+        for part in gone.chunks(100) {
+            // A few at a time: whoever wants to move something waits.
+            let _still = motion.lock().await;
+            // Meanwhile a file may have been moved from the management area: they are looked at again.
+            let now = db.rows("SELECT id, path FROM media WHERE id = ANY($1)", &[&part]).await?;
+            let (lost, answers) = lost(&d, now.iter().map(|r| (r.get(0), r.get(1)))).await;
+            self.remove_media(&lost).await?;
+            out.removed += lost.len();
+            if !answers {
+                break;
             }
         }
-        self.remove_media(&removed).await?;
-        out.removed = removed.len();
         if out.added + out.updated + out.moved + out.removed > 0 {
             self.storage_changed(id).await;
         }
@@ -218,8 +253,9 @@ impl App {
     pub(crate) async fn remove_media(&self, ids: &[i64]) -> Result<()> {
         let gone: Vec<String> = self.db.list("DELETE FROM media WHERE id = ANY($1) RETURNING unique_id", &[&ids]).await?;
         for u in gone {
-            let _ = tokio::fs::remove_file(self.media_art(&u)).await;
+            self.discard_local(&self.media_art(&u)).await;
             let _ = tokio::fs::remove_file(self.waveform_path(&u)).await;
+            let _ = tokio::fs::remove_file(self.print_path(&u)).await;
         }
         Ok(())
     }
@@ -276,9 +312,13 @@ impl App {
                 m.custom.insert(f.short_name, v);
             }
         }
-        if m.size != info.size || m.length != read.duration {
+        // Today's news are as long as yesterday's.
+        if (m.size, m.mtime) != (info.size, info.mtime) || m.length != read.duration {
             (m.analyzed, m.measured, m.bpm, m.key, m.beats) = (false, false, 0.0, String::new(), MediaBeats::default());
             let _ = tokio::fs::remove_file(self.waveform_path(&m.unique_id)).await;
+            if !new {
+                self.forget_sound(&m).await?;
+            }
         }
         (m.length, m.size, m.mtime, m.song_id, m.has_video) = (read.duration, info.size, info.mtime, song_id(&m.artist, &m.title), read.has_video);
         // A broken cover must not prevent the track from playing.
@@ -306,14 +346,16 @@ impl App {
         for part in tracks.chunks(1000) {
             let paths: HashMap<i64, &str> = part.iter().map(|(id, p)| (*id, &**p)).collect();
             let ids: Vec<i64> = part.iter().map(|t| t.0).collect();
-            let links: Vec<PlaylistMedia> = self.db.all("WHERE media_id = ANY($1) AND from_folder", &[&ids]).await?;
+            let links: Vec<PlaylistMedia> = self.db.all("WHERE media_id = ANY($1)", &[&ids]).await?;
+            // Already there: with the music of all the stations it is almost everything.
+            let there: HashSet<(i64, i64)> = links.iter().map(|l| (l.playlist_id, l.media_id)).collect();
             let right = |l: &PlaylistMedia| folders.iter().any(|f| f.playlist_id == l.playlist_id && belongs(paths[&l.media_id], &f.path));
-            let wrong: Vec<i64> = links.iter().filter(|l| !right(l)).map(|l| l.id).collect();
+            let wrong: Vec<i64> = links.iter().filter(|l| l.from_folder && !right(l)).map(|l| l.id).collect();
             if !wrong.is_empty() {
                 self.db.run("DELETE FROM playlist_media WHERE id = ANY($1)", &[&wrong]).await?;
             }
             for f in &folders {
-                let come: Vec<i64> = part.iter().filter(|(_, p)| belongs(p, &f.path)).map(|t| t.0).collect();
+                let come: Vec<i64> = part.iter().filter(|(id, p)| belongs(p, &f.path) && !there.contains(&(f.playlist_id, *id))).map(|t| t.0).collect();
                 self.add_to_playlist(f.playlist_id, &come, true).await?;
             }
         }
@@ -457,6 +499,7 @@ impl App {
             if let Some(dir) = to.parent() {
                 tokio::fs::create_dir_all(dir).await?;
             }
+            self.discard_local(to).await;
             Result::<()>::Ok(tokio::fs::rename(&new, to).await?)
         }
         .await;
@@ -484,9 +527,13 @@ impl App {
         if lower(&from) != lower(&to) && d.stat(&to).await.is_ok() {
             refuse!("an_item_called_name_already_exists", "name" = base_name(&to));
         }
+        let motion = self.motion.of(storage);
+        let mut moves = motion.lock().await;
+        *moves += 1;
         d.rename(&from, &to).await?;
-        match self.rename_rows(storage, &from, &to).await {
+        match self.rename_rows(storage, d.is_local(), &from, &to).await {
             Ok(moved) => {
+                self.moved_file(storage, &from, &to).await;
                 self.relink_folders(storage, &moved).await?;
                 self.storage_changed(storage).await;
                 Ok(())
@@ -498,11 +545,11 @@ impl App {
         }
     }
 
-    async fn rename_rows(&self, storage: i64, from: &str, to: &str) -> Result<Vec<Place>> {
+    async fn rename_rows(&self, storage: i64, dated: bool, from: &str, to: &str) -> Result<Vec<Place>> {
         let n = from.chars().count() as i32 + 1;
         let tx = self.db.begin().await?;
-        let sql = "UPDATE media SET path = $1 || substr(path, $2) WHERE storage_id = $3 AND (path = $4 OR starts_with(path, $4 || '/')) RETURNING id, path";
-        let moved = tx.rows(sql, &[&to, &n, &storage, &from]).await?.iter().map(|r| (r.get(0), r.get(1))).collect();
+        let sql = "UPDATE media SET path = $1 || substr(path, $2), mtime = CASE WHEN $5 THEN mtime ELSE $6 END WHERE storage_id = $3 AND (path = $4 OR starts_with(path, $4 || '/')) RETURNING id, path";
+        let moved = tx.rows(sql, &[&to, &n, &storage, &from, &dated, &UNDATED]).await?.iter().map(|r| (r.get(0), r.get(1))).collect();
         tx.run("DELETE FROM unprocessable_media WHERE storage_id = $1 AND (path = $2 OR starts_with(path, $2 || '/'))", &[&storage, &from]).await?;
         let sql = "UPDATE playlist_folders f SET path = $1 || substr(f.path, $2) FROM playlists p JOIN stations s ON s.id = p.station_id
 			WHERE p.id = f.playlist_id AND s.media_storage_id = $3 AND (f.path = $4 OR starts_with(f.path, $4 || '/'))";
@@ -517,7 +564,7 @@ impl App {
         if p.is_empty() {
             refuse!("invalid_path");
         }
-        self.driver(storage).await?.delete(&p).await?;
+        self.discard(storage, &self.driver(storage).await?, &p).await?;
         let rows = self.db.rows("SELECT id, size FROM media WHERE storage_id = $1 AND (path = $2 OR starts_with(path, $2 || '/'))", &[&storage, &p]).await?;
         let (ids, freed): (Vec<i64>, i64) = (rows.iter().map(|r| r.get(0)).collect(), rows.iter().map(|r| r.get::<_, i64>(1)).sum());
         self.remove_media(&ids).await?;
@@ -601,6 +648,7 @@ impl App {
     }
 
     async fn measure_media(&self, id: i64) -> Result<()> {
+        let _one = self.jobs.measuring.lock().await;
         let Some(mut m) = self.db.get::<Media>(id).await?.filter(|m| !m.measured) else { return Ok(()) };
         let d = self.driver(m.storage_id).await?;
         let p = d.local(&m.path).await?;
@@ -626,6 +674,19 @@ impl App {
 const NEEDS_TEMPO: &str = r#"NOT m.measured AND m.analyzed AND m.length > 30 AND (
 	EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE pm.media_id = m.id AND p.mix AND p.is_enabled)
 	OR EXISTS (SELECT 1 FROM playlists p JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = m.storage_id AND p.is_enabled AND p.smart @> '{"enabled":true,"rules":[{"field":"bpm"}]}'))"#;
+
+/// Which files are certainly no longer there. false: the storage stopped answering, and the others stay as they are.
+async fn lost(d: &Drive, l: impl Iterator<Item = Place>) -> (Vec<i64>, bool) {
+    let mut gone = vec![];
+    for (id, p) in l {
+        match d.stat(&p).await {
+            Err(store::Fail::Missing) => gone.push(id),
+            Err(store::Fail::Down(_)) => return (gone, false),
+            _ => {}
+        }
+    }
+    (gone, true)
+}
 
 /// A name that nobody has taken: "track.mp3", then "track (2).mp3".
 pub async fn free_name(d: &Drive, p: &str) -> String {

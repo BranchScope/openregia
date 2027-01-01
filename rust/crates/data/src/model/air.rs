@@ -83,6 +83,10 @@ pub struct SongHistory {
     /// It was on air from a backpack, and not here.
     #[serde(skip)]
     pub away: bool,
+    /// How many heard each version of an ad.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[col(json)]
+    pub areas: Option<std::collections::BTreeMap<String, i64>>,
 }
 
 #[record("song_requests")]
@@ -205,9 +209,30 @@ pub struct LiveSession {
     pub client: String,
     /// The episode made out of the recording.
     pub episode_id: Option<i64>,
+    /// The copy with a better sound.
+    pub clean_path: String,
+    pub clean_size: i64,
+    /// voices: made from each voice on its own. mix: from the recording alone
+    pub clean_way: String,
+    /// waiting, working, error
+    pub clean_state: String,
+    #[serde(skip)]
+    pub clean_error: String,
+    /// It stands in for the recording, wherever this is used.
+    pub clean_used: bool,
+    /// The podcasts and the automations wait for it.
+    #[serde(skip)]
+    pub clean_first: bool,
     #[serde(skip_serializing_if = "is_none")]
     #[col(none)]
     pub streamer: Option<Streamer>,
+}
+
+impl LiveSession {
+    /// The file to use for a show: the recording or its cleaned copy, as the station wants.
+    pub fn sound(&self) -> &str {
+        if self.clean_used && !self.clean_path.is_empty() { &self.clean_path } else { &self.recording_path }
+    }
 }
 
 /// A piece of a recording that is taken out: from which second to which.

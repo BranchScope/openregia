@@ -129,6 +129,7 @@ impl Hub {
             c.met = true;
             c.people = present
                 .into_iter()
+                .filter(|p| !p.visitor.pretend)
                 .map(|p| {
                     let v = p.visitor;
                     let x = Client {
@@ -261,6 +262,9 @@ impl App {
     pub fn welcome(&self, station: i64, mut v: Visitor, head: Vec<u8>, socket: std::os::fd::OwnedFd) -> bool {
         let e = self.engine(station);
         v.id = self.hub.last.fetch_add(1, Ordering::Relaxed) + 1;
+        if v.pretend {
+            return e.process().is_some_and(|p| p.give(&Order::Listen(v), head, socket)); // it is nobody
+        }
         let c = Arc::new(Client {
             id: v.id,
             mount: v.mount.clone(),

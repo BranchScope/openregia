@@ -131,6 +131,14 @@ impl Resource for Streamer {
         }
         None
     }
+
+    async fn after(c: &Ctx, old: Option<&Self>, d: Option<&Self>) {
+        let Some(old) = old else { return };
+        // Who may not go live anymore does not stay live either.
+        if d.is_none_or(|d| old.is_active && !d.is_active) && c.engine().live().is_some_and(|l| l.streamer == old.id) {
+            c.engine().kick_live(0).await;
+        }
+    }
 }
 
 async fn photo(c: Ctx) -> Answer {

@@ -69,6 +69,10 @@ impl Resource for Rundown {
         self.name.clone()
     }
 
+    fn hide(&mut self) {
+        self.key.clear(); // with it one moves the show on
+    }
+
     async fn defaults(_: &Ctx, m: &mut Self) -> Result<(), Fault> {
         m.created_at = Time::now();
         Ok(())

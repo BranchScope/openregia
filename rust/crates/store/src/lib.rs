@@ -125,6 +125,9 @@ pub trait Driver: Send + Sync {
 
 pub type Drive = Arc<dyn Driver>;
 
+/// Where what was deleted waits. Nobody finds it by looking through a storage: only who knows the path.
+pub const BIN: &str = ".openregia-bin";
+
 /// Normalizes a path received from outside: it can never leave the root.
 pub fn clean(p: &str) -> String {
     let p = p.replace('\\', "/").replace('\0', "");

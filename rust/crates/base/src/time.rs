@@ -62,6 +62,11 @@ impl Time {
     }
 
     /// Moved by some seconds, backwards if negative.
+    /// Since 1970.
+    pub fn micros(self) -> i64 {
+        self.0
+    }
+
     pub fn plus(self, seconds: f64) -> Time {
         Time(self.0 + (seconds * 1e6).round() as i64)
     }

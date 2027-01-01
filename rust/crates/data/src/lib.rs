@@ -2,6 +2,7 @@
 
 extern crate self as data;
 
+pub mod change;
 mod db;
 mod filter;
 mod json;

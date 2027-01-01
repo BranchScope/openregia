@@ -3,14 +3,17 @@
 
 mod advice;
 mod agent;
+mod apart;
 mod apps;
 mod artists;
 mod asked;
+mod audience;
 mod auth;
 pub mod automations;
 pub mod azuracast;
 pub mod backpack;
 mod backup;
+mod bin;
 mod bots;
 mod branding;
 mod bus;
@@ -21,7 +24,9 @@ pub mod clips;
 mod computers;
 mod config;
 mod credits;
+mod crowd;
 mod demo;
+mod doubles;
 pub mod engine;
 mod error;
 pub mod extensions;
@@ -36,6 +41,7 @@ mod handover;
 mod health;
 pub mod https;
 pub mod hub;
+mod keep;
 mod kept;
 mod keys;
 mod leftover;
@@ -83,7 +89,9 @@ mod timetable;
 mod together;
 mod transfer;
 mod transmission;
+mod trial;
 pub mod tv;
+mod undo;
 mod updates;
 mod viewers;
 mod vitals;
@@ -95,6 +103,7 @@ pub use advice::{Advice, Tip};
 pub use agent::{Agent, agent};
 pub use artists::{clean_credit, credit, split_artists};
 pub use asked::REQUESTABLE;
+pub use audience::pretend;
 pub use auth::*;
 pub use backup::{Asker, BackupFile, is_backup, open_backup, restore};
 pub use bots::{BotReport, BotStep, check_bot_account, check_bot_call};
@@ -104,6 +113,8 @@ pub use chart::check_chart;
 pub use chat::{ChatMessage, ChatSource};
 pub use computers::{SYSTEMS, computer_program, new_computer_key};
 pub use config::{Config, env};
+pub use crowd::{CrowdQuality, CrowdRun, CrowdState, CrowdStep, CrowdVerdict, CrowdWay, CrowdWork};
+pub use doubles::{ALWAYS, Copy, Group, Groups, Hunt, ONCE};
 pub use engine::Engine;
 pub use error::{Error, Network, Noted, Result, other};
 pub use feed::Line;
@@ -132,6 +143,7 @@ pub use text::*;
 pub use together::{SECOND, Share, Told};
 pub use transfer::Transfer;
 pub use transmission::{Pictures, Transmission};
+pub use trial::{Trial, TrialPart, TrialWork, try_backup};
 pub use updates::{Release, Updates, newer};
 pub use vault::locked;
 pub use viewers::Away;
@@ -164,6 +176,7 @@ pub struct App {
     front: tokio::sync::Mutex<proxy::Front>,
     https: https::Https,
     syncing: Mutex<HashSet<i64>>, // the storages being looked at
+    motion: media::Motion,
     smart_soon: AtomicU64,
     smarts: tokio::sync::Mutex<()>,
     pub started: Time,
@@ -180,6 +193,10 @@ pub struct App {
     pub(crate) converting: tokio::sync::Mutex<()>, // the sounds that people send, one at a time
     pub(crate) backing_up: tokio::sync::Mutex<()>,
     moments: moments::Moments,
+    trying: trial::Trying,
+    pretenders: crowd::Pretenders,
+    hunts: doubles::Hunts,
+    pub(crate) apart: apart::Apart,
     posters: shows::Posters,
     push: push::Push,
     telegram: telegram::Telegram,
@@ -213,7 +230,7 @@ pub struct App {
 /// The last version that used the database. Those of 1.x do not write it.
 const OPENED_BY: &str = "opened_by";
 
-const FOLDERS: [&str; 18] = [
+const FOLDERS: [&str; 19] = [
     "stations",
     "art/media",
     "art/station",
@@ -221,6 +238,7 @@ const FOLDERS: [&str; 18] = [
     "art/episode",
     "art/streamer",
     "waveforms",
+    "prints",
     "cache",
     "tmp",
     "uploads",
@@ -262,6 +280,7 @@ impl App {
             front: Default::default(),
             https: Default::default(),
             syncing: Default::default(),
+            motion: Default::default(),
             smart_soon: Default::default(),
             smarts: Default::default(),
             started: Time::now(),
@@ -278,6 +297,10 @@ impl App {
             converting: Default::default(),
             backing_up: Default::default(),
             moments: Default::default(),
+            trying: Default::default(),
+            pretenders: Default::default(),
+            hunts: Default::default(),
+            apart: Default::default(),
             posters: Default::default(),
             push: Default::default(),
             telegram: Default::default(),
@@ -323,6 +346,7 @@ impl App {
         let db = Db::open(&cfg.database, vault).await?;
         App::save_before(&cfg, &db).await?;
         data::upgrade(&db).await.map_err(|e| other(format!("database upgrade: {e}")))?;
+        undo::keep_changes(&db).await?;
         let quick = quick::Quick::open(&cfg.data);
         let a = App::with(cfg, db, quick)?;
         a.fill_artists().await?;
@@ -432,6 +456,7 @@ impl App {
         self.watch_main(!playing.is_empty());
         self.start_bots();
         self.start_jobs();
+        self.tidy_trial().await;
         let (a, b, c, d, e) = (self.me.clone(), self.me.clone(), self.arc(), self.arc(), self.arc());
         tasks::always("the tasks", move || tasks::keep(a.clone()));
         tasks::always("the search for music", move || find::run(b.clone()));
@@ -465,12 +490,14 @@ impl App {
 
     /// Leaves the stations alone, and goes away: they go on playing until somebody comes back for them.
     pub async fn leave(&self) {
+        self.stop_tests().await;
         let all = self.engines().into_iter().map(|e| async move { e.leave().await });
         futures_util::future::join_all(all).await;
     }
 
     /// Everything stops, stations included.
     pub async fn stop(&self) {
+        self.stop_tests().await;
         self.keep_lines();
         self.close_phones().await;
         self.keep_vital().await;

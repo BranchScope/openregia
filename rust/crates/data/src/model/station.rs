@@ -67,6 +67,13 @@ pub struct Station {
     pub limits: StationLimits,
     /// A domain of its own, where its page is the first one.
     pub domain: String,
+    /// Some ads change with the place.
+    #[serde(skip)]
+    pub local_ads: bool,
+    /// It has a page of its own.
+    #[serde(skip)]
+    #[col(json)]
+    pub alexa: Alexa,
 
     pub media_storage_id: i64,
     pub recordings_storage_id: i64,
@@ -85,6 +92,18 @@ pub struct Station {
     pub needs_restart: bool,
     #[col(none)]
     pub is_running: bool,
+}
+
+/// The skill of a station, which its owner publishes with their own account at Amazon.
+#[shape]
+pub struct Alexa {
+    pub enabled: bool,
+    /// Given by Amazon: who calls has to say it.
+    pub skill_id: String,
+    /// What people say to open it.
+    pub name: String,
+    /// Of OpenRegia, such as "it".
+    pub locale: String,
 }
 
 /// The fence around a station. 0: no limit. The listeners are in `max_listeners`, which 1.x has too.
@@ -214,6 +233,8 @@ pub struct BroadcastConfig {
     pub record_streams: bool,
     /// The host and each guest also on their own.
     pub record_voices: bool,
+    /// A copy with a better sound: empty never, copy, use: in place of the recording.
+    pub clean_recordings: String,
     pub live_message: String,
     /// The track that a live show interrupted: empty goes on from where it was, next leaves it there.
     pub after_live: String,

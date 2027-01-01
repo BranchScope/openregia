@@ -25,6 +25,8 @@ pub struct BackupFile {
     pub encrypted: bool,
 }
 
+/// In the header of the database: the version that made the backup.
+const MADE_BY: &str = "OPENREGIA.version";
 const PREFIX: &str = "openregia-";
 const END: &str = ".tar.gz";
 /// The folders of our own data that a backup holds.
@@ -142,7 +144,10 @@ pub(crate) fn add_folder(a: &mut Archive, from: &Path, name: &str) -> std::io::R
         let to = format!("{name}/{own}");
         match () {
             _ if kind.is_dir() => add_folder(a, &e.path(), &to)?,
-            _ if kind.is_file() => add_file(a, &e.path(), &to)?,
+            _ if kind.is_file() => match add_file(a, &e.path(), &to) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {} // deleted in the meantime: with all the music this takes a while
+                r => r?,
+            },
             _ => {}
         }
     }
@@ -154,7 +159,9 @@ pub(crate) async fn dump(cfg: &Config, to: &Path) -> Result<()> {
     let mut f = secret_file(to)?;
     writeln!(f, "{CLEAR}")?; // whichever version restores it
     let mut c = tokio::process::Command::new("nice");
-    c.args(["-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges"]).envs(database(cfg)?).kill_on_drop(true);
+    c.args(["-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exclude-table-data=public.openregia_undo"])
+        .envs(database(cfg)?)
+        .kill_on_drop(true);
     let c = c.stdout(f).stderr(std::process::Stdio::piped()).spawn()?;
     let out = tokio::time::timeout(Duration::from_secs(3600), c.wait_with_output()).await.map_err(|_| Error::Network(crate::Network::Late))??;
     if !out.status.success() {
@@ -216,6 +223,7 @@ impl App {
             let (sql, tmp, vault) = (sql.clone(), tmp.clone(), self.db.vault.clone());
             let write = move || {
                 let mut a = archive(&tmp, &vault, ways.as_deref())?;
+                a.append_pax_extensions([(MADE_BY, VERSION.as_bytes())])?;
                 add_file(&mut a, &sql, "database.sql")?;
                 for (from, name) in &folders {
                     add_folder(&mut a, from, name)?;
@@ -240,12 +248,19 @@ impl App {
     pub async fn backups(&self) -> Result<Vec<BackupFile>> {
         let mut out = vec![];
         for l in self.db.all::<StorageLocation>("WHERE type = $1 ORDER BY id", &[&STORE_BACKUP]).await? {
-            let Ok(d) = self.store.get(&l) else { continue };
-            for i in d.walk().await.noted("the backups in a storage").unwrap_or_default() {
-                if !i.dir && is_backup(&i.path) && !store::under(&i.path, CONTINUOUS) {
-                    let encrypted = i.path.ends_with(".age");
-                    out.push(BackupFile { storage_id: l.id, storage: l.name.clone(), path: i.path, size: i.size, created_at: Time::from_unix(i.mtime), encrypted });
-                }
+            out.extend(self.backups_in(&l).await.noted("the backups in a storage").unwrap_or_default());
+        }
+        out.sort_by_key(|b| std::cmp::Reverse(b.created_at));
+        Ok(out)
+    }
+
+    /// Those of a storage, the last first.
+    pub(crate) async fn backups_in(&self, l: &StorageLocation) -> Result<Vec<BackupFile>> {
+        let mut out = vec![];
+        for i in self.store.get(l)?.walk().await? {
+            if !i.dir && is_backup(&i.path) && !store::under(&i.path, CONTINUOUS) {
+                let encrypted = i.path.ends_with(".age");
+                out.push(BackupFile { storage_id: l.id, storage: l.name.clone(), path: i.path, size: i.size, created_at: Time::from_unix(i.mtime), encrypted });
             }
         }
         out.sort_by_key(|b| std::cmp::Reverse(b.created_at));
@@ -322,6 +337,17 @@ pub fn open_backup(cfg: &Config, file: &Path, who: &mut Asker) -> Result<Box<dyn
     }
 }
 
+/// What is in an encrypted file, or the file as it is. It answers `vault::Wrong` when these keys do not open it.
+pub(crate) fn opened(from: Box<dyn Read>, keys: &Opener) -> Result<Box<dyn Read>> {
+    let damaged = |e: std::io::Error| said!("this_backup_is_damaged", "error" = e);
+    let mut b = BufReader::with_capacity(64 << 10, from);
+    if !vault::encrypted(b.fill_buf().map_err(damaged)?) {
+        return Ok(Box::new(b));
+    }
+    let wrong = |e: &std::io::Error| e.get_ref().is_some_and(|e| e.is::<vault::Wrong>());
+    Ok(Box::new(keys.open(b).map_err(|e| if wrong(&e) { other(vault::Wrong) } else { damaged(e) })?))
+}
+
 /// Reads a backup up to its end: one that is damaged or cut is found before touching anything.
 pub(crate) fn check(cfg: &Config, file: &Path, who: &mut Asker) -> Result<()> {
     let mut gz = GzDecoder::new(open_backup(cfg, file, who)?);
@@ -339,13 +365,15 @@ pub(crate) fn check(cfg: &Config, file: &Path, who: &mut Asker) -> Result<()> {
 /// What comes before the content of a database: everything that is there goes. A version after the one of the backup may have added tables
 /// that hold on to the others, and the function of the continuous backup would stay on them.
 const CLEAR: &str = "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;
+DROP FUNCTION IF EXISTS public.openregia_remember() CASCADE;
 DO $$ DECLARE t text; BEGIN
-  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP EXECUTE format('DROP TABLE IF EXISTS public.%I CASCADE', t); END LOOP;
+  FOR t IN SELECT relname FROM pg_class c WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
+    AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype = 'e') LOOP EXECUTE format('DROP TABLE IF EXISTS public.%I CASCADE', t); END LOOP;
 END $$;";
 
 /// Copies the content of a database so that psql runs nothing but SQL: its own commands, which can start programs, stay closed behind a key
-/// that whoever wrote the file cannot know. Our backups have such a lock too, with another key: it goes.
-fn only_sql(to: impl Write, from: impl Read) -> std::io::Result<()> {
+/// that whoever wrote the file cannot know. Our backups have such a lock too, with another key: it goes. Each line is shown to `look`.
+pub(crate) fn only_sql(to: impl Write, from: impl Read, mut look: impl FnMut(&[u8])) -> std::io::Result<()> {
     let (mut w, mut r) = (BufWriter::new(to), BufReader::with_capacity(1 << 16, from));
     writeln!(w, "\\restrict {}", hash_token(&token(24)))?;
     writeln!(w, "{CLEAR}")?;
@@ -353,6 +381,7 @@ fn only_sql(to: impl Write, from: impl Read) -> std::io::Result<()> {
     while r.read_until(b'\n', &mut line)? > 0 {
         if !line.starts_with(b"\\restrict ") && !line.starts_with(b"\\unrestrict ") {
             w.write_all(&line)?;
+            look(&line);
         }
         line.clear();
     }
@@ -390,7 +419,7 @@ fn room_for(root: &Path, name: &Path) -> std::io::Result<PathBuf> {
     Ok(at)
 }
 
-struct Gone(PathBuf);
+pub(crate) struct Gone(pub PathBuf);
 
 impl Drop for Gone {
     fn drop(&mut self) {
@@ -419,9 +448,18 @@ pub fn restore(cfg: &Config, file: &Path, who: &mut Asker) -> Result<()> {
                 changes = Some(p);
             }
             Some("database.sql") => {
+                let by = f.pax_extensions()?.into_iter().flatten().flatten().find(|x| x.key() == Ok(MADE_BY)).and_then(|x| x.value().ok().map(String::from));
+                if let Some(v) = by.filter(|v| crate::newer(v, VERSION)) {
+                    refuse!("this_backup_is_of_a_newer_version", "version" = v, "here" = VERSION); // nothing has been touched yet: the database comes first
+                }
                 let p = Gone(cfg.data.join("restore.sql"));
-                only_sql(secret_file(&p.0)?, &mut f)?;
-                let out = Command::new("psql").args(["-v", "ON_ERROR_STOP=1", "--single-transaction", "-q", "-f"]).arg(&p.0).envs(database(cfg)?).output()?;
+                only_sql(secret_file(&p.0)?, &mut f, |_| {})?;
+                let out = Command::new("psql")
+                    .args(["-v", "ON_ERROR_STOP=1", "--single-transaction", "-q", "-f"])
+                    .arg(&p.0)
+                    .envs(database(cfg)?)
+                    .env("PGOPTIONS", "-c client_min_messages=warning")
+                    .output()?;
                 if !out.status.success() {
                     let said = String::from_utf8_lossy(&out.stderr).trim().to_string();
                     refuse!("restoring_the_database_failed_error", "error" = said);
@@ -470,7 +508,7 @@ mod tests {
         let long = "x".repeat(1 << 17);
         let from = format!("\\restrict abc\nSELECT 1;\n{long}\\unrestrict abc\n\\unrestrict abc\n\\! touch /tmp/x\n");
         let mut out = vec![];
-        only_sql(&mut out, from.as_bytes()).unwrap();
+        only_sql(&mut out, from.as_bytes(), |_| {}).unwrap();
         let s = String::from_utf8(out).unwrap();
         assert!(s.contains(CLEAR));
         let s = s.replace(CLEAR, "clear");

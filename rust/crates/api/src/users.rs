@@ -3,10 +3,11 @@
 use crate::auth::email;
 use crate::{Answer, Ctx, Fault, Table, bad, denied};
 use base::{Time, i18n};
-use data::{Db, Identity, LoginToken, Role, RolePermission, User};
+use data::{Db, Identity, LoginToken, Role, RolePermission, Streamer, User};
 use radio::{Error, GLOBAL_ACTIONS, Noted, STATION_ACTIONS, can_global, can_station, covers, hash_password, hash_token, is_super, said, token, valid_password};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::sync::atomic::Ordering::Relaxed;
 
 pub fn routes(r: &mut Table) {
     r.on("GET", "/api/permissions", "user", "available_permissions", |c| async move {
@@ -81,6 +82,9 @@ async fn save(c: &Ctx, u: &mut User) -> Result<(), Fault> {
             tx.run("INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)", &[&u.id, &r.id]).await?;
         }
         u.roles = l;
+    }
+    if !new {
+        tx.run("DELETE FROM login_tokens WHERE user_id = $1", &[&u.id]).await?;
     }
     if !i.password.is_empty() && !new {
         tx.run("DELETE FROM sessions WHERE user_id = $1", &[&u.id]).await?;
@@ -170,6 +174,7 @@ async fn edit(c: Ctx) -> Answer {
     let mut u = c.app.user_by_id(c.id("id")).await?.ok_or(Error::Missing)?;
     save(&c, &mut u).await?;
     c.audit("update", "user", u.id, &u.email, Default::default()).await;
+    off_air(&c).await;
     c.json(&u)
 }
 
@@ -188,7 +193,23 @@ async fn delete(c: Ctx) -> Answer {
     tx.delete::<User>(u.id).await?;
     tx.commit().await?;
     c.audit("delete", "user", u.id, &u.email, Default::default()).await;
+    off_air(&c).await;
     c.ok()
+}
+
+/// Ends the live shows from the browser of those who may not make them anymore.
+async fn off_air(c: &Ctx) {
+    c.s.staff.fetch_add(1, Relaxed);
+    for e in c.app.engines() {
+        let Some(l) = e.live() else { continue };
+        let Ok(Some(d)) = c.app.db.get::<Streamer>(l.streamer).await else { continue };
+        let Some(id) = d.username.strip_prefix("studio-").and_then(|n| n.parse().ok()) else { continue };
+        if let Ok(u) = c.app.user_by_id(id).await
+            && !u.is_some_and(|u| can_station(&u, d.station_id, "studio"))
+        {
+            e.kick_live(0).await;
+        }
+    }
 }
 
 async fn roles(c: Ctx) -> Answer {
@@ -241,6 +262,7 @@ async fn edit_role(c: Ctx) -> Answer {
     let mut r = role(&c).await?;
     save_role(&c, &mut r).await?;
     c.audit("update", "role", r.id, &r.name, Default::default()).await;
+    off_air(&c).await;
     c.json(&r)
 }
 
@@ -255,5 +277,6 @@ async fn delete_role(c: Ctx) -> Answer {
     tx.delete::<Role>(r.id).await?;
     tx.commit().await?;
     c.audit("delete", "role", r.id, &r.name, Default::default()).await;
+    off_air(&c).await;
     c.ok()
 }

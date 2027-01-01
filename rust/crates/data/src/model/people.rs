@@ -208,4 +208,12 @@ pub struct AuditLog {
     pub station_id: i64,
     #[col(json)]
     pub changes: Option<serde_json::Value>,
+    /// What it was part of: see `undo`.
+    pub change: i64,
+    /// The permission it took.
+    #[serde(skip)]
+    pub access: String,
+    pub undone_at: Option<Time>,
+    #[col(none)]
+    pub can_undo: bool,
 }

@@ -111,6 +111,22 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Bots in Rust: calls of Discord | written | `discord::tests`, with a make-believe Discord and the real library of the voice; not with a real account yet |
 | Bots in Rust: calls of Telegram, sound and video | written | `telegram::tests`, with a make-believe Telegram that speaks its language and a call that receives the packets; not with a real account yet |
 
+## New in 1.11
+
+| Function | State | Proof |
+|---|---|---|
+| The fixes of 1.11.1 and 1.11.2 | yes | t82, t83, t87, t89, t91 |
+| Undo, and the bin | yes | t80 up to the month page and Alexa, which are not there yet; `radio::undo`, `radio::bin` |
+| Backups that test themselves | yes | t74, `radio::trial` |
+| Pretend listeners, to know how many the server can take | yes | t75, `radio::crowd` |
+| Doubles found by their sound | yes | t76, `files::twin`, `radio::doubles` |
+| Recordings with a better sound | no | t77 |
+| Ads per area | no | t81 |
+| Month page, and its mail | no | t78 |
+| HEVC and AV1 | no | t73 |
+| Alexa | no | t79 |
+| Updates without a pause | no | t72 |
+
 ## Only in 2.0
 
 | Function | State | Proof |

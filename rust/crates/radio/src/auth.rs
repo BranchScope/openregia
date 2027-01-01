@@ -208,24 +208,29 @@ impl App {
     }
 
     /// Whoever this key belongs to, or what is wrong with it.
-    pub async fn user_by_key(&self, key: &str) -> Result<User, &'static str> {
-        let wrong = "invalid_api_key";
-        let (id, secret) = key.split_once(':').ok_or(wrong)?;
-        let mut k = self.db.one::<ApiKey>("WHERE id = $1", &[&id]).await.ok().flatten().ok_or(wrong)?;
+    pub async fn user_by_key(&self, key: &str) -> Result<Option<User>> {
+        let (id, secret) = key.split_once(':').unwrap_or_default();
+        let Some(mut k) = self.db.one::<ApiKey>("WHERE id = $1", &[&id]).await? else { return Ok(None) };
         let h = hash_token(secret);
         if !same(&k.hash, &h) && !same(&k.sealed, &h) {
-            return Err(wrong);
+            return Ok(None);
         }
         if k.expires_at.is_some_and(|t| t.ago() >= 0.0) {
-            return Err("this_key_has_expired");
+            refuse!("this_key_has_expired");
         }
         if k.last_used.is_none_or(|t| t.ago() > 60.0) {
             k.last_used = Some(Time::now());
             let _ = self.db.update(&mut k, &["last_used"]).await;
         }
-        let mut u = self.user_by_id(k.user_id).await.ok().flatten().ok_or(wrong)?;
+        let Some(mut u) = self.user_by_id(k.user_id).await? else { return Ok(None) };
         u.limits = k.limits.map(Box::new);
-        Ok(u)
+        Ok(Some(u))
+    }
+
+    /// Makes the links to choose a password worth nothing, once the password or the address they went to is another one.
+    pub async fn drop_links(&self, user: i64) -> Result<()> {
+        self.db.run("DELETE FROM login_tokens WHERE user_id = $1", &[&user]).await?;
+        Ok(())
     }
 }
 

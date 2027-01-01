@@ -93,7 +93,7 @@ impl App {
             self.delete_clip(&c).await?;
         }
         for l in db.list::<i64>("SELECT id FROM live_sessions WHERE station_id = $1", &[&id]).await? {
-            let _ = tokio::fs::remove_file(self.transcript_path(l)).await;
+            self.discard_local(&self.transcript_path(l)).await;
         }
         for m in db.all::<StudioMessage>("WHERE station_id = $1 AND length > 0", &[&id]).await? {
             self.drop_message(&m).await?;
@@ -115,8 +115,8 @@ impl App {
             })
             .await?;
         }
-        let _ = tokio::fs::remove_dir_all(self.path("stations").join(id.to_string())).await;
-        let _ = tokio::fs::remove_dir_all(self.path("tv").join(id.to_string())).await;
+        self.discard_local(&self.path("stations").join(id.to_string())).await;
+        self.discard_local(&self.path("tv").join(id.to_string())).await;
         self.tend_phones().await;
         self.drop_branding(&st).await;
         for s in HashSet::from([st.media_storage_id, st.recordings_storage_id, st.podcasts_storage_id]) {
@@ -195,6 +195,10 @@ impl App {
 
 /// What belongs to a station and goes away with it.
 const OF_A_STATION: &[&str] = &[
+    "month_posts",
+    "month_sponsors",
+    "month_pages",
+    "month_sents",
     "station_apps",
     "tv_airings",
     "tv_channels",

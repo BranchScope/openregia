@@ -82,7 +82,7 @@ async fn overview(c: Ctx) -> Answer {
     let per: Map<String, Value> = per.iter().map(|(k, v)| (if names.contains(k) { format!("{}/{k}", c.st.short_name) } else { k.clone() }, json!(v))).collect();
     let on_air = e.deck.lock().await.now.clone();
     c.json(&json!({
-        "station": view(&c.st, &e), "status": e.status(), "nowplaying": e.now_playing().await, "on_air": on_air,
+        "station": view(c.me(), &c.st, &e), "status": e.status(), "nowplaying": e.now_playing().await, "on_air": on_air,
         "live": e.live().map(|l| l.view()), "listeners": n.total, "unique": n.unique, "mounts": per, "elsewhere": c.elsewhere(),
     }))
 }

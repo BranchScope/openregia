@@ -220,6 +220,9 @@ impl App {
     }
 
     async fn check_copies(&self) -> Vec<Check> {
+        if let Ok(Some(w)) = self.trial_trouble().await {
+            return vec![Check::new("error", w.text, w.advice, "/system/backups", "backups")];
+        }
         let l = self.backups().await.unwrap_or_default();
         let bad = |title| vec![Check::new("warning", title, plain("without_one_a_broken_disk_loses_everything"), "/system/backups", "backups")];
         let Some(b) = l.first() else { return bad(plain("no_backups_yet")) };

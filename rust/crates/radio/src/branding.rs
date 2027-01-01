@@ -62,9 +62,9 @@ impl App {
     }
 
     pub(crate) async fn drop_branding(&self, st: &Station) {
-        let _ = tokio::fs::remove_dir_all(self.pictures_folder(st.id)).await;
+        self.discard_local(&self.pictures_folder(st.id)).await;
         for k in BRANDS {
-            let _ = tokio::fs::remove_file(self.brand_path(st, k)).await;
+            self.discard_local(&self.brand_path(st, k)).await;
         }
     }
 

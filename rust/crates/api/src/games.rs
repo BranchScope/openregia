@@ -102,6 +102,13 @@ impl Resource for Quiz {
         self.question.clone()
     }
 
+    fn hide(&mut self) {
+        self.answers.clear();
+        if let Some(w) = &mut self.winner {
+            w.contact.clear();
+        }
+    }
+
     async fn defaults(_: &Ctx, q: &mut Self) -> Result<(), Fault> {
         (q.mode, q.minutes, q.chat, q.video, q.contact) = ("draw".into(), 10, true, true, true);
         Ok(())

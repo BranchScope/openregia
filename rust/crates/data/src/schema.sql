@@ -71,6 +71,9 @@ CREATE TABLE audit_logs (
     target text,
     station_id bigint,
     changes jsonb,
+    change bigint,
+    access text,
+    undone_at timestamp with time zone,
     PRIMARY KEY (id)
 );
 CREATE TABLE automations (
@@ -129,6 +132,7 @@ CREATE TABLE campaigns (
     notes text,
     is_enabled boolean,
     created_at timestamp with time zone,
+    versions jsonb,
     PRIMARY KEY (id)
 );
 CREATE TABLE chart_weeks (
@@ -386,6 +390,13 @@ CREATE TABLE live_sessions (
     voices_size bigint,
     client text,
     episode_id bigint,
+    clean_path text,
+    clean_size bigint,
+    clean_way text,
+    clean_state text,
+    clean_error text,
+    clean_used boolean,
+    clean_first boolean,
     PRIMARY KEY (id)
 );
 CREATE TABLE live_videos (
@@ -404,6 +415,7 @@ CREATE TABLE live_videos (
     channel text,
     app_id text,
     app_secret text,
+    codec text,
     PRIMARY KEY (id)
 );
 CREATE TABLE login_tokens (
@@ -451,6 +463,71 @@ CREATE TABLE media (
     beats jsonb,
     measured boolean,
     custom jsonb,
+    PRIMARY KEY (id)
+);
+CREATE TABLE media_pairs (
+    a_id bigint,
+    b_id bigint,
+    same boolean,
+    apart boolean DEFAULT false NOT NULL,
+    lacks numeric,
+    more numeric,
+    odd numeric,
+    PRIMARY KEY (a_id, b_id)
+);
+CREATE TABLE media_sounds (
+    media_id bigserial,
+    marks bytea,
+    codec text,
+    kbps bigint,
+    rate bigint,
+    channels bigint,
+    bits bigint,
+    lossless boolean,
+    top numeric,
+    compared boolean,
+    PRIMARY KEY (media_id)
+);
+CREATE TABLE month_pages (
+    id bigserial,
+    station_id bigint,
+    campaign_id bigint,
+    month text,
+    data jsonb,
+    made_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE month_posts (
+    id bigserial,
+    station_id bigint,
+    enabled boolean,
+    mails jsonb,
+    telegram boolean,
+    locale text,
+    key text,
+    hash text,
+    last text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE month_sents (
+    id bigserial,
+    station_id bigint,
+    month text,
+    campaign_id bigint,
+    dest text,
+    sent_at timestamp with time zone,
+    tries bigint,
+    tried_at timestamp with time zone,
+    error text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE month_sponsors (
+    id bigserial,
+    campaign_id bigint,
+    station_id bigint,
+    mail text,
+    key text,
+    hash text,
     PRIMARY KEY (id)
 );
 CREATE TABLE mounts (
@@ -809,6 +886,7 @@ CREATE TABLE song_histories (
     visible boolean,
     listen_seconds numeric,
     away boolean,
+    areas jsonb,
     PRIMARY KEY (id)
 );
 CREATE TABLE song_requests (
@@ -881,6 +959,8 @@ CREATE TABLE stations (
     fallback_path text,
     api_secret text,
     harbor_pass text,
+    local_ads boolean DEFAULT false,
+    alexa jsonb,
     PRIMARY KEY (id)
 );
 CREATE TABLE storage_locations (
@@ -907,6 +987,7 @@ CREATE TABLE storage_locations (
     mirror_id bigint,
     mirror_at timestamp with time zone,
     mirror_error text,
+    doubles text,
     PRIMARY KEY (id)
 );
 CREATE TABLE streamers (
@@ -1114,6 +1195,15 @@ CREATE TABLE webhooks (
     last_error text,
     PRIMARY KEY (id)
 );
+CREATE INDEX idx_audit_logs_change ON audit_logs (change);
+CREATE INDEX idx_media_pairs_b_id ON media_pairs (b_id);
+CREATE UNIQUE INDEX idx_month_page ON month_pages (station_id, campaign_id, month);
+CREATE INDEX idx_month_posts_hash ON month_posts (hash);
+CREATE UNIQUE INDEX idx_month_posts_station_id ON month_posts (station_id);
+CREATE UNIQUE INDEX idx_month_sent ON month_sents (station_id, month, campaign_id, dest);
+CREATE UNIQUE INDEX idx_month_sponsors_campaign_id ON month_sponsors (campaign_id);
+CREATE INDEX idx_month_sponsors_hash ON month_sponsors (hash);
+CREATE INDEX idx_month_sponsors_station_id ON month_sponsors (station_id);
 CREATE INDEX idx_alarms_endpoint ON alarms (endpoint);
 CREATE INDEX idx_alarms_station_id ON alarms (station_id);
 CREATE UNIQUE INDEX idx_an ON analytics (station_id, period, moment);
@@ -1239,6 +1329,10 @@ CREATE UNIQUE INDEX idx_users_email ON users (email);
 CREATE UNIQUE INDEX idx_viewers ON viewer_samples (station_id, kind, ref_id, moment);
 CREATE UNIQUE INDEX idx_vote ON song_votes (station_id, song_id, ip_hash);
 CREATE INDEX idx_webhooks_station_id ON webhooks (station_id);
+ALTER TABLE media_pairs ADD CONSTRAINT fk_media_pairs_a FOREIGN KEY (a_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE media_pairs ADD CONSTRAINT fk_media_pairs_b FOREIGN KEY (b_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE media_sounds ADD CONSTRAINT fk_media_sounds_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE month_sponsors ADD CONSTRAINT fk_month_sponsors_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE;
 ALTER TABLE api_keys ADD CONSTRAINT fk_api_keys_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE episodes ADD CONSTRAINT fk_episodes_podcast FOREIGN KEY (podcast_id) REFERENCES podcasts(id) ON DELETE CASCADE;
 ALTER TABLE given_shows ADD CONSTRAINT fk_given_shows_show FOREIGN KEY (show_id) REFERENCES shows(id) ON DELETE CASCADE;

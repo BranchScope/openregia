@@ -146,8 +146,22 @@ pub struct Sound {
 }
 
 impl App {
+    /// Works out again how much the podcasts of a storage take. The tracks of the library are not theirs.
+    pub async fn count_podcasts(&self, storage: i64) -> Result<()> {
+        let sql = "UPDATE storage_locations SET used_bytes = (SELECT coalesce(sum(e.size), 0)::bigint FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE p.storage_id = storage_locations.id AND e.media_path <> '') WHERE id = $1";
+        self.db.run(sql, &[&storage]).await?;
+        Ok(())
+    }
+
+    /// Saves the sound of an episode, and nothing else: somebody may be writing the title at the same time.
+    pub async fn save_sound(&self, p: &Podcast, e: &mut Episode) -> Result<()> {
+        self.db.update(e, &["media_path", "media_name", "mime", "size", "length", "media_id"]).await?;
+        self.count_podcasts(p.storage_id).await
+    }
+
+    /// Who cannot read the episodes says so: podcast apps take away what is no longer in there.
     pub async fn podcast_feed(&self, st: &Station, p: &Podcast, base: &str) -> Result<String> {
-        let l = self.db.all::<Episode>("WHERE podcast_id = $1 ORDER BY coalesce(publish_at, created_at) DESC LIMIT 1000", &[&p.id]).await?;
+        let l = self.db.all::<Episode>(&format!("WHERE podcast_id = $1 AND {PUBLISHED} ORDER BY coalesce(publish_at, created_at) DESC LIMIT 1000"), &[&p.id]).await?;
         Ok(feed(st, p, &l, base))
     }
 

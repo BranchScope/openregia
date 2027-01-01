@@ -21,12 +21,21 @@ pub fn run(command: &str, args: &[&str]) -> Option<Result> {
         },
         "recovery-code" => recovery_code(),
         "unlock" => unlock(String::new()),
+        // OpenRegia starts these by itself.
+        "test-backup" => aside(|| async { Ok(radio::try_backup(Config::from_env()).await?) }),
+        "crowd" => aside(|| async { Ok(radio::pretend().await?) }),
         "decrypt" => match args {
             [from, to] => decrypt(from, to),
             _ => Err("specify the backup file and the file to write".into()),
         },
         _ => return None,
     })
+}
+
+/// A job that the server gave to another copy of itself: it ends with it.
+fn aside<F: Future<Output = Result>>(work: impl FnOnce() -> F) -> Result {
+    let _ = rustix::process::set_parent_process_death_signal(Some(rustix::process::Signal::KILL));
+    wait(work())?
 }
 
 /// Asks the server whether it is well. It is run often: it does as little as possible.

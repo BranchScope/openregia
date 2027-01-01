@@ -2,6 +2,7 @@
 
 use crate::cache::Far;
 use crate::*;
+use futures_util::{Stream, StreamExt};
 use reqwest::{Client, Response, StatusCode};
 use rusty_s3::actions::{CreateMultipartUpload, ListObjectsV2};
 use rusty_s3::{Bucket, Credentials, Method, S3Action, UrlStyle};
@@ -17,6 +18,8 @@ const VALID: Duration = Duration::from_secs(3600);
 /// Bigger files go up in pieces.
 const PIECE: u64 = 64 << 20;
 const MAX_COPY: i64 = 5 << 30;
+/// For the next bytes of a file.
+const PATIENCE: Duration = Duration::from_secs(30);
 
 /// What goes up with a request.
 #[derive(Clone, Copy)]
@@ -304,7 +307,7 @@ impl S3 {
         done
     }
 
-    async fn shift(&self, from: &str, size: i64, to: &str) -> Result<()> {
+    async fn copy(&self, from: &str, size: i64, to: &str) -> Result<()> {
         let b = self.bucket().await?;
         // The name of the source goes in a header, written like in an address.
         let source = format!("/{}/{}", self.name, b.object_url(from).path().strip_prefix(b.base_url().path()).unwrap_or(from));
@@ -312,12 +315,22 @@ impl S3 {
             let mut q = b.put_object(Some(&self.keys), to);
             q.headers_mut().insert("x-amz-copy-source", source.clone());
             let r = self.send(Method::Put, q.sign(VALID), &[("x-amz-copy-source", source)], Body::Empty).await?;
-            said(&r.text().await.map_err(failed)?)?;
+            said(&r.text().await.map_err(failed)?)
         } else {
-            self.pieces(to, size as u64, From::Object(&source)).await?;
+            self.pieces(to, size as u64, From::Object(&source)).await.map(|_| ())
         }
-        self.remove(from).await
     }
+}
+
+/// Gives up on a download that stops halfway with the connection still open: whoever asked for it would wait forever.
+fn patient<T>(s: impl Stream<Item = std::io::Result<T>> + Send) -> impl Stream<Item = std::io::Result<T>> + Send {
+    futures_util::stream::unfold(Some(Box::pin(s)), |s| async move {
+        let mut s = s?;
+        match tokio::time::timeout(PATIENCE, s.next()).await {
+            Ok(next) => next.map(|x| (x, Some(s))),
+            Err(_) => Some((Err(std::io::ErrorKind::TimedOut.into()), None)),
+        }
+    })
 }
 
 /// Some requests answer "all right" and then tell what went wrong.
@@ -333,7 +346,7 @@ impl Far for S3 {
         let mut out = vec![];
         for o in self.objects(&prefix, false, None).await? {
             let path = self.rel(o.path.trim_end_matches('/'));
-            if path.is_empty() {
+            if path.is_empty() || under(&path, BIN) {
                 continue;
             }
             let mut d = if o.dir { path.as_str() } else { folder_of(&path) };
@@ -352,7 +365,7 @@ impl Far for S3 {
         let key = self.key(p);
         let prefix = if key.is_empty() { key } else { format!("{key}/") };
         let l = self.objects(&prefix, true, None).await?;
-        Ok(l.into_iter().filter(|o| o.path != prefix).map(|o| Info { path: self.rel(o.path.trim_end_matches('/')), ..o }).collect())
+        Ok(l.into_iter().filter(|o| o.path != prefix).map(|o| Info { path: self.rel(o.path.trim_end_matches('/')), ..o }).filter(|o| p == BIN || o.path != BIN).collect())
     }
 
     async fn stat(&self, p: &str) -> Result<Info> {
@@ -376,7 +389,7 @@ impl Far for S3 {
         };
         let headers = if from == 0 && size.is_none() { vec![] } else { vec![("range", range)] };
         let r = self.send(Method::Get, b.get_object(Some(&self.keys), &key).sign(VALID), &headers, Body::Empty).await?;
-        let s = futures_util::TryStreamExt::map_err(r.bytes_stream(), |e| std::io::Error::other(failed(e)));
+        let s = patient(futures_util::TryStreamExt::map_err(r.bytes_stream(), |e| std::io::Error::other(failed(e))));
         Ok(Box::pin(StreamReader::new(s)))
     }
 
@@ -408,11 +421,21 @@ impl Far for S3 {
             return Err(taken(to));
         }
         let (a, b) = (self.key(from), self.key(to));
-        if !i.dir {
-            return self.shift(&a, i.size, &b).await;
+        let all = if i.dir { self.objects(&format!("{a}/"), false, None).await? } else { vec![Info { path: a.clone(), ..i }] };
+        let moved = |o: &Info| format!("{b}{}", &o.path[a.len()..]);
+        // Nothing is deleted before everything has its copy: a folder is never in two halves.
+        for (n, o) in all.iter().enumerate() {
+            if let Err(e) = self.copy(&o.path, o.size, &moved(o)).await {
+                for o in &all[..n] {
+                    let _ = self.remove(&moved(o)).await;
+                }
+                return Err(e);
+            }
         }
-        for o in self.objects(&format!("{a}/"), false, None).await? {
-            self.shift(&o.path, o.size, &format!("{b}{}", &o.path[a.len()..])).await?;
+        for o in &all {
+            if let Err(e) = self.remove(&o.path).await {
+                tracing::warn!(file = o.path, err = %e.say("en"), "a file stays in the old place too");
+            }
         }
         Ok(())
     }

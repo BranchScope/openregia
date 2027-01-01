@@ -37,13 +37,14 @@ impl Driver for Mirrored {
     }
 
     async fn stat(&self, p: &str) -> Result<Info> {
+        let mut why = Fail::Down(String::new());
         if !self.first.down() {
             match self.first.stat(p).await {
-                Err(e) if e != Fail::Missing => {}
+                Err(e) if e != Fail::Missing => why = e,
                 i => return i,
             }
         }
-        self.second.stat(p).await
+        self.second.stat(p).await.map_err(|_| why) // not what the copy says: it may not have the file yet
     }
 
     async fn open(&self, p: &str, from: u64, size: Option<u64>) -> Result<Reader> {

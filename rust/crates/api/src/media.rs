@@ -10,7 +10,17 @@ use radio::{Error, base_name, can_station, clean_credit, credit, dir_of, either,
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use store::{Drive, clean};
+
+/// By name.
+static SAVING: [tokio::sync::Mutex<()>; 64] = [const { tokio::sync::Mutex::const_new(()) }; 64];
+
+fn saving(storage: i64, to: &str) -> &'static tokio::sync::Mutex<()> {
+    let mut h = DefaultHasher::new();
+    (storage, to.to_lowercase()).hash(&mut h);
+    &SAVING[h.finish() as usize % SAVING.len()]
+}
 
 pub fn routes(r: &mut Table) {
     const BASE: &str = "/api/stations/{station}/media";
@@ -26,6 +36,9 @@ pub fn routes(r: &mut Table) {
     r.on("POST", &at("/batch"), "station:media", "work_on_several_tracks_or_folders", library::batch);
     r.on("POST", &at("/rescan"), "station:media", "rescan_the_library", |c| async move {
         let r = c.app.sync_storage(c.st.media_storage_id, false).await.map_err(|why| Fault { code: 400, why, tag: "".into() })?;
+        if r.kept > 0 {
+            return Err(said!("almost_all_the_tracks_are_missing", "n" = r.kept).into());
+        }
         c.json(&json!({"found": r.found, "added": r.added, "updated": r.updated, "moved": r.moved, "removed": r.removed, "failed": r.failed}))
     });
     r.on("GET", &at("/export"), "station:media", "export_track_details_as_csv", library::export);
@@ -35,7 +48,7 @@ pub fn routes(r: &mut Table) {
     r.on("POST", &at("/{id}/art"), "station:media", "upload_the_cover", cover);
     r.on("DELETE", &at("/{id}/art"), "station:media", "remove_the_cover", |c| async move {
         let m = c.media().await?;
-        let _ = tokio::fs::remove_file(c.app.media_art(&m.unique_id)).await;
+        c.app.discard_local(&c.app.media_art(&m.unique_id)).await;
         c.app.db.run("UPDATE media SET art_at = 0 WHERE id = $1", &[&m.id]).await?;
         c.ok()
     });
@@ -61,9 +74,10 @@ pub fn routes(r: &mut Table) {
     });
 }
 
-/// Looks for every word in title, artist, album and path.
+/// Looks for every word in title, artist, album and path. Each one goes through the whole library: beyond ten, nobody is looking for a
+/// track.
 pub fn search(f: &mut Filter, text: &str) {
-    for w in text.split_whitespace() {
+    for w in text.split_whitespace().take(10) {
         let what = "(title || ' ' || artist || ' ' || coalesce(artists::text, '') || ' ' || album || ' ' || genre || ' ' || path) ILIKE ?";
         f.with(what, format!("%{}%", like(w)));
     }
@@ -112,7 +126,11 @@ async fn browse(c: Ctx) -> Answer {
     }
     search(&mut f, &text);
     if playlist > 0 {
-        f.with("id IN (SELECT media_id FROM playlist_media WHERE playlist_id = ?)", playlist);
+        let here = c.st.id;
+        f.with(
+            &format!("id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id AND p.station_id = {here} WHERE p.id = ?)"),
+            playlist,
+        );
     }
     match &*filter {
         "no-playlist" => {
@@ -160,6 +178,8 @@ async fn send(c: Ctx) -> Answer {
     let done = async {
         let d = c.storage().await?;
         let mut to = clean(&format!("{}/{name}", c.q("dir")));
+        // Two files with the same name that arrive together: the second looks for a free one when the first is in its place.
+        let _mine = saving(c.st.media_storage_id, &to).lock().await;
         // The same name but a different file: both are kept, nothing is silently replaced.
         if let Ok(old) = d.stat(&to).await
             && c.q("overwrite") != "1"

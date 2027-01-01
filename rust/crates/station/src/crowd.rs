@@ -254,7 +254,9 @@ impl Hall {
         let outcome = if limit > 0.0 && self.room <= 0.0 { Outcome::Fine } else { s.write(room) };
         let sent = s.who.person.bytes.load(Ordering::Relaxed) - sent;
         self.room -= sent as f64;
-        s.who.mount.sent.add(sent as usize);
+        if !s.who.person.visitor.pretend {
+            s.who.mount.sent.add(sent as usize);
+        }
         match outcome {
             Outcome::Fine => s.full = None,
             Outcome::Full => {
@@ -294,7 +296,7 @@ impl Hall {
             r.seats.retain(|x| *x != i);
         }
         s.who.mount.users.fetch_sub(1, Ordering::Relaxed);
-        if slow {
+        if slow && !s.who.person.visitor.pretend {
             self.dropped.fetch_add(1, Ordering::Relaxed);
         }
         self.people.leave(&s.who.person, slow, &self.tell);

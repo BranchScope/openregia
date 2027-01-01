@@ -5,7 +5,7 @@ use crate::{Fault, Table};
 use base::note;
 use data::{Record, ScheduleItem, Tx};
 use futures_util::future::BoxFuture;
-use radio::Error;
+use radio::{Error, can_station};
 use serde::Serialize;
 
 /// What somebody does after something was deleted.
@@ -48,6 +48,9 @@ pub trait Resource: Record + Serialize + Clone + Default + 'static {
         async { Ok(()) }
     }
 
+    /// Takes away what people who may not change it must not read.
+    fn hide(&mut self) {}
+
     /// Reads what goes with it and is kept elsewhere, before it is changed.
     fn fill(_c: &Ctx, _l: &mut [Self]) -> impl Future<Output = Result<(), Fault>> + Send {
         async { Ok(()) }
@@ -74,7 +77,7 @@ pub async fn find<T: Resource>(c: &Ctx) -> Result<T, Fault> {
 async fn list<T: Resource>(c: Ctx) -> Answer {
     let mut l = c.app.db.all::<T>("WHERE station_id = $1 ORDER BY id", &[&c.st.id]).await?;
     T::fill(&c, &mut l).await?;
-    T::show(&c, &mut l).await?;
+    ready(&c, &mut l).await?;
     c.json(&l)
 }
 
@@ -83,9 +86,18 @@ async fn get<T: Resource>(c: Ctx) -> Answer {
     c.json(&shown(&c, v).await?)
 }
 
+/// What somebody is about to read.
+async fn ready<T: Resource>(c: &Ctx, l: &mut [T]) -> Result<(), Fault> {
+    T::show(c, l).await?;
+    if !can_station(c.me(), c.st.id, T::PERM) {
+        l.iter_mut().for_each(T::hide);
+    }
+    Ok(())
+}
+
 pub async fn shown<T: Resource>(c: &Ctx, v: T) -> Result<T, Fault> {
     let mut l = [v];
-    T::show(c, &mut l).await?;
+    ready(c, &mut l).await?;
     let [v] = l;
     Ok(v)
 }

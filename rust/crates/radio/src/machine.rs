@@ -31,7 +31,7 @@ struct Was {
 #[derive(Default)]
 pub struct Machine(Mutex<Was>);
 
-fn proc(name: &str) -> String {
+pub(crate) fn proc(name: &str) -> String {
     std::fs::read_to_string(Path::new("/proc").join(name)).unwrap_or_default()
 }
 

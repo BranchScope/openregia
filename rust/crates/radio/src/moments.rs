@@ -29,8 +29,8 @@ use vault::{Opener, Vault};
 const EVERY: u64 = 20; // seconds
 const BATCH: usize = 2000;
 const STAMP: &str = "%Y%m%dT%H%M%SZ";
-/// The tables whose changes do not leave: how the computer is doing, and who is signed in. The daily copy has them.
-const NOT_COPIED: [&str; 4] = ["vitals", "viewer_samples", "sessions", "login_tokens"];
+/// The tables whose changes do not leave: how the computer is doing, who is signed in, what can be worked out again. The daily copy has them.
+const NOT_COPIED: [&str; 5] = ["vitals", "viewer_samples", "sessions", "login_tokens", "media_sounds"];
 
 /// The continuous backup of this server.
 #[derive(Default)]
@@ -170,7 +170,7 @@ fn spool(from: &Path, to: &Path) -> std::io::Result<()> {
     done
 }
 
-fn quoted(s: &str) -> String {
+pub(crate) fn quoted(s: &str) -> String {
     format!("\"{}\"", s.replace('"', "\"\""))
 }
 
@@ -189,6 +189,17 @@ fn keyed(rows: &[data::Row]) -> Result<Vec<Keyed>> {
         let (name, keys): (String, Option<String>) = (r.get(0), r.get(1));
         if let Some(keys) = keys.filter(|_| !NOT_COPIED.contains(&&*name)) {
             out.push(Keyed { keys: serde_json::from_str(&keys)?, name });
+        }
+    }
+    Ok(out)
+}
+
+/// The columns of the key of each table.
+pub(crate) async fn keys_of_tables(db: &data::Db) -> Result<std::collections::HashMap<String, Vec<String>>> {
+    let mut out = std::collections::HashMap::new();
+    for r in db.rows(TABLES, &[]).await? {
+        if let Some(keys) = r.get::<_, Option<String>>(1) {
+            out.insert(r.get(0), serde_json::from_str(&keys)?);
         }
     }
     Ok(out)
@@ -551,8 +562,43 @@ impl App {
         Ok(out)
     }
 
+    fn reading(&self, done: i64, total: i64) {
+        self.going(MomentsWork { step: "reading", done, total, ..Default::default() });
+    }
+
+    /// When the last whole copy was made, if it is in the storage.
+    pub(crate) async fn last_copy(&self) -> Option<Time> {
+        self.moments.doing.lock().await.line.as_ref().filter(|l| l.safe).and_then(|l| from_stamp(&l.chain))
+    }
+
+    /// The copy that is being followed and the last piece after it, when nothing is waiting to leave.
+    pub(crate) async fn line_so_far(&self) -> Option<(String, i64)> {
+        let m = self.moments.doing.lock().await;
+        let l = m.line.as_ref().filter(|l| l.safe && l.rows > 0)?;
+        self.moments_state().is_some_and(|s| s.waiting == 0).then(|| (l.chain.clone(), l.number))
+    }
+
+    /// Checks that no piece of the continuous backup is missing, up to the last one that was sent.
+    pub(crate) async fn whole_line(&self, storage: i64, server: &str, chain: &str, number: i64) -> Result<()> {
+        let far = |e: Error| said!("the_storage_cant_be_reached_error", "error" = e.pack());
+        let d = self.driver(storage).await?;
+        for (name, _) in chains(&d, server).await.map_err(far)?.into_iter().rev() {
+            let (base, list) = pieces(&d, server, &name).await.map_err(far)?;
+            if base.is_none() && name != chain {
+                continue; // it is being sent right now
+            }
+            let row = list.windows(2).all(|w| w[1].0 == w[0].0 + 1);
+            let end = name != chain || list.last().is_some_and(|p| p.0 >= number);
+            if base.is_none() || !row || !end {
+                refuse!("a_piece_of_the_continuous_backup_is_missing");
+            }
+            return Ok(());
+        }
+        refuse!("there_is_nothing_that_old")
+    }
+
     /// Puts together an ordinary backup with everything as it was at a moment, and says which one it is.
-    async fn moment_file(&self, w: &Back, to: &Path, encrypt: bool) -> Result<Time> {
+    pub(crate) async fn moment_file(&self, w: &Back, to: &Path, encrypt: bool, work: &(dyn Fn(i64, i64) + Sync)) -> Result<Time> {
         if w.server.len() != 12 || !w.server.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) {
             refuse!("there_is_nothing_that_old");
         }
@@ -568,14 +614,13 @@ impl App {
         list.retain(|p| p.1 <= w.at);
         let got = list.last().map_or(at, |p| p.1);
         let total = list.len() as i64 + 1;
-        let work = |done| self.going(MomentsWork { step: "reading", done, total, ..Default::default() });
-        work(0);
+        work(0, total);
         let ways = if encrypt { Some(self.ways().await) } else { None };
-        let (vault, keys, to) = (self.db.vault.clone(), Opener::new(self.db.vault.keys(), &w.code), to.to_path_buf());
+        let (vault, keys, out) = (self.db.vault.clone(), Opener::new(self.db.vault.keys(), &w.code), to.to_path_buf());
         // One thread puts them together, in order, while others arrive.
         let (tx, rx) = tokio::sync::mpsc::channel::<Part>(16);
-        let join = tokio::task::spawn_blocking(move || put_together(rx, &keys, &vault, ways.as_deref(), &to));
-        let tmp = self.tmp(".base");
+        let join = tokio::task::spawn_blocking(move || put_together(rx, &keys, &vault, ways.as_deref(), &out));
+        let tmp = to.with_extension("base");
         let sent = async {
             let mut out = tokio::fs::File::from_std(secret_file(&tmp)?);
             tokio::io::copy(&mut d.open(&base, 0, None).await?, &mut out).await?;
@@ -597,7 +642,7 @@ impl App {
                     break; // it did not go well: the thread says why
                 }
                 done += 1;
-                work(done);
+                work(done, total);
             }
             let _ = tx.send(Part::End).await;
             Ok::<_, Error>(())
@@ -656,7 +701,7 @@ impl App {
     }
 
     async fn back_from(&self, w: &Back, who: Option<User>, tmp: &Path, encrypt: bool, m: &mut Doing) -> Result<(Time, String)> {
-        let got = self.moment_file(w, tmp, encrypt).await?;
+        let got = self.moment_file(w, tmp, encrypt, &|done, total| self.reading(done, total)).await?;
         let local = got.at(&TimeZone::system());
         if w.file {
             let name = format!("openregia-data-{}{}", local.strftime("%Y-%m-%d_%H-%M-%S"), ending(encrypt));
@@ -732,7 +777,7 @@ impl App {
     }
 }
 
-fn is_wrong(e: &Error) -> bool {
+pub(crate) fn is_wrong(e: &Error) -> bool {
     matches!(e, Error::Other(m) if *m == vault::Wrong.to_string())
 }
 
@@ -805,15 +850,7 @@ fn put_together(mut from: tokio::sync::mpsc::Receiver<Part>, keys: &Opener, vaul
                 return Ok(close(out)?);
             }
         };
-        let mut b = BufReader::with_capacity(64 << 10, whole);
-        let plain: Box<dyn Read> = if vault::encrypted(b.fill_buf()?) {
-            Box::new(keys.open(b).map_err(|e| match e.get_ref().is_some_and(|e| e.is::<vault::Wrong>()) {
-                true => other(vault::Wrong),
-                false => damaged(e),
-            })?)
-        } else {
-            Box::new(b)
-        };
+        let plain = crate::backup::opened(whole, keys)?;
         let mut tar = tar::Archive::new(GzDecoder::new(plain));
         for f in tar.entries().map_err(damaged)? {
             let mut f = f.map_err(damaged)?;
@@ -863,7 +900,7 @@ pub async fn restore_moment(app: &App, at: Time, who: &mut Asker) -> Result<Time
         for t in l {
             loop {
                 let w = Back { storage, server: t.server.clone(), at, code: who.typed.clone(), file: false };
-                match app.moment_file(&w, &tmp, false).await {
+                match app.moment_file(&w, &tmp, false, &|_, _| {}).await {
                     Ok(got) => {
                         let (cfg, p) = (app.cfg.clone(), tmp.clone());
                         let done = tokio::task::spawn_blocking(move || restore(&cfg, &p, &mut Asker::default())).await.map_err(other)?;
@@ -914,31 +951,35 @@ END $f$";
 pub(crate) fn apply(cfg: &Config, file: Option<&Path>) -> Result<()> {
     tokio::runtime::Builder::new_current_thread().enable_all().build()?.block_on(async {
         let db = Db::open(&cfg.database, Arc::new(Vault::open(&cfg.keys)?.0)).await?;
-        let Some(file) = file else { return Ok(db.script(FORGET).await?) };
-        let tx = db.begin().await?;
-        tx.script(&format!("{FORGET} CREATE TEMP TABLE back (tbl text, key jsonb, row jsonb) ON COMMIT DROP")).await?;
-        let mut lines = BufReader::new(std::fs::File::open(file)?);
-        let (mut some, mut n) = (String::new(), 0);
-        loop {
-            let mut line = String::new();
-            let more = lines.read_line(&mut line)? > 0;
-            if more {
-                some.push(if n == 0 { '[' } else { ',' });
-                some += line.trim_end();
-                n += 1;
-            }
-            if n > 0 && (!more || some.len() > 4 << 20 || n >= BATCH) {
-                some.push(']');
-                tx.run("INSERT INTO back SELECT x->>'t', x->'k', nullif(x->'r', 'null') FROM jsonb_array_elements($1::text::jsonb) x", &[&some]).await?;
-                (some, n) = Default::default();
-            }
-            if !more {
-                break;
-            }
-        }
-        tx.script(APPLY).await?;
-        Ok(tx.commit().await?)
+        apply_to(&db, file).await
     })
+}
+
+pub(crate) async fn apply_to(db: &Db, file: Option<&Path>) -> Result<()> {
+    let Some(file) = file else { return Ok(db.script(FORGET).await?) };
+    let tx = db.begin().await?;
+    tx.script(&format!("{FORGET} CREATE TEMP TABLE back (tbl text, key jsonb, row jsonb) ON COMMIT DROP")).await?;
+    let mut lines = BufReader::new(std::fs::File::open(file)?);
+    let (mut some, mut n) = (String::new(), 0);
+    loop {
+        let mut line = String::new();
+        let more = lines.read_line(&mut line)? > 0;
+        if more {
+            some.push(if n == 0 { '[' } else { ',' });
+            some += line.trim_end();
+            n += 1;
+        }
+        if n > 0 && (!more || some.len() > 4 << 20 || n >= BATCH) {
+            some.push(']');
+            tx.run("INSERT INTO back SELECT x->>'t', x->'k', nullif(x->'r', 'null') FROM jsonb_array_elements($1::text::jsonb) x", &[&some]).await?;
+            (some, n) = Default::default();
+        }
+        if !more {
+            break;
+        }
+    }
+    tx.script(APPLY).await?;
+    Ok(tx.commit().await?)
 }
 
 #[cfg(test)]

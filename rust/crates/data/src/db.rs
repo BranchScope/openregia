@@ -1,6 +1,6 @@
 //! Questions to the database. They are written in SQL: what a struct adds is only the list of its columns.
 
-use crate::{Map, Time, Vault};
+use crate::{Map, Time, Vault, change};
 use deadpool_postgres::{Hook, HookError, Manager, ManagerConfig, Object, Pool, RecyclingMethod, Runtime};
 use std::fmt;
 use std::str::FromStr;
@@ -144,6 +144,11 @@ impl Db {
         Ok(self.pool.get().await?)
     }
 
+    /// Part of what somebody is doing with a request: it says so, and is taken back if it fails.
+    async fn on_its_own(&self, sql: &str) -> Result<Option<Tx>, Error> {
+        if change::writes(sql) { self.begin().await.map(Some) } else { Ok(None) }
+    }
+
     /// The tables are not the ones they were: whoever knew them is let go.
     pub fn forget_connections(&self) {
         self.pool.retain(|_, _| false);
@@ -152,7 +157,7 @@ impl Db {
     /// Begins several changes that happen together.
     pub async fn begin(&self) -> Result<Tx, Error> {
         let c = self.client().await?;
-        c.batch_execute("BEGIN").await?;
+        c.batch_execute(&beginning()).await?;
         Ok(Tx { client: Some(c), vault: self.vault.clone() })
     }
 }
@@ -160,6 +165,10 @@ impl Db {
 impl Tx {
     async fn client(&self) -> Result<&Object, Error> {
         self.client.as_ref().ok_or_else(|| Error::Other("it is over".into()))
+    }
+
+    async fn on_its_own(&self, _: &str) -> Result<Option<Tx>, Error> {
+        Ok(None)
     }
 
     pub async fn commit(mut self) -> Result<(), Error> {
@@ -176,6 +185,17 @@ impl Drop for Tx {
         if let (Some(c), Ok(now)) = (self.client.take(), tokio::runtime::Handle::try_current()) {
             now.spawn(async move { c.batch_execute("ROLLBACK").await });
         }
+    }
+}
+
+/// Every transaction says which change it belongs to: see `change`.
+fn beginning() -> String {
+    match change::now() {
+        Some(c) => {
+            c.wrote.store(true, std::sync::atomic::Ordering::Relaxed);
+            format!("BEGIN; SELECT set_config('openregia.change', '{}', true)", c.id)
+        }
+        None => "BEGIN".into(),
     }
 }
 
@@ -196,6 +216,11 @@ macro_rules! questions {
     () => {
         /// The rows that a query returns.
         pub async fn rows(&self, sql: &str, args: Args<'_>) -> Result<Vec<Row>, Error> {
+            if let Some(tx) = self.on_its_own(sql).await? {
+                let out = Box::pin(tx.rows(sql, args)).await?;
+                tx.commit().await?;
+                return Ok(out);
+            }
             let c = self.client().await?;
             let s = c.prepare_cached(sql).await?;
             Ok(c.query(&s, args).await?.into_iter().map(Row).collect())
@@ -203,6 +228,11 @@ macro_rules! questions {
 
         /// Changes something, and says how many rows.
         pub async fn run(&self, sql: &str, args: Args<'_>) -> Result<u64, Error> {
+            if let Some(tx) = self.on_its_own(sql).await? {
+                let n = Box::pin(tx.run(sql, args)).await?;
+                tx.commit().await?;
+                return Ok(n);
+            }
             let c = self.client().await?;
             let s = c.prepare_cached(sql).await?;
             Ok(c.execute(&s, args).await?)

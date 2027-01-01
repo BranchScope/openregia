@@ -3,8 +3,8 @@
 use crate::auth::valid_url;
 use crate::ctx::{change_of, diff, patch_value, to_map};
 use crate::{Answer, Ctx, Fault, Table, bad};
-use base::{i18n, note};
-use data::{AuditLog, CustomField, Station};
+use base::i18n;
+use data::{CustomField, Station};
 use http::header::CONTENT_TYPE;
 use radio::{Error, Settings, is_super, said, slug};
 use regex::Regex;
@@ -31,7 +31,6 @@ pub fn routes(r: &mut Table) {
         c.app.db.delete::<CustomField>(c.id("id")).await?;
         c.ok()
     });
-    r.on("GET", "/api/audit", "global:logs", "activity_log", activity);
 }
 
 fn view(s: &Settings) -> Map<String, Value> {
@@ -171,20 +170,6 @@ async fn save_field(c: &Ctx, mut f: CustomField) -> Answer {
     (f.name, f.auto_tag) = (i.name.trim().into(), i.auto_tag.trim().into());
     c.app.db.save(&mut f).await?;
     c.json(&f)
-}
-
-async fn activity(c: Ctx) -> Answer {
-    let q = c.q("q");
-    let like = format!("%{}%", radio::like(&q.to_lowercase()));
-    let which = "WHERE ($1 = '' OR lower(user_name) LIKE $2 OR lower(target) LIKE $2 OR lower(class) LIKE $2)";
-    let total = c.app.db.count::<AuditLog>(which, &[&q, &like]).await?;
-    let (limit, from) = (c.q_int("limit", 50, 200), c.q_int("offset", 0, 1 << 30));
-    let mut l = c.app.db.all::<AuditLog>(&format!("{which} ORDER BY id DESC LIMIT $3 OFFSET $4"), &[&q, &like, &limit, &from]).await?;
-    let old = note("broadcast", &[]);
-    for a in l.iter_mut().filter(|a| a.class == old) {
-        a.target = note(&a.target, &[]); // up to 1.4 these were written without a mark
-    }
-    c.json(&json!({"total": total, "rows": l}))
 }
 
 pub fn is_domain(s: &str) -> bool {

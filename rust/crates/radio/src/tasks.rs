@@ -83,11 +83,15 @@ fn tasks() -> Vec<Task> {
         task(10, 0, "podcast", |a| async move { Ok(a.sync_podcasts().await) }),
         task(10, 0, "playlists with rules", |a| async move { a.sync_smarts().await }),
         task(10, 0, "the shows of other radios", |a| async move { a.follow_shared().await }),
+        task(10, 8, "the trial of the backups", |a| async move { a.scheduled_trial().await }),
+        task(10, 8, "the search for doubles", |a| async move { a.resume_doubles().await }),
         task(60, 35, "second copies", |a| async move { Ok(a.mirror_all().await) }),
         task(10, 6, "shows over a shaky line", |a| async move { Ok(a.clean_lines().await) }),
         task(60, 2, "updates", |a| async move { Ok(a.look_for_updates().await) }),
         task(60, 5, "cleanup", |a| async move { a.clean_up().await }),
         task(60, 5, "old quizzes", |a| async move { a.clean_quizzes().await }),
+        task(60, 5, "the bin", |a| async move { a.tend_bin().await }),
+        task(60, 5, "what can be put back", |a| async move { a.tend_changes().await }),
         task(60, 7, "what went on the TV long ago", |a| async move { a.forget_airings().await }),
     ]
 }
@@ -102,6 +106,8 @@ pub(crate) async fn keep(me: Weak<App>) {
         if !a.passive() {
             a.resume_moves().await;
             a.resume_clips().await;
+            let me = a.clone();
+            tokio::spawn(async move { me.resume_doubles().await.noted("the search for doubles") });
             a.resume_tv().await.noted("the videos of the TV");
         }
         let me = a.clone();
@@ -166,6 +172,7 @@ impl App {
                 Ok(r) if r.added + r.updated + r.moved + r.removed > 0 => {
                     tracing::info!(storage = l.id, r.added, r.updated, r.moved, r.removed, r.failed, "scan finished")
                 }
+                Ok(r) if r.kept > 0 => tracing::warn!(storage = l.id, missing = r.kept, "almost all the tracks are missing: is the disk connected?"),
                 Err(e) if !matches!(&e, Error::Said(m) if m.id == "a_scan_is_already_running") => tracing::warn!(storage = l.id, err = %e, "scan failed"),
                 _ => {}
             }
@@ -254,7 +261,7 @@ impl App {
     pub async fn delete_recording(&self, st: &Station, s: &mut LiveSession) -> Result<()> {
         self.delete_show_video(st, s).await?;
         if !s.voices_path.is_empty() {
-            self.driver(st.recordings_storage_id).await?.delete(&s.voices_path).await?;
+            self.discard_recording(st, &s.voices_path).await?;
             (s.voices_path, s.voices_size) = Default::default();
             self.db.update(s, &["voices_path", "voices_size"]).await?;
         }
@@ -262,11 +269,15 @@ impl App {
             return Ok(());
         }
         self.forget_edit(st, s).await?;
-        self.driver(st.recordings_storage_id).await?.delete(&s.recording_path).await?;
-        let _ = tokio::fs::remove_file(self.transcript_path(s.id)).await; // the short videos made from it stay
+        self.discard_recording(st, &s.recording_path).await?;
+        self.discard_local(&self.transcript_path(s.id)).await; // the short videos made from it stay
         (s.recording_path, s.recording_size) = Default::default();
         self.db.update(s, &["recording_path", "recording_size"]).await?;
         Ok(())
+    }
+
+    pub(crate) async fn discard_recording(&self, st: &Station, p: &str) -> Result<()> {
+        self.discard(st.recordings_storage_id, &self.driver(st.recordings_storage_id).await?, p).await
     }
 
     /// Deletes only the video of a show.
@@ -274,7 +285,7 @@ impl App {
         if s.video_path.is_empty() {
             return Ok(());
         }
-        self.driver(st.recordings_storage_id).await?.delete(&s.video_path).await?;
+        self.discard_recording(st, &s.video_path).await?;
         (s.video_path, s.video_size) = Default::default();
         self.db.update(s, &["video_path", "video_size"]).await?;
         Ok(())

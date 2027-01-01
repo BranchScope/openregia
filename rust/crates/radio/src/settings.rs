@@ -26,6 +26,8 @@ pub struct Settings {
     pub history_days: i64,
     pub listener_days: i64,
     pub sync_minutes: i64,
+    /// What was deleted can be put back for this long. 0: it is deleted at once.
+    pub bin_days: i64,
     /// Asks GitHub once a day whether a new version is out.
     pub update_check: bool,
     /// Local copies of each remote storage.
@@ -64,6 +66,8 @@ pub struct Settings {
     pub backup_continuous_days: i64,
     pub backup_continuous_id: String,
     pub backup_last_error: String,
+    /// Opens the last one, once a week: see `trial`.
+    pub backup_test: bool,
     /// Salt for the addresses of the listeners.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub secret: String,
@@ -86,6 +90,7 @@ impl Default for Settings {
             history_days: 730,
             listener_days: 365,
             sync_minutes: 5,
+            bin_days: 7,
             update_check: true,
             cache_gb: 5,
             geo_auto: false,
@@ -113,6 +118,7 @@ impl Default for Settings {
             backup_continuous_days: 7,
             backup_continuous_id: String::new(),
             backup_last_error: String::new(),
+            backup_test: true,
             secret: String::new(),
         }
     }
@@ -201,7 +207,7 @@ impl App {
         let name = user.map_or("", |u| if u.name.is_empty() { &u.email } else { &u.name });
         let mut l = data::AuditLog {
             operation: op.into(),
-            class: base::note(class, &[]),
+            class: if class.is_empty() { String::new() } else { base::note(class, &[]) },
             target_id: id.into(),
             target: target.into(),
             station_id: station,
@@ -210,6 +216,10 @@ impl App {
             user_name: name.into(),
             ..Default::default()
         };
+        if let Some(c) = data::change::now() {
+            (l.change, l.access) = (c.id, c.access());
+            c.said.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         self.db.insert(&mut l).await.noted("the activity is not written down");
     }
 }

@@ -26,7 +26,7 @@ pub struct Dir {
 
 /// A path that somebody wrote, with names that are good everywhere.
 fn clean_dir(p: &str) -> String {
-    clean(p).split('/').map(safe_name).filter(|s| !s.is_empty()).collect::<Vec<_>>().join("/")
+    clean(p).split('/').filter(|s| !s.trim().is_empty()).map(safe_name).collect::<Vec<_>>().join("/")
 }
 
 /// What is directly inside a folder.

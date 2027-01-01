@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{Notify, mpsc};
 use tokio::time::sleep;
@@ -86,6 +86,8 @@ pub struct Deck {
     pub(crate) paused_at: Time,
     pub(crate) silent: bool,
     pub(crate) mixes: crate::rotation::Mixes,
+    /// Playlist and track of what was passed over because the storage did not answer.
+    pub(crate) unheard: std::collections::HashSet<(i64, i64)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -476,10 +478,14 @@ impl Engine {
         let st = self.st();
         let mut c = self.config().await?;
         c.relays.iter_mut().for_each(|r| r.password = "••••••".into());
-        let mut s = serde_json::to_string_pretty(&c)?;
+        let relays: serde_json::Map<String, serde_json::Value> =
+            c.relays.iter().map(|r| Ok((format!("relay_{}", r.id), serde_json::to_value(r)?))).collect::<Result<_>>()?; // by name
+        let mut shown = serde_json::to_value(&c)?;
+        shown["relays"] = relays.into();
+        let mut s = serde_json::to_string_pretty(&shown)?;
         for (name, code) in ["top", "before_fade", "before_live", "before_output", "bottom"].iter().zip(st.broadcast.custom_code()) {
             if !code.trim().is_empty() {
-                s += &format!("\n\n// {name}\n{code}");
+                s += &format!("\n\n// {name}\n{}", TYPED.replace_all(code, "${1}••••••\""));
             }
         }
         for secret in [&st.api_secret, &st.harbor_pass].into_iter().filter(|s| !s.is_empty()) {
@@ -805,6 +811,9 @@ pub(crate) fn rewindable(format: &str) -> bool {
 }
 
 /// The names of the players that may not listen. An asterisk stands for anything.
+/// What people write in their own code between quotes, and nobody else should read.
+static TYPED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"((?:password|license_key)=")(?:[^"\\]|\\.)*""#).expect("it is right"));
+
 fn players_like(names: &[String]) -> Vec<Regex> {
     (names.iter().map(|n| n.trim()).filter(|n| !n.is_empty())).filter_map(|n| Regex::new(&format!("(?is)^{}$", regex::escape(n).replace(r"\*", ".*"))).ok()).collect()
 }

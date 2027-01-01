@@ -91,6 +91,7 @@ async fn edit(c: Ctx) -> Answer {
         let e = email(&e)?;
         c.my_password(&i.current_password, "to_change_your_email_type").await?;
         u.email = e;
+        c.app.drop_links(u.id).await?;
     }
     c.app.db.update(&mut u, &["name", "locale", "theme", "email"]).await?;
     c.ok()
@@ -110,6 +111,7 @@ async fn password(c: Ctx) -> Answer {
     }
     valid_password(&i.password)?;
     c.app.db.run("UPDATE users SET password_hash = $2 WHERE id = $1", &[&c.me().id, &hash_password(&i.password).await]).await?;
+    c.app.drop_links(c.me().id).await?;
     // Whoever was signed in elsewhere has to sign in again.
     let here = c.session.as_ref().map_or("", |s| &s.id);
     c.app.db.run("DELETE FROM sessions WHERE user_id = $1 AND id <> $2", &[&c.me().id, &here]).await?;

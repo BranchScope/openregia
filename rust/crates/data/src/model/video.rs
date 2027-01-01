@@ -20,6 +20,8 @@ pub struct LiveVideo {
     pub quality: String,
     /// Pictures a second: 50, 60, auto. Empty: 30.
     pub frames: String,
+    /// hevc, av1: a computer makes them. Empty: H.264.
+    pub codec: String,
     /// With the station's one video for several platforms: yes, no. Empty: as usual for the platform.
     pub together: String,
     pub is_enabled: bool,

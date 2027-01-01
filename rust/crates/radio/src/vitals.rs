@@ -188,6 +188,11 @@ fn exactly(id: i64) -> Option<f64> {
     ok.then_some(t.tv_sec as f64 + t.tv_nsec as f64 / 1e9)
 }
 
+/// How long a program has worked, whatever it does.
+pub(crate) fn seconds_of(id: u32) -> f64 {
+    exactly(id as i64).or_else(|| Some(stat(&Path::new("/proc").join(id.to_string()))?.2)).unwrap_or(0.0)
+}
+
 /// The same for a thread.
 fn thread_exactly(p: &Path) -> Option<f64> {
     let s = std::fs::read_to_string(p.join("schedstat")).ok()?;

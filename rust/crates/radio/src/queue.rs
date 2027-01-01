@@ -167,13 +167,18 @@ impl Engine {
 
     /// Brings the queue to the wanted length and works out again when each track will play.
     pub(crate) async fn fill(&self, d: &mut Deck) {
-        if let Err(e) = self.try_fill(d).await {
+        self.fill_past(d, &[]).await;
+    }
+
+    /// The same when some of the tracks waiting cannot play now: they stay, but they do not count.
+    pub(crate) async fn fill_past(&self, d: &mut Deck, stuck: &[i64]) {
+        if let Err(e) = self.try_fill(d, stuck).await {
             tracing::warn!(station = self.id, err = %e, "the queue is not filled");
         }
         self.songs.forget();
     }
 
-    async fn try_fill(&self, d: &mut Deck) -> Result<()> {
+    async fn try_fill(&self, d: &mut Deck, stuck: &[i64]) -> Result<()> {
         let (st, app) = (self.st(), &self.app);
         let mut rows = self.rows().await;
         let mut at = self.next_start(d);
@@ -185,7 +190,7 @@ impl Engine {
                 app.db.run("UPDATE queue_items SET play_at = $2 WHERE id = $1", &[&r.id, &at]).await?;
             }
             at = at.plus(r.duration - self.laps(r.is_jingle, r.duration));
-            unsent += !r.sent as i64;
+            unsent += (!r.sent && !stuck.contains(&r.id)) as i64;
         }
         let want = st.broadcast.queue_length.max(1);
         if unsent >= want {

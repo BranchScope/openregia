@@ -3,6 +3,8 @@
 use crate::{Answer, Ctx, full};
 use base::i18n;
 use bytes::Bytes;
+use futures_util::FutureExt;
+use futures_util::future::BoxFuture;
 use http::header::{CACHE_CONTROL, CONTENT_TYPE, HeaderValue};
 use http_body::Frame;
 use http_body_util::{BodyExt, StreamBody};
@@ -53,8 +55,26 @@ impl Out {
     }
 }
 
+/// Who looks at what happens before it is told.
+pub trait Guard: Send + 'static {
+    /// Whether it may be told, and with what in it.
+    fn lets<'a>(&'a mut self, n: &'a mut News) -> BoxFuture<'a, bool>;
+}
+
+struct Only<F>(F);
+
+impl<F: Fn(&News) -> bool + Send + 'static> Guard for Only<F> {
+    fn lets<'a>(&'a mut self, n: &'a mut News) -> BoxFuture<'a, bool> {
+        std::future::ready((self.0)(n)).boxed()
+    }
+}
+
 /// Goes on until the page is closed.
-pub fn tell(c: &Ctx, station: i64, may: impl Fn(&News) -> bool + Send + Sync + 'static, hello: Hello) -> Answer {
+pub fn tell(c: &Ctx, station: i64, may: impl Fn(&News) -> bool + Send + 'static, hello: Hello) -> Answer {
+    tell_through(c, station, Only(may), hello)
+}
+
+pub fn tell_through(c: &Ctx, station: i64, mut guard: impl Guard, hello: Hello) -> Answer {
     let mut news = c.app.bus.follow();
     flow(c, hello, move |out| async move {
         let every = Duration::from_secs(20);
@@ -63,7 +83,12 @@ pub fn tell(c: &Ctx, station: i64, may: impl Fn(&News) -> bool + Send + Sync + '
             let b = tokio::select! {
                 _ = beat.tick() => event(&out.lang, "ping", b"{}"),
                 n = news.recv() => match n {
-                    Ok(n) if n.station == station && may(&n) => event(&out.lang, n.kind, &n.data),
+                    Ok(mut n) if n.station == station => {
+                        if !guard.lets(&mut n).await {
+                            continue;
+                        }
+                        event(&out.lang, n.kind, &n.data)
+                    }
                     Ok(_) | Err(RecvError::Lagged(_)) => continue,
                     Err(RecvError::Closed) => return,
                 },

@@ -81,6 +81,10 @@ impl Process {
             .spawn()?)
     }
 
+    pub(crate) fn number(&self) -> Option<u32> {
+        self.id.map(|i| i.as_raw_nonzero().get() as u32)
+    }
+
     /// The memory that it holds, in MB. `asked`: what it has asked for, which is what a limit looks at: always a bit more.
     pub fn memory(&self, asked: bool) -> i64 {
         let Some(id) = self.id else { return 0 };

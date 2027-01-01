@@ -332,6 +332,14 @@ async fn reset(c: Ctx) -> Answer {
     c.ok()
 }
 
+/// An address without what opens it: a user with a password, or a key among the parameters.
+pub fn bare(s: &str) -> String {
+    let Ok(mut u) = url::Url::parse(s) else { return String::new() };
+    let _ = (u.set_username(""), u.set_password(None));
+    u.set_query(None);
+    u.into()
+}
+
 pub fn valid_url(s: &str) -> Result<(), Fault> {
     let good = url::Url::parse(s).is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.has_host());
     if good { Ok(()) } else { Err(bad("invalid_address_it_must_start")) }

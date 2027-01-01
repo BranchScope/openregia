@@ -3,13 +3,17 @@
 use crate::ws::{self, Ear, Mouth, Said};
 use crate::{Answer, Ctx, Fault, Table, bad, denied, events, send};
 use base::{Time, i18n, note};
+use bytes::Bytes;
 use data::{SongRequest, Streamer, StudioMessage};
 use film::Turn;
+use futures_util::FutureExt;
+use futures_util::future::BoxFuture;
 use radio::media::free_name;
-use radio::{Coming, Engine, Error, Live, VOICES, can_station, safe_name, song_id};
+use radio::{Coming, Engine, Error, Live, News, VOICES, can_station, safe_name, song_id};
 use serde::Deserialize;
 use serde_json::{Map, json};
 use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use tokio::time::Instant;
@@ -37,13 +41,47 @@ pub struct Hello {
     total: i64,
 }
 
+/// Somebody of the station who looks at what happens. A page stays open for days, and in the meantime they can be taken off the staff.
+struct Staff {
+    c: Ctx,
+    studio: bool,
+    there: bool,
+    seen: (Instant, u64),
+}
+
+impl events::Guard for Staff {
+    fn lets<'a>(&'a mut self, n: &'a mut News) -> BoxFuture<'a, bool> {
+        async move {
+            let now = self.c.s.staff.load(Relaxed);
+            if self.seen.1 != now || self.seen.0.elapsed() > Duration::from_secs(20) {
+                let mut c = self.c.again();
+                let s = c.s.clone();
+                self.there = match s.authorize(&mut c, "station:view").await {
+                    Ok(()) => {
+                        self.studio = can_station(c.me(), c.st.id, "studio");
+                        true
+                    }
+                    Err(f) => f.code >= 500, // the database does not answer: nobody knows
+                };
+                self.seen = (Instant::now(), now);
+            }
+            if !self.studio && ["message", "chat", "rundown"].contains(&n.kind) {
+                n.data = Bytes::from_static(b"null"); // that there is something new, not what
+            }
+            self.there
+        }
+        .boxed()
+    }
+}
+
 pub fn routes(t: &mut Table) {
     let s = "/api/stations/{station}";
     let p = "/api/public/{station}";
     t.on("GET", &format!("{s}/events"), "station:view", "real_time_updates_sse", |c| async move {
         let mut h = events::Hello::default();
         h.say("nowplaying", &c.engine().now_playing().await);
-        events::tell(&c, c.st.id, |_| true, h)
+        let staff = Staff { studio: can_station(c.me(), c.st.id, "studio"), there: true, seen: (Instant::now(), c.s.staff.load(Relaxed)), c: c.again() };
+        events::tell_through(&c, c.st.id, staff, h)
     });
     t.on("GET", &format!("{s}/studio/live"), "station:studio", "live_from_the_browser_websocket", |c| async { ws::open(c, 4 << 20, |c, e, m| live(c, e, m, false)) });
     t.on("GET", &format!("{p}/studio/live"), "public", "live_from_the_browser_with_dj", |c| async { ws::open(c, 4 << 20, |c, e, m| live(c, e, m, true)) });

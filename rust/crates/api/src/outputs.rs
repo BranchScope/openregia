@@ -27,7 +27,7 @@ pub fn routes(r: &mut Table) {
     });
     r.on("DELETE", "/api/stations/{station}/mounts/{id}/intro", "station:mounts", "remove_the_intro", |c| async move {
         let mut m: Mount = c.own().await?;
-        let _ = tokio::fs::remove_file(std::mem::take(&mut m.intro_path)).await;
+        c.app.discard_local(Path::new(&std::mem::take(&mut m.intro_path))).await;
         c.app.db.update(&mut m, &["intro_path"]).await?;
         c.reloaded().await
     });
@@ -63,7 +63,7 @@ impl Ctx {
     /// The track that is heard when nothing else can play.
     async fn emergency(&self, path: &str) -> Answer {
         if !self.st.fallback_path.is_empty() {
-            let _ = tokio::fs::remove_file(&self.st.fallback_path).await;
+            self.app.discard_local(Path::new(&self.st.fallback_path)).await;
         }
         self.app.db.run("UPDATE stations SET fallback_path = $2 WHERE id = $1", &[&self.st.id, &path]).await?;
         self.reloaded().await
@@ -82,6 +82,7 @@ impl Ctx {
             let _ = tokio::fs::remove_file(&new).await;
             return Err(bad("the_file_isnt_valid_audio"));
         }
+        self.app.discard_local(to).await;
         Ok(tokio::fs::rename(&new, to).await?)
     }
 }
@@ -93,6 +94,10 @@ impl Resource for Mount {
 
     fn name(&self) -> String {
         self.name.clone()
+    }
+
+    fn hide(&mut self) {
+        self.relay_url = crate::auth::bare(&self.relay_url);
     }
 
     async fn defaults(_: &Ctx, m: &mut Self) -> Result<(), Fault> {
@@ -134,7 +139,7 @@ impl Resource for Mount {
         if let (Some(old), None) = (old, m)
             && !old.intro_path.is_empty()
         {
-            let _ = tokio::fs::remove_file(&old.intro_path).await;
+            c.app.discard_local(Path::new(&old.intro_path)).await;
         }
         let _ = c.engine().reload().await;
     }

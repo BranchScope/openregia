@@ -161,6 +161,9 @@ pub struct Campaign {
     /// Media, one after the other.
     #[col(json)]
     pub spots: Vec<i64>,
+    /// What who listens from some places hears in its place.
+    #[col(json)]
+    pub versions: Vec<CampaignVersion>,
     pub notes: String,
     pub is_enabled: bool,
     pub created_at: Time,
@@ -171,6 +174,50 @@ pub struct Campaign {
     pub total: i64,
     #[col(none)]
     pub files: Vec<CampaignSpot>,
+}
+
+/// The ad of an area.
+#[shape]
+pub struct CampaignVersion {
+    /// The area, or who pays for it.
+    pub name: String,
+    pub places: Vec<Place>,
+    /// Around each place.
+    pub km: i64,
+    pub countries: Vec<String>,
+    pub spots: Vec<i64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<CampaignSpot>,
+}
+
+/// Where somebody listens from, as far as it is known.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Spot {
+    pub country: String,
+    pub lat: f64,
+    pub lon: f64,
+}
+
+impl Campaign {
+    /// The version for who listens from a place: the nearest of those around a city, or else the one of the country.
+    pub fn version_for(&self, s: &Spot) -> Option<usize> {
+        let mut best = None;
+        let mut far = f64::INFINITY;
+        if s.lat != 0.0 || s.lon != 0.0 {
+            for (i, v) in self.versions.iter().enumerate() {
+                for p in &v.places {
+                    let d = p.distance(s.lat, s.lon);
+                    if d <= v.km as f64 && d < far {
+                        (best, far) = (Some(i), d);
+                    }
+                }
+            }
+        }
+        if best.is_none() && !s.country.is_empty() {
+            best = self.versions.iter().position(|v| v.countries.contains(&s.country));
+        }
+        best
+    }
 }
 
 #[shape]
@@ -223,6 +270,15 @@ pub struct Place {
     pub full: String,
     pub lat: f64,
     pub lon: f64,
+}
+
+impl Place {
+    /// In kilometers, as the crow flies.
+    pub fn distance(&self, lat: f64, lon: f64) -> f64 {
+        let (a, b) = ((lat - self.lat).to_radians() / 2.0, (lon - self.lon).to_radians() / 2.0);
+        let x = a.sin().powi(2) + self.lat.to_radians().cos() * lat.to_radians().cos() * b.sin().powi(2);
+        2.0 * 6371.0 * x.sqrt().min(1.0).asin()
+    }
 }
 
 impl Announcement {

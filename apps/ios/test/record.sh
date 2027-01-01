@@ -9,4 +9,4 @@ curl "${H[@]}" -o /dev/null -X PUT "$S/api/stations/demo/app" -d '{"name":"Radio
 curl "${H[@]}" -o "$D/project.zip" "$S/api/stations/demo/app/iphone.zip"
 curl -sSf -H 'Accept-Language: en' "$S/demo" > "$D/page.html"
 for p in api/public/demo api/public/demo/nowplaying api/public/demo/podcasts api/public/demo/schedule api/public/demo/shows api/public/stations api/status; do curl -sS "$S/$p" > "$D/answers/$p.json"; done
-ffmpeg -v error -y -f lavfi -i "sine=f=440:r=44100" -t 60 -b:a 128k -write_xing 0 -id3v2_version 0 "$D/sound.mp3"
+docker run --rm --entrypoint ffmpeg omega-tool -v error -y -f lavfi -i "sine=f=440:r=44100" -t 60 -b:a 128k -write_xing 0 -id3v2_version 0 -f mp3 - > "$D/sound.mp3"

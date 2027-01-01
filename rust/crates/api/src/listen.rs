@@ -143,6 +143,7 @@ impl Server {
             _ => reserve(st.broadcast.listen_buffer, m.bitrate, ogg, player),
         };
         // The second server takes each address once, for everybody who listens there.
+        v.pretend = self.app.pretends(&h.headers);
         let second = match radio_key(&h.headers) {
             Some(k) => self.app.standby_key(&k).await,
             None => false,
@@ -169,7 +170,10 @@ impl Server {
                 Some((tag, true)) => (v.part, v.tag) = (show, tag),
             }
         }
-        if !second && let Err(e) = self.app.may_listen(st.id, ip, player) {
+        if !second
+            && !v.pretend
+            && let Err(e) = self.app.may_listen(st.id, ip, player)
+        {
             return Heard::Said(plain(403, &e.say(&lang)));
         }
         if state.kind.is_empty() || !state.online && !state.asleep {
@@ -178,6 +182,7 @@ impl Server {
             return Heard::Said(r);
         }
         if !second
+            && !v.pretend
             && v.part.is_empty()
             && v.from == 0
             && let Some(there) = self.app.better_there(st.id, &m.name, ip, secure).await
@@ -291,7 +296,9 @@ impl Server {
         r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"));
         let name = file.rsplit_once('_').map_or(file, |(n, _)| n);
         let size = r.headers().get(CONTENT_LENGTH).and_then(|v| v.to_str().ok()?.parse().ok()).unwrap_or(0);
-        if let Err(e) = self.app.touch_hls(st.id, name, ip, agent_of(&h.headers), size) {
+        if !self.app.pretends(&h.headers)
+            && let Err(e) = self.app.touch_hls(st.id, name, ip, agent_of(&h.headers), size)
+        {
             return plain(403, &e.say(&language(&h.uri, &h.headers)));
         }
         r

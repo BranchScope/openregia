@@ -7,6 +7,7 @@ mod id3;
 mod input;
 mod ladder;
 pub mod tempo;
+pub mod twin;
 
 pub use cut::{Cut, take_out, tidy};
 pub use demo::{DemoTrack, demo_jingle, demo_tracks};

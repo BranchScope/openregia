@@ -40,6 +40,26 @@ pub struct Ctx {
 }
 
 impl Ctx {
+    /// The same request, to look again at who makes it.
+    pub(crate) fn again(&self) -> Ctx {
+        Ctx {
+            s: self.s.clone(),
+            app: self.app.clone(),
+            head: self.head.clone(),
+            body: Mutex::new(None),
+            read: Mutex::new(None),
+            user: None,
+            session: None,
+            st: self.st.clone(),
+            pieces: self.pieces.clone(),
+            ip: self.ip.clone(),
+            secure: self.secure,
+            lang: self.lang.clone(),
+            peer: self.peer,
+            out: Default::default(),
+        }
+    }
+
     /// Who makes the request. Only where somebody has to be signed in.
     pub fn me(&self) -> &User {
         self.user.as_ref().expect("this address is not for everybody")

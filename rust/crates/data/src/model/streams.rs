@@ -71,6 +71,12 @@ pub struct StorageLocation {
     pub path: String,
     pub quota_bytes: i64,
     pub used_bytes: i64,
+    /// What was deleted, and can still be put back.
+    #[col(none)]
+    pub bin_bytes: i64,
+    /// Look for the same recordings: once, always. Empty: no.
+    #[serde(skip)]
+    pub doubles: String,
 
     pub s3_endpoint: String,
     pub s3_region: String,

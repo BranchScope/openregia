@@ -33,6 +33,9 @@ const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(3600);
 
 async fn songs(c: Ctx, which: &str) -> Answer {
+    if !c.q("q").is_empty() && !c.s.limit.allow(&format!("songs:{}", c.net()), 200, Duration::from_secs(600)) {
+        return Err(slow());
+    }
     let mut f = data::Filter::default();
     f.with("storage_id = ?", c.st.media_storage_id);
     f.with(&which.replace("$1", "?"), c.st.id);

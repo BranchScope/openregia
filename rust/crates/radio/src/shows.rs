@@ -174,16 +174,11 @@ impl App {
         let mut e: Episode = self.db.get(l.episode_id.unwrap_or(0)).await?.ok_or(crate::Error::Missing)?;
         let p: Podcast = self.db.get(e.podcast_id).await?.ok_or(crate::Error::Missing)?;
         // One of the library stays there.
-        let (old, size) = if e.media_id.is_some() { Default::default() } else { (e.media_path.clone(), e.size) };
+        let old = if e.media_id.is_some() { String::new() } else { e.media_path.clone() };
         self.fill_episode(st, &p, l, &mut e).await?;
-        if !old.is_empty() && old != e.media_path && self.driver(p.storage_id).await?.delete(&old).await.is_ok() {
-            self.used(p.storage_id, -size).await?;
+        if !old.is_empty() && old != e.media_path {
+            let _ = self.discard(p.storage_id, &self.driver(p.storage_id).await?, &old).await;
         }
-        Ok(())
-    }
-
-    async fn used(&self, storage: i64, bytes: i64) -> Result<()> {
-        self.db.run("UPDATE storage_locations SET used_bytes = greatest(used_bytes + $2, 0) WHERE id = $1", &[&storage, &bytes]).await?;
         Ok(())
     }
 
@@ -203,8 +198,7 @@ impl App {
         let name = safe_name(&e.title) + &end;
         (e.mime, e.media_path, e.media_name) = (files::mime(&name).into(), path, name);
         (e.size, e.length, e.media_id) = (size, info.duration, None);
-        self.db.save(e).await?;
-        self.used(p.storage_id, size).await
+        self.save_sound(p, e).await
     }
 
     /// Publishes a new recording by itself, for the shows that want so.
@@ -218,7 +212,7 @@ impl App {
 
     /// Removes what a show leaves behind. Its podcast stays.
     pub async fn drop_show(&self, sh: &Show) -> Result<()> {
-        let _ = tokio::fs::remove_file(self.show_art(sh.id)).await;
+        self.discard_local(&self.show_art(sh.id)).await;
         let sql =
             "UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb($2::int8)), '[]') WHERE station_id = $1";
         self.db.run(sql, &[&sh.station_id, &sh.id]).await?;

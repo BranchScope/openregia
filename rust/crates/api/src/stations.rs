@@ -7,7 +7,7 @@ use base::i18n::t;
 use base::note;
 use base::schedule::between;
 use base::time::OnWall;
-use data::{Branding, BroadcastConfig, Playlist, STORE_MEDIA, ScheduleItem, Station, Streamer, TakenShow, Time};
+use data::{Branding, BroadcastConfig, Playlist, STORE_MEDIA, ScheduleItem, Station, Streamer, TakenShow, Time, User};
 use radio::{BRANDS, Engine, Noted, can_global, can_station, is_super, one_line, token};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -21,7 +21,7 @@ pub fn routes(r: &mut Table) {
     r.on("POST", "/api/stations", "global:stations", "create_a_station", create);
     r.on("POST", &at("/clone"), "global:stations", "duplicate_a_station", clone);
     r.on("DELETE", STATION, "global:stations", "delete_a_station", delete);
-    r.on("GET", STATION, "station:view", "station_profile", |c| async move { c.json(&view(&c.st, &c.app.engine(c.st.id))) });
+    r.on("GET", STATION, "station:view", "station_profile", |c| async move { c.json(&view(c.me(), &c.st, &c.app.engine(c.st.id))) });
     r.on("PUT", STATION, "station:profile", "edit_the_station", edit);
     r.on("POST", &at("/branding/{kind}"), "station:profile", "upload_a_logo_background_or_default", upload_brand);
     r.on("DELETE", &at("/branding/{kind}"), "station:profile", "remove_an_image", remove_brand);
@@ -35,9 +35,17 @@ pub fn routes(r: &mut Table) {
     r.on("GET", &at("/calendar"), "station:view", "schedule_for_a_range_of_dates", station_calendar);
 }
 
-/// A station as the management area sees it.
-pub fn view(st: &Station, e: &Arc<Engine>) -> Station {
-    Station { is_running: e.running(), needs_restart: false, ..st.clone() }
+/// A station as somebody sees it in the management area.
+pub fn view(u: &User, st: &Station, e: &Arc<Engine>) -> Station {
+    let mut s = Station { is_running: e.running(), needs_restart: false, ..st.clone() };
+    if !can_station(u, st.id, "profile") {
+        // The code can have passwords in it.
+        let b = &mut s.broadcast;
+        for x in [&mut b.stereo_tool_key, &mut b.custom_top, &mut b.custom_before_fade, &mut b.custom_before_live, &mut b.custom_before_output, &mut b.custom_bottom] {
+            x.clear();
+        }
+    }
+    s
 }
 
 /// MB: with less, a station with a few addresses would not even start.
@@ -135,7 +143,7 @@ async fn list(c: Ctx) -> Answer {
     for st in c.app.db.all::<Station>("ORDER BY name", &[]).await? {
         if can_station(c.me(), st.id, "view") {
             let e = c.app.engine(st.id);
-            let mut m = to_map(&view(&st, &e));
+            let mut m = to_map(&view(c.me(), &st, &e));
             m.insert("nowplaying".into(), serde_json::to_value(e.now_playing().await)?);
             out.push(m);
         }
@@ -261,7 +269,7 @@ async fn edit(c: Ctx) -> Answer {
         let e = e.clone();
         tokio::spawn(async move { e.wake_host().await });
     }
-    c.json(&view(&st, &e))
+    c.json(&view(c.me(), &st, &e))
 }
 
 /// The largest side of each image of a station.
@@ -289,7 +297,7 @@ async fn upload_brand(c: Ctx) -> Answer {
 
 async fn remove_brand(c: Ctx) -> Answer {
     let (kind, _) = brand(&c)?;
-    let _ = tokio::fs::remove_file(c.app.brand_path(&c.st, kind)).await;
+    c.app.discard_local(&c.app.brand_path(&c.st, kind)).await;
     set_brand(&c, kind, String::new()).await
 }
 

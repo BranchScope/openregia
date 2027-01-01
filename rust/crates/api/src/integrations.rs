@@ -43,6 +43,10 @@ impl Resource for Webhook {
         self.name.clone()
     }
 
+    fn hide(&mut self) {
+        self.config.clear(); // the address of a Discord channel is as good as its password
+    }
+
     async fn defaults(_: &Ctx, w: &mut Self) -> Result<(), Fault> {
         w.is_enabled = true;
         Ok(())

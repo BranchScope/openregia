@@ -2,7 +2,7 @@
 
 use crate::ctx::patch;
 use crate::{Answer, Ctx, Fault, Table, bad, bad_with, missing};
-use base::err;
+use base::{err, note};
 use data::{STORE_BACKUP, STORE_MEDIA, STORE_PODCASTS, STORE_RECORDINGS, StorageLocation};
 use radio::{Back, Error, is_backup, slug, token};
 use serde::Deserialize;
@@ -50,6 +50,18 @@ pub fn routes(r: &mut Table) {
         c.app.go_back(w, c.user.clone())?;
         c.json(&c.app.moments_work())
     });
+    r.on("GET", "/api/backups/test", "global:backups", "how_the_tests_of_the_backups_went", |c| async move {
+        c.json(&json!({"work": c.app.trial_work(), "tests": c.app.trials().await?}))
+    });
+    r.on("POST", "/api/backups/test", "global:backups", "test_the_last_backup", |c| async move {
+        c.app.start_trial()?;
+        c.audit("action", "backup", "", &note("tested", &[]), Default::default()).await;
+        c.json(&c.app.trial_work())
+    });
+    r.on("DELETE", "/api/backups/test", "global:backups", "stop_the_test_of_the_backup", |c| async move {
+        c.app.stop_test("trial").await;
+        c.json(&c.app.trial_work())
+    });
     r.on("DELETE", "/api/backups", "global:backups", "delete_a_backup", |c| async move {
         let (d, p) = chosen(&c).await?;
         d.delete(&p).await?;
@@ -70,7 +82,9 @@ impl Ctx {
 
 async fn list(c: Ctx) -> Answer {
     let mut l = c.app.db.all::<StorageLocation>("ORDER BY type, id", &[]).await?;
+    let bin = c.app.bin_size().await?;
     for x in &mut l {
+        x.bin_bytes = bin.get(&x.id).copied().unwrap_or_default();
         let sql = "WHERE media_storage_id = $1 OR recordings_storage_id = $1 OR podcasts_storage_id = $1";
         x.stations = c.app.db.count::<data::Station>(sql, &[&x.id]).await?;
         x.transfer = c.app.transfer(x.id).and_then(|t| serde_json::to_value(t).ok());
@@ -79,7 +93,7 @@ async fn list(c: Ctx) -> Answer {
 }
 
 /// Folders of OpenRegia: a storage cannot be in one of them.
-const RESERVED: [&str; 19] = [
+const RESERVED: [&str; 21] = [
     "stations",
     "art",
     "keys",
@@ -87,6 +101,8 @@ const RESERVED: [&str; 19] = [
     "uploads",
     "geo",
     "waveforms",
+    "prints",
+    "bin",
     "cache",
     "branding",
     "voices",

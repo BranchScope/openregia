@@ -33,6 +33,8 @@ pub struct Config {
     pub srt: String,
     /// Only for the tests.
     pub cloudflare: String,
+    /// Where the pretend listeners come in, when it is not one of our own doors: see `crowd`.
+    pub crowd: String,
     /// A trial: nothing leaves this computer, and what is far away is only read.
     pub trial: bool,
     /// How to start the process of a station: a program and its first words.
@@ -75,6 +77,7 @@ impl Config {
             public_ip: trim("PUBLIC_IP"),
             srt: "127.0.0.1:6011".into(),
             cloudflare: trim("CLOUDFLARE_API"),
+            crowd: trim("CROWD_ADDRESS"),
             trial: matches!(&*trim("OPENREGIA_TRIAL").to_lowercase(), "1" | "on" | "yes" | "true"),
             station: vec![std::env::current_exe().map_or_else(|_| "openregia".into(), |p| p.to_string_lossy().into_owned()), "station".into()],
             no_stations: false,

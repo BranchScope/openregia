@@ -27,15 +27,24 @@ impl Engine {
         let mut skip = vec![0i64];
         let mut warned = false;
         let limit = Instant::now() + PATIENCE;
-        while skip.len() <= 10 && Instant::now() < limit {
+        let mut tries = 0;
+        while tries < 10 && Instant::now() < limit {
+            tries += 1;
             let mut q: QueueItem = {
                 let mut d = self.deck.lock().await;
-                self.fill(&mut d).await;
+                self.fill_past(&mut d, &skip).await;
                 db.one("WHERE station_id = $1 AND NOT sent AND id <> ALL($2) ORDER BY position, id", &[&self.id, &skip]).await.noted("the next track").flatten()
             }?;
             let got = self.file_of(&mut q, limit).await;
             if let Err(None) = got {
                 skip.push(q.id); // it will arrive: meanwhile the next one plays
+                continue;
+            }
+            let down = matches!(&got, Err(Some(crate::Error::Store(store::Fail::Down(_)))));
+            if down && (q.manual || q.request_id.is_some()) {
+                skip.push(q.id); // somebody asked for it: it waits for the storage to come back
+                warned = true;
+                tries -= 1;
                 continue;
             }
             let mut d = self.deck.lock().await;
@@ -44,6 +53,17 @@ impl Engine {
             }
             match got {
                 Ok((m, file)) => {
+                    if !d.unheard.is_empty() && self.answers(m.as_ref()).await {
+                        // It is back: what could not play has still to.
+                        for (playlist, media) in std::mem::take(&mut d.unheard) {
+                            let sql = "UPDATE playlist_media SET pending = true WHERE playlist_id = $1 AND media_id = $2";
+                            db.run(sql, &[&playlist, &media]).await.noted("a track that could not play");
+                        }
+                        self.clear_auto(&d, false).await;
+                        if !q.manual {
+                            continue;
+                        }
+                    }
                     if m.is_some() {
                         let file = file.clone();
                         tokio::task::spawn_blocking(move || crate::quick::read_ahead(file));
@@ -68,6 +88,9 @@ impl Engine {
                     }
                     self.log(&format!("Track skipped: {} – {} ({why})", q.artist, q.title));
                     db.delete::<QueueItem>(q.id).await.noted("a track that cannot play");
+                    if let (true, Some(playlist), Some(media)) = (down, q.playlist_id, q.media_id) {
+                        d.unheard.insert((playlist, media));
+                    }
                     if let Some(r) = q.request_id {
                         self.request_played(r).await;
                     }
@@ -79,6 +102,12 @@ impl Engine {
             tokio::time::sleep(Duration::from_secs(4)).await; // nothing to play: it will ask again right away, better not to insist
         }
         None
+    }
+
+    /// Whether a track comes from a storage that answers.
+    async fn answers(&self, m: Option<&Media>) -> bool {
+        let Some(m) = m.filter(|m| m.storage_id > 0) else { return false };
+        self.app.driver(m.storage_id).await.is_ok_and(|d| !d.down())
     }
 
     pub(crate) async fn request_played(&self, id: i64) {

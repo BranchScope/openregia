@@ -5,12 +5,14 @@ mod apps;
 mod auth;
 mod bots;
 mod broadcast;
+mod changes;
 mod clips;
 mod clocks;
 mod computers;
 mod crud;
 mod ctx;
 mod djs;
+mod doubles;
 mod events;
 mod extensions;
 mod feeds;
@@ -66,6 +68,7 @@ pub use sftp::sftp;
 
 use base::{Message, i18n, note};
 use bytes::Bytes;
+use data::change::{self, Change};
 use data::{Station, User};
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
@@ -81,6 +84,7 @@ use router::Router;
 use serde::Serialize;
 use std::net::SocketAddr;
 use std::panic::AssertUnwindSafe;
+use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex};
 
 type Broken = Box<dyn std::error::Error + Send + Sync>;
@@ -189,10 +193,13 @@ pub struct Route {
 
 type Handler = Arc<dyn Fn(Ctx) -> BoxFuture<'static, Answer> + Send + Sync>;
 
+/// What an address leads to: who may use it, what it does, and who does it.
+type Leads = (String, String, Handler);
+
 /// Who answers to what.
 #[derive(Default)]
 pub struct Table {
-    router: Router<(String, Handler)>,
+    router: Router<Leads>,
     pub routes: Vec<Route>,
 }
 
@@ -214,7 +221,7 @@ impl Table {
         if !summary.is_empty() {
             self.routes.push(Route { method, path: path.into(), access: access.into(), summary: note(summary, &[]), group: note(group, &[]) });
         }
-        self.router.add(method, path, (access.into(), Arc::new(move |c| h(c).boxed())));
+        self.router.add(method, path, (access.into(), note(summary, &[]), Arc::new(move |c| h(c).boxed())));
     }
 }
 
@@ -231,6 +238,8 @@ pub struct Server {
     near: computers::Near,
     pub(crate) rooms: Arc<guests::Rooms>,
     pub(crate) remote: remote::Remote,
+    /// How many times who may do what has changed.
+    staff: AtomicU64,
 }
 
 const COOKIE: &str = "openregia_session";
@@ -276,8 +285,10 @@ impl Server {
             account::routes,
             users::routes,
             settings::routes,
+            changes::routes,
             public::routes,
             media::routes,
+            doubles::routes,
             playlists::routes,
             podcasts::routes,
             standby::routes,
@@ -329,6 +340,7 @@ impl Server {
             limit: Limiter::default(),
             near: Default::default(),
             remote: Default::default(),
+            staff: Default::default(),
         })
     }
 
@@ -418,7 +430,7 @@ impl Server {
         let Some((who, pieces)) = self.table.router.find(head.method.as_str(), &path) else {
             return self.fail(fault(404, "there_is_no_such_api_endpoint"), &lang, &path);
         };
-        let (access, h) = who.clone();
+        let (access, what, h) = who.clone();
         let reads = head.method == "GET" || head.method == "HEAD";
         let c = Ctx {
             s: self.clone(),
@@ -438,7 +450,7 @@ impl Server {
         };
         let me = self.clone();
         let work = async move {
-            let done = AssertUnwindSafe(me.serve(c, &access, h)).catch_unwind().await;
+            let done = AssertUnwindSafe(me.serve(c, &access, &what, h)).catch_unwind().await;
             let f = match done {
                 Ok(Ok(r)) => return r,
                 Ok(Err(f)) => f,
@@ -457,11 +469,21 @@ impl Server {
         tokio::spawn(work).await.unwrap_or_else(|e| plain(500, &e.to_string()))
     }
 
-    async fn serve(&self, mut c: Ctx, access: &str, h: Handler) -> Answer {
+    async fn serve(&self, mut c: Ctx, access: &str, what: &str, h: Handler) -> Answer {
         self.authorize(&mut c, access).await?;
         rules::check_words(&c).await?;
         let out = c.out.clone();
-        let mut r = h(c).await?;
+        let writes = !matches!(c.method(), "GET" | "HEAD") && access != "public";
+        let mut r = match c.user.clone().filter(|_| writes) {
+            None => h(c).await?,
+            Some(u) => {
+                let (change, station) = (Change::new(access), c.st.id);
+                let mut r = change::within(change.clone(), h(c)).await;
+                changes::mark(&self.app, &change, &mut r).await;
+                self.app.closed(&change, Some(&u), what, station).await;
+                r?
+            }
+        };
         let more = std::mem::take(&mut *out.lock().unwrap());
         let mut last = None;
         for (k, v) in more {
@@ -509,7 +531,8 @@ impl Server {
             key = c.header(AUTHORIZATION.as_str()).strip_prefix("Bearer ").unwrap_or_default().into();
         }
         if !key.is_empty() {
-            c.user = Some(self.app.user_by_key(&key).await.map_err(|e| fault(401, e))?);
+            let found = self.app.user_by_key(&key).await.map_err(|e| if matches!(e, Error::Said(_)) { Fault { code: 401, why: e, tag: "".into() } } else { e.into() })?;
+            c.user = Some(found.ok_or_else(|| fault(401, "invalid_api_key"))?);
             return Ok(());
         }
         let Some(cookie) = c.cookie(COOKIE) else { return Ok(()) };
@@ -533,13 +556,17 @@ impl Server {
     }
 
     async fn authorize(&self, c: &mut Ctx, access: &str) -> Result<(), Fault> {
-        self.identify(c).await?;
+        let (kind, action) = access.split_once(':').unwrap_or((access, ""));
+        match self.identify(c).await {
+            // The database does not answer: who is asking is not known, and what everybody sees goes on.
+            Err(f) if kind == "public" && f.code >= 500 => {}
+            r => r?,
+        }
         let reads = matches!(c.method(), "GET" | "HEAD");
         let path = c.head.uri.path();
         if !reads && self.app.passive() && !path.starts_with("/api/auth") && !path.starts_with("/api/standby") {
             return Err(Fault { tag: "standby".into(), ..fault(409, "this_is_the_standby_server_make") });
         }
-        let (kind, action) = access.split_once(':').unwrap_or((access, ""));
         if kind == "public" {
             // Another site could sign people in with an account of its own, and see what they do with it.
             let account = path == "/api/setup" || path.starts_with("/api/auth/");
