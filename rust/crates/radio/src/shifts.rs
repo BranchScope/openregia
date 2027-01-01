@@ -228,12 +228,12 @@ impl App {
     }
 }
 
-fn ics(s: &str) -> String {
-    s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n")
+pub(crate) fn ics(s: &str) -> String {
+    s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\r', "").replace('\n', "\\n")
 }
 
 /// No line is longer than 75 bytes: the rest goes on the next one, after a space.
-fn ics_line(out: &mut String, mut s: &str) {
+pub(crate) fn ics_line(out: &mut String, mut s: &str) {
     while s.len() > 73 {
         let n = s.floor_char_boundary(73);
         *out += &s[..n];

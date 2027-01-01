@@ -152,9 +152,9 @@ async fn save<T: Resource>(c: &Ctx, old: Option<&T>, v: &mut T) -> Result<(), Fa
     Ok(tx.commit().await?)
 }
 
-/// Replaces the time slots of a playlist or of a DJ.
+/// Replaces the time slots of a playlist or of a DJ. Those of the events stay: they change with the event.
 pub async fn save_schedule(tx: &Tx, playlist: Option<i64>, streamer: Option<i64>, items: &mut [ScheduleItem]) -> Result<(), Fault> {
-    tx.run("DELETE FROM schedule_items WHERE playlist_id = $1 OR streamer_id = $2", &[&playlist, &streamer]).await?;
+    tx.run("DELETE FROM schedule_items WHERE (playlist_id = $1 OR streamer_id = $2) AND event_id IS NULL", &[&playlist, &streamer]).await?;
     for i in items {
         (i.id, i.playlist_id, i.streamer_id) = (0, playlist, streamer);
         tx.insert(i).await?;

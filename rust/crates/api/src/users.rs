@@ -186,6 +186,7 @@ async fn delete(c: Ctx) -> Answer {
     if !covers(c.me(), &u.roles) {
         return Err(denied());
     }
+    c.app.drop_practices("user_id = $1", &[&u.id]).await?;
     let tx = c.app.db.begin().await?;
     for t in ["sessions", "api_keys", "passkeys", "identities", "login_tokens", "user_roles"] {
         tx.run(&format!("DELETE FROM {t} WHERE user_id = $1"), &[&u.id]).await?;

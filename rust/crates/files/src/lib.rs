@@ -15,7 +15,7 @@ pub mod tempo;
 pub mod twin;
 pub mod xray;
 
-pub use cut::{Cut, take_out, tidy};
+pub use cut::{Cut, LOOKS, loud, take_out, tidy};
 pub use demo::{DemoTrack, demo_jingle, demo_tracks};
 pub use energy::listen;
 pub use examine::{Examined, Wish, examine};

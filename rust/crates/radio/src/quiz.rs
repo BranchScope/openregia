@@ -289,7 +289,7 @@ pub fn guessed(answers: &[String], text: &str) -> bool {
 }
 
 /// The words of a text, without anything that changes from one keyboard to another.
-fn plain(s: &str) -> Vec<String> {
+pub(crate) fn plain(s: &str) -> Vec<String> {
     let s: String = s.nfd().filter(|c| !is_combining_mark(*c)).nfc().collect::<String>().to_lowercase();
     s.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_string).collect()
 }

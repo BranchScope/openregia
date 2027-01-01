@@ -620,6 +620,9 @@ impl<'a> Undoing<'a> {
                 a.station_put_back(s.id, &self.touched).await;
             }
         }
+        if self.touched.contains("events") {
+            a.events_changed();
+        }
         if self.touched.contains("phone_lines") {
             a.tend_phones().await;
         }

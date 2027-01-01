@@ -71,6 +71,7 @@ pub mod moments;
 pub mod month;
 pub mod month_post;
 pub mod next_vote;
+pub mod nights;
 pub mod now;
 mod onair;
 pub mod outside;
@@ -79,6 +80,7 @@ mod phone;
 pub mod plan;
 pub mod platforms;
 pub mod podcast;
+pub mod practice;
 mod process;
 mod proxy;
 pub mod push;
@@ -92,6 +94,7 @@ mod real;
 mod rehearsal;
 pub mod relays;
 mod rescue;
+pub mod room;
 mod rotation;
 mod rundown;
 mod scene;
@@ -239,6 +242,8 @@ pub struct App {
     hunts: doubles::Hunts,
     pub(crate) apart: apart::Apart,
     posters: shows::Posters,
+    reminders: nights::Reminders,
+    practicing: tokio::sync::Mutex<()>, // one at a time
     push: push::Push,
     telegram: telegram::Telegram,
     autos: automations::Automations,
@@ -362,6 +367,8 @@ impl App {
             hunts: Default::default(),
             apart: Default::default(),
             posters: Default::default(),
+            reminders: Default::default(),
+            practicing: Default::default(),
             push: Default::default(),
             telegram: Default::default(),
             autos: Default::default(),

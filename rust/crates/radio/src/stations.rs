@@ -108,6 +108,10 @@ impl App {
         for m in db.all::<StudioMessage>("WHERE station_id = $1 AND length > 0", &[&id]).await? {
             self.drop_message(&m).await?;
         }
+        self.drop_practices("station_id = $1", &[&id]).await?;
+        for e in db.list::<i64>("SELECT id FROM events WHERE station_id = $1", &[&id]).await? {
+            self.discard_local(&self.event_art(e)).await;
+        }
         let tx = db.begin().await?;
         tx.run("UPDATE telegram_chats SET station_id = 0 WHERE station_id = $1", &[&id]).await?;
         tx.run("DELETE FROM episodes WHERE podcast_id IN (SELECT id FROM podcasts WHERE station_id = $1)", &[&id]).await?;
@@ -316,7 +320,8 @@ impl Copier<'_> {
     }
 
     async fn schedule(&self, of: &str, was: i64, change: impl Fn(&mut ScheduleItem)) -> Result<()> {
-        for mut x in self.tx.all::<ScheduleItem>(&format!("WHERE {of} = $1 ORDER BY id"), &[&was]).await? {
+        // The night of an event is of the other station.
+        for mut x in self.tx.all::<ScheduleItem>(&format!("WHERE {of} = $1 AND event_id IS NULL ORDER BY id"), &[&was]).await? {
             x.id = 0;
             change(&mut x);
             self.tx.insert(&mut x).await?;

@@ -340,7 +340,7 @@ async fn station_calendar(c: Ctx) -> Answer {
 /// Something in the calendar.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Entry {
-    /// playlist, streamer, shared
+    /// playlist, streamer, shared, event
     pub kind: &'static str,
     pub id: i64,
     pub item_id: i64,
@@ -390,7 +390,7 @@ pub async fn calendar(c: &Ctx, from: Time, to: Time, all: bool) -> Result<Vec<En
     let turns = c.app.turns(id, 0, from, to).await?;
     for d in &djs {
         let mine: Vec<_> = slots.iter().filter(|s| s.streamer_id == Some(d.id)).cloned().collect();
-        for (i, s) in between(&mine, &a, &b) {
+        for (i, s) in between(&mine, &a, &b).into_iter().filter(|(i, _)| i.event_id.is_none()) {
             let name = radio::live::dj_name(d);
             // Somebody else may have taken it.
             let by = turns.iter().find(|t| t.instead == name && t.start == s.start && t.end == s.end);
@@ -413,5 +413,6 @@ pub async fn calendar(c: &Ctx, from: Time, to: Time, all: bool) -> Result<Vec<En
         let here = s.times.iter().filter(|x| x.end > from && x.start < to);
         out.extend(here.map(|x| Entry { kind: "shared", id: s.id, title: title.clone(), start: wall(x.start), end: wall(x.end), enabled: true, ..Default::default() }));
     }
+    out.extend(crate::nights::entries(c, from, to, all).await?);
     Ok(out)
 }

@@ -41,6 +41,37 @@ pub struct Hello {
     total: i64,
 }
 
+/// Who keeps order in the listeners' room hears of the room, and of nothing else.
+struct Order {
+    c: Ctx,
+    there: bool,
+    seen: (Instant, u64),
+}
+
+impl events::Guard for Order {
+    fn lets<'a>(&'a mut self, n: &'a mut News) -> BoxFuture<'a, bool> {
+        async move {
+            if n.kind != "room-desk" {
+                return false;
+            }
+            let now = self.c.s.staff.load(Relaxed);
+            if self.seen.1 != now || self.seen.0.elapsed() > Duration::from_secs(20) {
+                let mut c = self.c.again();
+                let s = c.s.clone();
+                self.there = s.authorize(&mut c, "station:room").await.map_or_else(|f| f.code >= 500, |()| true);
+                self.seen = (Instant::now(), now);
+            }
+            self.there
+        }
+        .boxed()
+    }
+}
+
+pub fn room_events(c: &Ctx) -> Answer {
+    let seen = (Instant::now(), c.s.staff.load(Relaxed));
+    events::tell_through(c, c.st.id, Order { c: c.again(), there: true, seen }, Default::default())
+}
+
 /// Somebody of the station who looks at what happens. A page stays open for days, and in the meantime they can be taken off the staff.
 struct Staff {
     c: Ctx,

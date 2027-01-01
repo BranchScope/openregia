@@ -36,17 +36,20 @@ mod listeners;
 mod livevideo;
 mod media;
 mod month;
+mod nights;
 mod outputs;
 mod pads;
 mod passkeys;
 mod phone;
 mod playlists;
 mod podcasts;
+mod practice;
 mod program;
 mod programming;
 mod public;
 mod remote;
 mod reports;
+mod room;
 mod router;
 mod rules;
 mod rundowns;
@@ -312,6 +315,9 @@ impl Server {
             auditions::routes,
             ear::routes,
             hearts::routes,
+            room::routes,
+            nights::routes,
+            practice::routes,
             jingles::routes,
             programming::routes,
             singing::routes,

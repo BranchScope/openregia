@@ -60,7 +60,7 @@ impl Server {
             return self.feed(h, station, id, secure).await;
         }
         // A private link says nothing of what it opens, and no search engine keeps it.
-        let private = matches!(seg[..], [_, "month", _]);
+        let private = matches!(seg[..], [_, "month" | "sponsor", _]);
         let st = match seg[0] {
             "" => app.station_at(host(h)).or_else(|| self.main_station().filter(|_| app.settings().main_home)),
             name => self.station_by_name(name),
@@ -93,10 +93,21 @@ impl Server {
                 image = app.url(&format!("{base}/shows/{id}/poster.jpg?shape=wide"));
                 manifest += &format!("?show={id}");
             }
+            let mut about = None;
+            if let [_, "event", n] = seg[..]
+                && st.enable_public_page
+                && let Ok(id) = n.parse::<u32>()
+                && let Ok(Some(v)) = crate::nights::public_event(app, st.id, id as i64).await
+            {
+                let what;
+                (name, text, image, what) = crate::nights::preview(app, &st, &v);
+                about = Some(format!("<script type=\"application/ld+json\">{}</script>", inside(&what)));
+            }
             let (name, text, image, manifest) = (html(&name), html(&text), html(&image), html(&manifest));
             let tags = format!(
                 "<title>{name}</title><meta name=\"description\" content=\"{text}\"><meta property=\"og:title\" content=\"{name}\"><meta property=\"og:description\" content=\"{text}\">\
-                 <meta property=\"og:type\" content=\"music.radio_station\"><meta property=\"og:image\" content=\"{image}\"><link rel=\"manifest\" href=\"{manifest}\">"
+                 <meta property=\"og:type\" content=\"music.radio_station\"><meta property=\"og:image\" content=\"{image}\"><link rel=\"manifest\" href=\"{manifest}\">{}",
+                about.unwrap_or_default()
             );
             page = TITLE.replace(&page, regex::NoExpand(&tags)).into_owned();
             if !st.branding.public_js.is_empty() {

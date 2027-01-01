@@ -92,7 +92,9 @@ impl Resource for Streamer {
     }
 
     async fn fill(c: &Ctx, l: &mut [Self]) -> Result<(), Fault> {
-        Ok(c.app.with_hours(l).await?)
+        c.app.with_hours(l).await?;
+        l.iter_mut().for_each(|d| d.schedule.retain(|s| s.event_id.is_none())); // those of the events change with the event
+        Ok(())
     }
 
     async fn check(c: &Ctx, old: Option<&Self>, d: &mut Self) -> Result<(), Fault> {
@@ -142,6 +144,7 @@ impl Resource for Streamer {
             "DELETE FROM dj_chats WHERE streamer_id = $1",
             "DELETE FROM feeds WHERE streamer_id = $1",
             "DELETE FROM schedule_items WHERE streamer_id = $1",
+            "UPDATE events SET streamer_id = NULL WHERE streamer_id = $1",
         ] {
             let _ = c.app.db.run(sql, &[&d.id]).await;
         }

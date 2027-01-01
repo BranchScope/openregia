@@ -10,7 +10,8 @@ use std::sync::LazyLock;
 const LOOKS: [&str; 6] = ["classic", "dial", "poster", "cassette", "sky", "sleeve"];
 const FONTS: [&str; 7] = ["", "archivo", "saira", "anybody", "shantell", "forum", "hanken"];
 const CORNERS: [&str; 4] = ["", "square", "soft", "round"];
-const BLOCKS: [&str; 13] = ["schedule", "about", "history", "requests", "chart", "messages", "podcasts", "shows", "ondemand", "others", "text", "picture", "link"];
+const BLOCKS: [&str; 14] =
+    ["schedule", "about", "history", "requests", "chart", "messages", "podcasts", "shows", "events", "ondemand", "others", "text", "picture", "link"];
 
 fn id(s: &str) -> bool {
     (4..=24).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())

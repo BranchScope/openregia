@@ -27,10 +27,14 @@ pub async fn part(c: &Ctx) -> Result<Option<PathBuf>, Fault> {
     part_of(c, &c.me().id.to_string(), MOST).await
 }
 
+pub fn good_id(id: &str) -> bool {
+    (8..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
 /// The same, for whoever is not a person.
 pub async fn part_of(c: &Ctx, who: &str, most: u64) -> Result<Option<PathBuf>, Fault> {
     let id = c.q("id");
-    if !(8..=64).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+    if !good_id(&id) {
         return Err(bad("invalid_upload"));
     }
     let from: u64 = c.q("offset").parse().unwrap_or(0);

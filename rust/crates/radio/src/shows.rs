@@ -3,11 +3,12 @@
 
 use crate::engine::Engine;
 use crate::live::dj_name;
+use crate::nights::{FOLLOWS_NOTHING, Follows};
 use crate::podcast::episode_path;
 use crate::webhooks::ShowSoon;
 use crate::{App, Noted, Result, either, ext, refuse, safe_name, said, token};
 use base::{i18n, schedule};
-use data::{Episode, LiveSession, Podcast, PushSub, ScheduleItem, Show, Station, Streamer, Time};
+use data::{Episode, LiveSession, Podcast, ScheduleItem, Show, Station, Streamer, Time};
 use jiff::ZonedDateTime;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -51,7 +52,9 @@ pub fn when_it_is(lang: &str, t: &ZonedDateTime, now: &ZonedDateTime) -> String 
 impl App {
     /// The times of the playlists and of the DJs of a show, together.
     pub async fn show_times(&self, sh: &Show) -> Result<Vec<ScheduleItem>> {
-        let sql = format!("WHERE {PLAYLISTS} OR streamer_id IN (SELECT id FROM streamers WHERE station_id = $1 AND id = ANY ($3) AND is_active) ORDER BY id");
+        let sql = format!(
+            "WHERE {PLAYLISTS} OR event_id IS NULL AND streamer_id IN (SELECT id FROM streamers WHERE station_id = $1 AND id = ANY ($3) AND is_active) ORDER BY id"
+        );
         Ok(self.db.all(&sql, &[&sh.station_id, &sh.playlists, &sh.streamers]).await?)
     }
 
@@ -230,10 +233,10 @@ impl App {
     /// Removes what a show leaves behind. Its podcast stays.
     pub async fn drop_show(&self, sh: &Show) -> Result<()> {
         self.discard_local(&self.show_art(sh.id)).await;
-        let sql =
-            "UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb($2::int8)), '[]') WHERE station_id = $1";
+        let sql = "UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb($2::int8)), '[]')
+            WHERE station_id = $1 AND shows @> to_jsonb($2::int8)";
         self.db.run(sql, &[&sh.station_id, &sh.id]).await?;
-        self.db.run("DELETE FROM push_subs WHERE station_id = $1 AND shows = '[]'", &[&sh.station_id]).await?;
+        self.db.run(&format!("DELETE FROM push_subs WHERE station_id = $1 AND {FOLLOWS_NOTHING}"), &[&sh.station_id]).await?;
         Ok(())
     }
 
@@ -310,27 +313,15 @@ impl App {
 
     /// Writes to whoever asked to know when a show starts, each in their own language.
     async fn alert(&self, st: &Station, sh: &Show) -> Result<()> {
-        let subs = self.db.all::<PushSub>("WHERE station_id = $1 AND shows @> to_jsonb($2::int8)", &[&st.id, &sh.id]).await?;
-        let all = subs.into_iter().map(|s| {
-            let m = crate::push::PushMessage {
-                title: sh.name.clone(),
-                body: i18n::t(&s.locale, "on_air_now_on_station", &[("station", st.name.clone())]),
-                icon: format!("/api/public/{}/shows/{}/art.jpg", st.short_name, sh.id),
-                url: format!("/{}/show/{}", st.short_name, sh.id),
-                tag: format!("show-{}", sh.id),
-                alarm: false,
-            };
-            async move { (s.id, self.send_push(&s, &m).await) }
-        });
-        let done = crate::push::some_at_once(all).await;
-        let gone: Vec<i64> = done.iter().filter(|(_, r)| matches!(r, Ok(true))).map(|(id, _)| *id).collect();
-        if !gone.is_empty() {
-            self.db.run("DELETE FROM push_subs WHERE id = ANY ($1)", &[&gone]).await?;
-        }
-        if !done.is_empty() {
-            tracing::info!(station = st.id, show = sh.id, sent = done.iter().filter(|(_, r)| matches!(r, Ok(false))).count(), gone = gone.len(), "alerts sent");
-        }
-        Ok(())
+        let message = |lang: &str| crate::push::PushMessage {
+            title: sh.name.clone(),
+            body: i18n::t(lang, "on_air_now_on_station", &[("station", st.name.clone())]),
+            icon: format!("/api/public/{}/shows/{}/art.jpg", st.short_name, sh.id),
+            url: format!("/{}/show/{}", st.short_name, sh.id),
+            tag: format!("show-{}", sh.id),
+            ..Default::default()
+        };
+        self.push_to(st.id, Follows::Show, sh.id, message).await
     }
 
     /// The name of a DJ of a recording.

@@ -13,7 +13,7 @@ const MELT: f64 = 0.015;
 /// How far an edge may move to find a quieter point.
 const NUDGE: f64 = 0.12;
 /// Measures of the sound per second, to find it.
-const LOOKS: f64 = 100.0;
+pub const LOOKS: f64 = 100.0;
 
 /// Puts the pieces in order and joins those that touch. What is not a piece of the recording disappears.
 pub fn tidy(cuts: &[Cut], length: f64) -> Vec<Cut> {
@@ -72,6 +72,11 @@ pub async fn take_out(src: &Path, dst: &Path, cuts: &[Cut], progress: &(dyn Fn(f
     splice(r, w, &cuts, rate as u64, ch as usize, &|sec| progress(0.2 + 0.8 * sec / length)).await?;
     let (a, b) = (from.wait().await?, to.wait().await?);
     if a.success() && b.success() { Ok(()) } else { Err(Fail::Other(format!("ffmpeg: {a}, {b}"))) }
+}
+
+/// How loud a file is, for the whole of it, LOOKS times a second: each measure goes from 0 to 32768.
+pub async fn loud(src: &Path) -> Result<Vec<f64>> {
+    loud_at(src, &|_| ()).await
 }
 
 /// How loud a file is, a hundred times a second.

@@ -18,7 +18,7 @@ pub fn routes(r: &mut Table) {
     let at = |p: &str| format!("/api/stations/{{station}}/{p}");
     r.on("PUT", &at("pads/order"), "station:studio", "reorder_the_buttons", order);
     register::<Pad>(r);
-    r.on("GET", &at("studio/pads"), "station:studio", "jingles_ready_to_play", |c| async move { c.json(&c.pads(false).await?) });
+    r.on("GET", &at("studio/pads"), "station:practice", "jingles_ready_to_play", |c| async move { c.json(&c.pads(false).await?) });
     r.on("POST", "/api/public/{station}/studio/pads", "public", "jingles_ready_to_play_with_dj", |c| async move {
         let q: Ask = c.json_in().await?;
         c.dj(&q.user, &q.password, true).await?;

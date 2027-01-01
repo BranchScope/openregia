@@ -238,10 +238,18 @@ struct Follow {
     #[serde(flatten)]
     from: Browser,
     show: i64,
+    event: i64,
     on: bool,
 }
 
-/// The browser hands over the address where it receives alerts. Without a show it only asks which ones it follows.
+async fn can_follow(c: &Ctx, show: i64, event: i64) -> Result<bool, Fault> {
+    if event == 0 {
+        return Ok(c.app.db.count::<Show>("WHERE station_id = $1 AND is_enabled AND alerts AND id = $2", &[&c.st.id, &show]).await? > 0);
+    }
+    Ok(crate::nights::public_event(&c.app, c.st.id, event).await?.is_some_and(|v| v.can_remind(Time::now())))
+}
+
+/// The browser hands over the address where it receives alerts. Without a show or an event it only asks which ones it follows.
 async fn follow(c: Ctx) -> Answer {
     if !c.s.limit.allow(&format!("alerts|{}", c.net()), 60, Duration::from_secs(600)) {
         return Err(slow());
@@ -250,13 +258,14 @@ async fn follow(c: Ctx) -> Answer {
     i.from.check()?;
     let db = &c.app.db;
     let mut sub: PushSub = db.one("WHERE station_id = $1 AND endpoint = $2", &[&c.st.id, &i.from.endpoint]).await?.unwrap_or_default();
-    if i.show != 0 {
-        if i.on && db.count::<Show>("WHERE station_id = $1 AND is_enabled AND alerts AND id = $2", &[&c.st.id, &i.show]).await? == 0 {
+    if i.show != 0 || i.event != 0 {
+        if i.on && !can_follow(&c, i.show, i.event).await? {
             return Err(missing());
         }
-        sub.shows.retain(|s| *s != i.show);
+        let (list, id) = if i.event != 0 { (&mut sub.events, i.event) } else { (&mut sub.shows, i.show) };
+        list.retain(|x| *x != id);
         if i.on {
-            sub.shows.push(i.show);
+            list.push(id);
         }
         (sub.station_id, sub.endpoint, sub.key, sub.auth, sub.locale) = (c.st.id, i.from.endpoint, i.from.keys.p256dh, i.from.keys.auth, c.lang.clone());
         if sub.created_at.is_zero() {
@@ -266,13 +275,13 @@ async fn follow(c: Ctx) -> Answer {
                 return Err(slow());
             }
         }
-        if !sub.shows.is_empty() {
+        if !sub.shows.is_empty() || !sub.events.is_empty() {
             db.save(&mut sub).await?;
         } else if sub.id != 0 {
             db.delete::<PushSub>(sub.id).await?; // nothing left to say: the address is forgotten
         }
     }
-    c.json(&json!({"shows": sub.shows}))
+    c.json(&json!({"shows": sub.shows, "events": sub.events}))
 }
 
 /// Gives the public schedule the name of the shows, in place of the one of a playlist or of a DJ.

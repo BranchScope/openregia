@@ -73,6 +73,7 @@ fn tasks() -> Vec<Task> {
         }),
         task(1, 0, "the alarms", |a| async move { a.ring().await }),
         task(1, 0, "the alerts of the shows", |a| async move { a.alert_shows().await }),
+        task(1, 0, "the reminders of the events", |a| async move { a.alert_events().await }),
         task(1, 0, "the posters of the shows", |a| async move { a.announce_shows().await }),
         task(1, 0, "chart", |a| async move { Ok(a.charts().await) }),
         task(1, 0, "shifts", |a| async move { Ok(a.shifts_near().await) }),
@@ -92,10 +93,14 @@ fn tasks() -> Vec<Task> {
         task(60, 35, "second copies", |a| async move { Ok(a.mirror_all().await) }),
         task(10, 6, "shows over a shaky line", |a| async move { Ok(a.clean_lines().await) }),
         task(60, 23, "the listening test", |a| async move { a.tend_auditions().await }),
+        task(10, 7, "the practices", |a| async move { a.measure_practices().await }),
+        task(60, 5, "the old practices", |a| async move { a.tend_practices().await }),
+        task(10, 5, "the listeners' rooms", |a| async move { a.tend_rooms().await }),
         task(60, 29, "the lists of tracks nobody opens any more", |a| async move { a.tend_hearts().await }),
         task(60, 2, "updates", |a| async move { Ok(a.look_for_updates().await) }),
         task(60, 5, "cleanup", |a| async move { a.clean_up().await }),
         task(60, 5, "old quizzes", |a| async move { a.clean_quizzes().await }),
+        task(60, 5, "the events that are over", |a| async move { a.tend_events().await }),
         task(60, 5, "the bin", |a| async move { a.tend_bin().await }),
         task(60, 5, "what can be put back", |a| async move { a.tend_changes().await }),
         task(60, 5, "the sounds of the ads", |a| async move { a.tend_local().await }),
@@ -119,6 +124,8 @@ pub(crate) async fn keep(me: Weak<App>) {
             tokio::spawn(async move { b.resume_xrays().await.noted("the X-rays of the files") });
             let b = a.clone();
             tokio::spawn(async move { b.resume_singing().await.noted("where the singing starts") });
+            let b = a.clone();
+            tokio::spawn(async move { b.measure_practices().await.noted("the practices") });
             a.resume_details().await.noted("missing details");
             tokio::spawn(crate::cleaned::keep(me.clone()));
             a.resume_tv().await.noted("the videos of the TV");

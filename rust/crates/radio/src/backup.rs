@@ -175,6 +175,7 @@ pub(crate) async fn dump(cfg: &Config, to: &Path) -> Result<()> {
     writeln!(f, "{CLEAR}")?; // whichever version restores it
     let mut c = tokio::process::Command::new("nice");
     c.args(["-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exclude-table-data=public.openregia_undo"])
+        .arg("--exclude-table-data=public.room_messages") // these are deleted after a few hours: a copy would keep them
         .envs(database(cfg)?)
         .kill_on_drop(true);
     let c = c.stdout(f).stderr(std::process::Stdio::piped()).spawn()?;

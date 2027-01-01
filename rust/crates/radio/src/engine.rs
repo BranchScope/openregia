@@ -63,6 +63,7 @@ pub struct Engine {
     pub(crate) goals: Mutex<crate::goal::Goals>,
     pub(crate) screen: crate::lives::Screen,
     pub(crate) chat: crate::chat::Chat,
+    pub(crate) room: crate::room::Room,
     pub(crate) advised: Kept<Arc<crate::Advice>>,
     /// The one in progress, and when it was counted.
     pub(crate) month: tokio::sync::Mutex<Option<(Instant, crate::month::Month)>>,
@@ -218,6 +219,7 @@ impl Engine {
             goals: Default::default(),
             screen: Default::default(),
             chat: Default::default(),
+            room: Default::default(),
             advised: Default::default(),
             month: Default::default(),
             probed: Default::default(),

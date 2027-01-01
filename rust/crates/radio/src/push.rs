@@ -93,6 +93,9 @@ pub struct PushMessage {
     /// It stays until they touch it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub alarm: bool,
+    /// Seconds it may wait for a phone that is off. 0: half an hour.
+    #[serde(skip)]
+    pub life: i64,
 }
 
 /// Does many things, a few at the same time.
@@ -157,7 +160,8 @@ impl App {
         let Ok(body) = seal(&serde_json::to_vec(m)?, &s.key, &s.auth, &mine, vault::random()) else { return Ok(true) }; // keys that make no sense
         let token = self.push_token(&to).await?;
         let r = self.http.near.post(to).timeout(Duration::from_secs(20)).header("Authorization", token).header("Content-Encoding", "aes128gcm");
-        let r = r.header("Content-Type", "application/octet-stream").header("TTL", "1800").header("Urgency", "high").body(body).send().await;
+        let r =
+            r.header("Content-Type", "application/octet-stream").header("TTL", if m.life > 0 { m.life } else { 1800 }).header("Urgency", "high").body(body).send().await;
         match r.map_err(|_| said!("the_platform_does_not_answer"))?.status().as_u16() {
             404 | 410 => Ok(true),
             n if n >= 300 => Err(other(format!("the service of the browser answered {n}"))),
@@ -187,6 +191,7 @@ impl App {
                 url: format!("/{}?wake=1", st.short_name),
                 tag: format!("alarm-{}", st.id),
                 alarm: true,
+                life: 0,
             };
             let r = self.send_push(&to, &m).await;
             // Once is once.
