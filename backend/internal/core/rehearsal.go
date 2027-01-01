@@ -55,7 +55,8 @@ type Rehearsal struct {
 
 // drafted are the playlists copied in memory: the rehearsal takes tracks from here, and the real ones stay where they are.
 type drafted struct {
-	rows map[uint][]*draftRow
+	rows map[uint][]*draftRow // of each playlist
+	byID map[uint]*draftRow
 	rnd  *rand.Rand
 }
 
@@ -79,9 +80,9 @@ func (e *Engine) draft(pls []*model.Playlist, rnd *rand.Rand, t *tuned) *drafted
 	}
 	e.app.DB.Raw(`SELECT pm.id AS row_id, pm.playlist_id, pm.position, pm.shuffle_pos, pm.pending, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length`+cols+`
 		FROM playlist_media pm JOIN media m ON m.id = pm.media_id`+joins+` WHERE pm.playlist_id IN ? AND m.length > 0`, args...).Scan(&rows)
-	d := &drafted{rows: map[uint][]*draftRow{}, rnd: rnd}
+	d := &drafted{rows: map[uint][]*draftRow{}, byID: make(map[uint]*draftRow, len(rows)), rnd: rnd}
 	for _, r := range rows {
-		d.rows[r.PlaylistID] = append(d.rows[r.PlaylistID], r)
+		d.rows[r.PlaylistID], d.byID[r.Item.RowID] = append(d.rows[r.PlaylistID], r), r
 	}
 	for _, p := range pls {
 		d.sort(p)
@@ -98,27 +99,54 @@ func (d *drafted) sort(pl *model.Playlist) {
 	})
 }
 
-func (d *drafted) Pending(pl *model.Playlist, limit int, w want) (out []plItem) {
+func (d *drafted) Pending(pl *model.Playlist, limit int, w want) []plItem {
 	rows := d.rows[pl.ID]
+	// With a big library only the first ones are looked at, unless the energy decides the order: then they go in a drawer each
+	// by how good they are, and the best drawers are opened first.
+	var drawers [102][]*draftRow
+	plain, n := w.high == 0 && w.near == 0, 0
+	look := func(r *draftRow) (more bool) {
+		if !w.fits(r.Item) {
+			return true
+		}
+		k := 0
+		switch {
+		case w.high > 0:
+			if r.Item.Energy < 0 { // not measured: after all the others
+				k = 1
+			}
+		case w.near > 0:
+			k = min(int(w.distance(r.Item)), len(drawers)-1)
+		}
+		drawers[k], n = append(drawers[k], r), n+1
+		return !plain || n < limit
+	}
 	if pl.Order == model.OrderRandom {
 		for _, i := range d.rnd.Perm(len(rows)) {
-			if w.fits(rows[i].Item) {
-				out = append(out, rows[i].Item)
+			if !look(rows[i]) {
+				break
 			}
 		}
 	} else {
 		for _, r := range rows {
-			if r.Pending && w.fits(r.Item) {
-				out = append(out, r.Item)
+			if r.Pending && !look(r) {
+				break
 			}
 		}
 	}
-	if w.high > 0 {
-		slices.SortStableFunc(out, func(a, b plItem) int { return cmp.Compare(min(b.Energy, 0), min(a.Energy, 0)) })
-	} else if w.near > 0 {
-		slices.SortStableFunc(out, func(a, b plItem) int { return cmp.Compare(w.distance(a), w.distance(b)) })
+	out := make([]plItem, 0, min(limit, n))
+	for _, l := range drawers {
+		if len(out) == cap(out) {
+			break
+		}
+		if w.high == 0 && w.near > 0 {
+			slices.SortStableFunc(l, func(a, b *draftRow) int { return cmp.Compare(w.distance(a.Item), w.distance(b.Item)) })
+		}
+		for _, r := range l[:min(len(l), cap(out)-len(out))] {
+			out = append(out, r.Item)
+		}
 	}
-	return out[:min(limit, len(out))]
+	return out
 }
 
 func (d *drafted) Return(pl *model.Playlist, w want) (any bool) {
@@ -142,10 +170,8 @@ func (d *drafted) Reset(pl *model.Playlist, at time.Time) {
 func (d *drafted) Pass(pl *model.Playlist, it plItem) { d.take(pl, it.RowID) }
 
 func (d *drafted) take(pl *model.Playlist, row uint) {
-	for _, r := range d.rows[pl.ID] {
-		if r.Item.RowID == row {
-			r.Pending = false
-		}
+	if r := d.byID[row]; r != nil && r.PlaylistID == pl.ID {
+		r.Pending = false
 	}
 }
 
