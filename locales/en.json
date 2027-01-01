@@ -758,7 +758,26 @@
     "here_youll_find_who_broadcast": "Here you'll find who broadcast, when and for how long, with the recording to listen to again.",
     "recording": "Recording",
     "delete_this_show": "Delete this show?",
-    "the_recording_is_deleted_too": "The recording is deleted too. This can't be undone."
+    "the_recording_is_deleted_too": "The recording is deleted too. This can't be undone.",
+    "clean_up_the_sound": "Clean up the sound",
+    "clean_up_intro": "Takes away hiss and echo, brings every voice to the same volume and keeps the music lower under who talks. It makes a second file: the recording stays as it is.",
+    "clean_up": "Clean it up",
+    "clean_it_again": "Clean it again",
+    "cleaning_up": "Cleaning up",
+    "cleaning_waits": "Waiting its turn: it begins when nobody is live and the server has time to spare.",
+    "cleaning_paused": "Paused at {done}%: somebody is live, or the server is busy. It goes on by itself.",
+    "cleaned_from_the_mix_alone": "This show has no separate voices, so only the noise behind the talk and the differences in volume can be fixed: the echo stays, and so does the music under the voices. For more, turn on “Record each voice on its own too” in Audio, Live shows and delay.",
+    "compare_the_two": "Compare the two",
+    "original": "Original",
+    "cleaned_up": "Cleaned up",
+    "compare_help": "Switch while it plays: it goes on from the same moment.",
+    "use_the_cleaned_copy": "Use the cleaned copy",
+    "use_the_cleaned_copy_help": "In the podcasts, the short videos, the editing from the words and the downloads of this page.",
+    "the_episode_has_its_own_file": "An episode was already made from this recording, and it has its own file.",
+    "the_episode_has_this_sound": "The episode has the sound you chose",
+    "delete_the_cleaned_copy": "Delete the cleaned copy?",
+    "cleaned_copy_ready": "Cleaned copy ready",
+    "not_cleaned": "Not cleaned up"
   },
   "played_tracks": {
     "search_for_a_track": "Search for a track",
@@ -1847,7 +1866,13 @@
     "source_mount": "Source mount",
     "source_user": "Source user",
     "source_password": "Source password",
-    "list_it_in_the_servers_directory": "List it in the server's directory"
+    "list_it_in_the_servers_directory": "List it in the server's directory",
+    "clean_up_the_recordings": "Clean up the recordings",
+    "clean_up_the_recordings_help": "Less hiss and echo, every voice at the same volume, the music lower under who talks. The server does it when it has time to spare, and the original stays.",
+    "clean_up_without_the_voices": "Turn on the voices one by one too: with the recording alone it can only lower the noise and even out the volume.",
+    "clean_copy_beside": "Make a cleaned copy",
+    "clean_copy_in_place": "Make it, and use it in place of the original",
+    "leave_them_as_they_are": "No, leave them as they are"
   },
   "integrations": {
     "tell_other_services_when_something_happens": "Tell other services when something happens on air: a new track, a DJ going live, a silence.",
@@ -2368,7 +2393,10 @@
     "the_storage_path_is_missing": "The storage path is missing",
     "unknown_storage_type_type": "Unknown storage type: {type}",
     "the_station_isnt_broadcasting": "The station isn't broadcasting",
-    "these_tracks_changed_reload": "These tracks have changed in the meantime: reload the page and choose again."
+    "these_tracks_changed_reload": "These tracks have changed in the meantime: reload the page and choose again.",
+    "there_is_no_cleaned_copy": "There is no cleaned copy yet",
+    "recordings_over_n_hours_are_not_cleaned": "Recordings longer than {n} hours are not cleaned up",
+    "cleaning_needs_n_gb_free": "This needs {n} GB free on the disk of the server, and there are {free} GB. Delete something and try again."
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -2538,7 +2566,11 @@
     "the_same_recordings_in_the_library": "The same recordings in the library: kind is same, similar or apart",
     "look_for_the_same_recordings": "Look for the same recordings: mode is once, always or empty to stop",
     "keep_one_copy_of_a_recording": "Keep one copy of a recording and delete the others",
-    "say_that_two_tracks_are_not_the_same": "Say that two tracks are not the same recording"
+    "say_that_two_tracks_are_not_the_same": "Say that two tracks are not the same recording",
+    "the_cleaned_copy_of_a_recording": "The cleaned copy of a recording",
+    "make_the_cleaned_copy_of_a_recording": "Make the cleaned copy of a recording",
+    "choose_between_a_recording_and_its_cleaned_copy": "Choose between a recording and its cleaned copy",
+    "delete_the_cleaned_copy_of_a_recording": "Delete the cleaned copy of a recording"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

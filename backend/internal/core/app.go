@@ -128,8 +128,9 @@ type App struct {
 	converting sync.Mutex    // voice messages, one at a time
 	measuring  sync.Mutex    // tempo and key, the same
 	hunts      map[uint]hunt // searches for doubles, by storage
-	syncing    sync.Mutex    // the playlists with rules, one round at a time
-	smartSoon  struct {      // the playlists with rules, a moment after the music has changed
+	cleaning   cleaning
+	syncing    sync.Mutex // the playlists with rules, one round at a time
+	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
 		mu sync.Mutex
 		t  *time.Timer
 	}

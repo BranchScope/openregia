@@ -83,6 +83,8 @@ func main() {
 		if err == nil {
 			fmt.Println("Restore complete: now start OpenRegia.")
 		}
+	case "clean": // not for people: the server runs it to clean a recording
+		err = core.CleanApart(context.Background(), os.Stdin, os.Stdout)
 	case "recovery-code":
 		err = recoveryCode()
 	case "unlock":

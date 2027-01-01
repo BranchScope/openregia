@@ -165,22 +165,27 @@ func (a *App) ListenTo(l *model.LiveSession, precise bool) error {
 
 // recording copies a recording to this server, when it is somewhere else.
 func (a *App) recording(l *model.LiveSession) (file string, done func(), err error) {
+	return a.near(l, l.Sound())
+}
+
+// near gives a file of a show on this disk.
+func (a *App) near(l *model.LiveSession, name string) (file string, done func(), err error) {
 	st := a.Engine(l.StationID).Station()
 	d, err := a.Driver(st.RecordingsStorageID)
 	if err != nil {
 		return "", nil, err
 	}
-	if p, err := d.Local(l.RecordingPath); err == nil && p != "" {
+	if p, err := d.Local(name); err == nil && p != "" {
 		if _, err := os.Stat(p); err == nil {
 			return p, func() {}, nil
 		}
 	}
-	in, err := d.Open(l.RecordingPath)
+	in, err := d.Open(name)
 	if err != nil {
 		return "", nil, i18n.Err("the_recording_is_no_longer_there")
 	}
 	defer in.Close()
-	tmp, err := os.CreateTemp(a.Path("tmp"), "recording-*"+path.Ext(l.RecordingPath))
+	tmp, err := os.CreateTemp(a.Path("tmp"), "recording-*"+path.Ext(name))
 	if err != nil {
 		return "", nil, err
 	}

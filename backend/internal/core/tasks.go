@@ -107,6 +107,7 @@ func (a *App) autostart() {
 	if a.Cfg.DisableEngines || a.Passive() {
 		return
 	}
+	go a.cleanRecordings()
 	var ids []uint // a standby server that takes over has not met them yet
 	a.DB.Model(&model.Station{}).Where("is_enabled").Order("id").Pluck("id", &ids)
 	for _, id := range ids {
@@ -214,6 +215,9 @@ func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 		return nil
 	}
 	if err := a.ForgetEdit(st, s); err != nil {
+		return err
+	}
+	if err := a.ForgetClean(st, s); err != nil {
 		return err
 	}
 	d, err := a.Driver(st.RecordingsStorageID)

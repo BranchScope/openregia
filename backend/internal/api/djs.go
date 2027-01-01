@@ -110,6 +110,10 @@ func recordingAudio(c *Ctx) error {
 		if file = l.EditedPath; file == "" {
 			return errNotFound
 		}
+	} else if c.Q("clean") == "1" {
+		if file = l.CleanPath; file == "" {
+			return errNotFound
+		}
 	}
 	d, err := c.App.Driver(c.Station.RecordingsStorageID)
 	if err != nil {

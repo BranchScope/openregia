@@ -80,6 +80,9 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 	br.CrossfadeSeconds, br.QueueLength = clamp(br.CrossfadeSeconds, 0, 15), int(clamp(float64(br.QueueLength), 1, 25))
 	br.DJBuffer, br.ListenBuffer, br.LoudnessTarget = clamp(br.DJBuffer, 0.5, 30), clamp(br.ListenBuffer, 0.5, stream.MaxBurst), clamp(br.LoudnessTarget, -30, -8)
 	br.HLSSegment, br.HLSSegments = clamp(br.HLSSegment, 2, 10), int(clamp(float64(br.HLSSegments), 3, 20))
+	if br.CleanRecordings != "copy" && br.CleanRecordings != "use" {
+		br.CleanRecordings = ""
+	}
 	if br.AfterLive != "next" {
 		br.AfterLive = ""
 	}

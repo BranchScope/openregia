@@ -40,7 +40,7 @@ func getTranscript(c *Ctx) error {
 	t, now := c.App.TranscriptOf(l.ID)
 	able, fast, precise := c.App.Hears()
 	return c.JSON(map[string]any{"state": now, "transcript": t, "able": able, "fast": fast, "precise": precise, "prefer_precise": core.Precise(),
-		"recording": map[string]any{"id": l.ID, "start": l.StartedAt, "end": l.EndedAt, "host": cmp.Or(l.Streamer.DisplayName, l.Streamer.Username), "here": l.RecordingPath != ""}})
+		"recording": map[string]any{"id": l.ID, "start": l.StartedAt, "end": l.EndedAt, "host": cmp.Or(l.Streamer.DisplayName, l.Streamer.Username), "here": l.RecordingPath != "", "clean": l.Sound() != l.RecordingPath}})
 }
 
 func makeTranscript(c *Ctx) error {
@@ -72,7 +72,7 @@ func getEdit(c *Ctx) error {
 	if cuts == nil {
 		cuts = []audio.Cut{}
 	}
-	return c.JSON(map[string]any{"state": c.App.EditOf(l.ID), "cuts": cuts, "ready": l.EditedPath != "", "size": l.EditedSize, "length": l.EditedLength, "episode": l.EpisodeID})
+	return c.JSON(map[string]any{"state": c.App.EditOf(l.ID), "cuts": cuts, "ready": l.EditedPath != "", "size": l.EditedSize, "length": l.EditedLength, "episode": l.EpisodeID, "clean": l.Sound() != l.RecordingPath})
 }
 
 func editedEpisode(c *Ctx) error {
@@ -80,13 +80,13 @@ func editedEpisode(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	if l.EditedPath == "" || l.EpisodeID == nil {
+	if l.RecordingPath == "" || l.EpisodeID == nil {
 		return errNotFound
 	}
 	if err := c.App.ReplaceEpisode(c.Station, l); err != nil {
 		return err
 	}
-	c.Audit("edit", "episode", *l.EpisodeID, l.EditedPath, nil)
+	c.Audit("edit", "episode", *l.EpisodeID, cmp.Or(l.EditedPath, l.Sound()), nil)
 	return c.OK()
 }
 

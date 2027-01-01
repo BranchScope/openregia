@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Clapperboard, Download, MoreVertical, Pause, Pencil, Play, Plus, Trash2, Upload, UserRound, Users } from 'lucide-react'
+import { AudioLines, Clapperboard, Download, MoreVertical, Pause, Pencil, Play, Plus, Sparkles, Trash2, Upload, UserRound, Users } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { rich, t } from '@/lib/i18n'
@@ -12,6 +12,7 @@ import { Art, Button, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDi
 import { ScheduleEditor, slotText } from '@/ui/schedule-editor'
 import { FeedDialog } from '@/ui/feed'
 import { Shifts, remindTimes } from '@/ui/shifts'
+import { CleanDialog } from './cleaned'
 
 export function DjsPage() {
   const s = useStation()
@@ -230,6 +231,7 @@ function Recordings() {
   const tz = s.overview?.station.timezone
   const rec = s.overview?.station.broadcast.record_streams
   const film = (l: LiveSession) => `/api${s.base}/broadcasts/${l.id}/video`
+  const [clean, setClean] = useState<{ rec: number; title: string } | null>(null)
   const [shown, setFilm] = useState<{ src: string; title: string } | null>(null)
   return (
     <Panel title={t('past_shows')} flush>
@@ -243,7 +245,7 @@ function Recordings() {
       ) : (
         <Table head={[t('when'), 'DJ', t('length'), { label: t('program'), className: 'max-md:hidden' }, t('recording'), t('video'), '']}>
           {q.data.rows.map((l) => {
-            const src = `/api${s.base}/broadcasts/${l.id}/audio`
+            const src = `/api${s.base}/broadcasts/${l.id}/audio${l.clean_used ? '?clean=1' : ''}`
             const name = l.streamer?.display_name || l.streamer?.username || t('dj_deleted')
             return (
               <tr key={l.id}>
@@ -258,8 +260,11 @@ function Recordings() {
                         <IconButton label={pv.is(src) ? t('pause') : t('listen')} onClick={() => preview.toggle({ src, title: `${name}, ${dateTime(l.started_at, tz)}` })}>
                           {pv.is(src) ? <Pause className="size-4" /> : <Play className="size-4" />}
                         </IconButton>
-                        <IconButton label={t('download')} onClick={() => (location.href = src + '?download=1')}>
+                        <IconButton label={t('download')} onClick={() => (location.href = src + (l.clean_used ? '&' : '?') + 'download=1')}>
                           <Download className="size-4" />
+                        </IconButton>
+                        <IconButton label={t('clean_up_the_sound')} onClick={() => setClean({ rec: l.id, title: `${name}, ${dateTime(l.started_at, tz)}` })}>
+                          <Sparkles className="size-4" />
                         </IconButton>
                         <span className="num text-note text-muted">{bytes(l.recording_size)}</span>
                       </span>
@@ -269,6 +274,7 @@ function Recordings() {
                   ) : (
                     <span className="text-muted">{t('no')}</span>
                   )}
+                  {(l.clean_state || l.clean_path) && <Tag tone={l.clean_state === 'error' ? 'lamp' : undefined}>{t(l.clean_state === 'error' ? 'not_cleaned' : l.clean_state ? 'cleaning_up' : l.clean_used ? 'cleaned_up' : 'cleaned_copy_ready')}</Tag>}
                   {l.voices_path && can && (
                     <span className="flex items-center gap-1">
                       <IconButton label={t('the_voices_one_by_one')} onClick={() => (location.href = `/api${s.base}/broadcasts/${l.id}/voices`)}>
@@ -311,6 +317,7 @@ function Recordings() {
         </Table>
       )}
       {q.data && <Pager total={q.data.total} limit={20} offset={offset} onChange={setOffset} />}
+      {clean && <CleanDialog {...clean} onClose={() => setClean(null)} />}
       {shown && (
         <Dialog open size="lg" title={shown.title} onClose={() => setFilm(null)}>
           <video src={shown.src} controls autoPlay playsInline className="aspect-video w-full rounded-ctl bg-black" />

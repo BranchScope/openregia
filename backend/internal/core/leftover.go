@@ -127,11 +127,19 @@ func (a *App) put(x leftover, file string) error {
 		return err
 	}
 	a.Bus.Publish(x.Station, "live", nil, false)
+	if x.Kind != "video" && a.cleanArrived(&st, &l, x.Kind, first) {
+		return nil
+	}
 	if x.Kind == "recording" && first {
-		a.publishLive(&l)
-		a.automate(x.Station, "recording", nil, &l)
+		a.recorded(&l)
 	}
 	return nil
+}
+
+// recorded does what the station wants to happen with a new recording.
+func (a *App) recorded(l *model.LiveSession) {
+	a.publishLive(l)
+	a.automate(l.StationID, "recording", nil, l)
 }
 
 // waiting are the files that have not arrived yet: their names without the ending, from the oldest.

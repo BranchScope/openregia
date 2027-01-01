@@ -134,7 +134,8 @@ type BroadcastConfig struct {
 	EncodeOnDemand     bool    `json:"encode_on_demand"` // the qualities are encoded only while somebody listens
 	DJTimeout          int     `json:"dj_timeout"`       // seconds without data before closing the live show
 	RecordStreams      bool    `json:"record_streams"`
-	RecordVoices       bool    `json:"record_voices"` // the host and each guest also on their own
+	RecordVoices       bool    `json:"record_voices"`    // the host and each guest also on their own
+	CleanRecordings    string  `json:"clean_recordings"` // a copy with a better sound: empty never, copy, use: in place of the recording
 	LiveMessage        string  `json:"live_message"`
 	AfterLive          string  `json:"after_live"` // the track that a live show interrupted: empty goes on from where it was, next leaves it there
 	Processing         string  `json:"processing"` // none, soft, radio, voice, stereotool
