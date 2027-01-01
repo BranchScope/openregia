@@ -18,6 +18,8 @@ func TestChoose(t *testing.T) {
 		{"id":"album","score":98,"title":"Blue Window","length":212000,"first-release-date":"1994-03-02","artist-credit":[{"name":"The Made Up"}],"releases":[{"id":"4","title":"Houses","status":"Official","date":"1994-03-02","release-group":{"primary-type":"Album"}}]},
 		{"id":"someone","score":95,"title":"Blue Window","length":212000,"first-release-date":"1971","artist-credit":[{"name":"Another One"}],"releases":[{"id":"5","title":"Another","status":"Official","release-group":{"primary-type":"Album"}}]},
 		{"id":"guests","score":90,"title":"Blue Window (remix)","length":212000,"first-release-date":"1993","artist-credit":[{"name":"The Made Up","joinphrase":" feat. "},{"name":"A Guest"}],"releases":[{"id":"6","title":"Blue Window","status":"Official","release-group":{"primary-type":"Single"}}]},
+		{"id":"essentials","score":100,"title":"Lucky Day","length":369000,"first-release-date":"2018","artist-credit":[{"name":"The Made Up"}],"releases":[{"id":"8","title":"Essentials","status":"Official","release-group":{"primary-type":"Album","secondary-types":["Compilation"]}}]},
+		{"id":"with a guest","score":57,"title":"Lucky Day","length":369000,"first-release-date":"2013-05-17","artist-credit":[{"name":"The Made Up","joinphrase":" feat. "},{"name":"A Singer","joinphrase":" & "},{"name":"A Guest"}],"releases":[{"id":"9","title":"Memories","status":"Official","release-group":{"primary-type":"Album"}}]},
 		{"id":"old","score":100,"title":"Old Hit","length":200000,"first-release-date":"2010","artist-credit":[{"name":"The Made Up"}],"releases":[{"id":"7","title":"Top 1000","status":"Official","release-group":{"primary-type":"Other","secondary-types":["Compilation"]}}]}
 	]`
 	if err := json.Unmarshal([]byte(found), &list); err != nil {
@@ -34,6 +36,7 @@ func TestChoose(t *testing.T) {
 		{model.Media{Title: "Blue Window (Live)", Artist: "The Made Up", Length: 214}, "concert", "1990-05-01", true},
 		{model.Media{Title: "Blue Window (dal vivo)", Artist: "The Made Up", Length: 214}, "concert", "1990-05-01", true},
 		{model.Media{Title: "Blue Window - Remastered 2009", Artist: "The Made Up", Length: 212}, "album", "1994-03-02", true},
+		{model.Media{Title: "Lucky Day (feat. A Singer)", Artist: "The Made Up", Length: 369}, "with a guest", "2013-05-17", true},
 		{model.Media{Title: "Blue Window (Remix)", Artist: "The Made Up feat. A Guest", Artists: []string{"The Made Up", "A Guest"}, Length: 212}, "guests", "1993", true},
 		{model.Media{Title: "Blue Window", Artist: "The Made Up", Length: 300}, "", "", false},
 		{model.Media{Title: "Old Hit", Artist: "The Made Up", Length: 200}, "old", "2010", false}, // only in a collection: who knows when it came out

@@ -187,7 +187,7 @@ func pickRecording(m *model.Media, list []mbRecording) *mbRecording {
 	artists := append([]string{m.Artist}, m.Artists...)
 	for i := range list {
 		r := &list[i]
-		if r.Score < 85 || !same(r.Title, m.Title) || !slices.ContainsFunc(r.Credit, func(c struct {
+		if r.Score < 85 && r.Length == 0 || !same(r.Title, m.Title) || !slices.ContainsFunc(r.Credit, func(c struct {
 			Name string `json:"name"`
 		}) bool {
 			return slices.ContainsFunc(artists, func(x string) bool { return same(x, c.Name) })

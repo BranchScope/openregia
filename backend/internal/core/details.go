@@ -282,7 +282,6 @@ type mbCredit struct {
 
 type mbCandidate struct {
 	ID        string       `json:"id"`
-	Score     int          `json:"score"`
 	Title     string       `json:"title"`
 	Length    float64      `json:"length"` // ms
 	About     string       `json:"disambiguation"`
@@ -412,7 +411,7 @@ func choose(m *model.Media, list []mbCandidate, heard []string) (best *mbCandida
 	for i := range list {
 		c := &list[i]
 		known := slices.Contains(heard, c.ID)
-		if !known && (c.Score < 85 || !same(c.Title, m.Title) || !c.by(m)) {
+		if !known && (!same(c.Title, m.Title) || !c.by(m)) { // their score is low for every song with a guest: it is not looked at
 			continue
 		}
 		apart := math.Abs(c.Length/1000 - m.Length)

@@ -49,10 +49,12 @@ print("== the music follows")
 time.sleep(1); l=day(); am=[x for x in l if here(x["at"]).hour<12]; pm=[x for x in l if here(x["at"]).hour>=13]; a=sum(x["title"][:4]=="Calm" for x in am)/max(1,len(am)); b=sum(x["title"][:4]=="Loud" for x in pm)/max(1,len(pm)); print(f"     calm in the morning {a:.0%}, loud in the afternoon {b:.0%}")
 check("calm until noon",a>.85,a); check("charged after one",b>.85,b); check("and it says so",all(any("Energy" in g for g in x["log"]) for x in l[5:]),l[6]["log"]); check("not always the same few",len({x["title"] for x in pm})>=9 and len({x["title"] for x in am})>=9,(len({x["title"] for x in pm}),len({x["title"] for x in am})))
 check("no track twice in a row",all(x["title"]!=y["title"] for x,y in zip(l,l[1:])))
-h=here(iso(now())).hour; want="Calm" if h<12 else "Loud"; c.delete(S+"/queue"); q=wait(lambda: (lambda l: l if l and sum(x["title"][:4]==want for x in l if not x["sent"])>=max(1,.6*sum(not x["sent"] for x in l)) else None)(c.get(S+"/queue")),30); check("the queue, which is what goes on air, does the same",bool(q),[(x["title"],x["sent"]) for x in c.get(S+"/queue")])
+want="Calm"; c.put(E,{"enabled":True,"days":flat(5)},want=200); c.delete(S+"/queue"); # the same at any hour: near noon the curve is already on its way up
+ q=wait(lambda: (lambda l: l if l and sum(x["title"][:4]==want for x in l if not x["sent"])>=max(1,.6*sum(not x["sent"] for x in l)) else None)(c.get(S+"/queue")),30); check("the queue, which is what goes on air, does the same",bool(q),[(x["title"],x["sent"]) for x in c.get(S+"/queue")])
 q=c.get(S+"/queue"); check("and it is the one of the rehearsal",[x["title"] for x in q]==[x["title"] for x in day(1)][:len(q)])
 
 print("== with the rotation")
+c.put(E,{"enabled":True,"days":days},want=200)
 c.put(S+"/rotation",{"enabled":True,"groups":[{"weeks":4,"per_day":5}]}); c.post(S+"/rotation/move",{"media_ids":[M["Loud 1"],M["Calm 1"]],"group":0},want=200); l=day(); new=[x for x in l if x["title"] in ("Loud 1","Calm 1")]; early=[x for x in new if here(x["at"]).hour<12 and x["title"]=="Calm 1"]; print("     ",[(x["title"],here(x["at"]).hour) for x in new])
 check("new music plays more often, and mostly at its hour",6<=len(new)<=13 and sum((here(x["at"]).hour<12)==(x["title"]=="Calm 1") for x in new)>=len(new)*.7,[(x["title"],here(x["at"]).hour) for x in new]); check("nobody twice in a row",all(x["artist"]!=y["artist"] for x,y in zip(l,l[1:]))); c.put(S+"/rotation",{"enabled":False,"groups":[{"weeks":4,"per_day":5}]})
 
