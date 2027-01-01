@@ -18,7 +18,6 @@ import (
 const (
 	RehearsalFar  = 14 * 24 * time.Hour // how far ahead it can look
 	RehearsalLong = 24 * time.Hour      // how much it tells at a time
-	rehearseKeep  = 800                 // plays remembered: more would only slow it down
 	lateIs        = 3 * time.Minute     // a moment of the clock later than this is worth a word
 )
 
@@ -169,7 +168,7 @@ func (e *Engine) Rehearse(ctx context.Context, from, to time.Time) (*Rehearsal, 
 	d := e.draft(pls, p.rnd)
 	p.items = d
 	r := &rehearsal{e: e, p: p, d: d, pls: pls, blocks: e.blocks(now, to), out: &Rehearsal{From: from, To: to, Items: []Rehearsed{}, Remarks: []Remark{}}}
-	at := now
+	at, keep := now, e.memory()
 	e.locked(func() { at = e.currentEnd() })
 	for _, q := range rows { // already in the queue: these are certain
 		at = r.add(Rehearsed{At: at, Seconds: q.Duration, Kind: kindOf(q), Title: q.Title, Artist: q.Artist, Playlist: playlistName(q.Playlist), MediaID: deref(q.MediaID), Log: q.Log, queued: true})
@@ -179,8 +178,8 @@ func (e *Engine) Rehearse(ctx context.Context, from, to time.Time) (*Rehearsal, 
 			return nil, ctx.Err()
 		}
 		at = r.step(at)
-		if len(p.recent) > rehearseKeep {
-			p.recent = slices.Clip(p.recent[:rehearseKeep])
+		for n := len(p.recent); n > 0 && at.Sub(p.recent[n-1].At) > keep; n-- { // as much as the AutoDJ remembers: more would only slow it down
+			p.recent = p.recent[:n-1]
 		}
 	}
 	r.lookAtTheTimes()
@@ -439,7 +438,7 @@ func (r *rehearsal) lookAtTheTracks() {
 			if x.MediaID == 0 {
 				continue
 			}
-			id := x.Artist + "\x00" + x.Title
+			id := SongID(x.Artist, x.Title)
 			if t, ok := song[id]; ok && x.At.Sub(t) < near {
 				r.warn("repeat", x.At, i18n.Note("name_comes_back_too_soon", "name", x.Title))
 			}
