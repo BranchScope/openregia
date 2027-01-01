@@ -75,8 +75,37 @@ Dalla versione 1.8.0. Di solito ogni piattaforma riceve un video fatto per i suo
 - **Chi partecipa** lo decidi tu: ogni diretta ha un interruttore nella sua finestra. Telegram resta a parte finché non lo accendi, perché accetta al massimo 720p a 3,7 Mbit/s e le altre scenderebbero a tanto.
 - **Orizzontali e verticali** non si mescolano: sono due immagini diverse.
 - Contano anche le dirette spente. Così accenderne o spegnerne una non interrompe mai le altre.
+- **Le dirette in HEVC o AV1** condividono il video solo con quelle che hanno la stessa [compressione](#hevc-e-av1-metà-del-peso). Se il loro computer se ne va, il server crea un video in più per loro.
 
 La banda resta la stessa: ogni piattaforma riceve comunque la sua copia.
+
+### HEVC e AV1: metà del peso
+
+_Dalla versione 1.11.0._ HEVC e AV1 sono modi più recenti di comprimere un video. Pesano la metà di quello solito, H.264, e si vedono quasi uguali. Servono quando il limite è la linea del tuo server, o del tuo computer. Può crearli solo [un tuo computer](#creato-dal-tuo-computer) con una scheda grafica recente: per il server sarebbe troppo lavoro.
+
+1. Aggiungi il tuo computer in **Integrazioni > Diretta video > Crea i video sul tuo computer**, e lascia aperto il suo programma. Sotto il nome la pagina dice cos'altro può creare.
+2. Apri la diretta, o aggiungine una, e scegli HEVC o AV1 in **Compressione**. **Automatico** è H.264, come prima. Quando nessun computer collegato può creare uno dei due, l'elenco lo dice e non puoi sceglierlo.
+
+| YouTube | 2160p | 1440p | 1080p | 720p | 480p | 360p |
+|---|---|---|---|---|---|---|
+| H.264, 30 fotogrammi | 42 Mbit/s | 21 Mbit/s | 14 Mbit/s | 8 Mbit/s | 4 Mbit/s | 4 Mbit/s |
+| HEVC o AV1, 30 fotogrammi | 21 Mbit/s | 10,5 Mbit/s | 7 Mbit/s | 4 Mbit/s | 2 Mbit/s | 2 Mbit/s |
+| H.264, 50 o 60 fotogrammi | 50 Mbit/s | 34 Mbit/s | 17 Mbit/s | 8 Mbit/s | solo 30 | solo 30 |
+| HEVC o AV1, 50 o 60 fotogrammi | 25 Mbit/s | 17 Mbit/s | 8,5 Mbit/s | 4 Mbit/s | solo 30 | solo 30 |
+
+Restano tutti dentro quello che [chiede YouTube](https://support.google.com/youtube/answer/2853702) per questi due.
+
+**Dove puoi usarli.** Su YouTube, e su un indirizzo tuo. Facebook e Kick scrivono che accettano solo H.264. Twitch accetta HEVC solo con il suo Enhanced Broadcasting, che è un altro modo di trasmettere, e Instagram, TikTok e Telegram non ne parlano: lì la scelta non c'è. Su un indirizzo tuo sceglili solo se quel servizio dice di accettarli via RTMP. Se chiude la connessione due volte, OpenRegia va avanti in H.264. Se accetta la connessione ma non mostra niente, OpenRegia non può accorgersene: torna ad **Automatico**.
+
+**Quando il computer se ne va.** Il server crea solo H.264, e nessuna piattaforma dice di poter cambiare compressione a metà. Quindi OpenRegia chiude la connessione e ne apre una nuova in H.264, con lo stesso peso. Nella nostra prova le nuove immagini sono arrivate 2,6 secondi dopo che il computer si era spento, e la piattaforma è rimasta senza connessione per 1,7. Chi guarda vede una breve pausa. YouTube chiude una diretta solo dopo circa un minuto senza video, quindi la tua va avanti.
+
+**Quando torna.** La diretta resta in H.264, creata dal computer, perché tornare indietro costa un'altra breve pausa. Ci torna quando il computer è collegato da 10 minuti di fila. Se il computer se ne va di nuovo, l'attesa cresce di 10 minuti ogni volta, fino a un'ora. Per riaverla subito, spegni e riaccendi la diretta. Intanto la pagina dice **Per ora H.264**, e perché.
+
+**Gli aggiornamenti** non interrompono nemmeno queste dirette: la piattaforma vede lo [stesso cartello](#gli-aggiornamenti-non-interrompono-le-dirette), nella stessa compressione, e poi di nuovo la diretta sulla stessa connessione. Se entro un minuto dal riavvio il computer non è tornato, la diretta va avanti in H.264 come sopra.
+
+**Quanto ci guadagni.** Con la copertina e le barre non vedi differenze: a 1080p tutti e tre sono perfetti già a 3 Mbit/s. Con un'immagine che si muove di continuo, HEVC e AV1 a 7 Mbit/s sono venuti come H.264 a circa 8,5: meglio di H.264 con lo stesso peso, non come H.264 a 14. Lo abbiamo misurato con una NVIDIA RTX 5070 Ti.
+
+**Cosa non abbiamo provato.** Li abbiamo provati con quella scheda NVIDIA e senza scheda, verso una piattaforma finta. Non li abbiamo provati sul vero YouTube, né con schede Intel, AMD e Apple: il programma le prova da solo quando parte, e offre solo quello che funziona. Il video che [conservi di tutta la diretta](#il-video-di-tutta-la-diretta), la pagina pubblica e le chiamate restano in H.264, che ogni browser riproduce.
 
 ### Gli aggiornamenti non interrompono le dirette
 
@@ -177,7 +206,7 @@ _Dalla versione 1.10.0._ Disegnare e codificare il video è il lavoro più pesan
 2. La finestra ti chiede che computer è e ti dà il suo programma, per Windows, Mac o Linux. Aprilo lì. Appena si collega la pagina te lo dice, e con quale scheda codifica.
 3. Tutto qui. Le dirette accese passano a quel computer da sole, senza interrompersi.
 
-**Se il computer si spegne o perde la linea, continua il server** in un secondo o due: chi guarda non vede salti, e le piattaforme non si accorgono di niente. Quando il computer torna, riprende lui il video.
+**Se il computer si spegne o perde la linea, continua il server** in un secondo o due: chi guarda non vede salti, e le piattaforme non si accorgono di niente. Quando il computer torna, riprende lui il video. Solo le dirette in [HEVC o AV1](#hevc-e-av1-metà-del-peso) hanno una breve pausa.
 
 | Due dirette, 1080p a 60 e 720p a 30, e la pagina | Create dal server | Create dal computer |
 |---|---|---|
