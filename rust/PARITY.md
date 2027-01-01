@@ -11,7 +11,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 
 | Function | State | Proof |
 |---|---|---|
-| The addresses of the API, their permissions and descriptions | yes | `livetest/same/run.sh`: 875 questions to 1.10.3 and to this server, on copies of the same radio. The same addresses, answers, refusals and headers |
+| The addresses of the API, their permissions and descriptions | yes | `livetest/same/run.sh`: 1,097 questions to 1.13.0 and to this server, on copies of the same radio. The same addresses, answers, refusals and headers |
 | Levels, rates, Fourier, FLV | yes | `base` |
 | Texts in every language, plurals, times | yes | `base::i18n`, t15, `scripts/locales.mjs` reads the Rust code too |
 | Weekly schedule, across midnight and daylight saving | yes | `base::schedule` |

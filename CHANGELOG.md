@@ -22,7 +22,7 @@ The pages, the addresses, the music and the settings are the ones you know. What
 - 🎒 **[A radio in a backpack](docs/backpack.md)**: a Raspberry Pi with a copy of everything is the radio of a party or a square, also without the internet, and it can make a Wi-Fi of its own. With a network your server puts it on air too. Back home it brings the tracks, the listeners, the recordings, the messages and the new music
 - 🌍 **[Two servers for the same listeners](docs/standby-server.md#sharing-the-listeners)**: the standby server can carry the stations while it waits, to the countries you choose or beyond a number of listeners. If the main one stops, whoever listens from there stays connected
 - 🔔 Integrations can tell of a track request and of a message for the studio: you could choose them in 1.x too, but they never left
-- 🔎 Programs that use the API find the same answers: we asked 1.10.3 and 2.0.0 more than 800 questions, on copies of the same radio
+- 🔎 Programs that use the API find the same answers: we asked 1.13.0 and 2.0.0 more than a thousand questions, on copies of the same radio
 
 **Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.
 

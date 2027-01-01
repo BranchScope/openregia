@@ -56,8 +56,8 @@ impl Ctx {
             origin = theirs.into();
         }
         match url::Url::parse(&origin).ok().as_ref().and_then(url::Url::host) {
-            Some(url::Host::Domain(name)) => Ok(Here { origin: origin.clone(), name: name.into() }),
-            Some(_) => Err(bad("passkeys_only_work_when_openregia")), // they belong to a name, not to an IP address
+            Some(url::Host::Domain(name)) if name == "localhost" || name.contains('.') => Ok(Here { origin: origin.clone(), name: name.into() }),
+            Some(_) => Err(bad("passkeys_only_work_when_openregia")), // they belong to a whole name, not to an IP address
             None => Err(bad("invalid_address")),
         }
     }
