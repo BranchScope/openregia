@@ -147,6 +147,8 @@ type Engine struct {
 	air       *tape         // what records all that goes on air. Only for the loop: see airlog.go
 	recording atomic.Value  // what it is doing
 	recorded  atomic.Int64  // the moment it has got to, in milliseconds
+	dry       atomic.Int64  // how many times in a row there was nothing to play
+	dryAt     atomic.Int64  // and when the last one was, in milliseconds
 	looped    chan struct{} // closed when the loop is over
 }
 

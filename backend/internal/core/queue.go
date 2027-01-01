@@ -178,6 +178,9 @@ func (e *Engine) fillPast(stuck []uint) {
 			unsent++
 		}
 	}
+	if unsent > 0 {
+		e.dry.Store(0) // somebody put a track in: it plays at once
+	}
 	want := max(e.st.Load().Broadcast.QueueLength, 1)
 	if len(e.fixed()) > 0 { // the end of a track depends on the one that follows
 		want = max(want, 2)

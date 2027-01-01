@@ -29,6 +29,9 @@ func (e *Engine) next() string {
 	if uri := e.firstTrack(); uri != "" {
 		return uri
 	}
+	if e.dry.Load() > 10 && time.Since(time.UnixMilli(e.dryAt.Load())) < 2*time.Second {
+		return "" // a station with nothing to play is asked several times a second: it does not look through everything each time
+	}
 	skip := []uint{0}
 	warned := false
 	for limit, tries := time.Now().Add(35*time.Second), 0; tries < 10 && time.Now().Before(limit); tries++ {
@@ -111,6 +114,7 @@ func (e *Engine) next() string {
 			}
 		})
 		if uri != "" {
+			e.dry.Store(0)
 			go readAhead(file)
 			go e.safely(e.warm)
 			return uri
@@ -119,6 +123,8 @@ func (e *Engine) next() string {
 	if warned {
 		time.Sleep(4 * time.Second) // nothing to play: Liquidsoap asks again right away, better not to insist
 	}
+	e.dry.Add(1)
+	e.dryAt.Store(time.Now().UnixMilli())
 	return ""
 }
 
