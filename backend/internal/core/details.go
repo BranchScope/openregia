@@ -162,6 +162,7 @@ func (a *App) seekDetails(storage uint) {
 	set := func(f func()) { seeking.mu.Lock(); f(); seeking.mu.Unlock() }
 	forget := func() { set(func() { delete(a.seeking, storage) }) }
 	wrong, told := 0, time.Now()
+	later, why := []uint{0}, "" // what cannot be asked now does not keep the others waiting
 	tell := func() {
 		told = time.Now()
 		for _, s := range a.storageStations(storage) {
@@ -172,9 +173,14 @@ func (a *App) seekDetails(storage uint) {
 		var m model.Media
 		mode := ""
 		a.DB.Model(&model.StorageLocation{}).Where("id = ?", storage).Pluck("details", &mode)
-		found := a.DB.Omit("lyrics").Joins("JOIN media_details d ON d.media_id = media.id AND d.state = 'waiting'").Where("storage_id = ?", storage).Order("media.id").Limit(1).Find(&m).RowsAffected
+		found := a.DB.Omit("lyrics").Joins("JOIN media_details d ON d.media_id = media.id AND d.state = 'waiting'").Where("storage_id = ? AND media.id NOT IN ?", storage, later).Order("media.id").Limit(1).Find(&m).RowsAffected
 		if found == 0 && mode != "" {
-			found = a.DB.Omit("lyrics").Where(huntable, storage).Where(lacking).Where("NOT EXISTS (SELECT 1 FROM media_details d WHERE d.media_id = media.id)").Order("id").Limit(1).Find(&m).RowsAffected
+			found = a.DB.Omit("lyrics").Where(huntable, storage).Where(lacking).Where("id NOT IN ? AND NOT EXISTS (SELECT 1 FROM media_details d WHERE d.media_id = media.id)", later).Order("id").Limit(1).Find(&m).RowsAffected
+		}
+		if found == 0 && why != "" {
+			set(func() { k.err = why })
+			tell()
+			return
 		}
 		if found == 0 {
 			if mode == DetailsOnce {
@@ -188,6 +194,9 @@ func (a *App) seekDetails(storage uint) {
 		}
 		if err != nil {
 			slog.Warn("missing details", "file", m.Path, "err", err)
+			if codeOf(err) == 0 || codeOf(err) == http.StatusServiceUnavailable && wrong > 0 {
+				later, why = append(later, m.ID), ExplainService(err)
+			}
 			if wrong++; wrong >= 5 || isMessage(err, "acoustid_refuses_the_key") { // it goes on by itself later
 				set(func() { k.err = ExplainService(err) })
 				tell()
@@ -286,11 +295,12 @@ type mbCandidate struct {
 }
 
 type mbRelease struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	Status string `json:"status"`
-	Date   string `json:"date"`
-	Group  struct {
+	ID      string     `json:"id"`
+	Title   string     `json:"title"`
+	Status  string     `json:"status"`
+	Date    string     `json:"date"`
+	Artists []mbCredit `json:"artist-credit"`
+	Group   struct {
 		ID     string    `json:"id"`
 		Title  string    `json:"title"`
 		Type   string    `json:"primary-type"`
@@ -319,6 +329,9 @@ func (c *mbCandidate) by(m *model.Media) bool {
 // worth is how good a release is to say where a track comes from: the record it was made for, not a collection.
 func (r *mbRelease) worth(album string) int {
 	n := map[string]int{"Album": 3, "EP": 2, "Single": 2}[r.Group.Type] - 3*len(r.Group.Others)
+	if r.ofMany() && len(r.Group.Others) == 0 {
+		n -= 3
+	}
 	if r.Status == "Official" {
 		n += 4
 	}
@@ -331,14 +344,41 @@ func (r *mbRelease) worth(album string) int {
 // proper tells whether a release says when a track came out and where: a collection of old songs does not.
 func (r *mbRelease) proper(m *model.Media) bool {
 	odd := func(x string) bool { return x != "Live" || !slices.Contains(versionOf(m), "live") }
-	return r.worth(m.Album) >= 1 && (m.Album != "" && same(r.Title, m.Album) || r.Group.Type != "Other" && !slices.ContainsFunc(r.Group.Others, odd))
+	return r.worth(m.Album) >= 1 && (m.Album != "" && same(r.Title, m.Album) || r.Group.Type != "Other" && !r.ofMany() && !slices.ContainsFunc(r.Group.Others, odd))
 }
 
+// ofMany tells whether a record holds songs of different artists.
+func (r *mbRelease) ofMany() bool {
+	return slices.ContainsFunc(r.Artists, func(x mbCredit) bool { return x.Name == "Various Artists" })
+}
+
+// out is when a record came out for the first time.
+func (r *mbRelease) out() string {
+	if before(r.Group.First, r.Date) {
+		return r.Group.First
+	}
+	return r.Date
+}
+
+// bestRelease is the record that a track was made for. One that came out years after the first is a collection, even when nobody wrote it.
 func bestRelease(l []mbRelease, album string) *mbRelease {
+	first := ""
+	for i := range l {
+		if x := l[i].out(); before(x, first) {
+			first = x
+		}
+	}
+	since, _ := strconv.Atoi(Clip(first, 4))
+	worth := func(r *mbRelease) int {
+		if y, _ := strconv.Atoi(Clip(r.out(), 4)); since > 0 && y > since+2 {
+			return r.worth(album) - 4
+		}
+		return r.worth(album)
+	}
 	var best *mbRelease
 	for i := range l {
 		r := &l[i]
-		if best == nil || r.worth(album) > best.worth(album) || r.worth(album) == best.worth(album) && before(r.Date, best.Date) {
+		if best == nil || worth(r) > worth(best) || worth(r) == worth(best) && before(r.out(), best.out()) {
 			best = r
 		}
 	}

@@ -88,3 +88,25 @@ func TestFill(t *testing.T) {
 		t.Errorf("%+v", m)
 	}
 }
+
+func TestBestRelease(t *testing.T) {
+	r := func(title, kind, date, who string, others ...string) (x mbRelease) {
+		x.Title, x.Status, x.Date, x.Artists = title, "Official", date, []mbCredit{{Name: who}}
+		x.Group.Type, x.Group.Others = kind, others
+		return
+	}
+	for _, x := range []struct {
+		want   string
+		proper bool
+		l      []mbRelease
+	}{
+		{"The album", true, []mbRelease{r("The song", "Single", "1976-12", "Eagles"), r("The album", "Album", "1976-12-08", "Eagles"), r("All of them", "Album", "1982", "Eagles", "Compilation")}},
+		{"The song", true, []mbRelease{r("35 early songs", "Album", "2011", "Modugno"), r("The song", "Single", "1958", "Modugno")}}, // a collection that nobody called so
+		{"The party", false, []mbRelease{r("The party", "Album", "2017", "Various Artists")}},
+		{"The song", true, []mbRelease{r("The party", "Album", "2017", "Various Artists"), r("The song", "Single", "2017", "Fonsi")}},
+	} {
+		if got := bestRelease(x.l, ""); got.Title != x.want || got.proper(&model.Media{}) != x.proper {
+			t.Errorf("%s: %s %v", x.want, got.Title, got.proper(&model.Media{}))
+		}
+	}
+}
