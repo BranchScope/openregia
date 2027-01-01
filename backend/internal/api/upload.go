@@ -29,7 +29,10 @@ var saving [64]sync.Mutex // by name
 // receiveChunk appends a part of a file. Files arrive in parts so that a large upload is
 // not lost when the connection drops: it resumes from where it was.
 // It returns the path only when the file is complete.
-func receiveChunk(c *Ctx) (string, error) {
+func receiveChunk(c *Ctx) (string, error) { return receivePart(c, itoa(c.User.ID)) }
+
+// receivePart is receiveChunk for who has no account too: nobody continues the file of somebody else.
+func receivePart(c *Ctx, who string) (string, error) {
 	id := c.Q("id")
 	if !uploadID.MatchString(id) {
 		return "", bad("invalid_upload")
@@ -39,7 +42,7 @@ func receiveChunk(c *Ctx) (string, error) {
 	if err != nil || total <= 0 || total > maxUpload {
 		return "", bad("the_file_is_empty_or_larger")
 	}
-	p := c.App.Path("uploads", itoa(c.User.ID)+"-"+id)
+	p := c.App.Path("uploads", who+"-"+id)
 	if _, busy := uploading.LoadOrStore(p, true); busy {
 		return "", &Error{409, i18n.Err("this_part_is_already_arriving"), ""}
 	}

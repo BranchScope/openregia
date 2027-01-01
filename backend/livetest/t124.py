@@ -1,6 +1,6 @@
 """t124.py: sponsors help themselves. The mail server and Telegram are played by this test."""
 from lib import *
-import datetime, email, email.policy, http.server, queue, re, threading
+import datetime, email, email.policy, http.server, queue, re, threading, uuid
 from aiosmtpd.controller import Controller
 c=admin(); S="/api/stations/demo"; A=S+"/sponsor-asks"; v=C(); PW2="sample-T124-2026"
 def wait(f,t=20,every=.2):
@@ -56,11 +56,21 @@ role=c.post("/api/roles",{"name":"T124","stations":[{"station_id":st["id"],"acti
 check("nor for who does not manage the sponsors",[(dan.get(x),dan.status)[1] for x in (D(mine),A)]==[403,403],dan.status)
 
 print("== what they upload")
-up=lambda b,name="Christmas ad.wav",p=P: v.req("POST",f"{p}/recording?name={name}",raw=b)
+def piece(b,at,total,id,name="x.mp3",p=P): return v.req("POST",f"{p}/recording?id={id}&offset={at}&total={total}&name={name}",raw=b)
+def up(b,name="Christmas ad.wav",p=P,size=8<<20):
+    id=uuid.uuid4().hex; r=piece(b[:size],0,len(b),id,name,p)
+    for at in range(size,len(b),size): r=piece(b[at:at+size],at,len(b),id,name,p)
+    return r.get("ask",r)
 for what,b in {"not a sound":b"<html>hello</html>"*50,"empty":b"","too short":sound("a.mp3",*sine(1),"-b:a","128k"),"too long":sound("b.mp3",*sine(320),"-b:a","32k"),"only silence":sound("c.mp3","-f","lavfi","-i","anullsrc=d=10","-b:a","64k"),"a list of other files":b"#EXTM3U\n#EXTINF:10,\nfile:///etc/passwd\n"}.items():
     r=up(b); check("refused: "+what,v.status==400 and r.get("error"),(v.status,r)); print("      ",r.get("error"))
 check("nothing of them is kept",v.get(P)["asks"]==[] and c.get(A)=={"waiting":[],"answered":c.get(A)["answered"]})
-t0=time.time(); x=up(ad,"../../Christmas ad.wav"); print(f"   12 s of WAV ({len(ad)/1e6:.1f} MB) checked in {time.time()-t0:.1f} s"); check("a good one is taken",v.status==200 and x["name"]=="Christmas ad" and x["state"]=="draft" and abs(x["length"]-12)<.3,(v.status,x))
+r=piece(b"x",0,(60<<20)+1,uuid.uuid4().hex); check("refused: more than 60 MB, at the first piece",v.status==400 and r.get("error"),(v.status,r)); r=v.req("POST",P+"/recording?name=a.mp3",raw=b"x"); check("   and a file that does not say how big it is",v.status==400,v.status)
+one,two,three=(uuid.uuid4().hex for _ in range(3)); half=len(other)//2; r=piece(other[:half],0,len(other),one); check("half a file is only kept to one side",v.status==200 and r=={"done":False} and v.get(P)["asks"]==[] and c.get(A)["waiting"]==[],r)
+piece(other[:half],0,len(other),one,p=R); piece(other[half:],half,len(other),one,p=R); a=v.status; z=v.get(R)["asks"]; check("   the same name from another sponsor is another file",a==200 and len(z)==1,(a,z)); v.delete(f"{R}/asks/{z[0]['id']}")
+piece(other[half+9:],half+9,len(other),one); check("   a piece out of place is refused, and says where to go on",v.status==409 and v.headers.get("X-Upload-Offset")==str(half),(v.status,v.headers)); r=piece(other[half:],half,len(other),one,"In two pieces.mp3"); check("   and the rest completes it",v.status==200 and r.get("done") and r["ask"]["name"]=="In two pieces" and abs(r["ask"]["length"]-8)<.3,r); v.delete(f"{P}/asks/{r['ask']['id']}")
+for i in (one,two,three): piece(other[:half],0,len(other),i); time.sleep(.05)
+piece(other[half:],half,len(other),one); a=v.headers.get("X-Upload-Offset"); r=piece(other[half:],half,len(other),three); check("files never finished do not pile up: the oldest goes",a=="0" and r.get("done"),(a,r)); v.delete(f"{P}/asks/{r['ask']['id']}")
+t0=time.time(); x=up(ad,"../../Christmas ad.wav",size=1<<20); print(f"   12 s of WAV ({len(ad)/1e6:.1f} MB) checked in {time.time()-t0:.1f} s"); check("a good one is taken",v.status==200 and x["name"]=="Christmas ad" and x["state"]=="draft" and abs(x["length"]-12)<.3,(v.status,x))
 check("the station does not see it until it is sent",c.get(A)["waiting"]==[] and (c.get(f"{A}/{x['id']}/audio"),c.status)[1]==404,c.get(A)["waiting"])
 b=v.get(f"{P}/asks/{x['id']}/audio"); open("/tmp/back.mp3","wb").write(b); z=json.loads(subprocess.run(["ffprobe","-v","error","-show_format","-of","json","/tmp/back.mp3"],capture_output=True,text=True).stdout)["format"]; check("they hear it again: a copy made here, without what the file carried",v.status==200 and z["format_name"]=="mp3" and "secret" not in str(z),z)
 v.get(f"{R}/asks/{x['id']}/audio"); a=v.status; v.delete(f"{R}/asks/{x['id']}"); e=v.status; v.post(f"{R}/asks",{"id":x["id"]}); check("another sponsor can neither hear it, nor delete it, nor send it",(a,e,v.status)==(404,404,404),(a,e,v.status))

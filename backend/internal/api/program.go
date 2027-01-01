@@ -93,7 +93,11 @@ var campaigns = resource[model.Campaign]{
 		m.Spots = slices.DeleteFunc(m.Spots, func(id uint) bool { return !slices.Contains(ids, id) })
 		return checkVersions(c, m)
 	},
-	parting: func(c *Ctx, m *model.Campaign) error { c.App.DropAsks("campaign_id = ?", m.ID); return nil },
+	parting: func(c *Ctx, m *model.Campaign) error {
+		c.App.DropAsks("campaign_id = ?", m.ID)
+		c.App.DropAdParts(m.ID, 0)
+		return nil
+	},
 	after: func(c *Ctx, old, now *model.Campaign) {
 		if now == nil { // its months go with it
 			c.DB.Where("station_id = ? AND campaign_id = ?", c.Station.ID, old.ID).Delete(&model.MonthPage{})

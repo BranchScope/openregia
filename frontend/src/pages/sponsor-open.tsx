@@ -6,8 +6,9 @@ import { api } from '@/lib/api'
 import { ago, clock } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import type { Ask, Plan } from '@/lib/sponsor'
+import { uploadFile } from '@/lib/upload'
 import { readable } from '@/public/color'
-import { Button, Empty, ErrorBox, Field, FilePick, FormDialog, Loading, Panel, Switch, Tag, Textarea, confirm, toast, useAction, useTitle } from '@/ui'
+import { Button, Empty, ErrorBox, Field, FilePick, FormDialog, Loading, Meter, Panel, Switch, Tag, Textarea, confirm, toast, useAction, useTitle } from '@/ui'
 import { Preferences } from '@/ui/preferences'
 import { AskText, PlanFields, ReportView, period, when } from '@/ui/sponsor'
 import { AUDIO } from './music'
@@ -41,7 +42,7 @@ export function SponsorPage() {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [note, setNote] = useState('')
   const [instead, setInstead] = useState(false)
-  const [up, setUp] = useState(false)
+  const [up, setUp] = useState<number | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const d = q.data
   useTitle(d ? `${d.sponsor}, ${d.station}` : '')
@@ -53,9 +54,9 @@ export function SponsorPage() {
   const full = d.asks.filter((x) => x.state === 'draft' || x.state === 'waiting').length >= d.most_waiting
   const upload = async ([file]: File[]) => {
     if (file.size > d.most_bytes) return toast(t('the_file_is_larger_than_n_mb', { n: Math.round(d.most_bytes / 1048576) }), 'error')
-    setUp(true)
+    setUp(0)
     try {
-      await api.upload(`${base}/recording?name=${encodeURIComponent(file.name)}`, file)
+      if (!(await uploadFile(file, base + '/recording', {}, setUp))) throw new Error(t('upload_failed')) // an empty file
       setNote('')
       setInstead(false)
       await again()
@@ -63,7 +64,7 @@ export function SponsorPage() {
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
-      setUp(false)
+      setUp(null)
     }
   }
   const drop = async (x: Ask) => (await confirm({ title: x.plan ? t('take_back_this_request_question') : t('delete_name_question', { name: x.name }), action: x.plan ? t('take_it_back') : t('delete'), danger: true })) && run('d' + x.id, () => api.del(`${base}/asks/${x.id}`).then(again))
@@ -127,8 +128,13 @@ export function SponsorPage() {
               {!full && (
                 <FilePick accept={AUDIO} onFiles={(f) => void upload(f)}>
                   <Upload className="size-4" />
-                  {up ? t('uploading') : t('choose_the_recording')}
+                  {up === null ? t('choose_the_recording') : t('uploading')}
                 </FilePick>
+              )}
+              {up !== null && (
+                <div className="w-full">
+                  <Meter progress value={up} max={1} label={t('uploading')} />
+                </div>
               )}
             </div>
           )}

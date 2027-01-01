@@ -34,7 +34,7 @@ Uno sponsor può fare da solo: mandare la registrazione, chiedere giorni e orari
 
 In quella pagina lo sponsor:
 
-- carica una registrazione fino a 5 minuti e 60 MB, in qualsiasi formato audio comune. OpenRegia la legge dall'inizio alla fine e rifiuta quello che non è un suono, è troppo lungo o è solo silenzio. La riascolta e poi preme **Manda alla stazione**
+- carica una registrazione fino a 5 minuti e 60 MB, in qualsiasi formato audio comune. OpenRegia la legge dall'inizio alla fine e rifiuta quello che non è un suono, è troppo lungo o è solo silenzio. La riascolta e poi preme **Manda alla stazione**. Il file viaggia in pezzi da 8 MB, e riprende da dove era se la connessione cade
 - chiede giorni e orari, e quante volte al giorno
 - legge quante volte è andato in onda e quante persone ascoltavano, e lo scarica in CSV
 
@@ -46,7 +46,7 @@ Buono a sapersi:
 - Uno sponsor vede solo quello che è suo: mai gli altri sponsor, le note che hai scritto su di lui, o il resto della stazione. I totali di chi ascoltava sono gli stessi del **Resoconto**, senza nomi né indirizzi.
 - Per ogni sponsor aspettano al massimo dieci richieste. Poi deve attendere una risposta, o ritirarne una.
 - In onda va una copia in MP3 a 256 kbps fatta da OpenRegia, non il file che hanno mandato.
-- Che cosa si conserva: l'indirizzo per le risposte finché non lo cambi, la registrazione finché non rispondi, e la richiesta con la risposta per 180 giorni. Una registrazione rifiutata viene eliminata subito, una caricata e mai mandata dopo un giorno. Eliminando lo sponsor si elimina tutto, per sempre: annullando torna lo sponsor ma non le richieste, e la pagina va riaperta. Una registrazione accettata resta nella tua musica finché non la elimini lì.
+- Che cosa si conserva: l'indirizzo per le risposte finché non lo cambi, la registrazione finché non rispondi, e la richiesta con la risposta per 180 giorni. Una registrazione rifiutata viene eliminata subito, una caricata e mai mandata, o mai arrivata intera, dopo un giorno. Eliminando lo sponsor si elimina tutto, per sempre: annullando torna lo sponsor ma non le richieste, e la pagina va riaperta. Una registrazione accettata resta nella tua musica finché non la elimini lì.
 - Le registrazioni che aspettano una risposta non sono nel backup. Dopo un ripristino le richieste ci sono, e lo sponsor deve mandare di nuovo il suono.
 
 ## Annunci

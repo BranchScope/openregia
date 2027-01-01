@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { t } from '@/lib/i18n'
+import { lang, t } from '@/lib/i18n'
 import { ApiError } from './api'
 
 export const AUDIO = '.mp3,.flac,.wav,.ogg,.oga,.opus,.m4a,.m4b,.aac,.wma,.aif,.aiff,.mka,.webm,.mp4,audio/*'
@@ -37,7 +37,7 @@ async function send(task: Task) {
   while (offset < task.size) {
     const q = new URLSearchParams({ ...task.params, id: task.id, name: task.name, offset: String(offset), total: String(task.size) })
     try {
-      const r = await fetch(`/api${task.url}?${q}`, { method: 'POST', headers: { 'X-OpenRegia': '1' }, body: task.file.slice(offset, offset + CHUNK) })
+      const r = await fetch(`/api${task.url}?${q}`, { method: 'POST', headers: { 'X-OpenRegia': '1', 'X-Language': lang }, body: task.file.slice(offset, offset + CHUNK) })
       const j = await r.json().catch(() => ({}))
       if (r.status === 409 && j.code === 'resume') {
         offset = Number(r.headers.get('X-Upload-Offset') ?? 0)

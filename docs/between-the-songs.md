@@ -34,7 +34,7 @@ A sponsor can look after themselves: send the recording, ask for days and hours,
 
 On that page the sponsor:
 
-- uploads a recording of up to 5 minutes and 60 MB, in any common sound format. OpenRegia reads it from the beginning to the end and refuses what is not a sound, is too long or is only silence. They hear it again and then press **Send it to the station**
+- uploads a recording of up to 5 minutes and 60 MB, in any common sound format. OpenRegia reads it from the beginning to the end and refuses what is not a sound, is too long or is only silence. They hear it again and then press **Send it to the station**. The file travels in pieces of 8 MB, and goes on from where it was if the connection drops
 - asks for days and hours, and for how many times a day
 - reads how many times they were on air and how many people were listening, and downloads it as CSV
 
@@ -46,7 +46,7 @@ Good to know:
 - A sponsor sees only what is theirs: never the other sponsors, the notes you wrote about them, or the rest of the station. The totals of who was listening are the same as in **Report**, with no names or addresses.
 - At most ten requests wait for each sponsor. After that they have to wait for an answer, or take one back.
 - What goes on air is a copy in MP3 at 256 kbps made by OpenRegia, not the file they sent.
-- What is kept: the address for the answers until you change it, the recording until you answer, and the request with its answer for 180 days. A refused recording is deleted at once, one uploaded and never sent after a day. Deleting the sponsor deletes all of it, for good: undoing brings back the sponsor but not the requests, and the page has to be opened again. An accepted recording stays in your music until you delete it there.
+- What is kept: the address for the answers until you change it, the recording until you answer, and the request with its answer for 180 days. A refused recording is deleted at once, one uploaded and never sent, or that never arrived whole, after a day. Deleting the sponsor deletes all of it, for good: undoing brings back the sponsor but not the requests, and the page has to be opened again. An accepted recording stays in your music until you delete it there.
 - Recordings that wait for an answer are not in the backup. After a restore the requests are there, and the sponsor has to send the sound again.
 
 ## Announcements

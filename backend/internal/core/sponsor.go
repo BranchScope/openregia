@@ -6,6 +6,8 @@ import (
 	"math"
 	"os"
 	"path"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -46,6 +48,7 @@ func (a *App) OpenSponsorDoor(d *model.SponsorDoor, on bool) error {
 		d.Key = Token(18)
 		d.Hash = HashToken(d.Key)
 	}
+	a.DropAdParts(d.CampaignID, 0)
 	return a.DB.Omit("Campaign").Save(d).Error
 }
 
@@ -64,6 +67,25 @@ func (e *Engine) DoorURL(d *model.SponsorDoor) string {
 		return ""
 	}
 	return e.app.URL("/" + e.st.Load().ShortName + "/sponsor/" + d.Key)
+}
+
+// AdPart is how the pieces of a sponsor's file are called until they are all here.
+func AdPart(campaign uint) string { return "sponsor" + utoa(campaign) }
+
+// DropAdParts deletes the files that did not arrive whole, except the newest ones. Those nobody finishes go after a day, with those
+// of the music: see cleanup.
+func (a *App) DropAdParts(campaign uint, leave int) {
+	l, _ := filepath.Glob(a.Path("uploads", AdPart(campaign)+"-*"))
+	at := func(p string) (t time.Time) {
+		if fi, err := os.Stat(p); err == nil {
+			t = fi.ModTime()
+		}
+		return t
+	}
+	slices.SortFunc(l, func(x, y string) int { return at(y).Compare(at(x)) })
+	for _, p := range l[min(leave, len(l)):] {
+		_ = os.Remove(p)
+	}
 }
 
 var readingAd sync.Mutex // one at a time: whoever sends them is not the one who pays for the processor

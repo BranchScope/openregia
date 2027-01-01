@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -298,20 +299,26 @@ func (c *Ctx) mayAsk(d *model.SponsorDoor) error {
 	return nil
 }
 
-// takeAd keeps a recording to one side: the sponsor hears it again before sending it.
+// takeAd keeps a recording to one side: the sponsor hears it again before sending it. It arrives in pieces, like the music.
 func (s *Server) takeAd(c *Ctx, d *model.SponsorDoor) error {
-	if !s.limit.Allow("ad|"+itoa(d.ID), 20, time.Hour) {
-		return errSlow
+	if total, _ := strconv.ParseInt(c.Q("total"), 10, 64); total <= 0 || total > core.AdBytes {
+		return bad("upload_interrupted_or_file_too_large")
 	}
 	if err := c.mayAsk(d); err != nil {
 		return err
 	}
-	if !c.App.HasRoom(2 * core.AdBytes) {
-		return bad("the_disk_is_full")
+	if offset, _ := strconv.ParseInt(c.Q("offset"), 10, 64); offset == 0 { // a file begins here, whatever its name is
+		if !s.limit.Allow("ad|"+itoa(d.ID), 20, time.Hour) {
+			return errSlow
+		}
+		c.App.DropAdParts(d.CampaignID, 1) // two at most: what never arrives whole must not fill the disk
 	}
-	tmp, err := saveTemp(c, core.AdBytes)
+	tmp, err := receivePart(c, core.AdPart(d.CampaignID))
 	if err != nil {
 		return err
+	}
+	if tmp == "" {
+		return c.JSON(map[string]any{"done": false})
 	}
 	defer os.Remove(tmp)
 	name := path.Base(strings.ReplaceAll(core.Clean(c.Q("name")), "\\", "/"))
@@ -320,7 +327,7 @@ func (s *Server) takeAd(c *Ctx, d *model.SponsorDoor) error {
 	if err := c.App.TakeAd(x, tmp); err != nil {
 		return &Error{400, err, ""}
 	}
-	return c.JSON(x)
+	return c.JSON(map[string]any{"done": true, "ask": x})
 }
 
 // sendAsk puts a request in front of the station: a recording that was just uploaded, or days and hours.
