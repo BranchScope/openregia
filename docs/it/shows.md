@@ -10,7 +10,7 @@ La pagina pubblica elenca i programmi e dice quale è in onda. Ogni programma ha
 
 ### Registrazioni che diventano puntate
 
-Se la registrazione delle dirette è accesa, nella pagina **Audio**, ogni registrazione dei DJ di un programma compare accanto al programma. **Pubblica come puntata** la mette in un podcast, che OpenRegia crea la prima volta. Può succedere anche da solo, con **Pubblica da sola ogni registrazione**.
+Se la registrazione delle dirette è accesa, nella pagina **Audio**, ogni registrazione dei DJ di un programma compare accanto al programma. **Pubblica come puntata** la mette in un podcast, che OpenRegia crea la prima volta. Può succedere anche da solo, con **Pubblica da sola ogni registrazione**. Se vuoi, prima OpenRegia [ne pulisce il suono](going-live.md#registrazioni-che-suonano-bene-da-sole).
 
 All'inizio l'opzione è spenta: per far riascoltare una registrazione, la musica che c'è dentro di solito richiede una licenza che una web radio non ha. Un programma di solo parlato non ha questo problema.
 

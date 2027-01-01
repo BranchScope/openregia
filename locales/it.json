@@ -536,7 +536,65 @@
     "fade_out": "Dissolvenza in uscita",
     "measured_loudness_lufs": "Misurato: {loudness} LUFS",
     "search_by_title_artist_or_album": "Cerca per titolo, artista o album",
-    "no_tracks_found_sentence": "Nessun brano trovato."
+    "no_tracks_found_sentence": "Nessun brano trovato.",
+    "doubles": "Doppioni",
+    "find_doubles": "Trova i doppioni dal suono",
+    "find_doubles_help": "Questi brani hanno lo stesso titolo e lo stesso artista. Doppioni riconosce la stessa registrazione dal suono, anche con nomi diversi.",
+    "doubles_intro": "La stessa registrazione presente più volte nell'archivio, anche con nomi diversi. Scegli la copia che resta: prende il posto delle altre in playlist, richieste e statistiche.",
+    "doubles_how": "OpenRegia ascolta ogni brano una volta sola, in sottofondo, e poi ti dice quali sono la stessa registrazione. Non elimina niente finché non lo dici tu.",
+    "look_for_doubles": "Cerca i doppioni",
+    "listening_to_the_library": "Ascoltati {done} brani su {total}.",
+    "about_time_to_go": "Mancano circa {time}.",
+    "doubles_in_the_background": "Un brano alla volta, quando il server non ha di meglio da fare. Puoi chiudere la pagina: se il server si riavvia, riprende da qui.",
+    "n_tracks_not_listened_to": {
+      "one": "{n} brano non è ancora stato ascoltato.",
+      "other": "{n} brani non sono ancora stati ascoltati."
+    },
+    "n_tracks_listened_to": {
+      "one": "L'unico brano che c'è è stato ascoltato.",
+      "other": "Tutti i {n} brani sono stati ascoltati."
+    },
+    "listen_to_new_tracks_too": "Ascolta anche i brani nuovi",
+    "listen_to_new_tracks_help": "Entro dieci minuti dall'arrivo di un brano trovi qui se lo avevi già.",
+    "same_recording": "Stessa registrazione",
+    "similar_not_the_same": "Simili, non uguali",
+    "set_apart": "Separati da te",
+    "similar_explained": "Due versioni di una canzone: una accorciata, una più lunga, una con una parola coperta. Sono qui solo da ascoltare.",
+    "n_recordings_take": {
+      "one": "{n} registrazione ha altre copie, che occupano {size}",
+      "other": "{n} registrazioni hanno altre copie, che occupano {size}"
+    },
+    "no_doubles": "Niente da mostrare",
+    "nobody_has_looked_yet": "Premi Cerca i doppioni per cominciare.",
+    "nothing_set_apart": "Non hai separato nessun brano",
+    "suggested": "Consigliata",
+    "was_saved_at": "Suona come a {kbps} kbit/s",
+    "was_saved_at_help": "Sopra i {khz} kHz non c'è suono, mentre un'altra copia ce l'ha: questo file è stato fatto da uno peggiore.",
+    "lacks_seconds": "Mancano {n} s di musica",
+    "keep_this_copy": "Tieni {file}",
+    "names_say_versions": "I nomi parlano di versioni diverse, come live o remix. Ascoltale prima di scegliere.",
+    "it_will_be_called": "Si chiamerà {name}, come nell'altra copia.",
+    "delete_n_files": {
+      "one": "Eliminare {n} file?",
+      "other": "Eliminare {n} file?"
+    },
+    "keep_explained": "{file} resta, e prende il posto delle altre copie in playlist, richieste, voti e statistiche. Riceve i dati e i punti di attacco che non ha. Gli altri file vengono eliminati.",
+    "keep_all_explained": "Per ogni registrazione di questa pagina resta la copia che vedi scelta, e prende il posto delle altre ovunque. Gli altri file vengono eliminati. I gruppi i cui nomi parlano di versioni diverse restano come sono.",
+    "keep_and_delete": "Tieni ed elimina",
+    "keep_and_delete_others": {
+      "one": "Tieni quella scelta, elimina l'altra",
+      "other": "Tieni quella scelta, elimina le altre {n}"
+    },
+    "they_are_not_the_same": "Non sono uguali",
+    "this_one_is_not_the_same": "Questa non è uguale",
+    "compare_them_again": "Rimettili insieme",
+    "they_differ_from": "Cominciano a differire a {time}.",
+    "remembered": "Me ne ricorderò",
+    "keep_all_intro": "Finito di ascoltare? Puoi tenere in una volta la copia scelta di tutte le registrazioni di questa pagina.",
+    "keep_for_n": {
+      "one": "Tieni la copia scelta di {n} registrazione",
+      "other": "Tieni le copie scelte di {n} registrazioni"
+    }
   },
   "my_account": {
     "my_profile": "Il mio profilo",
@@ -700,7 +758,26 @@
     "here_youll_find_who_broadcast": "Qui trovi chi ha trasmesso, quando e per quanto, con la registrazione da riascoltare.",
     "recording": "Registrazione",
     "delete_this_show": "Eliminare questa diretta?",
-    "the_recording_is_deleted_too": "Anche la registrazione viene cancellata. Non si può annullare."
+    "the_recording_is_deleted_too": "Anche la registrazione viene cancellata. Non si può annullare.",
+    "clean_up_the_sound": "Pulisci il suono",
+    "clean_up_intro": "Toglie fruscio ed eco, porta tutte le voci allo stesso volume e tiene la musica più bassa sotto chi parla. Crea un secondo file: la registrazione resta com'è.",
+    "clean_up": "Pulisci",
+    "clean_it_again": "Pulisci di nuovo",
+    "cleaning_up": "Pulizia in corso",
+    "cleaning_waits": "In attesa: comincia quando nessuno è in diretta e il server ha tempo libero.",
+    "cleaning_paused": "In pausa al {done}%: qualcuno è in diretta, o il server è occupato. Riprende da sola.",
+    "cleaned_from_the_mix_alone": "Questa diretta non ha le voci separate, quindi si possono correggere solo il rumore dietro al parlato e le differenze di volume: l'eco resta, e anche la musica sotto le voci. Per ottenere di più attiva «Registra anche ogni voce per conto suo» in Audio, Dirette e ritardo.",
+    "compare_the_two": "Confronta i due",
+    "original": "Originale",
+    "cleaned_up": "Pulita",
+    "compare_help": "Cambia mentre suona: riprende dallo stesso punto.",
+    "use_the_cleaned_copy": "Usa la copia pulita",
+    "use_the_cleaned_copy_help": "Nei podcast, nei video brevi, nel montaggio dalle parole e nei download di questa pagina.",
+    "the_episode_has_its_own_file": "Da questa registrazione è già nata una puntata, che ha un file suo.",
+    "the_episode_has_this_sound": "La puntata ha il suono che hai scelto",
+    "delete_the_cleaned_copy": "Eliminare la copia pulita?",
+    "cleaned_copy_ready": "Copia pulita pronta",
+    "not_cleaned": "Non pulita"
   },
   "played_tracks": {
     "search_for_a_track": "Cerca un brano",
@@ -1950,7 +2027,13 @@
     "source_mount": "Mount della sorgente",
     "source_user": "Utente della sorgente",
     "source_password": "Password della sorgente",
-    "list_it_in_the_servers_directory": "Elencalo nella directory del server"
+    "list_it_in_the_servers_directory": "Elencalo nella directory del server",
+    "clean_up_the_recordings": "Pulisci le registrazioni",
+    "clean_up_the_recordings_help": "Meno fruscio ed eco, tutte le voci allo stesso volume, la musica più bassa sotto chi parla. Il server lo fa quando ha tempo libero, e l'originale resta.",
+    "clean_up_without_the_voices": "Attiva anche le voci una per una: con la sola registrazione può solo abbassare il rumore e pareggiare il volume.",
+    "clean_copy_beside": "Crea una copia pulita",
+    "clean_copy_in_place": "Creala e usala al posto dell'originale",
+    "leave_them_as_they_are": "No, lasciale come sono"
   },
   "integrations": {
     "tell_other_services_when_something_happens": "Avvisa altri servizi quando succede qualcosa in onda: un nuovo brano, un DJ in diretta, un silenzio.",
@@ -2606,7 +2689,11 @@
     "the_server_is_too_busy_to_try": "Il server è già troppo occupato per provare: fallo quando ha meno da fare",
     "trial_with_pretend_listeners": "Prova con ascoltatori finti",
     "write_the_speed_in_mbit": "Scrivi la velocità in Mbit/s, da 0 a 1.000.000",
-    "the_pretend_listeners_stopped_error": "Gli ascoltatori finti si sono fermati da soli: {error}"
+    "the_pretend_listeners_stopped_error": "Gli ascoltatori finti si sono fermati da soli: {error}",
+    "these_tracks_changed_reload": "Nel frattempo questi brani sono cambiati: ricarica la pagina e scegli di nuovo.",
+    "there_is_no_cleaned_copy": "Non c'è ancora una copia pulita",
+    "recordings_over_n_hours_are_not_cleaned": "Le registrazioni più lunghe di {n} ore non vengono pulite",
+    "cleaning_needs_n_gb_free": "Servono {n} GB liberi sul disco del server, e ce ne sono {free}. Elimina qualcosa e riprova."
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -2795,7 +2882,15 @@
     "how_many_listeners_the_server_can_take": "Quanti ascoltatori regge il server",
     "try_with_pretend_listeners": "Prova con ascoltatori finti",
     "write_how_fast_the_line_is": "Scrive quanto in fretta il server manda verso internet",
-    "stop_the_pretend_listeners": "Ferma gli ascoltatori finti"
+    "stop_the_pretend_listeners": "Ferma gli ascoltatori finti",
+    "the_same_recordings_in_the_library": "Le stesse registrazioni nell'archivio: kind è same, similar o apart",
+    "look_for_the_same_recordings": "Cerca le stesse registrazioni: mode è once, always o vuoto per fermare",
+    "keep_one_copy_of_a_recording": "Tieni una copia di una registrazione ed elimina le altre",
+    "say_that_two_tracks_are_not_the_same": "Dì che due brani non sono la stessa registrazione",
+    "the_cleaned_copy_of_a_recording": "La copia pulita di una registrazione",
+    "make_the_cleaned_copy_of_a_recording": "Crea la copia pulita di una registrazione",
+    "choose_between_a_recording_and_its_cleaned_copy": "Scegli tra una registrazione e la sua copia pulita",
+    "delete_the_cleaned_copy_of_a_recording": "Elimina la copia pulita di una registrazione"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",

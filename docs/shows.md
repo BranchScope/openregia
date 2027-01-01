@@ -10,7 +10,7 @@ The public page lists the shows and says which one is on air. Each show has its 
 
 ### Recordings that become episodes
 
-If the recording of live shows is on, in the **Audio** page, every recording of the DJs of a show appears next to it. **Publish as an episode** puts it in a podcast, which OpenRegia creates the first time. It can also happen by itself, with **Publish every recording by itself**.
+If the recording of live shows is on, in the **Audio** page, every recording of the DJs of a show appears next to it. **Publish as an episode** puts it in a podcast, which OpenRegia creates the first time. It can also happen by itself, with **Publish every recording by itself**. If you like, OpenRegia [cleans up their sound](going-live.md#recordings-that-sound-good-by-themselves) first.
 
 That option is off to begin with: to let people hear a recording again, the music inside usually needs a license that a web radio does not have. A show where people only talk has no such problem.
 

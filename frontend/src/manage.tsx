@@ -35,6 +35,7 @@ const Overview = page(() => import('./pages/overview'), 'Overview')
 const QueuePage = page(() => import('./pages/queue'), 'QueuePage')
 const MusicPage = page(() => import('./pages/music'), 'MusicPage')
 const FindPage = page(() => import('./pages/find'), 'FindPage')
+const DoublesPage = page(() => import('./pages/doubles'), 'DoublesPage')
 const playlists = () => import('./pages/playlists')
 const PlaylistsPage = page(playlists, 'PlaylistsPage')
 const PlaylistPage = page(playlists, 'PlaylistPage')
@@ -209,6 +210,7 @@ export function Manage() {
           <Route path="queue" element={<QueuePage />} />
           <Route path="music" element={<MusicPage />} />
           <Route path="music/find" element={<FindPage />} />
+          <Route path="music/doubles" element={<DoublesPage />} />
           <Route path="playlists" element={<PlaylistsPage />} />
           <Route path="playlists/:id" element={<PlaylistPage />} />
           <Route path="schedule" element={<CalendarPage />} />

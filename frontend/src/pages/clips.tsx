@@ -29,7 +29,7 @@ export function ClipsPage() {
         </LinkButton>
       }
     >
-      {q.error ? <ErrorBox error={q.error} /> : !d ? <Loading /> : d.transcript ? <Chooser rec={rec} x={d.transcript} /> : <Begin rec={rec} d={d} again={() => void q.refetch()} />}
+      {q.error ? <ErrorBox error={q.error} /> : !d ? <Loading /> : d.transcript ? <Chooser rec={rec} x={d.transcript} clean={d.recording.clean} /> : <Begin rec={rec} d={d} again={() => void q.refetch()} />}
       <Made rec={rec} />
     </Page>
   )
@@ -99,7 +99,7 @@ export function Begin({ rec, d, again, intro = t('short_videos_intro'), action =
   )
 }
 
-function Chooser({ rec, x }: { rec: number; x: Transcript }) {
+function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean }) {
   const s = useStation()
   const qc = useQueryClient()
   const { busy, run } = useAction()
@@ -150,7 +150,7 @@ function Chooser({ rec, x }: { rec: number; x: Transcript }) {
       <audio
         ref={sound}
         preload="metadata"
-        src={here(`/api${s.base}/broadcasts/${rec}/audio`)}
+        src={here(`/api${s.base}/broadcasts/${rec}/audio${clean ? '?clean=1' : ''}`)}
         onTimeUpdate={(e) => {
           const now = e.currentTarget.currentTime
           if (now >= until.current) stop()

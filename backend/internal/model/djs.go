@@ -35,6 +35,13 @@ type LiveSession struct {
 	EditedSize    int64       `json:"edited_size"`
 	EditedLength  float64     `json:"edited_length"`
 	Cuts          []audio.Cut `gorm:"serializer:json;type:jsonb" json:"-"`
+	CleanPath     string      `json:"clean_path"` // the copy with a better sound
+	CleanSize     int64       `json:"clean_size"`
+	CleanWay      string      `json:"clean_way"`   // voices: made from each voice on its own. mix: from the recording alone
+	CleanState    string      `json:"clean_state"` // waiting, working, error
+	CleanError    string      `json:"-"`
+	CleanUsed     bool        `json:"clean_used"` // it stands in for the recording, wherever this is used
+	CleanFirst    bool        `json:"-"`          // the podcasts and the automations wait for it
 	VideoPath     string      `json:"video_path"`
 	VideoSize     int64       `json:"video_size"`
 	VoicesPath    string      `json:"voices_path"` // each person on their own, in one archive
@@ -64,4 +71,12 @@ type DJChat struct {
 	ChatID     int64 `gorm:"index"`
 	Locale     string
 	CreatedAt  time.Time
+}
+
+// Sound is the file to use for a show: the recording or its cleaned copy, as the station wants.
+func (l *LiveSession) Sound() string {
+	if l.CleanUsed && l.CleanPath != "" {
+		return l.CleanPath
+	}
+	return l.RecordingPath
 }

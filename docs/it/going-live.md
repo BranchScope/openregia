@@ -79,6 +79,37 @@ Le telecamere possono restare piccole in un angolo, di fianco all'immagine, o na
 
 Con **Audio > Dirette e ritardo > Registra anche ogni voce per conto suo** la registrazione arriva con un file in più per ogni voce: chi conduce e ogni ospite, tutti con lo stesso inizio. Li trovi in **DJ e registrazioni**, accanto alla registrazione, per mixare di nuovo la puntata con un programma come Audacity o Reaper. All'inizio è spento, perché occupa più spazio sul disco.
 
+## Registrazioni che suonano bene da sole
+
+_Dalla versione 1.11.0._ OpenRegia può pulire la registrazione di una diretta: meno fruscio ed eco, tutte le voci allo stesso volume, la musica più bassa sotto chi parla. Crea un secondo file, e la registrazione resta com'è.
+
+- **Per una sola registrazione**: in **Stazione > DJ e registrazioni** premi le stelline accanto, poi **Pulisci**. Quando è pronta puoi passare da **Originale** a **Pulita** mentre suona.
+- **Per tutte**: in **Stazione > Audio > Dirette e ritardo**, alla voce **Pulisci le registrazioni**. Scegli se la copia resta accanto all'originale o se viene usata al suo posto. All'inizio è spento.
+
+Con **Usa la copia pulita** acceso, i podcast, i video brevi, il montaggio dalle parole e i download di quella pagina prendono la copia pulita. Una puntata già uscita tiene il suo file finché non premi **Mettila nella puntata**.
+
+**Funziona molto meglio con le voci una per una.** Accendi **Registra anche ogni voce per conto suo**, qui sopra. Così ogni voce viene pulita a parte e rimessa al suo posto, e solo dove OpenRegia la sente anche nella registrazione. Nelle nostre prove niente di quello che era stato detto a microfono chiuso è uscito, ma è una stima fatta ascoltando: se è stato detto qualcosa di privato, controlla quel punto prima di pubblicare. Senza le voci separate OpenRegia ha solo la registrazione finita. Abbassa il rumore dietro al parlato e pareggia il volume, ma l'eco resta, e anche la musica sotto le voci.
+
+| In una diretta creata per le prove | Prima | Dopo, con le voci | Dopo, dalla sola registrazione |
+|---|---|---|---|
+| Distanza tra la voce più forte e la più debole | 14 dB | 1 dB | 5 dB |
+| Rumore nelle pause, rispetto alla voce | 30 dB più basso | 67 dB più basso | 38 dB più basso |
+| Musica mentre qualcuno parla, rispetto a quando è sola | 10 dB più bassa | 20 dB più bassa | com'era |
+| Volume dell'insieme | -19 LUFS | -16 LUFS | -16 LUFS |
+
+**Quando lo fa**
+
+- Una registrazione alla volta, con la priorità più bassa. Un'ora con due voci richiede circa cinque minuti di un core del processore, e due senza le voci separate.
+- Mai mentre qualcuno è in diretta su questo server, o mentre il processore è occupato con altro. Si ferma dov'è e riprende più tardi. Dopo un riavvio del server ricomincia quella registrazione.
+- Se puntate o automazioni aspettano la copia pulita, aspettano sei ore al massimo. Poi prendono la registrazione com'è.
+
+**Buono a sapersi**
+
+- Le voci qui sopra sono create da un computer. Con persone, microfoni e stanze vere il risultato cambia: ascolta prima di pubblicare.
+- Un'eco forte si attenua, non sparisce. Le parole coperte da un rumore non tornano.
+- Le registrazioni più lunghe di sei ore restano come sono.
+- Mentre lavora serve spazio sul disco del server: circa 1,5 GB liberi per un'ora. Poi la copia occupa più o meno quanto la registrazione.
+
 ## Telefonate, sperimentali
 
 > **È una beta.** È stata provata con un operatore telefonico finto, fatto per le prove, e non ancora con i veri operatori. Prima di dire un numero in onda, chiamalo tu. Se qualcosa non va, spegnila: il resto della trasmissione non dipende da lei. Se la provi, [raccontaci com'è andata](https://github.com/BranchScope/openregia/issues), con il nome dell'operatore.

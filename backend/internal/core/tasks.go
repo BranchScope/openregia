@@ -58,6 +58,7 @@ func (a *App) runScheduler() {
 		{10, 0, guard("podcast", a.SyncPodcasts)},
 		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
+		{10, 8, guard("doubles", a.resumeDoubles)},
 		{60, 2, guard("updates", a.checkUpdates)},
 		{5, 1, guard("page of the month", a.PostMonths)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
@@ -72,6 +73,7 @@ func (a *App) runScheduler() {
 	if !a.Passive() {
 		a.resumeMoves()
 		a.resumeClips()
+		go a.resumeDoubles()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer minute.Stop()
@@ -107,6 +109,7 @@ func (a *App) autostart() {
 	if a.Cfg.DisableEngines || a.Passive() {
 		return
 	}
+	go a.cleanRecordings()
 	var ids []uint // a standby server that takes over has not met them yet
 	a.DB.Model(&model.Station{}).Where("is_enabled").Order("id").Pluck("id", &ids)
 	for _, id := range ids {
@@ -214,6 +217,9 @@ func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 		return nil
 	}
 	if err := a.ForgetEdit(st, s); err != nil {
+		return err
+	}
+	if err := a.ForgetClean(st, s); err != nil {
 		return err
 	}
 	d, err := a.Driver(st.RecordingsStorageID)

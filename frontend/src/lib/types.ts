@@ -48,7 +48,7 @@ export interface Broadcast {
   encode_on_demand: boolean
   dj_timeout: number
   after_live?: '' | 'next'
-  record_streams: boolean; record_voices: boolean
+  record_streams: boolean; record_voices: boolean; clean_recordings?: '' | 'copy' | 'use'
   live_message: string
   processing: 'none' | 'soft' | 'radio' | 'voice' | 'stereotool'
   stereo_tool_library: string
@@ -772,7 +772,7 @@ export interface TranscriptState {
   fast: number
   precise: number
   prefer_precise: boolean
-  recording: { id: number; start: string; end: string | null; host: string; here: boolean }
+  recording: { id: number; start: string; end: string | null; host: string; here: boolean; clean: boolean }
 }
 /** The copy of a recording without the pieces taken out. */
 export interface RecordingEdit {
@@ -781,6 +781,17 @@ export interface RecordingEdit {
   ready: boolean
   size: number
   length: number
+  episode: number | null
+  clean: boolean
+}
+/** The copy of a recording with a better sound. */
+export interface Cleaned {
+  state: { status: 'none' | 'waiting' | 'working' | 'ready' | 'error'; progress: number; paused: boolean; error: string }
+  ready: boolean
+  way: '' | 'voices' | 'mix'
+  size: number
+  used: boolean
+  voices: boolean
   episode: number | null
 }
 /** A short video for social media. */
@@ -901,6 +912,9 @@ export interface LiveSession {
   video_size: number
   voices_path: string
   voices_size: number
+  clean_path: string
+  clean_state: '' | 'waiting' | 'working' | 'error'
+  clean_used: boolean
   client: string
   streamer?: Streamer
 }

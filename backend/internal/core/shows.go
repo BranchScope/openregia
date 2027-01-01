@@ -135,7 +135,7 @@ func (a *App) episodeOf(st *model.Station, p *model.Podcast, l *model.LiveSessio
 	return e, a.DB.Model(l).Update("episode_id", e.ID).Error
 }
 
-// ReplaceEpisode puts the edited copy of a recording in the episode already made from it.
+// ReplaceEpisode puts the sound a recording has now, edited or cleaned, in the episode already made from it.
 func (a *App) ReplaceEpisode(st *model.Station, l *model.LiveSession) error {
 	var e model.Episode
 	if err := a.DB.Preload("Podcast").First(&e, *l.EpisodeID).Error; err != nil {
@@ -156,7 +156,7 @@ func (a *App) ReplaceEpisode(st *model.Station, l *model.LiveSession) error {
 	return nil
 }
 
-// episodeSound fills an episode with a recording, or with its edited copy if there is one.
+// episodeSound fills an episode with a recording, with its cleaned copy if that is the one to use, or with the edited one if there is one.
 func (a *App) episodeSound(st *model.Station, p *model.Podcast, l *model.LiveSession, e *model.Episode) error {
 	from, err := a.Driver(st.RecordingsStorageID)
 	if err != nil {
@@ -166,7 +166,7 @@ func (a *App) episodeSound(st *model.Station, p *model.Podcast, l *model.LiveSes
 	if err != nil {
 		return err
 	}
-	file := cmp.Or(l.EditedPath, l.RecordingPath)
+	file := cmp.Or(l.EditedPath, l.Sound())
 	in, err := from.Open(file)
 	if err != nil {
 		return i18n.Err("the_recording_is_no_longer_there")

@@ -35,3 +35,22 @@ Li legge dal file. Se il file li elenca già uno per uno, vale quell'elenco. Alt
 Una virgola separa due artisti, tranne nei nomi molto conosciuti come *Tyler, The Creator* ed *Earth, Wind & Fire*. Una "&" nell'artista no, perché spesso fa parte del nome di un gruppo. Quello che si legge in onda non cambia.
 
 Se uno è sbagliato, apri il brano in **Musica** e correggi i suoi **Artisti**: quello che scrivi lì resta.
+
+## La stessa registrazione due volte
+
+_Dalla versione 1.11.0._ Un archivio cresciuto negli anni contiene la stessa canzone più volte, con nomi diversi. **Stazione > Musica**, poi il menu **⋮** e **Trova i doppioni dal suono**, li riconosce ascoltandoli.
+
+1. Premi **Cerca i doppioni**. OpenRegia ascolta ogni brano una volta sola, uno alla volta e con la priorità più bassa: circa mezzo secondo per brano, quindi un archivio di 50.000 richiede più o meno otto ore. Puoi chiudere la pagina, e un riavvio non fa perdere il lavoro.
+2. In **Stessa registrazione** trovi i gruppi. Una copia è già scelta, e la pagina dice perché le altre sono peggiori: qualità più bassa, secondi di musica mancanti, oppure un file nato da uno peggiore. Ascoltale, e se vuoi scegline un'altra.
+3. Premi **Tieni quella scelta, elimina l'altra**. La copia che resta prende il posto delle altre in playlist, coda, richieste, voti, classifiche e cronologia, e riceve i dati e i punti di attacco che non aveva. **Gli altri file vengono eliminati.**
+
+Non viene eliminato niente finché non premi quel pulsante. Se due brani non sono uguali premi **Non sono uguali**: non vengono più proposti.
+
+Con **Ascolta anche i brani nuovi** quello che arriva dopo viene confrontato entro dieci minuti. All'inizio è spento.
+
+**Buono a sapersi**
+
+- Volume, formato, un inizio tagliato o qualche secondo di silenzio non contano. Una versione dal vivo, un remix, una cover o una versione radiofonica non sono la stessa registrazione: al massimo compaiono in **Simili, non uguali**, solo da ascoltare.
+- È stato provato su musica creata per le prove, con 1.028 coppie di copie e 655.774 coppie di canzoni diverse, senza errori. Il tuo archivio è un'altra cosa: una cover suonata nota per nota come l'originale può sembrare uguale, quindi ascolta prima di eliminare.
+- I brani più lunghi di tre ore o più corti di circa cinque secondi restano fuori.
+- Le stazioni che usano lo stesso spazio di archiviazione ne condividono i file: quello che tieni o elimini qui cambia per tutte.

@@ -536,7 +536,65 @@
     "fade_out": "Fade out",
     "measured_loudness_lufs": "Measured: {loudness} LUFS",
     "search_by_title_artist_or_album": "Search by title, artist or album",
-    "no_tracks_found_sentence": "No tracks found."
+    "no_tracks_found_sentence": "No tracks found.",
+    "doubles": "Doubles",
+    "find_doubles": "Find the doubles by their sound",
+    "find_doubles_help": "These tracks have the same title and artist. Doubles recognizes the same recording from its sound, even under other names.",
+    "doubles_intro": "The same recording more than once in the library, even under different names. Choose the copy that stays: it takes the place of the others in playlists, requests and statistics.",
+    "doubles_how": "OpenRegia listens to every track once, in the background, and then tells you which ones are the same recording. Nothing is deleted until you say so.",
+    "look_for_doubles": "Look for doubles",
+    "listening_to_the_library": "{done} tracks of {total} listened to.",
+    "about_time_to_go": "About {time} to go.",
+    "doubles_in_the_background": "One track at a time, when the server has nothing better to do. You can close this page: if the server restarts, it goes on from here.",
+    "n_tracks_not_listened_to": {
+      "one": "{n} track hasn't been listened to yet.",
+      "other": "{n} tracks haven't been listened to yet."
+    },
+    "n_tracks_listened_to": {
+      "one": "The only track there is has been listened to.",
+      "other": "All {n} tracks have been listened to."
+    },
+    "listen_to_new_tracks_too": "Listen to the new tracks too",
+    "listen_to_new_tracks_help": "Within ten minutes of a track arriving you find here whether you already had it.",
+    "same_recording": "Same recording",
+    "similar_not_the_same": "Similar, not the same",
+    "set_apart": "Set apart",
+    "similar_explained": "Two versions of a song: an edit, a longer one, one with a word covered. They are here only to listen to.",
+    "n_recordings_take": {
+      "one": "{n} recording has other copies, which take {size}",
+      "other": "{n} recordings have other copies, which take {size}"
+    },
+    "no_doubles": "Nothing to show",
+    "nobody_has_looked_yet": "Press Look for doubles to start.",
+    "nothing_set_apart": "You haven't set any tracks apart",
+    "suggested": "Suggested",
+    "was_saved_at": "Sounds like {kbps} kbit/s",
+    "was_saved_at_help": "There is no sound above {khz} kHz, while another copy has it: this file was made from a worse one.",
+    "lacks_seconds": "{n} s of music missing",
+    "keep_this_copy": "Keep {file}",
+    "names_say_versions": "The names talk about different versions, such as live or remix. Listen to them before choosing.",
+    "it_will_be_called": "It will be called {name}, as in the other copy.",
+    "delete_n_files": {
+      "one": "Delete {n} file?",
+      "other": "Delete {n} files?"
+    },
+    "keep_explained": "{file} stays, and takes the place of the other copies in playlists, requests, votes and statistics. It gets the details and the cue points it doesn't have. The other files are deleted.",
+    "keep_all_explained": "For each recording on this page the copy you see chosen stays, and takes the place of the others everywhere. The other files are deleted. Groups whose names talk about different versions are left alone.",
+    "keep_and_delete": "Keep and delete",
+    "keep_and_delete_others": {
+      "one": "Keep the chosen one, delete the other",
+      "other": "Keep the chosen one, delete the other {n}"
+    },
+    "they_are_not_the_same": "They are not the same",
+    "this_one_is_not_the_same": "This one is not the same",
+    "compare_them_again": "Put them back together",
+    "they_differ_from": "They begin to differ at {time}.",
+    "remembered": "Remembered",
+    "keep_all_intro": "Done listening? You can keep the chosen copy of all the recordings on this page at once.",
+    "keep_for_n": {
+      "one": "Keep the chosen copy of {n} recording",
+      "other": "Keep the chosen copies of {n} recordings"
+    }
   },
   "my_account": {
     "my_profile": "My profile",
@@ -700,7 +758,26 @@
     "here_youll_find_who_broadcast": "Here you'll find who broadcast, when and for how long, with the recording to listen to again.",
     "recording": "Recording",
     "delete_this_show": "Delete this show?",
-    "the_recording_is_deleted_too": "The recording is deleted too. This can't be undone."
+    "the_recording_is_deleted_too": "The recording is deleted too. This can't be undone.",
+    "clean_up_the_sound": "Clean up the sound",
+    "clean_up_intro": "Takes away hiss and echo, brings every voice to the same volume and keeps the music lower under who talks. It makes a second file: the recording stays as it is.",
+    "clean_up": "Clean it up",
+    "clean_it_again": "Clean it again",
+    "cleaning_up": "Cleaning up",
+    "cleaning_waits": "Waiting its turn: it begins when nobody is live and the server has time to spare.",
+    "cleaning_paused": "Paused at {done}%: somebody is live, or the server is busy. It goes on by itself.",
+    "cleaned_from_the_mix_alone": "This show has no separate voices, so only the noise behind the talk and the differences in volume can be fixed: the echo stays, and so does the music under the voices. For more, turn on “Record each voice on its own too” in Audio, Live shows and delay.",
+    "compare_the_two": "Compare the two",
+    "original": "Original",
+    "cleaned_up": "Cleaned up",
+    "compare_help": "Switch while it plays: it goes on from the same moment.",
+    "use_the_cleaned_copy": "Use the cleaned copy",
+    "use_the_cleaned_copy_help": "In the podcasts, the short videos, the editing from the words and the downloads of this page.",
+    "the_episode_has_its_own_file": "An episode was already made from this recording, and it has its own file.",
+    "the_episode_has_this_sound": "The episode has the sound you chose",
+    "delete_the_cleaned_copy": "Delete the cleaned copy?",
+    "cleaned_copy_ready": "Cleaned copy ready",
+    "not_cleaned": "Not cleaned up"
   },
   "played_tracks": {
     "search_for_a_track": "Search for a track",
@@ -1947,7 +2024,13 @@
     "source_mount": "Source mount",
     "source_user": "Source user",
     "source_password": "Source password",
-    "list_it_in_the_servers_directory": "List it in the server's directory"
+    "list_it_in_the_servers_directory": "List it in the server's directory",
+    "clean_up_the_recordings": "Clean up the recordings",
+    "clean_up_the_recordings_help": "Less hiss and echo, every voice at the same volume, the music lower under who talks. The server does it when it has time to spare, and the original stays.",
+    "clean_up_without_the_voices": "Turn on the voices one by one too: with the recording alone it can only lower the noise and even out the volume.",
+    "clean_copy_beside": "Make a cleaned copy",
+    "clean_copy_in_place": "Make it, and use it in place of the original",
+    "leave_them_as_they_are": "No, leave them as they are"
   },
   "integrations": {
     "tell_other_services_when_something_happens": "Tell other services when something happens on air: a new track, a DJ going live, a silence.",
@@ -2603,7 +2686,11 @@
     "the_server_is_too_busy_to_try": "The server is already too busy to try: do it when it has less to do",
     "trial_with_pretend_listeners": "Trial with pretend listeners",
     "write_the_speed_in_mbit": "Write the speed in Mbit/s, from 0 to 1,000,000",
-    "the_pretend_listeners_stopped_error": "The pretend listeners stopped by themselves: {error}"
+    "the_pretend_listeners_stopped_error": "The pretend listeners stopped by themselves: {error}",
+    "these_tracks_changed_reload": "These tracks have changed in the meantime: reload the page and choose again.",
+    "there_is_no_cleaned_copy": "There is no cleaned copy yet",
+    "recordings_over_n_hours_are_not_cleaned": "Recordings longer than {n} hours are not cleaned up",
+    "cleaning_needs_n_gb_free": "This needs {n} GB free on the disk of the server, and there are {free} GB. Delete something and try again."
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -2792,7 +2879,15 @@
     "how_many_listeners_the_server_can_take": "How many listeners the server can take",
     "try_with_pretend_listeners": "Try with pretend listeners",
     "write_how_fast_the_line_is": "Write how fast the server sends to the internet",
-    "stop_the_pretend_listeners": "Stop the pretend listeners"
+    "stop_the_pretend_listeners": "Stop the pretend listeners",
+    "the_same_recordings_in_the_library": "The same recordings in the library: kind is same, similar or apart",
+    "look_for_the_same_recordings": "Look for the same recordings: mode is once, always or empty to stop",
+    "keep_one_copy_of_a_recording": "Keep one copy of a recording and delete the others",
+    "say_that_two_tracks_are_not_the_same": "Say that two tracks are not the same recording",
+    "the_cleaned_copy_of_a_recording": "The cleaned copy of a recording",
+    "make_the_cleaned_copy_of_a_recording": "Make the cleaned copy of a recording",
+    "choose_between_a_recording_and_its_cleaned_copy": "Choose between a recording and its cleaned copy",
+    "delete_the_cleaned_copy_of_a_recording": "Delete the cleaned copy of a recording"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

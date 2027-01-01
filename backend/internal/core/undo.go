@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/callbacks"
 
@@ -141,11 +142,11 @@ func tellChanges(db *gorm.DB) error {
 var undoTables = map[string][]string{
 	"alarms": nil, "announcements": nil, "automations": {"last_run", "last_error"}, "bot_accounts": {"session", "open"}, "bot_calls": {"asked"}, "campaigns": nil, "clips": nil, "clocks": nil,
 	"computers": {"seen_at", "codec", "card", "system", "upload"}, "custom_fields": nil, "episodes": nil, "feeds": {"key", "key_hash", "bare"}, "gift_doors": nil,
-	"given_shows": {"listeners", "on_air", "seen_at", "page", "partner", "key", "hash"}, "goals": nil, "hls_streams": nil, "live_sessions": {"ended_at"}, "live_videos": nil,
+	"given_shows": {"listeners", "on_air", "seen_at", "page", "partner", "key", "hash"}, "goals": nil, "hls_streams": nil, "live_sessions": {"ended_at", "clean_path", "clean_size", "clean_way", "clean_state", "clean_error", "clean_first"}, "live_videos": nil,
 	"media": {"size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"}, "month_pages": nil, "month_posts": {"last", "key", "hash"}, "month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "pads": nil,
 	"phone_lines": nil, "playlist_folders": nil, "playlist_media": {"shuffle_pos", "pending"}, "playlists": {"queue_reset_at"}, "podcasts": nil,
 	"quizzes": {"status", "opened_at", "closes_at", "closed_at", "winner_id", "passed"}, "relays": nil, "role_permissions": nil, "roles": nil, "rundowns": nil, "schedule_items": nil, "setting_rows": nil,
-	"sftp_users": {"password_hash"}, "shifts": nil, "shows": {"announced_for", "alerted_at"}, "stations": {"local_ads"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error"},
+	"sftp_users": {"password_hash"}, "shifts": nil, "shows": {"announced_for", "alerted_at"}, "stations": {"local_ads"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles"},
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme"}, "webhooks": {"last_error", "last_sent"},
 }
@@ -257,34 +258,37 @@ func (a *App) Undo(change int64, force bool) (*PutBack, error) {
 	if err := u.files(rows); err != nil {
 		return nil, err
 	}
-	err = a.DB.Transaction(func(tx *gorm.DB) error {
-		u.tx = tx
+	put := func(tx *gorm.DB, early bool) error {
+		u.tx, u.conflicts = tx, nil
 		gone, edited, added := u.sort(rows)
-		for _, r := range added {
-			if err := u.remove(r); err != nil {
-				return err
-			}
+		// What was edited may have pointed at something that is gone, and now points at something that was added: it moves in
+		// between. Who only ties two things together goes away first and comes back last, because there is one place for each.
+		if err := u.removeAll(added, func(tie bool) bool { return tie || early }); err != nil {
+			return err
+		}
+		if err := u.insertAll(gone, false); err != nil {
+			return err
 		}
 		for _, r := range edited {
 			if err := u.update(r); err != nil {
 				return err
 			}
 		}
-		for len(gone) > 0 { // those of the same table, all together
-			n := 1
-			for n < len(gone) && gone[n].Tbl == gone[0].Tbl && n < 1000 {
-				n++
-			}
-			if err := u.insert(gone[0].Tbl, gone[:n]); err != nil {
-				return err
-			}
-			gone = gone[n:]
+		if err := u.removeAll(added, func(tie bool) bool { return !tie && !early }); err != nil {
+			return err
+		}
+		if err := u.insertAll(gone, true); err != nil {
+			return err
 		}
 		if len(u.conflicts) > 0 && !force {
 			return errConflicts
 		}
 		return tx.Exec(`UPDATE audit_logs SET undone_at = now() WHERE change = ?`, change).Error
-	})
+	}
+	err = a.DB.Transaction(func(tx *gorm.DB) error { return put(tx, false) })
+	if e := (*pgconn.PgError)(nil); errors.As(err, &e) && e.Code == "23505" { // what was added has the name of what is gone
+		err = a.DB.Transaction(func(tx *gorm.DB) error { return put(tx, true) })
+	}
 	if errors.Is(err, errConflicts) {
 		return &PutBack{Changed: u.conflicts}, nil
 	}
@@ -398,7 +402,7 @@ func (u *undoing) see(t string, row map[string]json.RawMessage) {
 
 // name is how people call a row.
 func rowName(t string, row map[string]json.RawMessage) string {
-	for _, k := range []string{"name", "title", "display_name", "username", "email", "question", "comment", "path", "number"} {
+	for _, k := range []string{"name", "title", "label", "display_name", "username", "email", "question", "comment", "path", "number"} {
 		var s string
 		if json.Unmarshal(row[k], &s) == nil && s != "" {
 			return s
@@ -628,6 +632,34 @@ func (u *undoing) update(r undoRow) error {
 	}
 	b, _ = json.Marshal(now)
 	return u.tx.Exec("UPDATE "+quoteName(r.Tbl)+" t SET "+strings.Join(sets, ", ")+" FROM "+from, string(b)).Error
+}
+
+func (u *undoing) removeAll(added []undoRow, which func(tie bool) bool) error {
+	for _, r := range added {
+		if _, tie := linked[r.Tbl]; which(tie) {
+			if err := u.remove(r); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// insertAll puts back the rows that are gone: either those that tie two others together, or all the rest.
+func (u *undoing) insertAll(gone []undoRow, ties bool) error {
+	for len(gone) > 0 { // those of the same table, all together
+		n := 1
+		for n < len(gone) && gone[n].Tbl == gone[0].Tbl && n < 1000 {
+			n++
+		}
+		if _, tie := linked[gone[0].Tbl]; tie == ties {
+			if err := u.insert(gone[0].Tbl, gone[:n]); err != nil {
+				return err
+			}
+		}
+		gone = gone[n:]
+	}
+	return nil
 }
 
 // refresh tells who keeps something by heart.

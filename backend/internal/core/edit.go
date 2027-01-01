@@ -50,7 +50,10 @@ func (a *App) Edit(l *model.LiveSession, cuts []audio.Cut) error {
 	go func() {
 		a.clips.turn.Lock()
 		defer a.clips.turn.Unlock()
-		err := a.edit(&rec, cuts, set)
+		err := a.DB.First(&rec, rec.ID).Error // it may have a cleaned copy by now
+		if err == nil {
+			err = a.edit(&rec, cuts, set)
+		}
 		a.clips.mu.Lock()
 		defer a.clips.mu.Unlock()
 		if err != nil {
