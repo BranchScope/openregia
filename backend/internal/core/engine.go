@@ -218,6 +218,7 @@ func (e *Engine) Reload() {
 	}
 	e.refused.Store(playersLike(st.Access.BannedAgents))
 	e.relays.forget()
+	e.duties.forget()
 	e.songs.forget()
 	want := map[string]int{}
 	if st.IsEnabled {
