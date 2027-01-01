@@ -77,7 +77,7 @@ Quanto costa e cosa non fa:
 - Nella nostra prova ogni suono in più occupa circa il 5% di un core di un processore da PC fisso. Un server più piccolo ne usa di più. **Senza ritocchi** non costa quasi niente.
 - Con **Solo mentre qualcuno ascolta** acceso, il suono di un indirizzo MP3, AAC o HLS viene fatto solo mentre qualcuno lo ascolta. Il primo che arriva sente per circa tre secondi il suono della stazione, poi quello dell'indirizzo, senza salti nella musica.
 - Gli indirizzi Opus, Ogg Vorbis e FLAC sono sempre codificati, quindi il loro suono viene fatto sempre.
-- Quando aggiorni OpenRegia, ogni indirizzo va avanti con il suo suono. Prima di fermarsi, il programma prepara qualche minuto di ogni suono. Se il server è troppo lento per farli tutti o ha poca memoria libera, alcuni indirizzi passano poco a poco al suono della stazione, e riprendono il loro quando l'aggiornamento è finito.
+- Quando aggiorni OpenRegia, ogni indirizzo va avanti con il suo suono. Prima di fermarsi, il programma prepara qualche minuto di ogni suono che qualcuno sta ascoltando, e quindi l'aggiornamento dura un po' di più. Se il server è troppo lento per farli tutti o ha poca memoria libera, alcuni indirizzi passano poco a poco al suono della stazione, e riprendono il loro quando l'aggiornamento è finito.
 - La diretta video, le chiamate, le registrazioni e gli indirizzi che ritrasmettono un altro flusso non hanno un suono loro.
 - Il tuo codice Liquidsoap messo appena prima dell'uscita lavora sul suono della stazione, non su quello degli indirizzi.
 

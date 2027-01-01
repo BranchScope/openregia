@@ -77,7 +77,7 @@ What it costs and what it does not do:
 - Each extra sound took about 5% of a core of a desktop processor in our test. A smaller server needs more. **Untouched** costs almost nothing.
 - With **Only while somebody listens** on, the sound of an MP3, AAC or HLS address is made only while somebody is listening to it. The first person who arrives hears the sound of the station for about three seconds, then the one of the address, without a jump in the music.
 - Opus, Ogg Vorbis and FLAC addresses are always encoded, so their sound is always made.
-- When you update OpenRegia, each address goes on with its own sound. Before it stops, the program prepares some minutes of every sound. If the server is too slow for all of them or has little memory left, some addresses go over to the sound of the station little by little, and take their own back when the update is over.
+- When you update OpenRegia, each address goes on with its own sound. Before it stops, the program prepares some minutes of every sound that somebody is listening to, so the update takes a little longer. If the server is too slow for all of them or has little memory left, some addresses go over to the sound of the station little by little, and take their own back when the update is over.
 - The live video, the calls, the recordings and the addresses that rebroadcast another stream do not have a sound of their own.
 - Liquidsoap code of yours placed just before the output works on the sound of the station, not on those of the addresses.
 
