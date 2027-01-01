@@ -1,6 +1,6 @@
 # Ideas for version 1.14.0: under the hood
 
-Ideas, not promises: none of this exists yet. First come [1.12.0](ideas.md) and [1.13.0](ideas-1.13.md). After it comes [2.0.0](ideas-2.0.md), which stays as it is.
+Ideas, not promises: none of this exists yet. First comes [1.13.0](ideas.md). Then [1.15.0](ideas-1.15.md).
 
 1. 🛏️ **Stations that sleep**: a station nobody listens to turns off completely, and starts again when somebody arrives, at the right point of the schedule. With ten stations on one server it makes a difference. The first to come in waits a couple of seconds (an estimate).
 2. 🧪 **Test channel**: a hidden address where you hear a new sound, a playlist or a time slot before putting it on air. Meanwhile the station goes on as usual.

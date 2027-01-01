@@ -1,6 +1,6 @@
 # Ideas for version 1.16.0: the station that grows
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.12.0](ideas.md) to [1.15.0](ideas-1.15.md). Then [1.17.0](ideas-1.17.md).
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.13.0](ideas.md) to [1.15.0](ideas-1.15.md). Then [1.17.0](ideas-1.17.md).
 
 1. 🎟️ **A special way to listen for who supports you**: a personal address without ads, or with the highest quality, for whoever gives with Ko-fi, PayPal, Stripe or Buy Me a Coffee. The money never goes through OpenRegia.
 2. 📊 **Your station on one page, for sponsors**: listening, cities and times of day, always up to date, to send with a link. You choose which numbers show.

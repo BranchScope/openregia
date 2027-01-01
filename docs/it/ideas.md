@@ -1,14 +1,13 @@
-# Idee per la versione 1.12.0: la musica
+# Idee per la versione 1.13.0: il pubblico e la squadra
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.11.0](../../CHANGELOG.md#1110) è uscita con tutte e dieci le sue idee. Poi vengono la [1.13.0](ideas-1.13.md) e la [1.14.0](ideas-1.14.md).
+Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.12.0](../../CHANGELOG.md#1120) è uscita con tutte le sue dieci idee. Poi vengono la [1.14.0](ideas-1.14.md) e la [1.15.0](ideas-1.15.md).
 
-1. 🎚️ **Il suono della radio, regolato a orecchio**: un equalizzatore e un compressore a più bande, da muovere mentre ascolti. Il prima e il dopo li senti solo tu: va in onda quando salvi.
-2. 📻 **Un suono diverso per ogni indirizzo**: compatto per chi è in auto, morbido di notte, senza ritocchi in FLAC. Ogni suono in più costa un po' di processore, e si accende solo se serve.
-3. 🩻 **Radiografia dei file**: trova i finti 320 kbit/s, che in realtà nascono da file più piccoli, i brani tagliati, quelli distorti e quelli con un canale muto. Ti dice quali conviene sostituire.
-4. 🔥 **Rotazione da grande radio**: le novità passano spesso, poi sempre meno, poi diventano classici. Decidi tu i gruppi, le settimane e i passaggi al giorno. E mai lo stesso artista, o due brani troppo simili, uno dopo l'altro.
-5. 🌡️ **L'energia della giornata**: il server misura quanto ogni brano è calmo o carico. Tu disegni una curva, piano al mattino e forte il sabato sera, e la scaletta la segue.
-6. 🧪 **Prova d'ascolto**: prima di mettere un brano in rotazione, chi ascolta ne sente dieci secondi sulla tua pagina e dice se gli piace. Tu vedi i numeri e decidi.
-7. 🏷️ **Schede dei brani complete**: anno, genere, copertina e codici che mancano, riconosciuti dal suono grazie a un'enciclopedia aperta. Ti arrivano come proposte: niente cambia senza il tuo sì.
-8. 🎺 **Fabbrica dei jingle**: scrivi la frase, scegli la voce, la base e un effetto, e la sigla è pronta. Se cambi lo slogan, si rifanno tutte insieme.
-9. ⏱️ **Parlare fino all'attacco**: OpenRegia trova il punto in cui comincia il canto. In Studio vedi i secondi che restano, e il conduttore automatico finisce la frase giusto in tempo.
-10. 🎧 **I passaggi, ascoltati prima**: le giunture tra i brani di domani, una dopo l'altra, in pochi minuti. Se una non ti piace la sistemi, e da allora va sempre così.
+1. ❤️ **I miei brani**: chi ascolta mette un cuore e ritrova la sua lista, anche il mese dopo, senza registrarsi. Tu vedi che cosa resta nel cuore e che cosa no.
+2. 💬 **La stanza di chi ascolta**: una chat accanto al player. Di base ogni messaggio aspetta il tuo sì. Se vuoi, la lasci libera e scegli chi tiene l'ordine.
+3. 🎓 **Studio di prova**: un DJ nuovo si allena in uno studio vero, che però non va in onda. Alla fine riascolta tutto e legge dove la voce era bassa, o dove ha parlato sopra il canto.
+4. 🗂️ **La bacheca della squadra**: cose da fare, consegne tra un turno e l'altro, note su un brano o su una puntata. Con un avviso su Telegram a chi tocca.
+5. 🔎 **Cerca nelle parole**: «quando abbiamo parlato del festival?». Trova la frase in tutte le registrazioni e le apre in quel punto.
+6. 📑 **Podcast con i capitoli**: dalle parole della puntata nascono i capitoli, un titolo e una descrizione. Li correggi e li pubblichi.
+7. ✍️ **Il consenso degli ospiti**: prima di entrare, l'ospite legge che cosa farai della registrazione e accetta. Resta scritto chi, quando e per che cosa.
+8. 🤝 **Lo sponsor fa da solo**: riceve un indirizzo tutto suo, dove carica lo spot, chiede i giorni e legge i suoi risultati. In onda non va niente senza il tuo sì.
+9. 🎟️ **Eventi**: serate, concerti e dirette speciali sulla tua pagina. Chi vuole dice che ci sarà, lo mette nel calendario del telefono e riceve un promemoria.

@@ -1,6 +1,6 @@
 # Idee per la versione 1.15.0: la diretta
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.12.0](ideas.md) alla [1.14.0](ideas-1.14.md). Poi vengono la [1.16.0](ideas-1.16.md) e la [1.17.0](ideas-1.17.md).
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono la [1.13.0](ideas.md) e la [1.14.0](ideas-1.14.md). Poi vengono la [1.16.0](ideas-1.16.md) e la [1.17.0](ideas-1.17.md).
 
 1. 🎛️ **Mixer completo nello Studio**: bassi, medi, alti e filtro per ogni canale, e il preascolto in cuffia di un brano mentre in onda ne va un altro. Lo fa il tuo browser: il server non se ne accorge.
 2. 🔁 **Punti caldi e giri**: segni il ritornello e ci torni con un tasto, ripeti quattro battute, allinei due brani a tempo. Anche con una console MIDI.
