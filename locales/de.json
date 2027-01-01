@@ -802,8 +802,6 @@
     "no_requests_waiting": "Keine wartenden Wünsche",
     "no_requests_played": "Keine gespielten Wünsche",
     "requests_are_turned_off": "Wünsche sind für diesen Sender ausgeschaltet.",
-    "from_whom": "Von wem",
-    "played_when": "Gespielt",
     "deleted_track": "Gelöschter Titel",
     "request_rejected": "Wunsch abgelehnt",
     "reject": "Ablehnen"
@@ -4780,7 +4778,7 @@
     "announcement_deleted": "Ansage gelöscht",
     "voices_and_weather_come_from": "Stimmen, Wetter und Städte kommen von",
     "every_hour_at_minute": "Jede Stunde um :{minute}",
-    "announcement_starting_text": "Du hörst {station}. {time} In {city} sind es {degrees} Grad, {sky}.",
+    "announcement_starting_text": "Du hörst {station}. {time}",
     "time_and_weather": "Uhrzeit und Wetter",
     "voice": "Stimme",
     "the_first_time_it_downloads_size": "Beim ersten Mal werden {size} heruntergeladen.",

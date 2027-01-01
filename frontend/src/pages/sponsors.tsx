@@ -8,7 +8,7 @@ import { addDays, clock, country, date, dateTime, day, fromHhmm, hhmm, int, isoD
 import { useMe, useStation } from '@/lib/station'
 import type { Campaign, CampaignReport, CampaignVersion, Media } from '@/lib/types'
 import { uploadFiles } from '@/lib/upload'
-import { Button, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Select, Switch, Table, Tag, Textarea, btn, confirm, useAction, useForm } from '@/ui'
+import { Button, Dialog, Empty, ErrorBox, Field, FilePick, Fold, FormDialog, IconButton, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Select, Switch, Table, Tag, Textarea, btn, confirm, useAction, useForm } from '@/ui'
 import { Cities } from '@/ui/cities'
 import { DayButtons, slotText } from '@/ui/schedule-editor'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
@@ -43,7 +43,17 @@ export function SponsorsPage() {
         <Loading />
       ) : !q.data.length ? (
         <Panel>
-          <Empty title={t('no_sponsors_yet')} icon={<BadgeEuro />}>
+          <Empty
+            title={t('no_sponsors_yet')}
+            icon={<BadgeEuro />}
+            action={
+              can && (
+                <Button variant="primary" onClick={() => setEdit(EMPTY)}>
+                  {t('new_sponsor')}
+                </Button>
+              )
+            }
+          >
             {t('add_the_recordings_and_choose')}
           </Empty>
         </Panel>
@@ -81,7 +91,7 @@ export function SponsorsPage() {
                 </div>
                 <p className="text-sm">{when(x)}</p>
                 {on && <Meter value={x.today} max={x.per_day} progress label={t('played_n_of_max_today', { n: x.today, max: x.per_day })} />}
-                <button className="justify-self-start text-sm font-semibold underline underline-offset-4" onClick={() => setReport(x)}>
+                <button type="button" className="-my-1 justify-self-start py-1 text-sm font-semibold underline underline-offset-4" onClick={() => setReport(x)}>
                   {plural(x.total, 'n_times_on_air')}
                 </button>
               </li>
@@ -120,19 +130,9 @@ function SponsorForm({ x, sectors, onClose, onSaved }: { x: Partial<Campaign>; s
           onClose()
         }}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('name')}>
-            <Input autoFocus required {...f.text('name')} />
-          </Field>
-          <Field label={t('sector')} help={t('two_sponsors_of_the_same_sector')}>
-            <Input list="sectors" {...f.text('sector')} />
-          </Field>
-          <datalist id="sectors">
-            {sectors.map((y) => (
-              <option key={y} value={y} />
-            ))}
-          </datalist>
-        </div>
+        <Field label={t('name')}>
+          <Input autoFocus required {...f.text('name')} />
+        </Field>
         <Recordings title={t('recordings_to_play')} note={t('with_more_than_one_they_take_turns')} value={files} onChange={setFiles} />
         <Field label={t('times_a_day')} help={t('spread_over_the_hours')} className="max-w-64">
           <NumberInput required min={1} max={200} {...f.num('per_day')} />
@@ -160,10 +160,20 @@ function SponsorForm({ x, sectors, onClose, onSaved }: { x: Partial<Campaign>; s
             </Field>
           </div>
         </div>
-        <Areas value={areas} onChange={setAreas} />
-        <Field label={t('notes')} help={t('only_you_see_them')}>
-          <Textarea rows={2} {...f.text('notes')} />
-        </Field>
+        <Fold title={t('sector_areas_and_notes')} open={!!(x.sector || x.notes || areas.length)}>
+          <Field label={t('sector')} help={t('two_sponsors_of_the_same_sector')}>
+            <Input list="sectors" {...f.text('sector')} />
+          </Field>
+          <datalist id="sectors">
+            {sectors.map((y) => (
+              <option key={y} value={y} />
+            ))}
+          </datalist>
+          <Areas value={areas} onChange={setAreas} />
+          <Field label={t('notes')} help={t('only_you_see_them')}>
+            <Textarea rows={2} {...f.text('notes')} />
+          </Field>
+        </Fold>
         <Switch {...f.flag('is_enabled')} label={t('active')} />
       </FormDialog>
   )

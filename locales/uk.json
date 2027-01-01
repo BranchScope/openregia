@@ -828,8 +828,6 @@
     "no_requests_waiting": "Немає замовлень в очікуванні",
     "no_requests_played": "Немає зіграних замовлень",
     "requests_are_turned_off": "Замовлення на цій станції вимкнено.",
-    "from_whom": "Від кого",
-    "played_when": "Зіграно",
     "deleted_track": "Видалений трек",
     "request_rejected": "Замовлення відхилено",
     "reject": "Відхилити"
@@ -4850,7 +4848,7 @@
     "announcement_deleted": "Оголошення видалено",
     "voices_and_weather_come_from": "Голоси, погода та міста взяті з",
     "every_hour_at_minute": "Щогодини о :{minute}",
-    "announcement_starting_text": "Ви слухаєте {station}. {time} {city}: {degrees} градусів, {sky}.",
+    "announcement_starting_text": "Ви слухаєте {station}. {time}",
     "time_and_weather": "Час і погода",
     "voice": "Голос",
     "the_first_time_it_downloads_size": "Першого разу завантажується {size}.",

@@ -776,8 +776,6 @@
     "no_requests_waiting": "待機中のリクエストはありません",
     "no_requests_played": "再生済みのリクエストはありません",
     "requests_are_turned_off": "このステーションはリクエストがオフです。",
-    "from_whom": "送信者",
-    "played_when": "再生済み",
     "deleted_track": "削除された曲",
     "request_rejected": "リクエストを却下しました",
     "reject": "却下"
@@ -4710,7 +4708,7 @@
     "announcement_deleted": "アナウンスを削除しました",
     "voices_and_weather_come_from": "声、天気、都市の提供元",
     "every_hour_at_minute": "毎時 {minute} 分",
-    "announcement_starting_text": "{station} をお聴きいただいています。{time} {city} の気温は {degrees} 度、{sky} です。",
+    "announcement_starting_text": "{station} をお聴きいただいています。{time}",
     "time_and_weather": "時刻と天気",
     "voice": "声",
     "the_first_time_it_downloads_size": "初回は {size} をダウンロードします。",

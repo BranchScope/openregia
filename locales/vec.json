@@ -802,8 +802,6 @@
     "no_requests_waiting": "Nissuna richiesta drio spetar",
     "no_requests_played": "Nissuna richiesta passada",
     "requests_are_turned_off": "Le richieste le xe stuàe par sta stasion.",
-    "from_whom": "Da chi",
-    "played_when": "Passada",
     "deleted_track": "Toco scancelà",
     "request_rejected": "Richiesta rifiutada",
     "reject": "Rifiuta"
@@ -4780,7 +4778,7 @@
     "announcement_deleted": "Anuncio scancelà",
     "voices_and_weather_come_from": "Voxi, tenpo e sità i vien da",
     "every_hour_at_minute": "Ogni ora a i :{minute}",
-    "announcement_starting_text": "Te si drio scoltar {station}. {time} A {city} ghe xe {degrees} gradi, {sky}.",
+    "announcement_starting_text": "Te si drio scoltar {station}. {time}",
     "time_and_weather": "Ora e tenpo",
     "voice": "Voxe",
     "the_first_time_it_downloads_size": "La prima volta la scarga {size}.",

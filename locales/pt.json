@@ -802,8 +802,6 @@
     "no_requests_waiting": "Nenhum pedido aguardando",
     "no_requests_played": "Nenhum pedido tocado",
     "requests_are_turned_off": "Os pedidos estão desligados nesta estação.",
-    "from_whom": "De quem",
-    "played_when": "Tocada",
     "deleted_track": "Faixa apagada",
     "request_rejected": "Pedido recusado",
     "reject": "Recusar"
@@ -4780,7 +4778,7 @@
     "announcement_deleted": "Anúncio excluído",
     "voices_and_weather_come_from": "As vozes, o tempo e as cidades vêm de",
     "every_hour_at_minute": "A cada hora em :{minute}",
-    "announcement_starting_text": "Você está ouvindo {station}. {time} Em {city} faz {degrees} graus, {sky}.",
+    "announcement_starting_text": "Você está ouvindo {station}. {time}",
     "time_and_weather": "Hora e tempo",
     "voice": "Voz",
     "the_first_time_it_downloads_size": "Na primeira vez ela baixa {size}.",

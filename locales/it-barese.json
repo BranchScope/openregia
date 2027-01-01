@@ -802,8 +802,6 @@
     "no_requests_waiting": "Nesciuna richieste ca spette",
     "no_requests_played": "Nesciuna richieste passate",
     "requests_are_turned_off": "Le richieste stonne stutate pe chessa stazione.",
-    "from_whom": "Da ci",
-    "played_when": "Passate",
     "deleted_track": "Pezze scangellate",
     "request_rejected": "Richieste refiutate",
     "reject": "Refiute"
@@ -4780,7 +4778,7 @@
     "announcement_deleted": "Annunge scangellate",
     "voices_and_weather_come_from": "Vosce, timbe e città vènene da",
     "every_hour_at_minute": "Ogne ore a le :{minute}",
-    "announcement_starting_text": "Ste a sinde {station}. {time} A {city} nge stonne {degrees} grade, {sky}.",
+    "announcement_starting_text": "Ste a sinde {station}. {time}",
     "time_and_weather": "Ore e timbe",
     "voice": "Vosce",
     "the_first_time_it_downloads_size": "La prima volde scareche {size}.",

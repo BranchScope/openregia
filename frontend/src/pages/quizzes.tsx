@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import { ago, clock, dateTime } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
 import type { Quiz, QuizAnswer } from '@/lib/types'
-import { Button, Dialog, Empty, ErrorBox, Field, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Segmented, Switch, Table, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
+import { Button, Dialog, Empty, ErrorBox, Field, Fold, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Segmented, Switch, Table, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
 
 const EMPTY: Partial<Quiz> = { question: '', choices: [], answers: [], prize: '', mode: 'draw', minutes: 10, contact: true, chat: true, video: true }
 
@@ -39,7 +39,17 @@ export function QuizzesPage() {
         <Loading />
       ) : !list.length ? (
         <Panel>
-          <Empty title={t('no_quizzes_yet')} icon={<Gift />}>
+          <Empty
+            title={t('no_quizzes_yet')}
+            icon={<Gift />}
+            action={
+              can && (
+                <Button variant="primary" onClick={() => setEdit(EMPTY)}>
+                  {t('new_quiz')}
+                </Button>
+              )
+            }
+          >
             {t('prepare_the_questions_first_then')}
           </Empty>
         </Panel>
@@ -252,9 +262,11 @@ function QuizForm({ x, onClose }: { x: Partial<Quiz>; onClose: () => void }) {
           <NumberInput unit="min" min={0} max={10080} {...f.num('minutes')} />
         </Field>
       </div>
-      <Switch {...f.flag('contact')} label={t('ask_how_to_reach_them')} help={t('phone_or_email_of_those_who')} />
-      <Switch {...f.flag('chat')} label={t('answers_from_the_comments_too')} help={t('the_comments_of_youtube_and')} />
-      <Switch {...f.flag('video')} label={t('show_it_in_the_live_video')} help={t('the_question_then_who_won')} />
+      <Fold title={t('contacts_comments_and_video')}>
+        <Switch {...f.flag('contact')} label={t('ask_how_to_reach_them')} help={t('phone_or_email_of_those_who')} />
+        <Switch {...f.flag('chat')} label={t('answers_from_the_comments_too')} help={t('the_comments_of_youtube_and')} />
+        <Switch {...f.flag('video')} label={t('show_it_in_the_live_video')} help={t('the_question_then_who_won')} />
+      </Fold>
     </FormDialog>
   )
 }

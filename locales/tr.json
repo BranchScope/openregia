@@ -802,8 +802,6 @@
     "no_requests_waiting": "Bekleyen istek yok",
     "no_requests_played": "Çalınan istek yok",
     "requests_are_turned_off": "Bu istasyonda istekler kapalı.",
-    "from_whom": "Kimden",
-    "played_when": "Çalındı",
     "deleted_track": "Silinmiş parça",
     "request_rejected": "İstek reddedildi",
     "reject": "Reddet"
@@ -4780,7 +4778,7 @@
     "announcement_deleted": "Anons silindi",
     "voices_and_weather_come_from": "Seslerin, hava durumunun ve şehirlerin kaynağı",
     "every_hour_at_minute": "Her saat :{minute}",
-    "announcement_starting_text": "{station} dinliyorsunuz. {time} {city}: {degrees} derece, {sky}.",
+    "announcement_starting_text": "{station} dinliyorsunuz. {time}",
     "time_and_weather": "Saat ve hava durumu",
     "voice": "Ses",
     "the_first_time_it_downloads_size": "İlk seferde {size} indirir.",

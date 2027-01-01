@@ -802,8 +802,6 @@
     "no_requests_waiting": "Geen wachtende verzoeken",
     "no_requests_played": "Geen gespeelde verzoeken",
     "requests_are_turned_off": "Verzoeken staan uit voor deze zender.",
-    "from_whom": "Van wie",
-    "played_when": "Gespeeld",
     "deleted_track": "Verwijderd nummer",
     "request_rejected": "Verzoek afgewezen",
     "reject": "Afwijzen"
@@ -4780,7 +4778,7 @@
     "announcement_deleted": "Mededeling verwijderd",
     "voices_and_weather_come_from": "Stemmen, weer en steden komen van",
     "every_hour_at_minute": "Elk uur om :{minute}",
-    "announcement_starting_text": "Je luistert naar {station}. {time} In {city} is het {degrees} graden, {sky}.",
+    "announcement_starting_text": "Je luistert naar {station}. {time}",
     "time_and_weather": "Tijd en weer",
     "voice": "Stem",
     "the_first_time_it_downloads_size": "De eerste keer wordt {size} gedownload.",

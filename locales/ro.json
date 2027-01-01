@@ -828,8 +828,6 @@
     "no_requests_waiting": "Nicio cerere în așteptare",
     "no_requests_played": "Nicio cerere difuzată",
     "requests_are_turned_off": "Cererile sunt oprite pentru această stație.",
-    "from_whom": "De la cine",
-    "played_when": "Difuzată",
     "deleted_track": "Piesă ștearsă",
     "request_rejected": "Cerere respinsă",
     "reject": "Respinge"
@@ -4850,7 +4848,7 @@
     "announcement_deleted": "Anunț șters",
     "voices_and_weather_come_from": "Vocile, vremea și orașele vin de la",
     "every_hour_at_minute": "În fiecare oră la :{minute}",
-    "announcement_starting_text": "Asculți {station}. {time} În {city} sunt {degrees} grade, {sky}.",
+    "announcement_starting_text": "Asculți {station}. {time}",
     "time_and_weather": "Ora și vremea",
     "voice": "Voce",
     "the_first_time_it_downloads_size": "Prima dată descarcă {size}.",

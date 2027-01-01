@@ -300,7 +300,8 @@
     "broadcast_stopped": "Trasmissione ferma",
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Passa al tema chiaro",
-    "switch_to_the_dark_theme": "Passa al tema scuro"
+    "switch_to_the_dark_theme": "Passa al tema scuro",
+    "go_to_the_content": "Vai al contenuto"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "Il browser non ha il permesso di usare il microfono. Consentilo dall'icona accanto all'indirizzo.",
@@ -399,7 +400,8 @@
     "back": "Indietro",
     "setting_everything_up_a_few_seconds": "Preparo tutto, qualche secondo",
     "create_and_go_on_air": "Crea e vai in onda",
-    "this_is_a_standby_server": "Questo è un server di riserva"
+    "this_is_a_standby_server": "Questo è un server di riserva",
+    "this_one_takes_over_if_the_other_stops": "Solo se hai già OpenRegia su un altro server, e questo deve prenderne il posto quando l'altro si ferma:"
   },
   "music": {
     "upload_failed": "Caricamento non riuscito",
@@ -810,11 +812,12 @@
     "no_requests_waiting": "Nessuna richiesta in attesa",
     "no_requests_played": "Nessuna richiesta trasmessa",
     "requests_are_turned_off": "Le richieste sono disattivate per questa stazione.",
-    "from_whom": "Da chi",
-    "played_when": "Trasmessa",
     "deleted_track": "Brano eliminato",
     "request_rejected": "Richiesta rifiutata",
-    "reject": "Rifiuta"
+    "reject": "Rifiuta",
+    "played_at_when": "In onda {when}",
+    "from_name": "Da {name}",
+    "contacts_comments_and_video": "Contatti, commenti e video in diretta"
   },
   "listeners": {
     "local_network_or_unknown": "Rete locale o sconosciuto",
@@ -881,7 +884,9 @@
     "from_source_suffix": ", da {source}",
     "on_air_song_2": "In onda {song}",
     "nothing_on_air": "Niente in onda",
-    "the_tape_isnt_moving_the_station": "Il nastro è fermo: la stazione è spenta"
+    "the_tape_isnt_moving_the_station": "Il nastro è fermo: la stazione è spenta",
+    "restart_the_station_question": "Riavviare la stazione?",
+    "the_sound_stops_for_a_few_seconds": "Il suono si ferma per qualche secondo, poi comincia un nuovo brano. Chi ascolta resta collegato, una diretta finisce."
   },
   "playlists": {
     "running_order_of_count": "Scaletta di {count}",
@@ -2415,7 +2420,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap si è fermato da solo dopo {duration} ({error})",
     "the_station_isnt_on_air": "La stazione non è in onda",
     "the_track_wasnt_prepared_in_time": "Il brano non è stato preparato in tempo",
-    "a_live_show_is_on_disconnect": "C'è una diretta in corso: scollega il DJ per tornare all'AutoDJ",
+    "a_live_show_is_on_disconnect": "È in corso una diretta: scollega il DJ per tornare alle playlist",
     "theres_no_next_track_ready_check": "Non c'è un brano successivo pronto: controlla che le playlist contengano musica",
     "chosen_by_hand_right_away": "Scelto a mano: subito",
     "chosen_by_hand_next_track": "Scelto a mano: brano successivo",
@@ -2426,10 +2431,10 @@
     "the_audio_engine_restarted_several_times": "La regia si è riavviata più volte",
     "see_the_logs": "Vedi i log",
     "theres_no_music": "Non c'è musica",
-    "upload_some_tracks_to_get": "Carica qualche brano per far partire l'AutoDJ.",
+    "upload_some_tracks_to_get": "Carica qualche brano: la stazione li suona da sola, giorno e notte.",
     "upload_music": "Carica musica",
     "the_playlists_are_empty": "Le playlist sono vuote",
-    "the_tracks_are_there": "I brani ci sono, ma l'AutoDJ suona solo quelli inseriti in una playlist attiva.",
+    "the_tracks_are_there": "I brani ci sono, ma la stazione suona solo quelli di una playlist attiva.",
     "assign_the_tracks": "Assegna i brani",
     "only_n_tracks_in_rotation": "Solo {n} brani in rotazione",
     "with_few_tracks_repeats_are_unavoidable": "Con pochi brani le ripetizioni sono inevitabili.",
@@ -4792,7 +4797,7 @@
     "announcement_deleted": "Annuncio eliminato",
     "voices_and_weather_come_from": "Voci, meteo e città vengono da",
     "every_hour_at_minute": "Ogni ora al minuto {minute}",
-    "announcement_starting_text": "Stai ascoltando {station}. {time} A {city} ci sono {degrees} gradi, {sky}.",
+    "announcement_starting_text": "Stai ascoltando {station}. {time}",
     "time_and_weather": "Ora e meteo",
     "voice": "Voce",
     "the_first_time_it_downloads_size": "La prima volta scarica {size}.",
@@ -4843,7 +4848,10 @@
     "sky_heavy_rain": "pioggia forte",
     "sky_sleet": "nevischio",
     "sky_snow": "neve",
-    "sky_thunderstorms": "temporali"
+    "sky_thunderstorms": "temporali",
+    "every_hour_on_the_hour": "Ogni ora in punto",
+    "zero_is_the_top_of_the_hour": "0 è l'ora in punto, 30 la mezz'ora.",
+    "jingle_and_music": "Jingle e musica"
   },
   "sponsors": {
     "sponsors": "Sponsor",
@@ -4880,7 +4888,7 @@
     "choose_from_your_music": "Scegli dalla tua musica",
     "with_more_than_one_they_take_turns": "Se sono più di uno, si alternano.",
     "times_a_day": "Volte al giorno",
-    "spread_over_the_hours": "Distribuite nelle ore scelte qui sotto.",
+    "spread_over_the_hours": "Distribuite nelle ore che scegli qui.",
     "at_any_time_of_the_day": "A qualsiasi ora del giorno",
     "only_you_see_them": "Le vede solo chi gestisce la stazione.",
     "it_did_not_play_in_these_days": "In questi giorni non è andato in onda.",
@@ -4900,7 +4908,8 @@
     "give_the_sponsor_a_name": "Dai un nome allo sponsor",
     "invalid_date": "Data non valida",
     "choose_from_1_to_200_plays_a_day": "Scegli da 1 a 200 passaggi al giorno",
-    "report_for_the_sponsor_format_csv": "Resoconto per uno sponsor (format=csv per scaricarlo)"
+    "report_for_the_sponsor_format_csv": "Resoconto per uno sponsor (format=csv per scaricarlo)",
+    "sector_areas_and_notes": "Settore, zone e note"
   },
   "platforms": {
     "platforms": "Piattaforme",

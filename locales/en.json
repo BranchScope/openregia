@@ -300,7 +300,8 @@
     "broadcast_stopped": "Broadcast stopped",
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Switch to the light theme",
-    "switch_to_the_dark_theme": "Switch to the dark theme"
+    "switch_to_the_dark_theme": "Switch to the dark theme",
+    "go_to_the_content": "Go to the content"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "The browser isn't allowed to use the microphone. Allow it from the icon next to the address.",
@@ -399,7 +400,8 @@
     "back": "Back",
     "setting_everything_up_a_few_seconds": "Setting everything up, a few seconds",
     "create_and_go_on_air": "Create and go on air",
-    "this_is_a_standby_server": "This is a standby server"
+    "this_is_a_standby_server": "This is a standby server",
+    "this_one_takes_over_if_the_other_stops": "Only if you already have OpenRegia on another server, and this one must take its place when that one stops:"
   },
   "music": {
     "upload_failed": "Upload failed",
@@ -810,11 +812,12 @@
     "no_requests_waiting": "No requests waiting",
     "no_requests_played": "No requests played",
     "requests_are_turned_off": "Requests are turned off for this station.",
-    "from_whom": "From whom",
-    "played_when": "Played",
     "deleted_track": "Deleted track",
     "request_rejected": "Request rejected",
-    "reject": "Reject"
+    "reject": "Reject",
+    "played_at_when": "On air {when}",
+    "from_name": "From {name}",
+    "contacts_comments_and_video": "Contacts, comments and live video"
   },
   "listeners": {
     "local_network_or_unknown": "Local network or unknown",
@@ -881,7 +884,9 @@
     "from_source_suffix": ", from {source}",
     "on_air_song_2": "On air {song}",
     "nothing_on_air": "Nothing on air",
-    "the_tape_isnt_moving_the_station": "The tape isn't moving: the station is off"
+    "the_tape_isnt_moving_the_station": "The tape isn't moving: the station is off",
+    "restart_the_station_question": "Restart the station?",
+    "the_sound_stops_for_a_few_seconds": "The sound stops for a few seconds, then a new track begins. Listeners stay connected, a live show ends."
   },
   "playlists": {
     "running_order_of_count": "Running order of {count}",
@@ -2415,7 +2420,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap stopped on its own after {duration} ({error})",
     "the_station_isnt_on_air": "The station isn't on air",
     "the_track_wasnt_prepared_in_time": "The track wasn't prepared in time",
-    "a_live_show_is_on_disconnect": "A live show is on: disconnect the DJ to go back to the AutoDJ",
+    "a_live_show_is_on_disconnect": "A live show is on: disconnect the DJ to go back to the playlists",
     "theres_no_next_track_ready_check": "There's no next track ready: check that the playlists have music",
     "chosen_by_hand_right_away": "Chosen by hand: right away",
     "chosen_by_hand_next_track": "Chosen by hand: next track",
@@ -2426,10 +2431,10 @@
     "the_audio_engine_restarted_several_times": "The audio engine restarted several times",
     "see_the_logs": "See the logs",
     "theres_no_music": "There's no music",
-    "upload_some_tracks_to_get": "Upload some tracks to get the AutoDJ going.",
+    "upload_some_tracks_to_get": "Upload some tracks: the station plays them by itself, day and night.",
     "upload_music": "Upload music",
     "the_playlists_are_empty": "The playlists are empty",
-    "the_tracks_are_there": "The tracks are there, but the AutoDJ only plays those in an active playlist.",
+    "the_tracks_are_there": "The tracks are there, but the station only plays those in an active playlist.",
     "assign_the_tracks": "Assign the tracks",
     "only_n_tracks_in_rotation": "Only {n} tracks in rotation",
     "with_few_tracks_repeats_are_unavoidable": "With few tracks, repeats are unavoidable.",
@@ -4792,7 +4797,7 @@
     "announcement_deleted": "Announcement deleted",
     "voices_and_weather_come_from": "Voices, weather and cities come from",
     "every_hour_at_minute": "Every hour at :{minute}",
-    "announcement_starting_text": "You are listening to {station}. {time} In {city} it is {degrees} degrees, {sky}.",
+    "announcement_starting_text": "You are listening to {station}. {time}",
     "time_and_weather": "Time and weather",
     "voice": "Voice",
     "the_first_time_it_downloads_size": "The first time it downloads {size}.",
@@ -4843,7 +4848,10 @@
     "sky_heavy_rain": "heavy rain",
     "sky_sleet": "sleet",
     "sky_snow": "snow",
-    "sky_thunderstorms": "thunderstorms"
+    "sky_thunderstorms": "thunderstorms",
+    "every_hour_on_the_hour": "Every hour, on the hour",
+    "zero_is_the_top_of_the_hour": "0 is on the hour, 30 is half past.",
+    "jingle_and_music": "Jingle and music"
   },
   "sponsors": {
     "sponsors": "Sponsors",
@@ -4880,7 +4888,7 @@
     "choose_from_your_music": "Choose from your music",
     "with_more_than_one_they_take_turns": "If there is more than one, they take turns.",
     "times_a_day": "Times a day",
-    "spread_over_the_hours": "Spread over the hours chosen below.",
+    "spread_over_the_hours": "Spread over the hours you choose here.",
     "at_any_time_of_the_day": "At any time of the day",
     "only_you_see_them": "Only the people who manage the station see them.",
     "it_did_not_play_in_these_days": "It did not play in these days.",
@@ -4900,7 +4908,8 @@
     "give_the_sponsor_a_name": "Give the sponsor a name",
     "invalid_date": "Invalid date",
     "choose_from_1_to_200_plays_a_day": "Choose from 1 to 200 plays a day",
-    "report_for_the_sponsor_format_csv": "Report for a sponsor (format=csv to download it)"
+    "report_for_the_sponsor_format_csv": "Report for a sponsor (format=csv to download it)",
+    "sector_areas_and_notes": "Sector, areas and notes"
   },
   "platforms": {
     "platforms": "Platforms",

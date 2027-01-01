@@ -828,8 +828,6 @@
     "no_requests_waiting": "Brak oczekujących próśb",
     "no_requests_played": "Brak zagranych próśb",
     "requests_are_turned_off": "Prośby są w tej stacji wyłączone.",
-    "from_whom": "Od kogo",
-    "played_when": "Zagrane",
     "deleted_track": "Usunięty utwór",
     "request_rejected": "Prośba odrzucona",
     "reject": "Odrzuć"
@@ -4850,7 +4848,7 @@
     "announcement_deleted": "Zapowiedź usunięta",
     "voices_and_weather_come_from": "Głosy, pogoda i miasta pochodzą z",
     "every_hour_at_minute": "Co godzinę o :{minute}",
-    "announcement_starting_text": "Słuchasz {station}. {time} {city}: {degrees} stopni, {sky}.",
+    "announcement_starting_text": "Słuchasz {station}. {time}",
     "time_and_weather": "Godzina i pogoda",
     "voice": "Głos",
     "the_first_time_it_downloads_size": "Za pierwszym razem pobiera {size}.",

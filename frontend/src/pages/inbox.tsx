@@ -6,7 +6,7 @@ import { api, qs } from '@/lib/api'
 import { ago, dateTime } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { SongRequest } from '@/lib/types'
-import { Album, Button, Empty, LinkButton, Loading, Page, Panel, Segmented, Table, Tag, useAction } from '@/ui'
+import { Album, Button, Empty, LinkButton, Loading, Page, Panel, Segmented, Tag, useAction } from '@/ui'
 import { Dedications } from '@/ui/dedications'
 import { mediaTitle } from '@/ui/song-picker'
 import { Messages } from './studio'
@@ -57,24 +57,24 @@ function Requests() {
           {s.overview?.station.enable_requests ? t('requests_wait_for_your_yes') : t('requests_are_turned_off')}
         </Empty>
       ) : (
-        <Table head={[t('track'), t('from_whom'), tab === 'wait' ? t('when') : t('played_when'), '']}>
+        <ul>
           {q.data.map((r) => (
-            <tr key={r.id}>
-              <td>
+            <li key={r.id} className="grid items-center gap-x-4 gap-y-2 border-b border-line/60 px-5 py-3 text-sm last:border-0 max-sm:px-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_7rem_13rem]">
+              <div className="min-w-0">
                 <p className="font-semibold">{r.media ? mediaTitle(r.media) : t('deleted_track')}</p>
                 <p className="text-note text-muted">{r.media?.artist}</p>
                 <Album name={r.media?.album} className="mt-0.5" />
-              </td>
-              <td className="max-w-80">
-                <p>{r.name || t('anonymous')}</p>
+              </div>
+              <div className="min-w-0">
+                <p className="break-words">{r.name ? t('from_name', { name: r.name }) : t('anonymous')}</p>
                 {r.message && <p className="text-note text-muted">{t('quoted_text', { text: r.message })}</p>}
                 {tab === 'wait' && r.accepted && <Tag tone="ok">{t('approved_in_the_queue')}</Tag>}
                 {r.message && r.approved && <Tag tone="ok">{t('for_everybody')}</Tag>}
-              </td>
-              <td className="whitespace-nowrap text-muted">{r.played_at ? dateTime(r.played_at) : ago(r.created_at)}</td>
-              <td className="text-right">
+              </div>
+              <p className="text-note text-muted">{r.played_at ? t('played_at_when', { when: dateTime(r.played_at) }) : ago(r.created_at)}</p>
+              <div>
                 {tab === 'wait' && s.can('broadcast') && (
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <div className="flex flex-wrap gap-2 md:justify-end">
                     {!r.accepted && (
                       <Button small variant="primary" busy={busy === `yes${r.id}`} icon={<Check className="size-4" />} onClick={() => void run(`yes${r.id}`, () => api.post(`${s.base}/reports/requests/${r.id}/accept`).then(again), t('request_approved'))}>
                         {t('approve')}
@@ -85,10 +85,10 @@ function Requests() {
                     </Button>
                   </div>
                 )}
-              </td>
-            </tr>
+              </div>
+            </li>
           ))}
-        </Table>
+        </ul>
       )}
     </Panel>
   )

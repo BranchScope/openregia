@@ -6,7 +6,7 @@ import { api, qs } from '@/lib/api'
 import { fromHhmm, hhmm } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Announcement } from '@/lib/types'
-import { Button, Empty, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Menu, NumberInput, Page, Panel, Switch, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
+import { Button, Empty, ErrorBox, Field, Fold, FormDialog, IconButton, Input, Loading, Menu, NumberInput, Page, Panel, Switch, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
 import { BotsOff } from '@/ui/bots'
 import { Cities } from '@/ui/cities'
 import { HostPanel } from '@/ui/host'
@@ -72,7 +72,17 @@ export function AnnouncementsPage() {
         <Loading />
       ) : !q.data.length ? (
         <Panel>
-          <Empty title={t('no_announcements_yet')} icon={<MessageSquareQuote />}>
+          <Empty
+            title={t('no_announcements_yet')}
+            icon={<MessageSquareQuote />}
+            action={
+              can && (
+                <Button variant="primary" onClick={() => setEdit(EMPTY)}>
+                  {t('new_announcement')}
+                </Button>
+              )
+            }
+          >
             {t('for_example_the_time_and_the_weather')}
           </Empty>
         </Panel>
@@ -137,19 +147,19 @@ export function AnnouncementsPage() {
       <HostPanel />
       <p className="text-note text-muted">
         {t('voices_and_weather_come_from')}{' '}
-        <a className="underline" href="https://github.com/rhasspy/piper" target="_blank" rel="noreferrer">
+        <a className="inline-block py-1 underline" href="https://github.com/rhasspy/piper" target="_blank" rel="noreferrer">
           Piper
         </a>
         ,{' '}
-        <a className="underline" href="https://huggingface.co/Supertone/supertonic-3" target="_blank" rel="noreferrer">
+        <a className="inline-block py-1 underline" href="https://huggingface.co/Supertone/supertonic-3" target="_blank" rel="noreferrer">
           Supertonic
         </a>
         ,{' '}
-        <a className="underline" href="https://www.met.no/en" target="_blank" rel="noreferrer">
+        <a className="inline-block py-1 underline" href="https://www.met.no/en" target="_blank" rel="noreferrer">
           MET Norway
         </a>
         ,{' '}
-        <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+        <a className="inline-block py-1 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           OpenStreetMap
         </a>
       </p>
@@ -160,7 +170,7 @@ export function AnnouncementsPage() {
 
 const allDay = (x: { start_time: number; end_time: number }) => x.start_time === x.end_time
 const when = (x: Announcement) => {
-  const at = t('every_hour_at_minute', { minute: String(x.minute).padStart(2, '0') })
+  const at = !x.minute ? t('every_hour_on_the_hour') : t('every_hour_at_minute', { minute: String(x.minute).padStart(2, '0') })
   if (allDay(x) && !x.days?.length) return at
   return `${at}, ${slotText({ ...x, ...(allDay(x) && { start_time: 0, end_time: 2359 }), start_date: '', end_date: '', loop_once: false } as never)}`
 }
@@ -202,7 +212,6 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
       <Field label={t('name')}>
         <Input autoFocus required placeholder={t('time_and_weather')} {...f.text('name')} />
       </Field>
-      <VoicePick value={f.v.voice} onChange={(k) => f.set('voice', k)} />
       <div className="grid gap-2">
         <Field label={t('what_it_says')}>
           <Textarea ref={area} rows={4} required maxLength={600} {...f.text('text')} />
@@ -229,15 +238,10 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
           </div>
         </>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <MediaField label={t('a_jingle_before')} help={t('without_it_the_voice_starts_by_itself')} value={f.v.intro_id} onChange={(id) => f.set('intro_id', id)} />
-        <MediaField label={t('music_under_the_voice')} help={t('it_is_lowered_and_ends_with_it')} value={f.v.bed_id} onChange={(id) => f.set('bed_id', id)} />
-      </div>
-      <Listen body={f.v} off={!voices?.on || !f.v.text || !f.v.voice} />
       <div className="grid gap-3">
         <span className="text-sm font-semibold">{t('when')}</span>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Field label={t('minute_of_the_hour')}>
+          <Field label={t('minute_of_the_hour')} help={t('zero_is_the_top_of_the_hour')}>
             <NumberInput required min={0} max={59} {...f.num('minute')} />
           </Field>
           {!all && (
@@ -255,6 +259,14 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
         <DayButtons days={f.v.days ?? []} onChange={(d) => f.set('days', d)} />
         <p className="text-note text-muted">{t('it_waits_for_the_end_of_the_track')}</p>
       </div>
+      <VoicePick value={f.v.voice} onChange={(k) => f.set('voice', k)} />
+      <Fold title={t('jingle_and_music')} open={!!(x.intro_id || x.bed_id)}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <MediaField label={t('a_jingle_before')} help={t('without_it_the_voice_starts_by_itself')} value={f.v.intro_id} onChange={(id) => f.set('intro_id', id)} />
+          <MediaField label={t('music_under_the_voice')} help={t('it_is_lowered_and_ends_with_it')} value={f.v.bed_id} onChange={(id) => f.set('bed_id', id)} />
+        </div>
+      </Fold>
+      <Listen body={f.v} off={!voices?.on || !f.v.text || !f.v.voice} />
       <Switch {...f.flag('is_enabled')} label={t('active')} />
     </FormDialog>
   )

@@ -802,8 +802,6 @@
     "no_requests_waiting": "Nisciuna richiesta aspetta",
     "no_requests_played": "Nisciuna richiesta passata",
     "requests_are_turned_off": "'E richieste stanno stutate pe' sta stazione.",
-    "from_whom": "'A chi",
-    "played_when": "Passata",
     "deleted_track": "Piezzo scancellato",
     "request_rejected": "Richiesta rifiutata",
     "reject": "Rifiuta"
@@ -4780,7 +4778,7 @@
     "announcement_deleted": "Annuncio scancellato",
     "voices_and_weather_come_from": "Vuce, tiempo e città veneno 'a",
     "every_hour_at_minute": "Ogne ora ê :{minute}",
-    "announcement_starting_text": "Staje sentenno {station}. {time} A {city} ce stanno {degrees} grade, {sky}.",
+    "announcement_starting_text": "Staje sentenno {station}. {time}",
     "time_and_weather": "Ora e tiempo",
     "voice": "Voce",
     "the_first_time_it_downloads_size": "'A primma vota scarreca {size}.",

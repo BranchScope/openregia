@@ -776,8 +776,6 @@
     "no_requests_waiting": "没有等待中的点歌",
     "no_requests_played": "没有已播放的点歌",
     "requests_are_turned_off": "此电台已关闭点歌。",
-    "from_whom": "来自",
-    "played_when": "已播放",
     "deleted_track": "已删除的曲目",
     "request_rejected": "已拒绝点歌",
     "reject": "拒绝"
@@ -4710,7 +4708,7 @@
     "announcement_deleted": "播报已删除",
     "voices_and_weather_come_from": "声音、天气和城市数据来自",
     "every_hour_at_minute": "每小时第 {minute} 分",
-    "announcement_starting_text": "您正在收听 {station}。{time}{city}现在 {degrees} 度，{sky}。",
+    "announcement_starting_text": "您正在收听 {station}。{time}",
     "time_and_weather": "时间和天气",
     "voice": "声音",
     "the_first_time_it_downloads_size": "首次使用会下载 {size}。",
