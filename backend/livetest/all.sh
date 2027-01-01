@@ -51,6 +51,7 @@ one() { # one test, with what it needs around it
         ( for _ in $(seq 1 600); do docker exec "$N-tool" test -f /tmp/t72.go 2>/dev/null && { docker restart -t 90 "$N-app" >/dev/null; break; }; sleep .5; done ) & a=$!
         try t72.py $p; kill $a 2>/dev/null; wait $a 2>/dev/null
       done ;;
+    t86) bash spare.sh; try t86.py; bash spare.sh rm ;;
     t18) # a second server that takes over
       bash spare.sh
       for p in join down up promote; do

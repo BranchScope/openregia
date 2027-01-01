@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A second, empty server for the standby test (t18.py), with the program built by ci.sh.   ./spare.sh | ./spare.sh rm   (L=3 for copy number 3)
+# A second, empty server for the standby tests (t18.py, t86.py), with the program built by ci.sh.   ./spare.sh | ./spare.sh rm   (L=3 for copy number 3)
 export MSYS_NO_PATHCONV=1
 W=$(cd "$(dirname "$0")/../.." && (pwd -W 2>/dev/null || pwd)); N=openregia-ci${L:-}-spare NET=openregia-test${L:-}
 docker rm -f -v "$N" "$N-db" >/dev/null 2>&1; docker volume rm "$N" >/dev/null 2>&1
