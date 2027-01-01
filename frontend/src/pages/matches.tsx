@@ -206,7 +206,12 @@ function MatchForm({ x, onClose }: { x: Partial<Match>; onClose: () => void }) {
             f.set('timed', u.timed)
             f.set('down', u.down)
           }}
-          options={(['football', 'basketball', 'volleyball', 'other'] as const).map((value) => ({ value, label: t(value === 'other' ? 'another_sport' : value) }))}
+          options={[
+            { value: 'football', label: t('football') },
+            { value: 'basketball', label: t('basketball') },
+            { value: 'volleyball', label: t('volleyball') },
+            { value: 'other', label: t('another_sport') },
+          ]}
         />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
