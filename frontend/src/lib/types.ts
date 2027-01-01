@@ -611,6 +611,7 @@ export interface Media {
   analyzed: boolean
   custom_fields: Record<string, string> | null
   playlists: PlaylistRef[]
+  faults?: string[]
   plays?: number
   last_played?: string | null
   loudness_target?: number

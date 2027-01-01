@@ -59,6 +59,7 @@ func (a *App) runScheduler() {
 		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
 		{10, 8, guard("doubles", a.resumeDoubles)},
+		{10, 9, guard("x-rays", a.resumeXrays)},
 		{60, 2, guard("updates", a.checkUpdates)},
 		{5, 1, guard("page of the month", a.PostMonths)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
@@ -75,6 +76,7 @@ func (a *App) runScheduler() {
 		a.resumeMoves()
 		a.resumeClips()
 		go a.resumeDoubles()
+		go a.resumeXrays()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer minute.Stop()

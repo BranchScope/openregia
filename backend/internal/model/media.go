@@ -47,6 +47,7 @@ type Media struct {
 	Custom map[string]string `gorm:"serializer:json;type:jsonb" json:"custom_fields"`
 
 	Playlists []PlaylistRef `gorm:"-" json:"playlists"`
+	Faults    []string      `gorm:"-" json:"faults,omitempty"` // kinds of what is wrong in the file
 }
 
 // MediaBeats is where the beats of a track are at its two ends: see audio.Tempo.

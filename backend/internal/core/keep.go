@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"encoding/json"
 	"log/slog"
 	"math"
@@ -62,10 +63,49 @@ func (a *App) KeepCopy(storage, keep uint, drop []uint) (kept *model.Media, fail
 			others = append(others, ms[j].Media)
 		}
 	}
-	a.inherit(&m, others)
+	failed, err = a.inPlaceOf(storage, &m, others)
+	return &m, failed, err
+}
+
+// Replace puts another file in the place of a track, which keeps the details that were written for it.
+func (a *App) Replace(storage, old, with uint) (kept *model.Media, failed []string, err error) {
+	merging.Lock()
+	defer merging.Unlock()
+	var o, m model.Media
+	if old == with {
+		return nil, nil, i18n.Err("it_is_the_same_file")
+	}
+	if a.DB.Where("storage_id = ?", storage).Limit(1).Find(&o, old).RowsAffected == 0 || a.DB.Where("storage_id = ?", storage).Limit(1).Find(&m, with).RowsAffected == 0 {
+		return nil, nil, errListChanged
+	}
+	if credited(&o) {
+		m.Title, m.Artist, m.Artists = o.Title, o.Artist, o.Artists
+	}
+	for _, f := range [][2]*string{{&m.Album, &o.Album}, {&m.Genre, &o.Genre}, {&m.Year, &o.Year}, {&m.Label, &o.Label}, {&m.Composer, &o.Composer}, {&m.ISRC, &o.ISRC}, {&m.Lyrics, &o.Lyrics}} {
+		*f[0] = cmp.Or(*f[1], *f[0])
+	}
+	if o.ArtAt > 0 {
+		m.ArtAt = 0 // it takes that one
+	}
+	if o.CueIn != nil || o.CueOut != nil || o.StartNext != nil { // they move with the music: both have to be known
+		for _, x := range []*model.Media{&o, &m} {
+			if _, e := os.Stat(a.printPath(x)); e != nil {
+				if err := a.Jobs.app.listenTo(x); err != nil {
+					return nil, nil, err
+				}
+			}
+		}
+	}
+	failed, err = a.inPlaceOf(storage, &m, []model.Media{o})
+	return &m, failed, err
+}
+
+// inPlaceOf gives a track the places and the missing details of some others, whose files then go away.
+func (a *App) inPlaceOf(storage uint, m *model.Media, others []model.Media) (failed []string, err error) {
+	a.inherit(m, others)
 	stations := a.storageStations(storage)
-	if err := a.DB.Transaction(func(tx *gorm.DB) error { return takePlaces(tx, stations, &m, others) }); err != nil {
-		return nil, nil, err
+	if err := a.DB.Transaction(func(tx *gorm.DB) error { return takePlaces(tx, stations, m, others) }); err != nil {
+		return nil, err
 	}
 	for _, o := range others {
 		if err := a.DeletePath(storage, o.Path); err != nil {
@@ -76,7 +116,7 @@ func (a *App) KeepCopy(storage, keep uint, drop []uint) (kept *model.Media, fail
 	for _, s := range stations {
 		a.Engine(s).SongsChanged()
 	}
-	return &m, failed, nil
+	return failed, nil
 }
 
 // inherit gives a track what the other copies know and it does not.

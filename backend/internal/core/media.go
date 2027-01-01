@@ -424,7 +424,20 @@ func (a *App) analyzeMedia(id uint) {
 		return
 	}
 	up := map[string]any{"analyzed": true}
-	if r, err := audio.Analyze(p, m.Length); err == nil {
+	var r *audio.Analysis
+	wanted := a.wantsXray(&m)
+	if wanted && !a.calm() {
+		defer func() { go a.takeXrays(m.StorageID) }() // it waits for its moment
+	} else if wanted { // everything in one pass
+		var x *audio.Examined
+		if x, err = a.examine(a.ctx, &m, p, true); err == nil {
+			r = x.Analysis
+		}
+	}
+	if r == nil {
+		r, err = audio.Analyze(p, m.Length)
+	}
+	if err == nil {
 		up["loudness"], up["true_peak"], up["auto_cue_in"], up["auto_cue_out"] = r.Loudness, r.TruePeak, r.CueIn, r.CueOut
 	} else {
 		slog.Warn("analysis failed", "file", m.Path, "err", err)
@@ -630,7 +643,7 @@ func (a *App) Waveform(m *model.Media) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	pts, err := audio.Waveform(local, 1600, m.Length)
+	pts, err := audio.Waveform(local, waves, m.Length)
 	if err != nil {
 		return nil, err
 	}

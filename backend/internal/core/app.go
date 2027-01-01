@@ -139,6 +139,7 @@ type appState struct {
 	counting   sync.Mutex    // the page of a month, the same
 	posting    sync.Mutex    // and its copies for everybody
 	hunts      map[uint]hunt // searches for doubles, by storage
+	rays       map[uint]*ray // X-rays of the files, the same
 	cleaning   cleaning
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed

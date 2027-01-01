@@ -56,3 +56,36 @@ With **Listen to the new tracks too**, whatever arrives later is compared within
 - It was tried on music made for the tests, with 1,028 pairs of copies and 655,774 pairs of different songs, without a mistake. Your library is another matter: a cover played note for note like the original may look the same, so listen before you delete.
 - Tracks longer than three hours or shorter than about five seconds are left out.
 - Stations that share the same storage share its files too: what you keep or delete here changes for all of them.
+
+## Files with something wrong
+
+_Since version 1.12.0._ A file can look fine and sound bad: saved at 320 kbit/s from a smaller one, cut halfway, distorted, with one channel silent. **Station > Music**, then the **⋮** menu and **X-ray of your files**, finds them and says what to do with each.
+
+1. Press **Check the files**. OpenRegia listens to each file once, one at a time and with the lowest priority: less than a second for a four-minute track on the computer where it was tried. It stops while the server has more urgent things to do. You can close the page, and a restart doesn't lose the work.
+2. Read the list, the worst first. Each track says what is wrong, why it matters, and whether to replace it, listen to it or leave it. **Listen at** starts a few seconds before the point.
+3. Choose:
+   - **Replace it with a better copy**: choose the file from your device. It is checked too, and you are asked again if its length is different or something is wrong in it. Then it takes the place of the old one in playlists, requests and statistics, and keeps the details you wrote. The old file goes to the [bin](undo.md#what-is-deleted-waits-in-a-bin).
+   - **Play it only from … to …**, for a long silence in the middle, and **Make it fade out**, for a track that ends all at once. They move the cue points: the file doesn't change.
+   - **Leave it as it is**: it goes away from the list, and you find it under **Left as they are**.
+
+| What it finds | What it means |
+|---|---|
+| Can't be read | There is no sound in the file |
+| Cut | The file says it lasts longer than it does: a copy or a download was interrupted |
+| Damaged | Some pieces can't be read, and may sound like clicks or gaps |
+| Silent channel | Only the left or the right side can be heard, for the whole track or from a certain point |
+| Distorted | Recorded too loud, with the peaks cut off |
+| Less quality than it says | It is saved as 320 kbit/s or FLAC, but the sound comes from a file of about 128, 160 or 192 |
+| Opposite channels | The two sides cancel each other where there is a single speaker |
+| Long silence | Ten seconds or more with no sound, in the middle |
+| Ends all at once | The music stops at full volume: the end may be missing |
+
+In **Station > Music**, the filter **With something wrong in the file** shows the same tracks, and each has its **X-ray of the file** in its details, where you can also check a single one. With **Check the new files too**, whatever arrives later is checked within ten minutes. It is off to begin with.
+
+**Good to know**
+
+- It was tried on music made for the tests, not on real records: 17 pieces, from a quiet piano to loud rock, saved in 42 ways with the most common programs. None of those 714 good files was called false. Your library is another matter: listen before you replace.
+- It prefers to miss a false one than to accuse a good one. Of the files saved again from an MP3 or an AAC of 128 to 192 kbit/s it finds a bit more than half. It misses nearly all of those that come from Opus or WMA, those saved again at a variable rate, and quiet music with few high notes.
+- A recording from an FM radio, from a digital tape at 32 kHz or from an old sampler stops at the same point as a small file, so it looks false even when it is the original. Leave it as it is.
+- Music distorted on purpose, and sounds made by a computer with square waves, can be called distorted.
+- It can't see everything: a good copy of a bad recording is still a bad recording.

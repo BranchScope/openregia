@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { t } from '@/lib/i18n'
 import { ApiError } from './api'
 
+export const AUDIO = '.mp3,.flac,.wav,.ogg,.oga,.opus,.m4a,.m4b,.aac,.wma,.aif,.aiff,.mka,.webm,.mp4,audio/*'
+
 // Upload queue in chunks: if the network drops, it resumes where it left off.
 export interface Job {
   id: string
@@ -16,6 +18,7 @@ interface Task extends Job {
   url: string
   params: Record<string, string>
   onDone?: (r: any) => void
+  onSent?: (part: number) => void
 }
 const CHUNK = 8 << 20
 let tasks: Task[] = []
@@ -44,6 +47,7 @@ async function send(task: Task) {
       fails = 0
       offset = Math.min(task.size, offset + CHUNK)
       task.sent = offset
+      task.onSent?.(offset / task.size)
       emit()
       if (j.done) task.onDone?.(j)
     } catch (e: any) {
@@ -77,6 +81,12 @@ export function uploadFiles(files: { file: File; params?: Record<string, string>
   tasks.push(...files.map(({ file, params }) => ({ id: uuid(), name: file.name, size: file.size, sent: 0, state: 'wait' as const, file, url, params: params ?? {}, onDone })))
   emit()
   void pump()
+}
+/** One file that is waited for, out of the queue. It gives what the server answers in the end. */
+export async function uploadFile(file: File, url: string, params: Record<string, string>, onSent: (part: number) => void): Promise<any> {
+  let done: any
+  await send({ id: uuid(), name: file.name, size: file.size, sent: 0, state: 'send', file, url, params, onSent, onDone: (r) => (done = r) })
+  return done
 }
 export function clearUploads() {
   tasks = tasks.filter((task) => task.state === 'send' || task.state === 'wait')

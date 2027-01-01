@@ -42,5 +42,6 @@ type StorageLocation struct {
 	MirrorAt    *time.Time `json:"mirror_at"`
 	MirrorError string     `json:"mirror_error"`
 	Doubles     string     `json:"-"`                           // look for the same recordings: once, always. Empty: no
+	Xray        string     `json:"-"`                           // look for the files with something wrong: the same
 	Transfer    any        `gorm:"-" json:"transfer,omitempty"` // progress of a copy under way
 }

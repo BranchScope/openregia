@@ -56,3 +56,36 @@ Con **Ascolta anche i brani nuovi** quello che arriva dopo viene confrontato ent
 - È stato provato su musica creata per le prove, con 1.028 coppie di copie e 655.774 coppie di canzoni diverse, senza errori. Il tuo archivio è un'altra cosa: una cover suonata nota per nota come l'originale può sembrare uguale, quindi ascolta prima di eliminare.
 - I brani più lunghi di tre ore o più corti di circa cinque secondi restano fuori.
 - Le stazioni che usano lo stesso spazio di archiviazione ne condividono i file: quello che tieni o elimini qui cambia per tutte.
+
+## File che hanno qualcosa che non va
+
+_Dalla versione 1.12.0._ Un file può sembrare a posto e suonare male: salvato a 320 kbit/s da uno più piccolo, tagliato a metà, distorto, con un canale muto. **Stazione > Musica**, poi il menu **⋮** e **Radiografia dei file**, li trova e dice che cosa fare di ognuno.
+
+1. Premi **Controlla i file**. OpenRegia ascolta ogni file una volta sola, uno alla volta e con la priorità più bassa: meno di un secondo per un brano di quattro minuti, sul computer dove è stato provato. Si ferma quando il server ha cose più urgenti da fare. Puoi chiudere la pagina, e un riavvio non fa perdere il lavoro.
+2. Leggi l'elenco, dal peggiore. Ogni brano dice che cosa non va, perché conta, e se conviene sostituirlo, ascoltarlo o lasciarlo. **Ascolta a** parte qualche secondo prima del punto.
+3. Scegli:
+   - **Sostituiscilo con una copia migliore**: scegli il file dal tuo dispositivo. Viene controllato anche quello, e ti si chiede conferma se la durata è diversa o se ha qualcosa che non va. Poi prende il posto del vecchio in playlist, richieste e statistiche, e tiene i dettagli che avevi scritto. Il vecchio file va nel [cestino](undo.md#quello-che-cancelli-aspetta-in-un-cestino).
+   - **Mandalo in onda solo da … a …**, per un silenzio lungo nel mezzo, e **Fallo sfumare**, per un brano che finisce di colpo. Spostano i punti di attacco: il file non cambia.
+   - **Lascialo così**: sparisce dall'elenco, e lo ritrovi in **Lasciati così**.
+
+| Che cosa trova | Che cosa vuol dire |
+|---|---|
+| Illeggibile | Nel file non c'è nessun suono |
+| Tagliato | Il file dice di durare più di quanto dura: una copia o un download si è interrotto |
+| Rovinato | Alcuni pezzi non si leggono, e possono sentirsi come clic o buchi |
+| Canale muto | Si sente solo la parte sinistra o solo la destra, per tutto il brano o da un certo punto |
+| Distorto | Registrato troppo forte, con i picchi tagliati |
+| Qualità minore di quella scritta | È salvato a 320 kbit/s o in FLAC, ma il suono viene da un file di circa 128, 160 o 192 |
+| Canali in opposizione | Le due parti si annullano dove c'è una cassa sola |
+| Silenzio lungo | Dieci secondi o più senza suono, nel mezzo |
+| Finisce di colpo | La musica si ferma a tutto volume: forse manca il finale |
+
+In **Stazione > Musica** il filtro **Con qualcosa che non va nel file** mostra gli stessi brani, e ognuno ha la sua **Radiografia del file** nei dettagli, dove puoi anche controllarne uno solo. Con **Controlla anche i file nuovi** quello che arriva dopo viene controllato entro dieci minuti. All'inizio è spento.
+
+**Buono a sapersi**
+
+- È stato provato su musica creata per le prove, non su dischi veri: 17 pezzi, da un pianoforte leggero al rock forte, salvati in 42 modi con i programmi più comuni. Nessuno di quei 714 file buoni è stato chiamato falso. Il tuo archivio è un'altra cosa: ascolta prima di sostituire.
+- Preferisce lasciarsi scappare un falso che accusare un file buono. Dei file salvati di nuovo partendo da un MP3 o un AAC da 128 a 192 kbit/s ne trova poco più della metà. Gli sfuggono quasi tutti quelli che vengono da Opus o WMA, quelli salvati di nuovo a qualità variabile e la musica leggera con pochi suoni acuti.
+- Una registrazione presa da una radio FM, da una cassetta digitale a 32 kHz o da un vecchio campionatore si ferma allo stesso punto di un file piccolo, quindi sembra falsa anche quando è l'originale. Lasciala così.
+- La musica distorta apposta, e i suoni fatti al computer con onde quadre, possono risultare distorti.
+- Non può vedere tutto: una buona copia di una brutta registrazione resta una brutta registrazione.

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, ArrowDown, ArrowUp, CopyCheck, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
+import { Search, ScanSearch, ArrowDown, ArrowUp, CopyCheck, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
@@ -8,14 +8,16 @@ import { bytes, clock, date, songLabel, span } from '@/lib/format'
 import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { Browse, Folder as Dir, Media, Playlist } from '@/lib/types'
-import { filesFromDrop, uploadFiles } from '@/lib/upload'
+import { AUDIO, filesFromDrop, uploadFiles } from '@/lib/upload'
 import { Album, Art, Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, SearchInput, Select, Tag, Textarea, btn, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { MediaEditor, mediaArt } from '@/ui/media-editor'
 import { usePlaylists } from '@/ui/tape'
 import { mediaTitle } from '@/ui/song-picker'
+import { FAULTS } from '@/ui/xray'
+import type { Kind } from '@/ui/xray'
 import { DuplicatesTabs } from './doubles'
 
-export const AUDIO = '.mp3,.flac,.wav,.ogg,.oga,.opus,.m4a,.m4b,.aac,.wma,.aif,.aiff,.mka,.webm,.mp4,audio/*'
+export { AUDIO }
 const LIMIT = 100
 const filters = [
   ['', t('all_music')],
@@ -24,6 +26,7 @@ const filters = [
   ['duplicates', t('same_title_and_artist')],
   ['no-artist', t('without_an_artist')],
   ['no-cover', t('without_a_cover')],
+  ['faulty', t('files_with_something_wrong')],
   ['errors', t('unreadable_files')],
 ] as const
 
@@ -118,6 +121,7 @@ export function MusicPage() {
                 items={[
                   { label: t('new_folder'), icon: <FolderPlus />, onClick: () => setModal('folder') },
                   { label: t('find_doubles'), icon: <CopyCheck />, onClick: () => void open(s.link('music/doubles')) },
+                  { label: t('xray_of_your_files'), icon: <ScanSearch />, onClick: () => void open(s.link('music/xray')) },
                   {
                     label: t('rescan_the_library'),
                     icon: <RefreshCw />,
@@ -428,6 +432,15 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                     {flat && m.path.includes('/') && <span className="narrow"> · {m.path.slice(0, m.path.lastIndexOf('/'))}</span>}
                   </span>
                   <Album name={m.album} className="mt-0.5 xl:hidden" />
+                  {!!m.faults?.length && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {m.faults.map((f) => (
+                        <Tag key={f} tone="amber">
+                          {FAULTS[f as Kind]}
+                        </Tag>
+                      ))}
+                    </span>
+                  )}
                 </td>
                 <td className="max-w-56 max-xl:hidden">
                   <Album name={m.album} />

@@ -108,6 +108,8 @@ func browseMedia(c *Ctx) error {
 		q = q.Where("art_at = 0")
 	case "no-artist":
 		q = q.Where("artist = ''")
+	case "faulty":
+		q = q.Where("EXISTS (SELECT 1 FROM media_xrays x WHERE x.media_id = media.id AND x.worst > 0 AND NOT x.as_is)")
 	}
 	var total int64
 	var length float64
@@ -126,7 +128,7 @@ func browseMedia(c *Ctx) error {
 	if err := q.Order(sort + ", id").Omit("lyrics").Limit(c.QInt("limit", 100, 500)).Offset(c.QInt("offset", 0, 1<<30)).Find(&files).Error; err != nil {
 		return err
 	}
-	out := map[string]any{"dir": dir, "files": c.withPlaylists(files), "total": total, "length": length, "dirs": []dirView{}, "pending": c.App.Jobs.Pending()}
+	out := map[string]any{"dir": dir, "files": c.withFaults(c.withPlaylists(files)), "total": total, "length": length, "dirs": []dirView{}, "pending": c.App.Jobs.Pending()}
 	if !flat {
 		out["dirs"] = c.dirs(dir)
 	}
