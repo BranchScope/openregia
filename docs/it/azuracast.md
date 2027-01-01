@@ -24,8 +24,12 @@ Questa pagina confronta OpenRegia 1.11.0 con AzuraCast 0.24.5, com'erano a genna
 | [Sponsor](between-the-songs.md#sponsor) | Tante volte al giorno, concorrenti lontani, resoconto da consegnare | Con playlist da preparare a mano |
 | [Orologio della radio](clock.md#lorologio) | Un'ora tipo disegnata su una ruota | Playlist a un certo minuto di ogni ora |
 | [Prova generale](clock.md#la-prova-generale) | Che cosa andrebbe in onda un altro giorno, con le cose da sistemare | I brani in coda |
+| [La rotazione di una grande radio](clock.md#la-rotazione-di-una-grande-radio) | La musica nuova passa spesso, poi sempre meno, e invecchia da sola | Playlist con un peso e un orario |
+| [L'energia della giornata](clock.md#lenergia-della-giornata) | Una curva disegnata ora per ora, e la musica la segue | No |
+| [I passaggi, ascoltati prima](clock.md#i-passaggi-ascoltati-prima) | Quelli di domani, in pochi minuti, e sistemi quello che non ti piace | No |
 | [Una pubblicità per ogni zona](between-the-songs.md#una-pubblicità-per-ogni-zona) | Chi ascolta da Milano sente uno sponsor, chi ascolta da Napoli un altro | No |
 | [Annunci](between-the-songs.md#annunci) | Una voce naturale dice l'ora, il meteo o il tuo testo, con i nomi stranieri nella loro lingua | No |
+| [Fabbrica dei jingle](between-the-songs.md#fabbrica-dei-jingle) | Una frase, una voce, la musica e un effetto; rifatti tutti se cambia lo slogan | No |
 | [Voce tra due brani](between-the-songs.md#la-tua-voce-tra-due-brani), registrata prima | Sì, sentendo la fine dell'uno e l'inizio dell'altro | No |
 | [Video brevi](shows.md#video-brevi-per-i-social) dalle registrazioni, con le parole scritte | Sì, tutto sul tuo server | No |
 | [Montare una registrazione dalle parole](shows.md#montare-una-registrazione-dalle-parole) | Cancelli una frase, e sparisce anche dal suono | No |
@@ -34,8 +38,11 @@ Questa pagina confronta OpenRegia 1.11.0 con AzuraCast 0.24.5, com'erano a genna
 | [Locandine](shows.md#locandine) prima di ogni programma | Sì, partono da sole | No |
 | [Telecomando](remote-control.md) su Telegram | Sì | No |
 | [Studio nel browser](studio.md) | Due piatti, microfono, pulsanti dei jingle, suoni per la voce, messaggi vocali degli ascoltatori | Due piatti e un microfono |
+| [Parlare fino all'attacco](studio.md#parlare-fino-allattacco) | I secondi che mancano al canto, per te e per il presentatore automatico | No |
 | [Playlist che si riempiono da sole](playlists.md) | Da regole su genere, anno, passaggi, voti e altro | Dalle cartelle |
 | [La stessa registrazione due volte](playlists.md#la-stessa-registrazione-due-volte) | Riconosciuta dal suono; la copia che tieni prende il posto delle altre | Riconosciuta da titolo e artista |
+| [File che hanno qualcosa che non va](playlists.md#file-che-hanno-qualcosa-che-non-va) | Falsi 320 kbit/s, tagliati, distorti, con un canale muto | I file che non riesce a leggere |
+| [Dettagli che mancano](playlists.md#dettagli-che-mancano) | Anno, genere, copertina e codici da un'enciclopedia libera, da accettare | La copertina, da MusicBrainz o Last.fm |
 | [Cercare la musica](find-music.md) che non hai ancora | Da una ricerca o dal link di una playlist, se lo attivi | No |
 | [Mix a tempo](playlists.md#mixare-come-un-dj) | Sì, con brani che stanno bene insieme | Dissolvenze in base al volume |
 | [Speaker automatico](between-the-songs.md#speaker-automatico) e [notizie](between-the-songs.md#notizie) | Sì | No |
@@ -43,6 +50,7 @@ Questa pagina confronta OpenRegia 1.11.0 con AzuraCast 0.24.5, com'erano a genna
 | Voti di chi ascolta | Possono far tornare prima un brano, o [scegliere il prossimo](between-the-songs.md#il-pubblico-sceglie-il-prossimo-brano) | No |
 | [Obiettivi e grazie](goals.md) per chi sostiene la stazione | Una barra e i nomi, sulla pagina e nel video | No |
 | [Quiz, dediche e classifica della settimana](listeners.md) | Sulla pagina, nei commenti delle dirette e in onda | No |
+| [Prova d'ascolto](listeners.md#prova-dascolto) | Chi ascolta sente dieci secondi di un brano nuovo e dice se gli piace | No |
 | [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
 | [Casse e TV](speakers.md) | Chromecast e AirPlay dalla pagina pubblica, e una skill per Alexa | No |
 | [Tornare indietro](listeners.md#tornare-indietro) mentre si ascolta | Sì, se la stazione lo accende | No |
@@ -57,6 +65,7 @@ Questa pagina confronta OpenRegia 1.11.0 con AzuraCast 0.24.5, com'erano a genna
 | [Seconda copia della musica](storage.md) | Subentra se il primo archivio non risponde | No |
 | [Chiavi e password](encryption.md) degli altri servizi | Cifrate nel database e nei backup, con un codice di recupero | Scritte come sono |
 | [Suono codificato solo mentre qualcuno ascolta](sound.md#codificato-solo-mentre-qualcuno-ascolta) | Se vuoi, indirizzo per indirizzo | Sempre codificato |
+| [Il suono regolato a orecchio](sound.md#il-suono-della-stazione-regolato-a-orecchio) | Prima e dopo mentre lo muovi, e [uno diverso per ogni indirizzo](sound.md#un-suono-diverso-per-ogni-indirizzo) | master_me o Stereo Tool, uguale per ogni indirizzo |
 | [Cosa sta facendo il server](upkeep.md#cosa-sta-facendo-il-server) | Adesso e negli ultimi sette giorni, con gli avvisi, e per Prometheus | Adesso, e per Prometheus |
 | [Quanti ascoltatori regge](upkeep.md#quanti-ascoltatori-regge) | Provato con ascoltatori finti, e dice che cosa cede per primo | No |
 | [Che cosa esce adesso](sound.md), misurato | Livelli, bitrate e video in una finestra | Registri di sistema |
