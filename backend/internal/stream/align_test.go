@@ -88,8 +88,8 @@ func TestTheSoundGoesOnFromAnotherEncoder(t *testing.T) {
 		cut := int(next[0].Pos-fs[0].Pos) - d // where it changes hands
 		for k := -3; k <= 3; k++ {
 			a := (cut + k*500) * 4
-			at, alike := Locate(pcm[a:a+4*2000], m, int(fs[0].Pos-pos)-d+cut+k*500, 300)
-			if off := at - (int(fs[0].Pos-pos) - d + cut + k*500); alike < 0.75 || off != 0 {
+			at, alike := Locate(pcm[a:a+4*8000], m, int(fs[0].Pos-pos)-d+cut+k*500, 300)
+			if off := at - (int(fs[0].Pos-pos) - d + cut + k*500); alike < 0.75 || off < -1 || off > 1 { // aacplus makes up the high notes
 				t.Error(c.format, c.kbps, "near the change", k, "off", off, alike)
 			}
 		}
