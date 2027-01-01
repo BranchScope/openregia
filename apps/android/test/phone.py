@@ -2,7 +2,7 @@
 instance of the live tests (rust/livetest/run.sh) with its station on air.
     python3 apps/android/test/phone.py SERVER PASSWORD [page]
 With "page" it also looks at the page: old emulated phones have a browser that is too old for it."""
-import http.client, json, re, subprocess, sys, time, urllib.parse
+import collections, http.client, json, re, subprocess, sys, time, urllib.parse
 import xml.etree.ElementTree as X
 
 SERVER, PASSWORD, PAGE = sys.argv[1], sys.argv[2], "page" in sys.argv[3:]
@@ -215,7 +215,9 @@ bad = [x for x in log.splitlines() if ("FATAL EXCEPTION" in x or "ANR in" in x)]
 mine = re.findall(r"(?:AndroidRuntime.*\n){1,30}", log) if bad else []
 check("nothing broke", not any(APP in "".join(x) for x in mine), "".join(mine)[:3000])
 if failed:
-    print("\n".join(x for x in log.splitlines() if re.search(r"openregia|MediaPlayer|NuPlayer|chromium|ForegroundService", x, re.I))[-6000:])
+    print("how busy the computer is:", open("/proc/loadavg").read().strip(), "- the phone:", shell("cat /proc/loadavg").strip())
+    said_ = collections.Counter(re.sub(r"\(\s*\d+\)|0x[0-9a-f]+", "", x)[:200] for x in log.splitlines() if re.search(r"MediaPlayer|NuPlayer|GenericSource|MediaHTTP|NuCached|AudioTrack|ForegroundService", x))
+    print("\n".join(f"{n} times {x}" for x, n in said_.most_common(12)))  # few lines: a note on the page of the run has room for no more
 subprocess.run("adb exec-out screencap -p > /tmp/phone.png", shell=True)
 print(f"--- {ok} ok, {failed} failed")
 sys.exit(failed > 0)
