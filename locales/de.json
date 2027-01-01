@@ -300,7 +300,8 @@
     "broadcast_stopped": "Sendebetrieb gestoppt",
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Zum hellen Design wechseln",
-    "switch_to_the_dark_theme": "Zum dunklen Design wechseln"
+    "switch_to_the_dark_theme": "Zum dunklen Design wechseln",
+    "go_to_the_content": "Zum Inhalt springen"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "Der Browser darf das Mikrofon nicht benutzen. Erlaube es über das Symbol neben der Adresse.",
@@ -399,7 +400,8 @@
     "back": "Zurück",
     "setting_everything_up_a_few_seconds": "Alles wird eingerichtet, ein paar Sekunden",
     "create_and_go_on_air": "Anlegen und auf Sendung gehen",
-    "this_is_a_standby_server": "Das ist ein Ersatzserver"
+    "this_is_a_standby_server": "Das ist ein Ersatzserver",
+    "this_one_takes_over_if_the_other_stops": "Nur, wenn du OpenRegia schon auf einem anderen Server hast und dieser hier übernehmen soll, wenn der andere ausfällt:"
   },
   "music": {
     "upload_failed": "Hochladen fehlgeschlagen",
@@ -681,7 +683,7 @@
     "bigger": "Größer"
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "Sendezeiten für Playlists und DJs. Wo nichts steht, laufen die Playlists in Rotation.",
+    "time_slots_for_playlists_and_djs": "Was zu festen Zeiten läuft: Playlists, DJs und Sendungen.",
     "schedule_a_playlist": "Playlist einplanen",
     "previous_week": "Vorige Woche",
     "next_week": "Nächste Woche",
@@ -716,7 +718,17 @@
     "play_each_track_only_once_then": "Jeden Titel nur einmal spielen, dann zurück zur Rotation",
     "start_and_end_are_the_same": "Anfang und Ende sind gleich: Die Playlist startet zu dieser Zeit und läuft einmal.",
     "add_a_time_slot": "Sendezeit hinzufügen",
-    "only_in_a_period": "Nur in einer Zeit des Jahres"
+    "only_in_a_period": "Nur in einer Zeit des Jahres",
+    "see_it_track_by_track": "Titel für Titel ansehen",
+    "in_the_empty_hours": "In den freien Stunden laufen: {names}.",
+    "change_it": "Ändern",
+    "see_n_more": {
+      "one": "{n} weitere ansehen",
+      "other": "{n} weitere ansehen"
+    },
+    "all_day_long": "Ganztägig",
+    "schedule_something_here": "Hier etwas einplanen",
+    "how_long_to_rehearse": "Wie lange"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Jeder DJ hat eigene Zugangsdaten. Wenn er sich verbindet, macht das normale Programm der Livesendung Platz und läuft danach von selbst weiter.",
@@ -804,7 +816,10 @@
     "requests_are_turned_off": "Wünsche sind für diesen Sender ausgeschaltet.",
     "deleted_track": "Gelöschter Titel",
     "request_rejected": "Wunsch abgelehnt",
-    "reject": "Ablehnen"
+    "reject": "Ablehnen",
+    "played_at_when": "Auf Sendung {when}",
+    "from_name": "Von {name}",
+    "contacts_comments_and_video": "Kontakte, Kommentare und Live-Video"
   },
   "listeners": {
     "local_network_or_unknown": "Lokales Netz oder unbekannt",
@@ -871,7 +886,9 @@
     "from_source_suffix": ", aus {source}",
     "on_air_song_2": "Auf Sendung {song}",
     "nothing_on_air": "Nichts auf Sendung",
-    "the_tape_isnt_moving_the_station": "Das Band steht: Der Sender ist aus"
+    "the_tape_isnt_moving_the_station": "Das Band steht: Der Sender ist aus",
+    "restart_the_station_question": "Sender neu starten?",
+    "the_sound_stops_for_a_few_seconds": "Der Ton stoppt ein paar Sekunden, dann beginnt ein neuer Titel. Die Hörer bleiben verbunden, eine Livesendung endet."
   },
   "playlists": {
     "running_order_of_count": "Ablauf von {count}",
@@ -1169,9 +1186,9 @@
     "the_sound_could_not_be_sent": "Der Ton konnte dorthin nicht gesendet werden. Versuch es noch einmal."
   },
   "queue": {
-    "the_next_tracks_chosen": "Die nächsten Titel, die der AutoDJ gewählt hat. Zieh sie, um die Reihenfolge zu ändern, entferne sie oder füge einen hinzu.",
+    "the_next_tracks_chosen": "Die nächsten Titel, ausgewählt von deinen Playlists. Zieh sie, um die Reihenfolge zu ändern, entferne sie oder füge einen hinzu.",
     "rebuild_the_queue_question": "Warteschlange neu bilden?",
-    "waiting_tracks_are_chosen_again": "Die wartenden Titel werden vom AutoDJ neu gewählt. Von Hand hinzugefügte gehen verloren.",
+    "waiting_tracks_are_chosen_again": "Deine Playlists wählen die wartenden Titel neu. Von Hand hinzugefügte gehen verloren.",
     "queue_rebuilt": "Warteschlange neu gebildet",
     "add_a_track": "Titel hinzufügen",
     "no_active_playlist_has_tracks": "Keine aktive Playlist hat gerade Titel zum Spielen. Prüfe die Playlists und den Sendeplan.",
@@ -1184,7 +1201,11 @@
     "from_source": "aus {source}",
     "already_loaded_by_the_audio_engine": "Schon in der Audio-Engine geladen: Er kommt als Nächster",
     "ready": "Bereit",
-    "added_by_hand": "Von Hand hinzugefügt"
+    "added_by_hand": "Von Hand hinzugefügt",
+    "place_n_of_total": "Platz {n} von {total}",
+    "how_to_move_with_the_keyboard": "Zum Verschieben Leertaste drücken, dann die Pfeiltasten, dann wieder Leertaste. Esc lässt ihn, wo er war.",
+    "it_is_already_loaded": "Er ist schon geladen und startet gleich. Damit man ihn nicht hört, drücke Titel überspringen, sobald er beginnt.",
+    "the_next_track_starts": "Der nächste Titel startet gleich"
   },
   "station_settings": {
     "you_have_unsaved_changes": "Es gibt nicht gespeicherte Änderungen",
@@ -1333,7 +1354,8 @@
     "duplicate_name": "{name} duplizieren",
     "name_of_the_new_station": "Name des neuen Senders",
     "address_host_slug": "Adresse: {host}/{slug}",
-    "what_to_copy": "Was kopiert wird"
+    "what_to_copy": "Was kopiert wird",
+    "search_a_station": "Sender suchen"
   },
   "statistics": {
     "number_min": "{number} Min.",
@@ -2401,7 +2423,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap hat nach {duration} von selbst angehalten ({error})",
     "the_station_isnt_on_air": "Der Sender ist nicht auf Sendung",
     "the_track_wasnt_prepared_in_time": "Der Titel wurde nicht rechtzeitig vorbereitet",
-    "a_live_show_is_on_disconnect": "Es läuft eine Livesendung: Trenne den DJ, um zum AutoDJ zurückzukehren",
+    "a_live_show_is_on_disconnect": "Es läuft eine Livesendung: Trenne den DJ, um zu den Playlists zurückzukehren",
     "theres_no_next_track_ready_check": "Kein nächster Titel bereit: Prüfe, ob die Playlists Musik haben",
     "chosen_by_hand_right_away": "Von Hand gewählt: sofort",
     "chosen_by_hand_next_track": "Von Hand gewählt: nächster Titel",
@@ -2412,10 +2434,10 @@
     "the_audio_engine_restarted_several_times": "Die Audio-Engine ist mehrmals neu gestartet",
     "see_the_logs": "Protokolle ansehen",
     "theres_no_music": "Es gibt keine Musik",
-    "upload_some_tracks_to_get": "Lade ein paar Titel hoch, damit der AutoDJ loslegt.",
+    "upload_some_tracks_to_get": "Lade ein paar Titel hoch: Der Sender spielt sie von selbst, Tag und Nacht.",
     "upload_music": "Musik hochladen",
     "the_playlists_are_empty": "Die Playlists sind leer",
-    "the_tracks_are_there": "Die Titel sind da, aber der AutoDJ spielt nur solche in einer aktiven Playlist.",
+    "the_tracks_are_there": "Die Titel sind da, aber der Sender spielt nur solche in einer aktiven Playlist.",
     "assign_the_tracks": "Titel zuordnen",
     "only_n_tracks_in_rotation": "Nur {n} Titel in Rotation",
     "with_few_tracks_repeats_are_unavoidable": "Mit wenigen Titeln sind Wiederholungen unvermeidlich.",
@@ -4829,7 +4851,10 @@
     "sky_heavy_rain": "starker Regen",
     "sky_sleet": "Schneeregen",
     "sky_snow": "Schnee",
-    "sky_thunderstorms": "Gewitter"
+    "sky_thunderstorms": "Gewitter",
+    "every_hour_on_the_hour": "Jede Stunde, zur vollen Stunde",
+    "zero_is_the_top_of_the_hour": "0 ist die volle Stunde, 30 die halbe.",
+    "jingle_and_music": "Jingle und Musik"
   },
   "sponsors": {
     "sponsors": "Sponsoren",
@@ -4866,7 +4891,7 @@
     "choose_from_your_music": "Aus deiner Musik wählen",
     "with_more_than_one_they_take_turns": "Wenn es mehrere sind, wechseln sie sich ab.",
     "times_a_day": "Mal am Tag",
-    "spread_over_the_hours": "Verteilt auf die Stunden, die du unten wählst.",
+    "spread_over_the_hours": "Verteilt auf die Stunden, die du hier wählst.",
     "at_any_time_of_the_day": "Zu jeder Tageszeit",
     "only_you_see_them": "Nur wer den Sender verwaltet, sieht sie.",
     "it_did_not_play_in_these_days": "In diesen Tagen lief er nicht.",
@@ -4886,7 +4911,8 @@
     "give_the_sponsor_a_name": "Gib dem Sponsor einen Namen",
     "invalid_date": "Ungültiges Datum",
     "choose_from_1_to_200_plays_a_day": "Wähle 1 bis 200 Ausstrahlungen am Tag",
-    "report_for_the_sponsor_format_csv": "Bericht für einen Sponsor (format=csv zum Herunterladen)"
+    "report_for_the_sponsor_format_csv": "Bericht für einen Sponsor (format=csv zum Herunterladen)",
+    "sector_areas_and_notes": "Branche, Gebiete und Notizen"
   },
   "platforms": {
     "platforms": "Plattformen",

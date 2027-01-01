@@ -300,7 +300,8 @@
     "broadcast_stopped": "Trasmissione fermata",
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Passa 'o tema chiaro",
-    "switch_to_the_dark_theme": "Passa 'o tema scuro"
+    "switch_to_the_dark_theme": "Passa 'o tema scuro",
+    "go_to_the_content": ""
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "'O browser nun pò ausà 'o microfono. Dalle 'o permesso 'a l'icona vicino a l'indirizzo.",
@@ -399,7 +400,8 @@
     "back": "Arreto",
     "setting_everything_up_a_few_seconds": "Sto apparanno tutte cose, quacche seconno",
     "create_and_go_on_air": "Crea e va' 'n onda",
-    "this_is_a_standby_server": "Chisto è nu server 'e riserva"
+    "this_is_a_standby_server": "Chisto è nu server 'e riserva",
+    "this_one_takes_over_if_the_other_stops": ""
   },
   "music": {
     "upload_failed": "Carrecamento nun riuscito",
@@ -681,7 +683,7 @@
     "bigger": "Cchiù gruosso"
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "'E fasce orarie d''e playlist e d''e DJ. Addó nun ce sta niente, sonano 'e playlist 'n rotazzione.",
+    "time_slots_for_playlists_and_djs": "",
     "schedule_a_playlist": "Miette na playlist 'n palinsesto",
     "previous_week": "Semmana passata",
     "next_week": "Semmana ca vene",
@@ -716,7 +718,17 @@
     "play_each_track_only_once_then": "Sona ogne piezzo na vota sola, po' torna a 'a rotazzione",
     "start_and_end_are_the_same": "Accumencia e fernisce so' eguale: 'a playlist parte a chell'ora e sona na vota.",
     "add_a_time_slot": "Agghiugne na fascia oraria",
-    "only_in_a_period": ""
+    "only_in_a_period": "",
+    "see_it_track_by_track": "",
+    "in_the_empty_hours": "",
+    "change_it": "",
+    "see_n_more": {
+      "one": "",
+      "other": ""
+    },
+    "all_day_long": "",
+    "schedule_something_here": "",
+    "how_long_to_rehearse": ""
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogne DJ tene 'e credenziale soje. Quanno se cullega, 'a prugrammazzione normale lassa 'o posto â diretta, e po' riparte sola.",
@@ -804,7 +816,10 @@
     "requests_are_turned_off": "'E richieste stanno stutate pe' sta stazione.",
     "deleted_track": "Piezzo scancellato",
     "request_rejected": "Richiesta rifiutata",
-    "reject": "Rifiuta"
+    "reject": "Rifiuta",
+    "played_at_when": "",
+    "from_name": "",
+    "contacts_comments_and_video": ""
   },
   "listeners": {
     "local_network_or_unknown": "Rete 'e casa o nun se sape",
@@ -871,7 +886,9 @@
     "from_source_suffix": ", 'a {source}",
     "on_air_song_2": "'N onda {song}",
     "nothing_on_air": "Niente 'n onda",
-    "the_tape_isnt_moving_the_station": "'O nastro nun se move: 'a stazione sta stutata"
+    "the_tape_isnt_moving_the_station": "'O nastro nun se move: 'a stazione sta stutata",
+    "restart_the_station_question": "",
+    "the_sound_stops_for_a_few_seconds": ""
   },
   "playlists": {
     "running_order_of_count": "Ordine 'e {count}",
@@ -1169,9 +1186,9 @@
     "the_sound_could_not_be_sent": ""
   },
   "queue": {
-    "the_next_tracks_chosen": "'E piezze ca veneno, scegliute 'a l'AutoDJ. Strascinale pe' cagnà ll'ordine, lievale o miettene uno.",
+    "the_next_tracks_chosen": "",
     "rebuild_the_queue_question": "Vuó fà 'a fila 'a capo?",
-    "waiting_tracks_are_chosen_again": "'E piezze ca aspettano veneno scegliute n'ata vota 'a l'AutoDJ. Chille mise a mano se perdono.",
+    "waiting_tracks_are_chosen_again": "",
     "queue_rebuilt": "Fila fatta 'a capo",
     "add_a_track": "Agghiugne nu piezzo",
     "no_active_playlist_has_tracks": "Mo nisciuna playlist appicciata tene piezze 'a sunà. Cuntrolla playlist e palinsesto.",
@@ -1184,7 +1201,11 @@
     "from_source": "'a {source}",
     "already_loaded_by_the_audio_engine": "Già carrecato d''o mutore audio: è 'o primmo ca vene",
     "ready": "Pronto",
-    "added_by_hand": "Miso a mano"
+    "added_by_hand": "Miso a mano",
+    "place_n_of_total": "",
+    "how_to_move_with_the_keyboard": "",
+    "it_is_already_loaded": "",
+    "the_next_track_starts": ""
   },
   "station_settings": {
     "you_have_unsaved_changes": "Ce stanno cagnamiente nun sarvate",
@@ -1333,7 +1354,8 @@
     "duplicate_name": "Fa' na copia 'e {name}",
     "name_of_the_new_station": "Nomme d''a stazione nova",
     "address_host_slug": "Indirizzo: {host}/{slug}",
-    "what_to_copy": "Che copià"
+    "what_to_copy": "Che copià",
+    "search_a_station": ""
   },
   "statistics": {
     "number_min": "{number} min",
@@ -2401,7 +2423,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap s'è fermato sulo aroppo a {duration} ({error})",
     "the_station_isnt_on_air": "'A stazione nun sta 'n onda",
     "the_track_wasnt_prepared_in_time": "'O piezzo nun è stato apparicchiato a tiempo",
-    "a_live_show_is_on_disconnect": "Ce sta na diretta: scullega 'o DJ pe' turnà a l'AutoDJ",
+    "a_live_show_is_on_disconnect": "",
     "theres_no_next_track_ready_check": "Nun ce sta nu piezzo pronto: cuntrolla ca dint'ê playlist ce sta museca",
     "chosen_by_hand_right_away": "Scegliuto a mano: subbeto",
     "chosen_by_hand_next_track": "Scegliuto a mano: 'o primmo ca vene",
@@ -2412,10 +2434,10 @@
     "the_audio_engine_restarted_several_times": "'O mutore audio è ripartuto cchiù 'e na vota",
     "see_the_logs": "Vide 'e reggistre",
     "theres_no_music": "Nun ce sta museca",
-    "upload_some_tracks_to_get": "Carreca quacche piezzo pe' fà partì l'AutoDJ.",
+    "upload_some_tracks_to_get": "",
     "upload_music": "Carreca museca",
     "the_playlists_are_empty": "'E playlist so' vacante",
-    "the_tracks_are_there": "'E piezze ce stanno, ma l'AutoDJ sona sulo chille dint'a na playlist appicciata.",
+    "the_tracks_are_there": "",
     "assign_the_tracks": "Miette 'e piezze 'o posto lloro",
     "only_n_tracks_in_rotation": "Sulo {n} piezze 'n rotazzione",
     "with_few_tracks_repeats_are_unavoidable": "Cu poche piezze se ripete pe' forza.",
@@ -4778,7 +4800,7 @@
     "announcement_deleted": "Annuncio scancellato",
     "voices_and_weather_come_from": "Vuce, tiempo e città veneno 'a",
     "every_hour_at_minute": "Ogne ora ê :{minute}",
-    "announcement_starting_text": "Staje sentenno {station}. {time}",
+    "announcement_starting_text": "",
     "time_and_weather": "Ora e tiempo",
     "voice": "Voce",
     "the_first_time_it_downloads_size": "'A primma vota scarreca {size}.",
@@ -4829,7 +4851,10 @@
     "sky_heavy_rain": "chiove assaje",
     "sky_sleet": "acqua e neve",
     "sky_snow": "neve",
-    "sky_thunderstorms": "tempurale"
+    "sky_thunderstorms": "tempurale",
+    "every_hour_on_the_hour": "",
+    "zero_is_the_top_of_the_hour": "",
+    "jingle_and_music": ""
   },
   "sponsors": {
     "sponsors": "Sponsor",
@@ -4866,7 +4891,7 @@
     "choose_from_your_music": "Sceglie 'a museca toja",
     "with_more_than_one_they_take_turns": "Si so' cchiù 'e uno, fanno a turno.",
     "times_a_day": "Vote ô juorno",
-    "spread_over_the_hours": "Spartute dint'a ll'ore ca scieglie ccà sotto.",
+    "spread_over_the_hours": "",
     "at_any_time_of_the_day": "A qualunque ora d''o juorno",
     "only_you_see_them": "'E vede sulo chi gestisce 'a stazione.",
     "it_did_not_play_in_these_days": "Dint'a sti juorne nun è passato.",
@@ -4886,7 +4911,8 @@
     "give_the_sponsor_a_name": "Daje nu nomme a 'o sponsor",
     "invalid_date": "Data nun bona",
     "choose_from_1_to_200_plays_a_day": "Sceglie 'a 1 a 200 passagge ô juorno",
-    "report_for_the_sponsor_format_csv": "Resoconto pe nu sponsor (format=csv p''o scarrecà)"
+    "report_for_the_sponsor_format_csv": "Resoconto pe nu sponsor (format=csv p''o scarrecà)",
+    "sector_areas_and_notes": ""
   },
   "platforms": {
     "platforms": "Piattaforme",

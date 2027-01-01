@@ -2,6 +2,22 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.11
+
+**The schedule on a phone, and very large libraries**
+
+- 📅 On a phone a day of the **Schedule** is a list: what is planned, and which playlists play in between. Touch an empty stretch to plan something there. On a computer the week scrolls with the page
+- 🔍 "See it track by track" opens the dress rehearsal of that day, which starts by itself and says why each track was chosen
+- ▶️ **Overview** has a Listen button, next to Skip track. Restarting a station asks first, because the sound stops
+- ⏭️ The **Queue** begins with the track on air and the button to skip it
+- 📣 A new announcement starts from what it says and when. Sponsors and quizzes ask less at first too: the rest is folded
+- 📱 Requests and the chart fit a phone without scrolling sideways
+- 🗃️ A playlist of 50,000 tracks opens in 1.2 seconds. Before, it stopped the browser
+- 🕰️ The start of a rundown is written with the clock of the station, also from another country
+- 🏢 With more than twelve stations there is a search
+
+There is nothing to turn on.
+
 ## 1.11.10
 
 **Music and playlists in everyday words**

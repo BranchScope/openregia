@@ -314,7 +314,8 @@
     "broadcast_stopped": "Transmisie oprită",
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Treci la tema luminoasă",
-    "switch_to_the_dark_theme": "Treci la tema întunecată"
+    "switch_to_the_dark_theme": "Treci la tema întunecată",
+    "go_to_the_content": "Sari la conținut"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "Browserul nu are voie să folosească microfonul. Permite din pictograma de lângă adresă.",
@@ -413,7 +414,8 @@
     "back": "Înapoi",
     "setting_everything_up_a_few_seconds": "Se pregătește totul, câteva secunde",
     "create_and_go_on_air": "Creează și intră în emisie",
-    "this_is_a_standby_server": "Acesta este un server de rezervă"
+    "this_is_a_standby_server": "Acesta este un server de rezervă",
+    "this_one_takes_over_if_the_other_stops": "Doar dacă ai deja OpenRegia pe alt server, iar acesta trebuie să-i ia locul când acela se oprește:"
   },
   "music": {
     "upload_failed": "Încărcarea nu a reușit",
@@ -706,7 +708,7 @@
     "bigger": "Mai mare"
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "Intervale pentru playlisturi și DJ. Unde nu e nimic, cântă playlisturile din rotație.",
+    "time_slots_for_playlists_and_djs": "Ce se difuzează la ore fixe: playlisturi, DJ și emisiuni.",
     "schedule_a_playlist": "Programează un playlist",
     "previous_week": "Săptămâna trecută",
     "next_week": "Săptămâna viitoare",
@@ -742,7 +744,18 @@
     "play_each_track_only_once_then": "Difuzează fiecare piesă o singură dată, apoi revino la rotație",
     "start_and_end_are_the_same": "Începutul și sfârșitul sunt la fel: playlistul pornește la acea oră și cântă o singură dată.",
     "add_a_time_slot": "Adaugă un interval",
-    "only_in_a_period": "Doar într-o perioadă din an"
+    "only_in_a_period": "Doar într-o perioadă din an",
+    "see_it_track_by_track": "Vezi piesă cu piesă",
+    "in_the_empty_hours": "În orele libere cântă: {names}.",
+    "change_it": "Schimbă",
+    "see_n_more": {
+      "one": "Vezi încă {n}",
+      "few": "Vezi încă {n}",
+      "other": "Vezi încă {n}"
+    },
+    "all_day_long": "Toată ziua",
+    "schedule_something_here": "Programează ceva aici",
+    "how_long_to_rehearse": "Cât timp"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Fiecare DJ are datele lui de conectare. Când se conectează, programul obișnuit face loc emisiunii live, apoi reia singur.",
@@ -830,7 +843,10 @@
     "requests_are_turned_off": "Cererile sunt oprite pentru această stație.",
     "deleted_track": "Piesă ștearsă",
     "request_rejected": "Cerere respinsă",
-    "reject": "Respinge"
+    "reject": "Respinge",
+    "played_at_when": "În emisie {when}",
+    "from_name": "De la {name}",
+    "contacts_comments_and_video": "Contacte, comentarii și video live"
   },
   "listeners": {
     "local_network_or_unknown": "Rețea locală sau necunoscut",
@@ -899,7 +915,9 @@
     "from_source_suffix": ", din {source}",
     "on_air_song_2": "În emisie {song}",
     "nothing_on_air": "Nimic în emisie",
-    "the_tape_isnt_moving_the_station": "Banda stă pe loc: stația este oprită"
+    "the_tape_isnt_moving_the_station": "Banda stă pe loc: stația este oprită",
+    "restart_the_station_question": "Repornești stația?",
+    "the_sound_stops_for_a_few_seconds": "Sunetul se oprește câteva secunde, apoi începe o piesă nouă. Ascultătorii rămân conectați, o emisiune live se încheie."
   },
   "playlists": {
     "running_order_of_count": "Ordinea pentru {count}",
@@ -1202,9 +1220,9 @@
     "the_sound_could_not_be_sent": "Sunetul nu a putut fi trimis acolo. Încearcă din nou."
   },
   "queue": {
-    "the_next_tracks_chosen": "Piesele următoare alese de AutoDJ. Trage-le ca să schimbi ordinea, elimină-le sau adaugă una.",
+    "the_next_tracks_chosen": "Piesele următoare, alese de playlisturile tale. Trage-le ca să schimbi ordinea, elimină-le sau adaugă una.",
     "rebuild_the_queue_question": "Refaci coada?",
-    "waiting_tracks_are_chosen_again": "AutoDJ alege din nou piesele în așteptare. Cele adăugate manual se pierd.",
+    "waiting_tracks_are_chosen_again": "Playlisturile tale aleg din nou piesele în așteptare. Cele adăugate manual se pierd.",
     "queue_rebuilt": "Coadă refăcută",
     "add_a_track": "Adaugă o piesă",
     "no_active_playlist_has_tracks": "Niciun playlist activ nu are piese de difuzat acum. Verifică playlisturile și programul.",
@@ -1217,7 +1235,11 @@
     "from_source": "din {source}",
     "already_loaded_by_the_audio_engine": "Deja încărcată de motorul audio: urmează",
     "ready": "Gata",
-    "added_by_hand": "Adăugată manual"
+    "added_by_hand": "Adăugată manual",
+    "place_n_of_total": "Locul {n} din {total}",
+    "how_to_move_with_the_keyboard": "Ca să o muți, apasă Spațiu, apoi săgețile, apoi iar Spațiu. Esc o lasă unde era.",
+    "it_is_already_loaded": "E deja încărcată și începe imediat. Ca să nu se audă, apasă Sari peste piesă când începe.",
+    "the_next_track_starts": "Piesa următoare începe imediat"
   },
   "station_settings": {
     "you_have_unsaved_changes": "Ai modificări nesalvate",
@@ -1367,7 +1389,8 @@
     "duplicate_name": "Duplică {name}",
     "name_of_the_new_station": "Numele stației noi",
     "address_host_slug": "Adresă: {host}/{slug}",
-    "what_to_copy": "Ce se copiază"
+    "what_to_copy": "Ce se copiază",
+    "search_a_station": "Caută o stație"
   },
   "statistics": {
     "number_min": "{number} min",
@@ -2451,7 +2474,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap s-a oprit singur după {duration} ({error})",
     "the_station_isnt_on_air": "Stația nu este în emisie",
     "the_track_wasnt_prepared_in_time": "Piesa nu a fost pregătită la timp",
-    "a_live_show_is_on_disconnect": "Este o emisiune live: deconectează DJ-ul ca să revii la AutoDJ",
+    "a_live_show_is_on_disconnect": "Este o emisiune live: deconectează DJ-ul ca să revii la playlisturi",
     "theres_no_next_track_ready_check": "Nicio piesă următoare pregătită: verifică dacă playlisturile au muzică",
     "chosen_by_hand_right_away": "Aleasă manual: imediat",
     "chosen_by_hand_next_track": "Aleasă manual: piesa următoare",
@@ -2462,10 +2485,10 @@
     "the_audio_engine_restarted_several_times": "Motorul audio a repornit de mai multe ori",
     "see_the_logs": "Vezi jurnalele",
     "theres_no_music": "Nu există muzică",
-    "upload_some_tracks_to_get": "Încarcă niște piese ca să pornești AutoDJ.",
+    "upload_some_tracks_to_get": "Încarcă niște piese: stația le difuzează singură, zi și noapte.",
     "upload_music": "Încarcă muzică",
     "the_playlists_are_empty": "Playlisturile sunt goale",
-    "the_tracks_are_there": "Piesele există, dar AutoDJ le difuzează doar pe cele dintr-un playlist activ.",
+    "the_tracks_are_there": "Piesele există, dar stația le difuzează doar pe cele dintr-un playlist activ.",
     "assign_the_tracks": "Repartizează piesele",
     "only_n_tracks_in_rotation": "Piese în rotație: doar {n}",
     "with_few_tracks_repeats_are_unavoidable": "Cu puține piese, repetările sunt inevitabile.",
@@ -4899,7 +4922,10 @@
     "sky_heavy_rain": "ploaie puternică",
     "sky_sleet": "lapoviță",
     "sky_snow": "ninsoare",
-    "sky_thunderstorms": "furtuni"
+    "sky_thunderstorms": "furtuni",
+    "every_hour_on_the_hour": "La fiecare oră fixă",
+    "zero_is_the_top_of_the_hour": "0 înseamnă la fix, 30 la și jumătate.",
+    "jingle_and_music": "Jingle și muzică"
   },
   "sponsors": {
     "sponsors": "Sponsori",
@@ -4939,7 +4965,7 @@
     "choose_from_your_music": "Alege din muzica ta",
     "with_more_than_one_they_take_turns": "Dacă sunt mai multe, se difuzează pe rând.",
     "times_a_day": "Ori pe zi",
-    "spread_over_the_hours": "Împărțite pe orele alese mai jos.",
+    "spread_over_the_hours": "Împărțite pe orele pe care le alegi aici.",
     "at_any_time_of_the_day": "La orice oră din zi",
     "only_you_see_them": "Le văd doar cei care administrează postul.",
     "it_did_not_play_in_these_days": "Nu s-a difuzat în aceste zile.",
@@ -4959,7 +4985,8 @@
     "give_the_sponsor_a_name": "Dă-i sponsorului un nume",
     "invalid_date": "Dată nevalidă",
     "choose_from_1_to_200_plays_a_day": "Alege între 1 și 200 de difuzări pe zi",
-    "report_for_the_sponsor_format_csv": "Raport pentru un sponsor (format=csv pentru descărcare)"
+    "report_for_the_sponsor_format_csv": "Raport pentru un sponsor (format=csv pentru descărcare)",
+    "sector_areas_and_notes": "Domeniu, zone și note"
   },
   "platforms": {
     "platforms": "Platforme",
