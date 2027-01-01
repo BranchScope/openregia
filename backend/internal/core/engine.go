@@ -40,6 +40,8 @@ type Engine struct {
 
 	plan      kept[[]*model.Playlist]
 	clocks    kept[[]*model.Clock]
+	ranks     kept[[]float64]                 // how the energy of the library is spread
+	joints    kept[map[[2]uint]model.Passage] // those that somebody fixed
 	lives     kept[[]model.LiveVideo]
 	opus      stream.Opus // the sound of the calls
 	calls     kept[[]model.BotCall]

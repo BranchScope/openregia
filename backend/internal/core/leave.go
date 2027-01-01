@@ -75,6 +75,7 @@ type span struct {
 	in, out float64
 	file    string
 	media   *model.Media
+	long    float64 // how long it plays together with the next one
 }
 
 const meanwhileFile = "meanwhile.pcm"

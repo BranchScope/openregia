@@ -364,7 +364,7 @@ func (c *comeback) first() string {
 		return ""
 	}
 	_, out := cues(m, e.Current().Broadcast)
-	s := span{t.Offset, out, file, m}
+	s := span{in: t.Offset, out: out, file: file, media: m}
 	uri := e.goingOn(&q, s, t.Offset)
 	e.locked(func() {
 		q.Sent = true

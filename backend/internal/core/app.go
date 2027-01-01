@@ -136,6 +136,7 @@ type appState struct {
 
 	converting sync.Mutex     // voice messages, one at a time
 	measuring  sync.Mutex     // tempo and key, the same
+	pace       atomic.Int64  // milliseconds the last track took
 	counting   sync.Mutex     // the page of a month, the same
 	posting    sync.Mutex     // and its copies for everybody
 	hunts      map[uint]hunt  // searches for doubles, by storage

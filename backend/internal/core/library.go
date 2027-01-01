@@ -127,6 +127,6 @@ func (a *App) StorageChanged(id uint)         { a.storageChanged(id) }
 
 // ResetPlaylist starts the round of a playlist again with a new shuffle.
 func (a *App) ResetPlaylist(p *model.Playlist) {
-	dbItems{a.DB}.Reset(p, time.Now())
+	dbItems{db: a.DB}.Reset(p, time.Now())
 	a.Engine(p.StationID).MarkDirty()
 }

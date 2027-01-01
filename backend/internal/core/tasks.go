@@ -199,6 +199,7 @@ func (a *App) cleanup() {
 			}
 		}
 	}
+	tidyJoints(a.Path("tmp", "joints"))
 	// uploads abandoned halfway
 	es, _ := os.ReadDir(a.Path("uploads"))
 	for _, e := range es {

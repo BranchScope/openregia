@@ -15,7 +15,7 @@ import (
 // planner gathers all that is needed to choose the next tracks.
 func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planner {
 	b := e.st.Load().Broadcast
-	p := &planner{pls: pls, items: dbItems{e.app.DB}, recent: e.recent(queue), rnd: newRand(), dup: time.Duration(b.DuplicateWindow) * time.Minute, loc: e.Loc(), adsGap: time.Duration(b.AdsGap) * time.Minute}
+	p := &planner{pls: pls, items: dbItems{db: e.app.DB}, recent: e.recent(queue), rnd: newRand(), dup: time.Duration(b.DuplicateWindow) * time.Minute, loc: e.Loc(), adsGap: time.Duration(b.AdsGap) * time.Minute}
 	if b.VotesWeight > 0 && e.st.Load().EnableVotes {
 		p.weight, p.votes = float64(min(b.VotesWeight, 100))/100, e.app.opinions(e.id)
 	}
@@ -24,6 +24,7 @@ func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planne
 	if slices.ContainsFunc(pls, func(p *model.Playlist) bool { return p.Mix }) && len(p.recent) > 0 {
 		e.rememberTempo(p)
 	}
+	e.tune(p)
 	if h := e.st.Load().Host; h.Enabled && e.app.BotsOn() {
 		p.host = &h
 	}
@@ -100,8 +101,8 @@ func (p *planner) byTaste(pl *model.Playlist, list []plItem) []plItem {
 	return out
 }
 
-// heard tells whether a track played a short while ago.
-func (p *planner) heard(song string, at time.Time) bool {
+// heardJustNow tells whether a track played a short while ago.
+func (p *planner) heardJustNow(song string, at time.Time) bool {
 	for _, h := range p.recent {
 		if h.SongID == song && song != "" {
 			return at.Sub(h.At) < max(p.dup, time.Hour)

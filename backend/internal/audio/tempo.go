@@ -38,8 +38,8 @@ var perStep = float64(beatHop) / beatRate // seconds
 
 const early = 0.028 // a beat shows up as soon as it enters the window, this long before it is in the middle
 
-// Measure finds the tempo and the key of a track. from and to are where it starts and ends on air.
-func Measure(p string, from, to float64) (*Tempo, error) {
+// samples is the sound of a track, in mono, with what is needed to follow its beats. Whoever asks waits behind everybody else.
+func samples(p string) ([]float64, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	cmd := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-t", "1200"}, In(p), []string{"-vn", "-ac", "1", "-ar", strconv.Itoa(beatRate), "-f", "s16le", "-"})...)
@@ -61,7 +61,7 @@ func Measure(p string, from, to float64) (*Tempo, error) {
 	for i := range pcm {
 		pcm[i] = float64(int16(binary.LittleEndian.Uint16(raw[i*2:]))) / 32768
 	}
-	return tempoOf(pcm, from, to)
+	return pcm, nil
 }
 
 func tempoOf(pcm []float64, from, to float64) (*Tempo, error) {

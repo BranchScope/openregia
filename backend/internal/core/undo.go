@@ -143,16 +143,16 @@ var undoTables = map[string][]string{
 	"alarms": nil, "announcements": nil, "automations": {"last_run", "last_error"}, "bot_accounts": {"session", "open"}, "bot_calls": {"asked"}, "campaigns": nil, "clips": nil, "clocks": nil,
 	"computers": {"seen_at", "codec", "card", "system", "upload"}, "custom_fields": nil, "episodes": nil, "feeds": {"key", "key_hash", "bare"}, "gift_doors": nil,
 	"given_shows": {"listeners", "on_air", "seen_at", "page", "partner", "key", "hash"}, "goals": nil, "hls_streams": nil, "live_sessions": {"ended_at", "clean_path", "clean_size", "clean_way", "clean_state", "clean_error", "clean_first"}, "live_videos": nil,
-	"media": {"size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"}, "media_details": {"how", "sure", "heard", "recording", "fields", "cover", "looked_at"}, "media_xrays": {"faults", "worst", "codec", "kbps", "lossless", "looked_at"}, "month_pages": nil, "month_posts": {"last", "key", "hash"}, "month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "pads": nil,
+	"media": {"size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"}, "media_details": {"how", "sure", "heard", "recording", "fields", "cover", "looked_at"}, "media_xrays": {"faults", "worst", "codec", "kbps", "lossless", "looked_at"}, "month_pages": nil, "month_posts": {"last", "key", "hash"}, "month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "pads": nil, "passages": nil,
 	"phone_lines": nil, "playlist_folders": nil, "playlist_media": {"shuffle_pos", "pending"}, "playlists": {"queue_reset_at"}, "podcasts": nil,
-	"quizzes": {"status", "opened_at", "closes_at", "closed_at", "winner_id", "passed"}, "relays": nil, "role_permissions": nil, "roles": nil, "rundowns": nil, "schedule_items": nil, "setting_rows": nil,
+	"quizzes": {"status", "opened_at", "closes_at", "closed_at", "winner_id", "passed"}, "relays": nil, "role_permissions": nil, "roles": nil, "rotation_dates": nil, "rundowns": nil, "schedule_items": nil, "setting_rows": nil,
 	"sftp_users": {"password_hash"}, "shifts": nil, "shows": {"announced_for", "alerted_at"}, "stations": {"local_ads"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id"},
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme"}, "webhooks": {"last_error", "last_sent"},
 }
 
 // linked are the tables that only say what goes with what: when one of the two is not there any more, the rest is put back.
-var linked = map[string][2]string{"playlist_media": {"playlist_id:playlists", "media_id:media"}, "playlist_folders": {"playlist_id:playlists", ""}, "user_roles": {"user_id:users", "role_id:roles"}, "role_permissions": {"role_id:roles", ""}}
+var linked = map[string][2]string{"playlist_media": {"playlist_id:playlists", "media_id:media"}, "rotation_dates": {"media_id:media", ""}, "passages": {"from_id:media", "to_id:media"}, "playlist_folders": {"playlist_id:playlists", ""}, "user_roles": {"user_id:users", "role_id:roles"}, "role_permissions": {"role_id:roles", ""}}
 
 const undoSQL = `
 CREATE TABLE IF NOT EXISTS openregia_undo (id bigserial PRIMARY KEY, change bigint NOT NULL, tbl text NOT NULL, old jsonb, new jsonb);

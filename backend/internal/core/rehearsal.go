@@ -34,6 +34,7 @@ type Rehearsed struct {
 	Log      []string  `json:"log"`
 
 	slot   *model.ClockSlot
+	list   *model.Playlist
 	queued bool
 }
 
@@ -66,14 +67,18 @@ type draftRow struct {
 	Pending    bool
 }
 
-func (e *Engine) draft(pls []*model.Playlist, rnd *rand.Rand) *drafted {
+func (e *Engine) draft(pls []*model.Playlist, rnd *rand.Rand, t *tuned) *drafted {
 	ids := []uint{0}
 	for _, p := range pls {
 		ids = append(ids, p.ID)
 	}
 	var rows []*draftRow
-	e.app.DB.Raw(`SELECT pm.id AS row_id, pm.playlist_id, pm.position, pm.shuffle_pos, pm.pending, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length
-		FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id IN ? AND m.length > 0`, ids).Scan(&rows)
+	cols, joins, args := "", "", []any{ids}
+	if t != nil {
+		cols, joins, args = t.cols(), t.joins(), []any{t.from, t.station, ids}
+	}
+	e.app.DB.Raw(`SELECT pm.id AS row_id, pm.playlist_id, pm.position, pm.shuffle_pos, pm.pending, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length`+cols+`
+		FROM playlist_media pm JOIN media m ON m.id = pm.media_id`+joins+` WHERE pm.playlist_id IN ? AND m.length > 0`, args...).Scan(&rows)
 	d := &drafted{rows: map[uint][]*draftRow{}, rnd: rnd}
 	for _, r := range rows {
 		d.rows[r.PlaylistID] = append(d.rows[r.PlaylistID], r)
@@ -93,22 +98,37 @@ func (d *drafted) sort(pl *model.Playlist) {
 	})
 }
 
-func (d *drafted) Pending(pl *model.Playlist, limit int) (out []plItem) {
+func (d *drafted) Pending(pl *model.Playlist, limit int, w want) (out []plItem) {
 	rows := d.rows[pl.ID]
 	if pl.Order == model.OrderRandom {
-		for _, i := range d.rnd.Perm(len(rows))[:min(limit, len(rows))] {
-			out = append(out, rows[i].Item)
+		for _, i := range d.rnd.Perm(len(rows)) {
+			if w.fits(rows[i].Item) {
+				out = append(out, rows[i].Item)
+			}
 		}
-		return out
-	}
-	for _, r := range rows {
-		if r.Pending {
-			if out = append(out, r.Item); len(out) == limit {
-				break
+	} else {
+		for _, r := range rows {
+			if r.Pending && w.fits(r.Item) {
+				out = append(out, r.Item)
 			}
 		}
 	}
-	return out
+	if w.high > 0 {
+		slices.SortStableFunc(out, func(a, b plItem) int { return cmp.Compare(min(b.Energy, 0), min(a.Energy, 0)) })
+	} else if w.near > 0 {
+		slices.SortStableFunc(out, func(a, b plItem) int { return cmp.Compare(w.distance(a), w.distance(b)) })
+	}
+	return out[:min(limit, len(out))]
+}
+
+func (d *drafted) Return(pl *model.Playlist, w want) (any bool) {
+	for _, r := range d.rows[pl.ID] {
+		if !r.Pending && r.Item.Energy >= 0 && w.fits(r.Item) {
+			r.Pending, r.ShufflePos, any = true, d.rnd.Int(), true
+		}
+	}
+	d.sort(pl)
+	return any && pl.Order != model.OrderRandom
 }
 
 func (d *drafted) Reset(pl *model.Playlist, at time.Time) {
@@ -165,13 +185,13 @@ func (e *Engine) Rehearse(ctx context.Context, from, to time.Time) (*Rehearsal, 
 	rows := e.rows()
 	p := e.planner(pls, rows)
 	p.rnd = rand.New(rand.NewSource(now.Truncate(time.Hour).Unix())) // asked twice, it gives the same answer
-	d := e.draft(pls, p.rnd)
+	d := e.draft(pls, p.rnd, p.tuned)
 	p.items = d
 	r := &rehearsal{e: e, p: p, d: d, pls: pls, blocks: e.blocks(now, to), out: &Rehearsal{From: from, To: to, Items: []Rehearsed{}, Remarks: []Remark{}}}
 	at, keep := now, e.memory()
 	e.locked(func() { at = e.currentEnd() })
 	for _, q := range rows { // already in the queue: these are certain
-		at = r.add(Rehearsed{At: at, Seconds: q.Duration, Kind: kindOf(q), Title: q.Title, Artist: q.Artist, Playlist: playlistName(q.Playlist), MediaID: deref(q.MediaID), Log: q.Log, queued: true})
+		at = r.add(Rehearsed{At: at, Seconds: q.Duration, Kind: kindOf(q), Title: q.Title, Artist: q.Artist, Playlist: playlistName(q.Playlist), MediaID: deref(q.MediaID), Log: q.Log, list: q.Playlist, queued: true})
 	}
 	for at.Before(to) {
 		if ctx.Err() != nil {
@@ -297,7 +317,7 @@ func (r *rehearsal) step(at time.Time) time.Time {
 }
 
 func (r *rehearsal) describe(k pick, at time.Time) Rehearsed {
-	x := Rehearsed{At: at, Kind: "track", Title: k.Item.Title, Artist: k.Item.Artist, Playlist: k.Playlist.Name, MediaID: k.Item.MediaID, Seconds: k.Item.Length, Log: k.Log, slot: k.Slot}
+	x := Rehearsed{At: at, Kind: "track", Title: k.Item.Title, Artist: k.Item.Artist, Playlist: k.Playlist.Name, MediaID: k.Item.MediaID, Seconds: k.Item.Length, Log: k.Log, slot: k.Slot, list: k.Playlist}
 	switch {
 	case k.Announce != nil:
 		x.Kind, x.Title, x.Seconds = "announcement", k.Announce.Name, 8

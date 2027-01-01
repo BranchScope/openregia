@@ -43,6 +43,8 @@ type Station struct {
 	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
 	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
 	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"` // it has a page of its own
+	Rotation       Rotation        `gorm:"serializer:json;type:jsonb" json:"-"` // these two as well
+	Energy         EnergyCurve     `gorm:"serializer:json;type:jsonb" json:"-"`
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id"`

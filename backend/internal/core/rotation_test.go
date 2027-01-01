@@ -15,7 +15,8 @@ type shuffled struct {
 	rnd       *rand.Rand
 }
 
-func (s *shuffled) Pending(pl *model.Playlist, _ int) []plItem {
+func (s *shuffled) Return(*model.Playlist, want) bool { return false }
+func (s *shuffled) Pending(pl *model.Playlist, _ int, _ want) []plItem {
 	if pl.Order == model.OrderRandom {
 		s.Reset(pl, time.Time{})
 	}
