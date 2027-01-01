@@ -5286,6 +5286,7 @@
     "next_track": "Next track",
     "the_microphone_was_disconnected": "The microphone is gone: open it again once it is connected.",
     "the_camera_was_disconnected": "The camera is gone: turn it on again once it is connected.",
-    "your_microphone_is_gone": "Your microphone is gone. Connect one and it opens by itself."
+    "your_microphone_is_gone": "Your microphone is gone. Connect one and it opens by itself.",
+    "nobody_hears_you_until_you_open_it": "Nobody hears you until you open it again."
   }
 }

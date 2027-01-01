@@ -5286,6 +5286,7 @@
     "next_track": "Prossimo brano",
     "the_microphone_was_disconnected": "Il microfono non c'è più: riaprilo quando è di nuovo collegato.",
     "the_camera_was_disconnected": "La telecamera non c'è più: riaccendila quando è di nuovo collegata.",
-    "your_microphone_is_gone": "Il tuo microfono non c'è più. Collegane uno: si apre da solo."
+    "your_microphone_is_gone": "Il tuo microfono non c'è più. Collegane uno: si apre da solo.",
+    "nobody_hears_you_until_you_open_it": "Nessuno ti sente finché non lo riapri."
   }
 }
