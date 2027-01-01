@@ -140,9 +140,9 @@ function Places() {
     { icon: <MessageSquare />, name: t('messages_short'), to: t('messages_from_listeners') },
   ]
   return (
-    <nav aria-label={t('on_this_page')} className="sticky top-14 z-10 -my-2 grid grid-cols-6 gap-1 bg-bg py-1 sm:top-17 sm:flex 2xl:hidden">
+    <nav aria-label={t('on_this_page')} className="sticky top-14 z-10 -my-2 flex gap-0.5 bg-bg py-1 sm:top-17 sm:gap-1 2xl:hidden">
       {list.map((x) => (
-        <button key={x.name} type="button" onClick={() => go(x.to)} className="relative flex min-w-0 flex-col items-center gap-0.5 rounded-ctl px-1 py-1.5 text-[0.6875rem] font-semibold text-muted transition hover:bg-sunken hover:text-ink sm:flex-row sm:gap-2 sm:px-3 sm:text-note [&>svg]:size-4.5 sm:[&>svg]:size-4">
+        <button key={x.name} type="button" onClick={() => go(x.to)} className="relative flex min-w-0 flex-auto flex-col items-center gap-0.5 rounded-ctl px-0.5 py-1.5 text-[0.6875rem] font-semibold text-muted transition hover:bg-sunken hover:text-ink sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-note [&>svg]:size-4.5 sm:[&>svg]:size-4">
           {x.icon}
           <span className="max-w-full truncate">{x.name}</span>
           {x.icon.type === MessageSquare && fresh > 0 && <span className="num rounded-full bg-[#d32f25] px-1.5 text-xs leading-4.5 font-bold text-white max-sm:absolute max-sm:top-0 max-sm:right-1">{fresh}</span>}
