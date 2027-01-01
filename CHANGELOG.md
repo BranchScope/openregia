@@ -17,6 +17,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 - 🔇 An episode made from a track of your **Music** is no longer published once that track is deleted: it was there, without a sound
 - 🕐 In **Programming > Schedule > Clock**, the minutes of a deleted playlist or announcement go back to the usual rotation. Before, the clock could not be saved any more. The vote for the next track stops too
 - 📄 The **Royalty report** still says who wrote and who recorded a track that was on air and then deleted
+- ✍️ The writers of very famous songs are found too, when you look for the missing credits. The answer about them was longer than what OpenRegia read
 - 💰 The **Overview** says when a sponsor that is on has no recording left, and when an automation uses something that was deleted
 
 **Nothing gets lost in the panel**
