@@ -81,39 +81,9 @@ func (e *Engine) Advice() *Advice {
 		if a.Off {
 			return a, nil
 		}
-		var rows []aired
-		// Players keep some seconds in reserve, and it takes a moment to turn a radio off: who goes away in the first seconds of
-		// a track was hearing the one before. Whoever is back within two minutes never went away: a tunnel, a change of network.
-		var lost []struct {
-			ID       uint
-			N, Burst int
-		}
-		since := now.AddDate(0, 0, -adviceDays)
-		err := e.app.DB.Raw(`WITH gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY date_trunc('second', l.ended_at)) AS same FROM listeners l
-				WHERE l.station_id = ? AND l.ended_at >= ? AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
-					SELECT 1 FROM listeners n WHERE n.hash = l.hash AND l.hash <> '' AND n.station_id = l.station_id AND n.id <> l.id
-						AND n.started_at > l.started_at AND n.started_at < l.ended_at + interval '2 minutes' AND coalesce(n.ended_at, now()) > l.ended_at))
-			SELECT h.id, count(*) AS n, max(g.same) AS burst FROM gone g CROSS JOIN LATERAL (SELECT id FROM song_histories
-				WHERE station_id = ? AND started_at <= g.ended_at - interval '5 seconds' ORDER BY started_at DESC LIMIT 1) h GROUP BY h.id`, e.id, since, e.id).Scan(&lost).Error
+		rows, err := e.whatAired(now.AddDate(0, 0, -adviceDays), now)
 		if err != nil {
 			return a, err
-		}
-		err = e.app.DB.Raw(`SELECT h.id, h.song_id, h.media_id, h.playlist_id, h.streamer_id, h.campaign_id, h.announce_id, h.visible, h.title, h.artist, coalesce(m.genre, '') AS genre, coalesce(p.name, '') AS playlist,
-				h.started_at, extract(epoch FROM h.ended_at - h.started_at) / 60 AS minutes, (h.listeners_start + h.listeners_end) / 2.0 AS heads
-			FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
-			WHERE h.station_id = ? AND h.started_at >= ? AND h.ended_at IS NOT NULL ORDER BY h.started_at`,
-			e.id, since).Scan(&rows).Error
-		if err != nil {
-			return a, err
-		}
-		at := make(map[uint]*aired, len(rows))
-		for i := range rows {
-			at[rows[i].ID] = &rows[i]
-		}
-		for _, l := range lost {
-			if r := at[l.ID]; r != nil {
-				r.Left, r.Burst = l.N, l.Burst
-			}
 		}
 		a.Left, a.Tips = advise(rows, e.Loc())
 		if a.Left >= adviceLeast {
@@ -121,6 +91,44 @@ func (e *Engine) Advice() *Advice {
 		}
 		return a, nil
 	})
+}
+
+// whatAired gives every track of a period, with how many people went away during it.
+func (e *Engine) whatAired(from, to time.Time) ([]aired, error) {
+	// Players keep some seconds in reserve, and it takes a moment to turn a radio off: who goes away in the first seconds of
+	// a track was hearing the one before. Whoever is back within two minutes never went away: a tunnel, a change of network.
+	var lost []struct {
+		ID       uint
+		N, Burst int
+	}
+	err := e.app.DB.Raw(`WITH gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY date_trunc('second', l.ended_at)) AS same FROM listeners l
+			WHERE l.station_id = ? AND l.ended_at >= ? AND l.ended_at < ? AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
+				SELECT 1 FROM listeners n WHERE n.hash = l.hash AND l.hash <> '' AND n.station_id = l.station_id AND n.id <> l.id
+					AND n.started_at > l.started_at AND n.started_at < l.ended_at + interval '2 minutes' AND coalesce(n.ended_at, now()) > l.ended_at))
+		SELECT h.id, count(*) AS n, max(g.same) AS burst FROM gone g CROSS JOIN LATERAL (SELECT id FROM song_histories
+			WHERE station_id = ? AND started_at <= g.ended_at - interval '5 seconds' ORDER BY started_at DESC LIMIT 1) h GROUP BY h.id`, e.id, from, to, e.id).Scan(&lost).Error
+	if err != nil {
+		return nil, err
+	}
+	var rows []aired
+	err = e.app.DB.Raw(`SELECT h.id, h.song_id, h.media_id, h.playlist_id, h.streamer_id, h.campaign_id, h.announce_id, h.visible, h.title, h.artist, coalesce(m.genre, '') AS genre, coalesce(p.name, '') AS playlist,
+			h.started_at, extract(epoch FROM h.ended_at - h.started_at) / 60 AS minutes, (h.listeners_start + h.listeners_end) / 2.0 AS heads
+		FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
+		WHERE h.station_id = ? AND h.started_at >= ? AND h.started_at < ? AND h.ended_at IS NOT NULL ORDER BY h.started_at`,
+		e.id, from, to).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	at := make(map[uint]*aired, len(rows))
+	for i := range rows {
+		at[rows[i].ID] = &rows[i]
+	}
+	for _, l := range lost {
+		if r := at[l.ID]; r != nil {
+			r.Left, r.Burst = l.N, l.Burst
+		}
+	}
+	return rows, nil
 }
 
 // tally is what happened while something was on.
@@ -325,13 +333,13 @@ func adviseGenres(rows []aired, loc *time.Location) []Tip {
 	return out
 }
 
-// emptyPeak finds the hour of the week with most people and nobody at the microphone.
-func (e *Engine) emptyPeak(now time.Time) []Tip {
+// emptyPeak finds the hour of the week with most people, in the weeks before a day, and nobody at the microphone.
+func (e *Engine) emptyPeak(until time.Time) []Tip {
 	var rows []struct {
 		Moment time.Time
 		Avg    float64
 	}
-	e.app.DB.Model(&model.Analytics{}).Select("moment", "avg").Where("station_id = ? AND period = 'hour' AND moment >= ?", e.id, now.AddDate(0, 0, -adviceDays)).Scan(&rows)
+	e.app.DB.Model(&model.Analytics{}).Select("moment", "avg").Where("station_id = ? AND period = 'hour' AND moment >= ? AND moment < ?", e.id, until.AddDate(0, 0, -adviceDays), until).Scan(&rows)
 	type slot struct{ day, hour int }
 	sum, n := map[slot]float64{}, map[slot]int{}
 	all := 0.
@@ -358,7 +366,7 @@ func (e *Engine) emptyPeak(now time.Time) []Tip {
 	for i := range shows {
 		items = append(items, e.app.ShowTimes(&shows[i])...)
 	}
-	day := now.In(e.Loc())
+	day := time.Now().In(e.Loc())
 	for int(day.Weekday()) != best.day {
 		day = day.AddDate(0, 0, 1)
 	}

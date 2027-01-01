@@ -8,7 +8,7 @@ import { plural, t } from '@/lib/i18n'
 import { useStation } from '@/lib/station'
 import { Empty, ErrorBox, Loading, Panel, cx } from '@/ui'
 
-interface Tip {
+export interface Tip {
   kind: string
   name: string
   artist?: string
@@ -102,7 +102,7 @@ function Row({ x }: { x: Tip }) {
 }
 
 const words = (x: Tip) => ({ name: x.name, artist: x.artist || t('unknown') })
-const KINDS: Record<string, { title: (x: Tip) => string; go: () => string; to: (x: Tip) => string; icon: ReactNode; good?: boolean }> = {
+export const KINDS: Record<string, { title: (x: Tip) => string; go: () => string; to: (x: Tip) => string; icon: ReactNode; good?: boolean }> = {
   song_loses: { title: (x) => t('advice_song_loses', words(x)), go: () => t('advice_go_song'), to: (x) => 'music?q=' + encodeURIComponent(x.name), icon: <TrendingDown /> },
   song_keeps: { title: (x) => t('advice_song_keeps', words(x)), go: () => t('advice_go_song'), to: (x) => 'music?q=' + encodeURIComponent(x.name), icon: <TrendingUp />, good: true },
   playlist_loses: { title: (x) => t('advice_playlist_loses', words(x)), go: () => t('advice_go_playlists'), to: () => 'playlists', icon: <ListMusic /> },
