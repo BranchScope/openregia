@@ -111,7 +111,7 @@ They all stay within what [YouTube asks for](https://support.google.com/youtube/
 
 From version 1.8.0 the connections with the platforms are held by a small program of its own, the **carrier**, installed next to OpenRegia. There is nothing to turn on.
 
-- While OpenRegia is updated, restarted or repairing itself, the platforms keep receiving the live: a card in the colors of your station says **We'll be right back**, or your own words from **Settings > Appearance**. There is no sound in the meantime. Then the live goes on, on the same connection and with the same clock, so the players of the people watching have nothing to start again.
+- While OpenRegia is updated, restarted or repairing itself, the platforms keep receiving the live: a card in the colors of your station says **We'll be right back**, or your own words from **Settings > Appearance**. From version 1.11.0 the music goes on under the card during an update; there is silence only if OpenRegia stopped without warning. Then the live goes on, on the same connection and with the same clock, so the players of the people watching have nothing to start again.
 - The card stays for ten minutes at most. If OpenRegia is not back by then, the live ends properly.
 - An update leaves the carrier alone. It is replaced only when the carrier itself changes: the news of that version say so, and that time the lives start again.
 - The stream keys reach the carrier when a live starts, and stay in its memory. It writes nothing on the disk, and nobody can reach it from the network.

@@ -111,7 +111,7 @@ Restano tutti dentro quello che [chiede YouTube](https://support.google.com/yout
 
 Dalla versione 1.8.0 le connessioni con le piattaforme le tiene un piccolo programma a parte, il **carrier**, installato accanto a OpenRegia. Non c'è niente da accendere.
 
-- Mentre OpenRegia si aggiorna, si riavvia o si riprende da un guasto, le piattaforme continuano a ricevere la diretta: un cartello con i colori della tua stazione dice **Torniamo subito**, oppure le parole che hai scelto in **Impostazioni > Aspetto**. Nel frattempo non c'è suono. Poi la diretta va avanti, sulla stessa connessione e con lo stesso orologio: i player di chi guarda non devono ripartire.
+- Mentre OpenRegia si aggiorna, si riavvia o si riprende da un guasto, le piattaforme continuano a ricevere la diretta: un cartello con i colori della tua stazione dice **Torniamo subito**, oppure le parole che hai scelto in **Impostazioni > Aspetto**. Dalla versione 1.11.0 durante un aggiornamento la musica continua sotto il cartello; il silenzio resta solo se OpenRegia si è fermato senza preavviso. Poi la diretta va avanti, sulla stessa connessione e con lo stesso orologio: i player di chi guarda non devono ripartire.
 - Il cartello resta al massimo dieci minuti. Se OpenRegia non è ancora tornato, la diretta si chiude come si deve.
 - Un aggiornamento non tocca il carrier. Viene sostituito solo quando cambia lui: le novità di quella versione lo dicono, e quella volta le dirette ripartono.
 - Le chiavi di trasmissione arrivano al carrier quando una diretta comincia, e restano nella sua memoria. Non scrive niente sul disco, e dalla rete nessuno può raggiungerlo.

@@ -7,7 +7,7 @@ cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
 all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81)
-alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
+alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 
 docker image inspect openregia-ci-tool >/dev/null 2>&1 || docker build -q -t openregia-ci-tool . >/dev/null
@@ -79,7 +79,7 @@ one() { # one test, with what it needs around it
       docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:test >/dev/null
       try "$1.py"; docker rm -f "$N-voice" >/dev/null; [ "$1" = t69 ] && $keep 'cp -u /d/voices/st3/* /v/st3/' ;;
     t53) # an update, then a crash, with the lives on
-      try t53.py open; docker stop -t 40 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t53.py back
+      try t53.py open; docker stop -t 90 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t53.py back
       docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t53.py crash; try t53.py end
       sql53() { docker exec "$N-db" psql -qtAU openregia -c "$1"; } # the power goes away for three hours while somebody listens
       docker kill "$N-app" >/dev/null; sql53 "DELETE FROM vitals; INSERT INTO vitals (moment, samples, cpu, cpu_max, stolen, memory, late, holes, silent, dropped) VALUES (now() - interval '3 hours', 1, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -88,6 +88,9 @@ one() { # one test, with what it needs around it
       if [ "$a" = 20 ]; then echo "  ok  hours without power are not listening"; else echo "  FAIL  hours without power are not listening ($a minutes)"; fi
       docker stop -t 20 "$N-app" "$N-db" >/dev/null; docker start "$N-app" >/dev/null; sleep 5; docker start "$N-db" >/dev/null; a=$SECONDS; healthy; a=$((SECONDS - a)) # the computer turns on, and the database is the last one ready
       if [ "$a" -lt 15 ]; then echo "  ok  it waits for a database that starts later"; else echo "  FAIL  it waits for a database that starts later ($a s)"; fi ;;
+    t73) # lives in HEVC and AV1: an update, a crash, and the computer that goes away
+      try t73.py open; docker stop -t 90 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t73.py back
+      docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t73.py crash; try t73.py away; try t73.py end ;;
     t52) # the sound stops three times
       try t52.py; for _ in 1 2 3; do docker exec "$N-app" sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = liquidsoap ] && kill -STOP "${p#/proc/}" && sleep 2.5 && kill -CONT "${p#/proc/}"; done'; sleep 4; done; try t52.py holes ;;
     t57) # a month of listening, made up
