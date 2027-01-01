@@ -7347,5 +7347,19 @@
     "a_message_to_try_who_listens_from_outside": "Eine Testnachricht von dem, was von außen zuhört",
     "how_who_listens_from_outside_can_write": "Wie das, was von außen zuhört, Leuten schreiben kann",
     "who_listens_from_outside_says_what_it_hears": "Ein Computer, der von außen zuhört, meldet, was er hört"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "Einstellung suchen",
+    "write_what_you_look_for": "Schreib, was du suchst, zum Beispiel: Lautstärke, Logo, Passwort.",
+    "nothing_has_that_name": "Nichts heißt so. Versuch es mit einem anderen Wort.",
+    "open_a_station_to_find_its_settings": "Um die Einstellungen eines Senders zu finden, öffne ihn zuerst.",
+    "name_shows_up_when_you_change_this": "„{name}“ erscheint, wenn du das hier änderst",
+    "name_is_inside_open_one_of_these": "„{name}“ ist darin: Öffne eines davon",
+    "name_is_not_here_now": "„{name}“ ist gerade nicht hier: Es erscheint nur, wenn es gebraucht wird",
+    "n_found": {
+      "one": "{n} Ergebnis",
+      "other": "{n} Ergebnisse"
+    },
+    "other_words_to_find": "Lautstärke Lautheit Pegel Volume; Logo Bild Symbol Cover; Passwort Kennwort Anmeldung Login; Sprache Übersetzung; dunkel hell Design Farbe; Spende Geld Geschenk Ziel; Bitrate Qualität kbps; Überblendung Übergang Crossfade; Werbung Spot Sponsor; Mikrofon Stimme DJ; E-Mail Mail SMTP; Backup Sicherung Kopie; Benutzer Konto Person Rolle; Link Adresse URL Domain"
   }
 }

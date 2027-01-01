@@ -9,6 +9,7 @@ import { takePending } from './lib/prefs'
 import { StationProvider, useMe, useStatus } from './lib/station'
 import { applyTheme } from './lib/theme'
 import { Button, Empty, Loading, Page, Panel, btn } from './ui'
+import { Finder } from './ui/finder'
 import { StationShell, SystemShell } from './ui/shell'
 import { TransmissionPage } from './ui/transmission'
 
@@ -167,7 +168,12 @@ function Private({ children }: { children: ReactNode }) {
       </Page>
     )
   if (!me.data) return <Loading />
-  return children
+  return (
+    <>
+      {children}
+      <Finder />
+    </>
+  )
 }
 
 function Body() {

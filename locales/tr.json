@@ -7347,5 +7347,19 @@
     "a_message_to_try_who_listens_from_outside": "Dışarıdan dinleyenden bir deneme mesajı",
     "how_who_listens_from_outside_can_write": "Dışarıdan dinleyenin insanlara nasıl yazabileceği",
     "who_listens_from_outside_says_what_it_hears": "Dışarıdan dinleyen bir bilgisayar ne duyduğunu bildirir"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "Ayar bul",
+    "write_what_you_look_for": "Aradığınızı yazın, örneğin: ses, logo, parola.",
+    "nothing_has_that_name": "Bu adda bir şey yok. Başka bir kelime deneyin.",
+    "open_a_station_to_find_its_settings": "Bir istasyonun ayarlarını bulmak için önce onu açın.",
+    "name_shows_up_when_you_change_this": "“{name}” bunu değiştirdiğinizde görünür",
+    "name_is_inside_open_one_of_these": "“{name}” içeride: bunlardan birini açın",
+    "name_is_not_here_now": "“{name}” şu an burada değil: yalnızca gerektiğinde görünür",
+    "n_found": {
+      "one": "{n} sonuç",
+      "other": "{n} sonuç"
+    },
+    "other_words_to_find": "ses yükseklik seviye kazanç; logo resim görsel simge kapak; parola şifre giriş oturum; dil çeviri; koyu açık tema renk; bağış para hediye hedef; bitrate kalite kbps; geçiş karışım crossfade; reklam sponsor; mikrofon konuşma dj; e-posta posta smtp; yedek kopya; kullanıcı hesap kişi rol; bağlantı adres url"
   }
 }

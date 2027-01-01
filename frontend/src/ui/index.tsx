@@ -73,11 +73,14 @@ export const LinkButton = ({ to, variant = 'soft', small, children, icon }: { to
 
 // ---------------------------------------------------------------- fields
 
+/** The fields and the titles say their name on the page too: this is how the search of the settings finds them (lib/reveal.ts). */
+const name = (x: ReactNode) => (typeof x === 'string' ? x : undefined)
+
 export function Field({ label, help, error, children, className }: { label: ReactNode; help?: ReactNode; error?: string; children: ReactElement<any>; className?: string }) {
   const id = useId()
   return (
     // Flex, not grid: Safari lays out a grid inside a grid inside a grid many times over, and long forms took half a second.
-    <div className={cx('flex flex-col gap-1.5', className)}>
+    <div data-set={name(label)} className={cx('flex flex-col gap-1.5', className)}>
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>
@@ -166,7 +169,7 @@ export function NumberInput({ value, onValue, unit, ...p }: Omit<InputHTMLAttrib
 
 export function Switch({ checked, onChange, label, help, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; help?: ReactNode; disabled?: boolean }) {
   return (
-    <label className={cx('relative flex items-start gap-3 py-1', disabled && 'opacity-60')}>
+    <label data-set={name(label)} className={cx('relative flex items-start gap-3 py-1', disabled && 'opacity-60')}>
       <input type="checkbox" role="switch" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="mt-0.5 h-5.5 w-10 shrink-0 rounded-full border border-line bg-sunken p-[3px] transition peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand [&>i]:block [&>i]:size-3.5 [&>i]:rounded-full [&>i]:bg-muted [&>i]:transition peer-checked:[&>i]:translate-x-4.5 peer-checked:[&>i]:bg-on-brand">
         <i />
@@ -186,7 +189,7 @@ export const Checkbox = ({ checked, onChange, label, mixed, disabled }: { checke
   }, [mixed])
   return (
     // In a table there is only the box: the room around it answers too, or a finger misses it.
-    <label className="flex items-center gap-2.5 text-sm has-[>.sr-only]:-m-2.5 has-[>.sr-only]:w-fit has-[>.sr-only]:gap-0 has-[>.sr-only]:p-2.5">
+    <label data-set={name(label)} className="flex items-center gap-2.5 text-sm has-[>.sr-only]:-m-2.5 has-[>.sr-only]:w-fit has-[>.sr-only]:gap-0 has-[>.sr-only]:p-2.5">
       <input ref={ref} type="checkbox" className="size-4.25 shrink-0 accent-(--c-brand)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       {typeof label === 'string' ? <span>{label}</span> : label}
     </label>
@@ -201,6 +204,7 @@ export function Choice<T extends string>({ value, onChange, options, columns = 1
       {options.map((o) => (
         <label
           key={o.value}
+          data-set={o.label}
           className={cx('flex gap-3 rounded-ctl border p-3 transition has-focus-visible:outline-2 has-focus-visible:outline-brand', value === o.value ? 'border-brand bg-brand-soft/50' : 'border-line hover:bg-sunken/60', o.disabled && 'opacity-50')}
         >
           <input type="radio" className="mt-0.5 size-4 shrink-0 accent-(--c-brand)" name={name ?? id} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
@@ -216,7 +220,7 @@ export function Choice<T extends string>({ value, onChange, options, columns = 1
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-ctl bg-sunken p-1">
+    <div role="group" aria-label={label} data-set={label} className="inline-flex max-w-full flex-wrap rounded-ctl bg-sunken p-1">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('min-h-8 rounded-[4px] text-note font-semibold whitespace-nowrap', options.length > 6 ? 'px-2 sm:px-3' : 'px-3', ' transition', value === o.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.14)]' : 'text-muted hover:text-ink')}>
           {o.label}
@@ -248,7 +252,7 @@ const touch = matchMedia('(pointer: coarse)')
 export function Dialog({ open, onClose, title, children, footer, tools, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; tools?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const ref = useRef<HTMLDialogElement>(null)
   const gone = useRef(false)
-  const name = useId()
+  const heading = useId()
   useLayoutEffect(() => {
     const d = ref.current
     if (!open || !d) return
@@ -269,6 +273,7 @@ export function Dialog({ open, onClose, title, children, footer, tools, size = '
   return createPortal(
     <dialog
       ref={ref}
+      data-title={name(title)}
       onCancel={(e) => {
         e.preventDefault()
         onClose()
@@ -278,11 +283,11 @@ export function Dialog({ open, onClose, title, children, footer, tools, size = '
         e.currentTarget.showModal() // browsers close it at the second Esc whatever the page says: it is the page that decides
         onClose()
       }}
-      aria-labelledby={name}
+      aria-labelledby={heading}
       className={cx('max-h-[92dvh] short:max-h-[97dvh] w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-panel bg-surface text-ink shadow-2xl open:flex', w)}
     >
       <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-3 short:pt-3 short:pb-2">
-        <h2 id={name} className="wide mr-auto min-w-0 text-lg leading-tight font-bold wrap-anywhere">{title}</h2>
+        <h2 id={heading} className="wide mr-auto min-w-0 text-lg leading-tight font-bold wrap-anywhere">{title}</h2>
         <IconButton label={t('close')} onClick={onClose} className="order-last -mr-2">
           <X className="size-5" />
         </IconButton>
@@ -640,7 +645,7 @@ export function Page({ title, intro, actions, children, wide }: { title: ReactNo
 /** Block of settings: explanation on the left, fields on the right. */
 export function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
-    <section className="@container border-t border-line pt-6">
+    <section data-title={title} className="@container border-t border-line pt-6">
       <div className="grid gap-x-10 gap-y-4 @min-[46rem]:grid-cols-[17rem_1fr]">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-base font-bold">{title}</h2>
@@ -656,7 +661,7 @@ export function Section({ title, intro, children }: { title: string; intro?: Rea
 export function Fold({ title, note, open, children }: { title: ReactNode; note?: ReactNode; open?: boolean; children: ReactNode }) {
   const [first] = useState(!!open)
   return (
-    <details open={first} className="group rounded-ctl border border-line">
+    <details open={first} data-title={name(title)} className="group rounded-ctl border border-line">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-ctl px-3 py-2 text-sm font-semibold hover:bg-sunken/60 [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 shrink-0 text-muted transition group-open:rotate-90" />
         <span>{title}</span>
@@ -691,7 +696,7 @@ export function Sections({ children }: { children: ReactNode }) {
 }
 
 export const Panel = ({ title, actions, children, className, flush }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) => (
-  <section className={cx('min-w-0 rounded-panel bg-surface', className)}>
+  <section data-title={name(title)} className={cx('min-w-0 rounded-panel bg-surface', className)}>
     {(title || actions) && (
       <header className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-5 pt-3 pb-1">
         <h2 className="text-base font-bold">{title}</h2>

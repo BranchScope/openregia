@@ -7347,5 +7347,19 @@
     "a_message_to_try_who_listens_from_outside": "A test message from who listens from outside",
     "how_who_listens_from_outside_can_write": "How who listens from outside can write to people",
     "who_listens_from_outside_says_what_it_hears": "A computer that listens from outside says what it hears"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "Find a setting",
+    "write_what_you_look_for": "Write what you are looking for, for example: volume, logo, password.",
+    "nothing_has_that_name": "Nothing has that name. Try another word.",
+    "open_a_station_to_find_its_settings": "To find the settings of a station, open it first.",
+    "name_shows_up_when_you_change_this": "“{name}” shows up when you change this",
+    "name_is_inside_open_one_of_these": "“{name}” is inside: open one of these",
+    "name_is_not_here_now": "“{name}” isn't here now: it shows up only when it is needed",
+    "n_found": {
+      "one": "{n} result",
+      "other": "{n} results"
+    },
+    "other_words_to_find": "volume loudness gain level; logo picture image icon cover; password passcode login signin credentials; language translation locale; dark light theme night color; donation money gift support goal; bitrate quality kbps; crossfade fade transition mix; ads advertising commercial sponsor; microphone mic voice dj; email mail smtp; backup copy restore; user account person team role; link address url domain"
   }
 }

@@ -20,6 +20,7 @@ import { clearUploads, useUploads } from '@/lib/upload'
 import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
+import { FindButton } from './finder'
 import { useDesk } from './room'
 import { Tape } from './tape'
 import { TransmissionDialog } from './transmission'
@@ -69,6 +70,8 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
   const qc = useQueryClient()
   const nav = useNavigate()
   const x = useRef<HTMLButtonElement>(null)
+  const { key } = useLocation()
+  useEffect(close, [key]) // also when the page was found with the search
   useEffect(() => {
     if (!open) return
     const from = document.activeElement as HTMLElement | null
@@ -93,6 +96,7 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
             <X className="size-5" />
           </button>
         </div>
+        <FindButton />
         <nav aria-label={t('menu')} className="min-h-0 flex-1 overflow-y-auto px-2 pb-4" onClick={close}>
           {children}
         </nav>

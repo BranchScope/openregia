@@ -7347,5 +7347,19 @@
     "a_message_to_try_who_listens_from_outside": "Un message d'essai de qui écoute de l'extérieur",
     "how_who_listens_from_outside_can_write": "Comment qui écoute de l'extérieur peut écrire aux personnes",
     "who_listens_from_outside_says_what_it_hears": "Un ordinateur qui écoute de l'extérieur dit ce qu'il entend"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "Trouver un réglage",
+    "write_what_you_look_for": "Écrivez ce que vous cherchez, par exemple : volume, logo, mot de passe.",
+    "nothing_has_that_name": "Rien ne porte ce nom. Essayez un autre mot.",
+    "open_a_station_to_find_its_settings": "Pour trouver les réglages d'une station, ouvrez-la d'abord.",
+    "name_shows_up_when_you_change_this": "« {name} » apparaît quand vous changez ceci",
+    "name_is_inside_open_one_of_these": "« {name} » est à l'intérieur : ouvrez l'un de ceux-ci",
+    "name_is_not_here_now": "« {name} » n'est pas là en ce moment : il n'apparaît que lorsqu'il sert",
+    "n_found": {
+      "one": "{n} résultat",
+      "other": "{n} résultats"
+    },
+    "other_words_to_find": "volume sonie gain niveau; logo image photo icône pochette; passe connexion accès identifiants; langue traduction; sombre clair thème couleur; don argent cadeau objectif; débit qualité kbps; fondu transition enchaînement; publicité annonce sponsor; micro voix dj; email courriel smtp; sauvegarde copie restauration; utilisateur compte personne rôle; lien adresse url domaine"
   }
 }

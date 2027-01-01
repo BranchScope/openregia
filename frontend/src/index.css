@@ -259,6 +259,22 @@
   }
 }
 
+/* A setting that was looked for, when its page opens: two seconds of light. */
+[data-lit] {
+  scroll-margin-block: 5rem;
+  outline: 3px solid var(--c-brand) !important;
+  outline-offset: 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--c-brand) 14%, transparent);
+  animation: lit 0.5s ease-in-out 3 alternate;
+}
+@keyframes lit {
+  from {
+    outline-color: transparent;
+    background: transparent;
+  }
+}
+
 dialog::backdrop {
   background: rgb(8 24 28 / 0.55);
 }

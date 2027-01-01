@@ -7217,5 +7217,18 @@
     "a_message_to_try_who_listens_from_outside": "来自外部收听方的测试消息",
     "how_who_listens_from_outside_can_write": "外部收听方如何给人发消息",
     "who_listens_from_outside_says_what_it_hears": "从外部收听的电脑报告它听到的情况"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "查找设置",
+    "write_what_you_look_for": "写下您要找的内容，例如：音量、标志、密码。",
+    "nothing_has_that_name": "没有叫这个名字的内容。请换一个词试试。",
+    "open_a_station_to_find_its_settings": "要查找某个电台的设置，请先打开它。",
+    "name_shows_up_when_you_change_this": "更改此项后，“{name}”才会出现",
+    "name_is_inside_open_one_of_these": "“{name}”在里面：请打开其中一个",
+    "name_is_not_here_now": "“{name}”现在不在这里：只在需要时出现",
+    "n_found": {
+      "other": "{n} 个结果"
+    },
+    "other_words_to_find": "音量 响度 电平 增益; 标志 图片 图像 图标 封面; 密码 登录 口令; 语言 翻译; 深色 浅色 主题 颜色; 捐款 钱 礼物 目标; 码率 比特率 音质 质量; 淡入淡出 过渡 衔接; 广告 赞助; 麦克风 话筒 声音 主播; 邮件 邮箱 smtp; 备份 副本 恢复; 用户 账户 角色; 链接 地址 url 域名"
   }
 }

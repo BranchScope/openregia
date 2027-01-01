@@ -7217,5 +7217,18 @@
     "a_message_to_try_who_listens_from_outside": "外から聴く側からのテストメッセージ",
     "how_who_listens_from_outside_can_write": "外から聴く側が人に知らせる方法",
     "who_listens_from_outside_says_what_it_hears": "外から聴くパソコンが、聞こえた状態を報告する"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "設定を探す",
+    "write_what_you_look_for": "探しているものを書いてください。例：音量、ロゴ、パスワード",
+    "nothing_has_that_name": "その名前のものはありません。別の言葉で試してください。",
+    "open_a_station_to_find_its_settings": "放送局の設定を探すには、先にその局を開いてください。",
+    "name_shows_up_when_you_change_this": "「{name}」はこれを変えると表示されます",
+    "name_is_inside_open_one_of_these": "「{name}」はこの中にあります。どれか一つを開いてください",
+    "name_is_not_here_now": "「{name}」は今ここにありません。必要なときだけ表示されます",
+    "n_found": {
+      "other": "{n} 件"
+    },
+    "other_words_to_find": "音量 ラウドネス レベル ゲイン; ロゴ 画像 写真 アイコン カバー; パスワード ログイン サインイン; 言語 翻訳; ダーク ライト テーマ 色; 寄付 お金 贈り物 目標; ビットレート 音質 品質; クロスフェード つなぎ フェード; 広告 スポンサー; マイク 声 DJ; メール smtp; バックアップ コピー 復元; ユーザー アカウント 役割; リンク アドレス url"
   }
 }

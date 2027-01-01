@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { Rolldown } from 'vite'
 import { packed } from './packed.ts'
+import { settings } from './settings.ts'
 import { LANGUAGES, listening, texts } from './texts.ts'
 
 const api = process.env.OPENREGIA_API ?? 'http://localhost:8080'
@@ -50,6 +51,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     texts(),
+    settings(),
     packed(),
     {
       // main.tsx waits for the language before it starts the application: this way both download together.

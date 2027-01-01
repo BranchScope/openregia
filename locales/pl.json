@@ -7477,5 +7477,20 @@
     "a_message_to_try_who_listens_from_outside": "Wiadomość testowa od tego, kto słucha z zewnątrz",
     "how_who_listens_from_outside_can_write": "Jak ten, kto słucha z zewnątrz, może pisać do ludzi",
     "who_listens_from_outside_says_what_it_hears": "Komputer słuchający z zewnątrz zgłasza, co słyszy"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "Znajdź ustawienie",
+    "write_what_you_look_for": "Napisz, czego szukasz, na przykład: głośność, logo, hasło.",
+    "nothing_has_that_name": "Nic się tak nie nazywa. Spróbuj innego słowa.",
+    "open_a_station_to_find_its_settings": "Aby znaleźć ustawienia stacji, najpierw ją otwórz.",
+    "name_shows_up_when_you_change_this": "„{name}” pojawia się, gdy to zmienisz",
+    "name_is_inside_open_one_of_these": "„{name}” jest w środku: otwórz jedno z nich",
+    "name_is_not_here_now": "„{name}” teraz tu nie ma: pojawia się tylko wtedy, gdy jest potrzebne",
+    "n_found": {
+      "one": "{n} wynik",
+      "few": "{n} wyniki",
+      "many": "{n} wyników"
+    },
+    "other_words_to_find": "głośność poziom wzmocnienie; logo obraz zdjęcie ikona okładka; hasło logowanie dostęp; język tłumaczenie; ciemny jasny motyw kolor; darowizna pieniądze prezent cel; bitrate jakość kbps; przejście przenikanie miks; reklama spot sponsor; mikrofon głos dj; e-mail poczta smtp; kopia zapasowa przywracanie; użytkownik konto osoba rola; link adres url domena"
   }
 }

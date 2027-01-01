@@ -7347,5 +7347,19 @@
     "a_message_to_try_who_listens_from_outside": "Een testbericht van wie van buiten luistert",
     "how_who_listens_from_outside_can_write": "Hoe wie van buiten luistert mensen kan schrijven",
     "who_listens_from_outside_says_what_it_hears": "Een computer die van buiten luistert, meldt wat hij hoort"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "Een instelling zoeken",
+    "write_what_you_look_for": "Schrijf wat je zoekt, bijvoorbeeld: volume, logo, wachtwoord.",
+    "nothing_has_that_name": "Niets heet zo. Probeer een ander woord.",
+    "open_a_station_to_find_its_settings": "Open eerst een zender om de instellingen ervan te vinden.",
+    "name_shows_up_when_you_change_this": "‘{name}’ verschijnt als je dit verandert",
+    "name_is_inside_open_one_of_these": "‘{name}’ zit erin: open een van deze",
+    "name_is_not_here_now": "‘{name}’ is hier nu niet: het verschijnt alleen als het nodig is",
+    "n_found": {
+      "one": "{n} resultaat",
+      "other": "{n} resultaten"
+    },
+    "other_words_to_find": "volume luidheid geluidssterkte niveau; logo afbeelding foto pictogram hoes; wachtwoord inloggen aanmelden; taal vertaling; donker licht thema kleur; donatie geld gift doel; bitrate kwaliteit kbps; overgang fade crossfade mix; reclame advertentie sponsor; microfoon stem dj; e-mail mail smtp; back-up kopie herstellen; gebruiker account persoon rol; link adres url domein"
   }
 }

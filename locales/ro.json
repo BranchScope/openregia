@@ -7477,5 +7477,20 @@
     "a_message_to_try_who_listens_from_outside": "Un mesaj de test de la cine ascultă din afară",
     "how_who_listens_from_outside_can_write": "Cum poate scrie oamenilor cine ascultă din afară",
     "who_listens_from_outside_says_what_it_hears": "Un computer care ascultă din afară spune ce aude"
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "Găsește o setare",
+    "write_what_you_look_for": "Scrie ce cauți, de exemplu: volum, logo, parolă.",
+    "nothing_has_that_name": "Nimic nu are acest nume. Încearcă alt cuvânt.",
+    "open_a_station_to_find_its_settings": "Ca să găsești setările unui post, deschide-l mai întâi.",
+    "name_shows_up_when_you_change_this": "„{name}” apare când schimbi asta",
+    "name_is_inside_open_one_of_these": "„{name}” este înăuntru: deschide unul dintre acestea",
+    "name_is_not_here_now": "„{name}” nu este aici acum: apare doar când este nevoie",
+    "n_found": {
+      "one": "{n} rezultat",
+      "few": "{n} rezultate",
+      "other": "{n} de rezultate"
+    },
+    "other_words_to_find": "volum sonoritate nivel; logo imagine poză pictogramă copertă; parolă acces autentificare; limbă traducere; întunecat luminos temă culoare; donație bani cadou obiectiv; bitrate calitate kbps; tranziție trecere mix; publicitate reclamă sponsor; microfon voce dj; e-mail poștă smtp; copie rezervă restaurare; utilizator cont persoană rol; link adresă url domeniu"
   }
 }

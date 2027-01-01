@@ -7347,5 +7347,19 @@
     "a_message_to_try_who_listens_from_outside": "",
     "how_who_listens_from_outside_can_write": "",
     "who_listens_from_outside_says_what_it_hears": ""
+  },
+  "search_of_the_settings": {
+    "find_a_setting": "",
+    "write_what_you_look_for": "",
+    "nothing_has_that_name": "",
+    "open_a_station_to_find_its_settings": "",
+    "name_shows_up_when_you_change_this": "",
+    "name_is_inside_open_one_of_these": "",
+    "name_is_not_here_now": "",
+    "n_found": {
+      "one": "",
+      "other": ""
+    },
+    "other_words_to_find": ""
   }
 }
