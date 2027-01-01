@@ -173,7 +173,7 @@ function Editor({ rec, from: show, x, edit, again }: { rec: number; from: { host
         <p className="mb-3 text-muted">{t('choose_words_and_take_them_out')}</p>
         <div className="sticky top-15 z-10 -mx-1 mb-4 flex flex-wrap items-center gap-2 bg-surface px-1 py-2" role="toolbar" aria-label={t('edit_from_the_words')}>
           <button type="button" className={btn('soft', true)} onClick={toggle}>
-            {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />} {t(playing ? 'pause' : 'listen')}
+            {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />} <span className="max-sm:sr-only">{t(playing ? 'pause' : 'listen')}</span>
           </button>
           <button type="button" className={btn('primary', true)} disabled={!some.some((i) => !off[i])} onClick={() => change(some, 1)}>
             <Scissors className="size-4" /> {t('take_out')}

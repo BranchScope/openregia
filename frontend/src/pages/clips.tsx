@@ -116,6 +116,7 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
   const [at, setAt] = useState(-1)
   const sound = useRef<HTMLAudioElement>(null)
   const until = useRef(0)
+  const box = useRef<HTMLDivElement>(null)
   const talk = useMemo(() => list.map((p, i) => ({ p, i })).filter((o) => songs || !o.p.music), [list, songs])
   const from = sel ? list[sel.from] : null
   const to = sel ? list[sel.to] : null
@@ -134,10 +135,14 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
   }
   useEffect(() => () => sound.current?.pause(), [])
 
+  // On a phone the piece is above or below what was pressed: it comes on the screen.
+  const reveal = () => !matchMedia('(min-width: 64rem)').matches && setTimeout(() => box.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   const pick = (i: number) => {
     stop()
     setTitle('')
-    setSel((o) => (o?.open && i >= o.from ? { from: o.from, to: i } : { from: i, to: i, open: true }))
+    const last = !!sel?.open && i >= sel.from
+    setSel(last ? { from: sel.from, to: i } : { from: i, to: i, open: true })
+    if (last) reveal()
   }
   const move = (side: 'from' | 'to', by: number) => {
     stop()
@@ -163,7 +168,7 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
         }}
         className="hidden"
       />
-      <div className="order-2 grid gap-6 lg:order-1">
+      <div className="grid gap-6 max-lg:contents">
         <Panel title={t('suggested_moments')}>
           {!x.best.length ? (
             <p className="text-muted">{t('no_suggested_moments')}</p>
@@ -178,7 +183,7 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
                     <button
                       type="button"
                       aria-pressed={on}
-                      onClick={() => (stop(), setTitle(''), setSel({ ...m }))}
+                      onClick={() => (stop(), setTitle(''), setSel({ ...m }), reveal())}
                       className={cx('grid w-full gap-1 rounded-ctl border-2 px-4 py-3 text-left transition', on ? 'border-brand bg-brand-soft' : 'border-line hover:bg-sunken')}
                     >
                       <span className="line-clamp-2 font-semibold">{list.slice(m.from, m.to + 1).map((p) => p.text).join(' ')}</span>
@@ -192,7 +197,7 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
             </ul>
           )}
         </Panel>
-        <Panel title={t('everything_that_was_said')}>
+        <Panel title={t('everything_that_was_said')} className="max-lg:order-1">
           <p className="mb-3 text-muted">{t('choose_the_first_and_the_last_sentence')}</p>
           {list.some((p) => p.music) && (
             <div className="mb-4">
@@ -206,7 +211,7 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
           )}
         </Panel>
       </div>
-      <div className="order-1 lg:sticky lg:top-20 lg:order-2">
+      <div ref={box} className="scroll-mt-20 lg:sticky lg:top-20">
         <Panel title={t('the_piece_you_chose')}>
           {!sel || !from || !to ? (
             <p className="text-muted">{t('nothing_chosen_yet')}</p>
