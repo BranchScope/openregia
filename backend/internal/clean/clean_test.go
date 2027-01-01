@@ -133,16 +133,19 @@ func TestQuiet(t *testing.T) {
 	for k := range 20 * second {
 		p := make([]float64, bins)
 		for i := range p {
-			if p[i] = 0.01 * r.ExpFloat64(); k%60 > 15 { // a voice over a hiss
+			if p[i] = 0.01 * r.ExpFloat64(); k%60 > 15 && k/second != 13 { // a voice over a hiss
 				p[i] += 5
 			}
 			if k < 3*second { // a closed line
 				p[i] = 0
 			}
+			if d := k - 14*second; d >= 0 && d < second/2 { // it fades into silence for a moment
+				p[i] *= math.Pow(0.5, float64(d))
+			}
 		}
 		q.add(p)
 	}
-	for s, n := range q.done() {
+	for s, n := range q.done(4, 1.6) {
 		for b, v := range n {
 			if s > 8 && (v < 0.003 || v > 0.03) {
 				t.Fatalf("second %d, band %d: %.4f", s, b, v)

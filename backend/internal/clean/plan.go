@@ -72,9 +72,13 @@ func survey(ctx context.Context, j Job, vs []*voice, n int, said func(float64)) 
 		}
 	}
 	for i, v := range vs {
-		v.noise = low[i].done()
+		v.noise = low[i].done(4, 1.6)
 	}
-	p.noise = low[len(vs)].done()
+	part, more := 4, 1.6
+	if len(vs) > 0 { // music kept low under who talks is not a room: only the very least is sure
+		part, more = 9, 2
+	}
+	p.noise = low[len(vs)].done(part, more)
 	return p, nil
 }
 
@@ -121,17 +125,21 @@ func (q *quiet) add(p []float64) {
 }
 
 // done gives the noise of each second: the least of the ones around, and a little more, because the least is less than the usual.
-func (q *quiet) done() [][]float64 {
+// One part of them, the quietest, does not count: a sound that fades into silence is for a moment below the room.
+func (q *quiet) done(part int, more float64) [][]float64 {
 	out := make([][]float64, len(q.list))
+	var near []float64
 	for i := range out {
 		out[i] = make([]float64, len(bands)-1)
 		for b := range out[i] {
-			v := math.Inf(1)
+			near = near[:0]
 			for k := max(0, i-4); k < min(len(out), i+5); k++ {
-				v = min(v, q.list[k][b])
+				if v := q.list[k][b]; !math.IsInf(v, 1) {
+					near = append(near, v)
+				}
 			}
-			if !math.IsInf(v, 1) {
-				out[i][b] = v * 2
+			if slices.Sort(near); len(near) > 0 {
+				out[i][b] = near[(len(near)-1)/part] * more
 			}
 		}
 	}
