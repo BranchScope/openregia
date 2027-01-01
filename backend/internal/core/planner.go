@@ -238,6 +238,11 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 		if depth > 0 {
 			return nil // no lineups inside lineups
 		}
+		if has, active, occ, item := p.scheduled(pl, at); has && active && (item.LoopOnce || occ.Point) {
+			if last, _, ever := p.lastPlayed(pl); ever && last.After(occ.Start.Add(-time.Minute)) { // it may start a few seconds early
+				return nil
+			}
+		}
 		byID := map[uint]*model.Playlist{}
 		for _, x := range p.pls {
 			byID[x.ID] = x
