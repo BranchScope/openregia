@@ -237,6 +237,18 @@ export interface Ballot {
   open: boolean
 }
 /** What the station needs money for. The amounts are in cents. */
+/** An address where an interpreter talks over the station. */
+export interface Language {
+  id: number
+  name: string
+  mount: string
+  lower: number
+  is_enabled: boolean
+  key: string
+  here: string
+  listeners: number
+  url: string
+}
 export interface Goal {
   id: number
   title: string
@@ -419,6 +431,8 @@ export interface NowPlaying {
   video_on_device?: boolean
   public_url: string
   mounts: { id: number; name: string; url: string; format: string; bitrate: number; is_default: boolean; listeners: number; kind: string }[]
+  /** Where one hears an interpreter over the program. */
+  languages?: { name: string; url: string; here: boolean }[]
   listeners: { total: number; unique: number }
   live: { active: boolean; streamer: string; since: string | null; art: string }
   now: Song | null

@@ -25,6 +25,8 @@ type Lazy struct {
 	Reserve float64
 	// Own is the sound of the address, when it is not that of the station.
 	Own *Own
+	// Over is a voice over it, when there is one: see over.go.
+	Over *Over
 }
 
 // Kind is the format, and whose sound it is.
@@ -171,6 +173,11 @@ func (l *Lazy) pour(ctx context.Context, kbps int, from int64, each func(b []byt
 		master, done = l.Own.Open(master)
 		defer done()
 	}
+	if l.Over != nil {
+		var done func()
+		master, done = l.Over.Open(master)
+		defer done()
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	in, out, err := l.Encode(ctx, l.Format, kbps)
@@ -280,7 +287,7 @@ func (m *Mount) kind() string {
 func (m *Mount) wake(sec float64) int64 {
 	start := int64(1)
 	if x := m.sleeper(); x != nil { // before the lock: it goes through the list of the mounts
-		start = max(x.position()-int64((sec+pieceLength)*masterRate), 1) // as much as an address that is always on would give
+		start = max(x.position()-int64((sec+pieceLength)*masterRate)-m.behind(), 1) // as much as an address that is always on would give
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()

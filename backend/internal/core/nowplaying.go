@@ -57,10 +57,11 @@ type NowPlaying struct {
 	LowDelay  bool      `json:"low_delay"` // that address is about three seconds behind
 	// To watch the station, when the public page offers it: the address of a video, or whoever plays the sound draws
 	// it with the events of /stage.
-	VideoURL      string      `json:"video_url,omitempty"`
-	VideoOnDevice bool        `json:"video_on_device,omitempty"`
-	PublicURL     string      `json:"public_url"`
-	Mounts        []MountView `json:"mounts"`
+	VideoURL      string         `json:"video_url,omitempty"`
+	VideoOnDevice bool           `json:"video_on_device,omitempty"`
+	PublicURL     string         `json:"public_url"`
+	Mounts        []MountView    `json:"mounts"`
+	Languages     []LanguageView `json:"languages,omitempty"`
 	Listeners     struct {
 		Total  int `json:"total"`
 		Unique int `json:"unique"`
@@ -216,6 +217,7 @@ func (e *Engine) addresses(np *NowPlaying) {
 	st, a := e.st.Load(), e.app
 	c, per := a.Hub.Count(st.ID)
 	np.Listeners.Total, np.Listeners.Unique = c.Total, c.Unique
+	np.Languages = e.Languages()
 	for _, m := range e.onAir(slices.DeleteFunc(slices.Clone(e.Mounts()), func(m model.Mount) bool { return !m.IsVisible })) {
 		u := cmp.Or(m.CustomURL, a.URL("/listen/"+st.ShortName+"/"+m.Name))
 		np.Mounts = append(np.Mounts, MountView{m.ID, cmp.Or(m.DisplayName, m.Name), u, m.Format, m.Bitrate, m.IsDefault, per[st.ShortName+"/"+m.Name].Total, "mount"})

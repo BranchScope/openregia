@@ -7,7 +7,7 @@ func All() []any {
 		&User{}, &Role{}, &RolePermission{}, &Session{}, &ApiKey{}, &Passkey{}, &LoginToken{}, &SettingRow{}, &AuditLog{},
 		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
 		&Media{}, &TrackLyrics{}, &MediaSound{}, &MediaPair{}, &MediaSinging{}, &MediaXray{}, &MediaDetail{}, &MediaEnergy{}, &MediaPoint{}, &RotationDate{}, &Passage{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
-		&Clock{}, &Rundown{}, &Goal{}, &Gift{}, &GiftDoor{}, &Computer{}, &Eye{}, &Streamer{}, &Feed{}, &PhoneLine{}, &ScheduleItem{}, &LiveSession{}, &GuestConsent{}, &QueueItem{}, &SongHistory{}, &PastCredit{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{}, &Practice{}, &PreparedShow{}, &Pad{}, &Jingle{}, &Audition{}, &AuditionVote{}, &Shift{}, &DJChat{}, &Automation{}, &Alarm{},
+		&Clock{}, &Rundown{}, &Goal{}, &Language{}, &Gift{}, &GiftDoor{}, &Computer{}, &Eye{}, &Streamer{}, &Feed{}, &PhoneLine{}, &ScheduleItem{}, &LiveSession{}, &GuestConsent{}, &QueueItem{}, &SongHistory{}, &PastCredit{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{}, &Practice{}, &PreparedShow{}, &Pad{}, &Jingle{}, &Audition{}, &AuditionVote{}, &Shift{}, &DJChat{}, &Automation{}, &Alarm{},
 		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &ChartWeek{}, &GivenShow{}, &TakenShow{}, &Quiz{}, &QuizAnswer{}, &MonthPost{}, &MonthSponsor{}, &MonthPage{}, &MonthSent{}, &SponsorDoor{}, &SponsorAsk{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &BoardItem{}, &Show{}, &Clip{}, &PushSub{}, &HeartList{}, &Heart{}, &RoomPerson{}, &RoomMessage{}, &Event{}, &EventGoing{}, &TelegramChat{}, &Vital{}, &MusicSource{}, &Fetch{}, &AirPart{},
 	}
 }

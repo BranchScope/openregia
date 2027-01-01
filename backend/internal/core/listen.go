@@ -234,6 +234,9 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	base := strings.TrimSuffix(strings.TrimSuffix(mount, ".m3u"), ".pls")
 	m := a.Engine(st.ID).Mount(base)
 	if m == nil {
+		m = a.Engine(st.ID).languageMount(base)
+	}
+	if m == nil {
 		http.Error(w, i18n.T(i18n.Lang(r), "stream_not_found"), http.StatusNotFound)
 		return
 	}

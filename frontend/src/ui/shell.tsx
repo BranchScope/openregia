@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Download, Ear, Megaphone,
-  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Disc3, Gauge, Gift, Headphones, History, HandCoins, KeyRound, Layers, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Palette, PartyPopper, Pause, Pin, Play, Podcast,
+  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Disc3, Gauge, Gift, Headphones, History, HandCoins, KeyRound, Layers, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, Languages, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Palette, PartyPopper, Pause, Pin, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -442,6 +442,7 @@ export function StationShell() {
             { to: s.link('room'), label: t('listeners_room_title'), icon: <MessagesSquare />, badge: room?.count, show: s.can('room') || s.can('profile') },
             { to: s.link('quizzes'), label: t('quizzes'), icon: <Gift />, show: s.can('studio') },
             { to: s.link('goals'), label: t('goals_and_thanks'), icon: <HandCoins />, show: s.can('studio') },
+            { to: s.link('languages'), label: t('other_languages'), icon: <Languages />, show: s.can('streamers') },
           ]}
         />
         <Nav

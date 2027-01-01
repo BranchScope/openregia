@@ -302,6 +302,7 @@ func New(app *core.App) *Server {
 	s.programRoutes()
 	s.gameRoutes()
 	s.goalRoutes()
+	s.languageRoutes()
 	s.sharedRoutes()
 	s.showRoutes()
 	s.eventRoutes()

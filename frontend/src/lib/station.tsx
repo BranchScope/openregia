@@ -70,6 +70,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
         board: () => again('board'),
         sponsors: () => again('sponsor-asks'),
         gifts: () => again('goals', 'gifts'),
+        languages: () => again('languages'),
         shifts: () => again('shifts', 'calendar'),
       },
       () => qc.invalidateQueries({ predicate: ({ queryKey: [x, k] }) => x === id && !['station', 'layouts', 'checkup'].includes(k as string) }), // not what somebody is filling in

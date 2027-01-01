@@ -2086,7 +2086,10 @@
     "later_by_10_ms": "Suona 10 ms dopo",
     "earlier_by_10_ms": "Suona 10 ms prima",
     "wireless_speakers_play_later": "Casse senza filo, TV e soundbar spesso suonano un po' più tardi di quanto dicono. Sposta questo dispositivo finché l'eco sparisce: resta memorizzato qui.",
-    "keep_this_page_open_on_iphone": "Su iPhone e iPad tieni aperta questa pagina: quando lo schermo si spegne o cambi app, l'audio può fermarsi."
+    "keep_this_page_open_on_iphone": "Su iPhone e iPad tieni aperta questa pagina: quando lo schermo si spegne o cambi app, l'audio può fermarsi.",
+    "listen_in_your_language": "Ascolta nella tua lingua",
+    "the_original": "Originale",
+    "the_interpreter_went_away_usual_program": "Ora l'interprete non c'è: senti il programma di sempre."
   },
   "queue": {
     "the_next_tracks_chosen": "I prossimi brani, scelti dalle tue playlist. Trascinali per cambiare l'ordine, toglili o aggiungine uno.",
@@ -3937,7 +3940,11 @@
     "a_voice_is_missing_record_it_again": "Manca una delle voci. Registrala di nuovo.",
     "a_show_lasts_n_hours_at_most": "Una puntata può durare al massimo {n} ore",
     "it_was_ready_too_late": "La puntata è stata pronta dopo l’ora che avevi scelto. Scegline un’altra.",
-    "choose_a_moment_that_is_still_to_come": "Scegli un momento che deve ancora venire, almeno tra un minuto"
+    "choose_a_moment_that_is_still_to_come": "Scegli un momento che deve ancora venire, almeno tra un minuto",
+    "write_the_name_of_the_language": "Scrivi il nome della lingua",
+    "the_address_is_already_of_a_stream": "L'indirizzo {name} è già di uno streaming della radio: scegline un altro",
+    "there_is_already_a_language_there": "C'è già una lingua all'indirizzo {name}",
+    "other_language": "lingua"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -4247,7 +4254,9 @@
     "delete_a_show_in_pieces": "Elimina una puntata a pezzi",
     "a_voice_for_a_show_in_pieces": "Manda una voce per una puntata a pezzi",
     "hear_a_voice_of_a_show_in_pieces": "Ascolta una voce di una puntata a pezzi",
-    "put_a_show_together_and_on_air": "Metti insieme una puntata a pezzi e scegli quando va in onda"
+    "put_a_show_together_and_on_air": "Metti insieme una puntata a pezzi e scegli quando va in onda",
+    "another_link_for_the_interpreter": "Un altro link per l'interprete",
+    "interpret_a_live_show_websocket": "Fare da interprete in diretta (WebSocket)"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -6627,7 +6636,53 @@
     "this_address_starts_with_kind": "L'indirizzo «{address}» deve iniziare con {kind}",
     "microphones_that_balance_themselves": "Microfoni che si regolano da soli",
     "who_talks_stays_clear": "Con due ospiti o più, chi parla resta chiaro e chi tace si abbassa. Chi ascolta sente il rumore di una stanza, non di tutte.",
-    "this_browser_cannot_balance": "Questo browser non sa regolare i microfoni: vanno in onda così come sono. Prova con Chrome, Edge, Firefox o Safari aggiornati."
+    "this_browser_cannot_balance": "Questo browser non sa regolare i microfoni: vanno in onda così come sono. Prova con Chrome, Edge, Firefox o Safari aggiornati.",
+    "other_languages": "Altre lingue",
+    "show_in_other_languages": "La diretta in altre lingue",
+    "an_interpreter_listens_and_talks": "Un interprete ascolta la tua diretta da un link e ci parla sopra. Chi ascolta sceglie la lingua sulla tua pagina.",
+    "add_a_language": "Aggiungi una lingua",
+    "no_languages_yet": "Ancora nessun'altra lingua",
+    "add_a_language_and_send_its_link": "Aggiungine una, per esempio l'inglese, e manda il suo link a chi farà da interprete: bastano un telefono e le cuffie.",
+    "edit_the_language": "Modifica la lingua",
+    "name_of_the_language": "Nome della lingua",
+    "as_who_speaks_it_writes_it": "Come la scrive chi la parla: English, Español, Deutsch.",
+    "end_of_its_address": "Fine del suo indirizzo",
+    "empty_it_comes_from_the_name": "Se lo lasci vuoto si ricava dal nome.",
+    "the_show_under_the_interpreter": "La diretta sotto la voce dell'interprete",
+    "well_heard": "Si sente bene",
+    "in_the_background": "In sottofondo",
+    "barely_heard": "Si sente appena",
+    "one_can_listen_to_it": "Si può ascoltare",
+    "the_page_shows_it_while_the_interpreter": "La tua pagina la propone solo mentre c'è l'interprete. Il suo indirizzo funziona sempre.",
+    "nobody_can_listen_to_it_now": "Spenta: non la può ascoltare nessuno",
+    "name_is_interpreting": "{name} fa da interprete",
+    "without_an_interpreter_the_usual_program": "L'interprete non c'è: questo indirizzo trasmette il programma di sempre",
+    "interpreter_here": "Interprete presente",
+    "its_address_stops_working": "Il suo indirizzo e il link dell'interprete smettono di funzionare.",
+    "link_for_the_interpreter": "Link per l'interprete",
+    "open_it_on_a_phone": "Aprilo sul telefono",
+    "whoever_opens_it_can_talk_there": "Chi lo apre può parlare in questa lingua.",
+    "where_one_listens": "Dove si ascolta",
+    "n_listen_in_this_language": {
+      "one": "{n} persona ascolta in questa lingua",
+      "other": "{n} persone ascoltano in questa lingua"
+    },
+    "nobody_listens_in_this_language_yet": "Nessuno ascolta ancora in questa lingua",
+    "interpreter_of_name": "Interprete di {name}",
+    "you_speak_in_language": "Parli in: {language}",
+    "you_hear_the_show_and_say_it": "Senti la diretta in cuffia e la ridici nella tua lingua.",
+    "the_station_sees_it": "Lo vede la radio.",
+    "wear_headphones_or_the_show_comes_back": "Metti le cuffie: altrimenti la diretta rientra nel tuo microfono.",
+    "the_line_dropped": "La linea è caduta",
+    "it_comes_back_by_itself_wait": "Torna da sola. Intanto chi ascolta sente la diretta senza di te.",
+    "they_hear_you_in_language": "Ti sentono: {language}",
+    "the_show_goes_down_while_you_talk": "Mentre parli la diretta si abbassa da sola, e si rialza quando smetti.",
+    "who_chose_language_hears_the_show": "Chi ha scelto {language} sente la diretta così com'è.",
+    "your_line_is_too_slow_words_are_lost": "La tua connessione è troppo lenta e qualche parola si perde. Avvicinati al Wi-Fi o usa un'altra rete.",
+    "volume_of_the_show_in_your_headphones": "Volume della diretta in cuffia",
+    "somebody_is_live_now": "C'è una diretta in corso",
+    "nobody_is_live_now": "Ora non c'è nessuna diretta: senti la musica",
+    "another_interpreter_took_your_place": "Sei fuori: questo link è stato aperto da un'altra parte, o la radio l'ha chiuso."
   },
   "remote_control": {
     "remote_control_on_telegram": "Telecomando su Telegram",

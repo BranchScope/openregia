@@ -2080,7 +2080,10 @@
     "later_by_10_ms": "Play 10 ms later",
     "earlier_by_10_ms": "Play 10 ms earlier",
     "wireless_speakers_play_later": "Wireless speakers, TVs and sound bars often play a little later than they say. Move this device until the echo is gone: it is remembered here.",
-    "keep_this_page_open_on_iphone": "On iPhone and iPad keep this page open: when the screen turns off or you change app, the sound may stop."
+    "keep_this_page_open_on_iphone": "On iPhone and iPad keep this page open: when the screen turns off or you change app, the sound may stop.",
+    "listen_in_your_language": "Listen in your language",
+    "the_original": "Original",
+    "the_interpreter_went_away_usual_program": "The interpreter is not there now: you hear the usual program."
   },
   "queue": {
     "the_next_tracks_chosen": "The next tracks, chosen by your playlists. Drag them to change the order, remove them or add one.",
@@ -3928,7 +3931,11 @@
     "a_voice_is_missing_record_it_again": "One of the voices is missing. Record it again.",
     "a_show_lasts_n_hours_at_most": "A show can last {n} hours at most",
     "it_was_ready_too_late": "The show was ready after the time you chose. Choose another one.",
-    "choose_a_moment_that_is_still_to_come": "Choose a moment that is still to come, at least a minute from now"
+    "choose_a_moment_that_is_still_to_come": "Choose a moment that is still to come, at least a minute from now",
+    "write_the_name_of_the_language": "Write the name of the language",
+    "the_address_is_already_of_a_stream": "The address {name} already belongs to a stream of the station: choose another one",
+    "there_is_already_a_language_there": "There is already a language at the address {name}",
+    "other_language": "language"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -4238,7 +4245,9 @@
     "delete_a_show_in_pieces": "Delete a show in pieces",
     "a_voice_for_a_show_in_pieces": "Send a voice for a show in pieces",
     "hear_a_voice_of_a_show_in_pieces": "Hear a voice of a show in pieces",
-    "put_a_show_together_and_on_air": "Put a show in pieces together, and choose when it goes on air"
+    "put_a_show_together_and_on_air": "Put a show in pieces together, and choose when it goes on air",
+    "another_link_for_the_interpreter": "Another link for the interpreter",
+    "interpret_a_live_show_websocket": "Interpret a live show (WebSocket)"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -6618,7 +6627,53 @@
     "this_address_starts_with_kind": "The address “{address}” must start with {kind}",
     "microphones_that_balance_themselves": "Microphones that balance themselves",
     "who_talks_stays_clear": "With two guests or more, who talks stays clear and who is silent goes down. Listeners hear the noise of one room, not of all of them.",
-    "this_browser_cannot_balance": "This browser can't balance the microphones: they go on air as they are. Try an up-to-date Chrome, Edge, Firefox or Safari."
+    "this_browser_cannot_balance": "This browser can't balance the microphones: they go on air as they are. Try an up-to-date Chrome, Edge, Firefox or Safari.",
+    "other_languages": "Other languages",
+    "show_in_other_languages": "The show in other languages",
+    "an_interpreter_listens_and_talks": "An interpreter listens to your show from a link and talks over it. Listeners choose the language on your page.",
+    "add_a_language": "Add a language",
+    "no_languages_yet": "No other languages yet",
+    "add_a_language_and_send_its_link": "Add one, for example English, and send its link to whoever will interpret: they only need a phone and headphones.",
+    "edit_the_language": "Edit the language",
+    "name_of_the_language": "Name of the language",
+    "as_who_speaks_it_writes_it": "The way people who speak it write it: English, Español, Deutsch.",
+    "end_of_its_address": "End of its address",
+    "empty_it_comes_from_the_name": "Leave it empty and it comes from the name.",
+    "the_show_under_the_interpreter": "The show under the interpreter's voice",
+    "well_heard": "Well heard",
+    "in_the_background": "In the background",
+    "barely_heard": "Barely heard",
+    "one_can_listen_to_it": "People can listen to it",
+    "the_page_shows_it_while_the_interpreter": "Your page offers it only while the interpreter is there. Its address always works.",
+    "nobody_can_listen_to_it_now": "Turned off: nobody can listen to it",
+    "name_is_interpreting": "{name} is interpreting",
+    "without_an_interpreter_the_usual_program": "There is no interpreter: this address plays the usual program",
+    "interpreter_here": "Interpreter here",
+    "its_address_stops_working": "Its address and the interpreter's link stop working.",
+    "link_for_the_interpreter": "Link for the interpreter",
+    "open_it_on_a_phone": "Open it on a phone",
+    "whoever_opens_it_can_talk_there": "Whoever opens it can talk in this language.",
+    "where_one_listens": "Where people listen",
+    "n_listen_in_this_language": {
+      "one": "{n} person is listening in this language",
+      "other": "{n} people are listening in this language"
+    },
+    "nobody_listens_in_this_language_yet": "Nobody is listening in this language yet",
+    "interpreter_of_name": "Interpreter of {name}",
+    "you_speak_in_language": "You are speaking in: {language}",
+    "you_hear_the_show_and_say_it": "You hear the show in your headphones, and say it in your language.",
+    "the_station_sees_it": "The station sees it.",
+    "wear_headphones_or_the_show_comes_back": "Wear headphones: otherwise the show goes back into your microphone.",
+    "the_line_dropped": "The line dropped",
+    "it_comes_back_by_itself_wait": "It comes back by itself. Meanwhile listeners hear the show without you.",
+    "they_hear_you_in_language": "They hear you: {language}",
+    "the_show_goes_down_while_you_talk": "While you talk the show goes down by itself, and it comes back up when you stop.",
+    "who_chose_language_hears_the_show": "Whoever chose {language} hears the show as it is.",
+    "your_line_is_too_slow_words_are_lost": "Your connection is too slow and some words are lost. Move closer to the Wi-Fi, or use another network.",
+    "volume_of_the_show_in_your_headphones": "Volume of the show in your headphones",
+    "somebody_is_live_now": "A live show is on",
+    "nobody_is_live_now": "There is no live show now: you hear the music",
+    "another_interpreter_took_your_place": "You are out: this link was opened somewhere else, or the station closed it."
   },
   "remote_control": {
     "remote_control_on_telegram": "Remote control on Telegram",

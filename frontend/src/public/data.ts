@@ -116,6 +116,11 @@ export function useExtras(b?: Brand, js = true) {
   }, [b?.css, b?.js]) // eslint-disable-line
 }
 
+/** What plays when no language was chosen. */
+export const usualID = (list: Source[]) => (list.find((x) => x.id === remember.read('openregia-quality', '')) ?? list.find((x) => x.low) ?? list[0])?.id ?? ''
+/** What a language is called among the sources. */
+export const languageID = (url: string) => `language-${url}`
+
 export function useSources(np?: NowPlaying): [Source[], Source | undefined, (id: string) => void] {
   const [id, setId] = useState(() => remember.read('openregia-quality', ''))
   const list = useMemo(() => {
@@ -124,11 +129,13 @@ export function useSources(np?: NowPlaying): [Source[], Source | undefined, (id:
     return l
   }, [JSON.stringify(np?.mounts.map((m) => m.url)), np?.hls_url, np?.low_delay]) // eslint-disable-line
   useEffect(() => void (radio().plain = list.find((x) => x.plain)), [list])
+  const language = np?.languages?.find((l) => languageID(l.url) === id)
+  const spoken = useMemo<Source | undefined>(() => language && { id: languageID(language.url), url: here(language.url), plain: true }, [language?.url]) // eslint-disable-line
   return [
     list,
-    list.find((x) => x.id === id) ?? list.find((x) => x.low) ?? list[0],
+    spoken ?? list.find((x) => x.id === id) ?? list.find((x) => x.low) ?? list[0],
     (v) => {
-      remember.write('openregia-quality', v)
+      if (!v.startsWith('language-')) remember.write('openregia-quality', v) // a language is chosen for one show
       setId(v)
     },
   ]

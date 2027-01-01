@@ -13,13 +13,14 @@ import { cx } from '@/ui'
 import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule, Shows } from './blocks'
 import type { OthersData } from './blocks'
 import { useCover } from './cover'
-import { useExtras, useLive, usePub, useSources } from './data'
+import { useExtras, useLive, usePub, useSources, usualID } from './data'
 import type { Pub } from './data'
 import Classic from './looks/classic'
 import { NextVote } from './nextvote'
 import { Audition } from './audition'
 import { Events } from './events'
 import { Goal } from './goal'
+import { LanguageChoice } from './languages'
 import { Quiz } from './quiz'
 import { Chart } from './chart'
 import { usePast } from './past'
@@ -319,6 +320,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                     <figcaption className="text-sm text-muted">{np.now.dedication.from ? t('a_dedication_from_name', { name: np.now.dedication.from }) : t('a_dedication')}</figcaption>
                   </figure>
                 )}
+                <LanguageChoice np={np} src={d.src} pick={d.pick} usual={usualID(d.list)} />
                 {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
                 {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}

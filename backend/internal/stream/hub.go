@@ -309,7 +309,7 @@ func (m *Mount) setLazy(l *Lazy, changed bool) { // with mu held
 		m.leaving = m.lazy != nil
 		return
 	}
-	if m.awake && (changed || l.Format != m.lazy.Format || l.Own != m.lazy.Own) {
+	if m.awake && (changed || l.Format != m.lazy.Format || l.Own != m.lazy.Own || l.Over != m.lazy.Over) {
 		m.sleep()
 		if len(m.clients) > 0 || len(m.followers) > 0 {
 			go m.wake(0) // with the new settings

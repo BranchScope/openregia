@@ -138,9 +138,10 @@ type Engine struct {
 	hostTurn int // how many times the automatic host talked: see HostWords
 
 	// The sounds set by ear: see ownsound.go.
-	owns  atomic.Pointer[map[string]*stream.Own] // by address
-	earMu sync.Mutex
-	told  map[string]string // what Liquidsoap heard last. nil: it is off
+	owns      atomic.Pointer[map[string]*stream.Own] // by address
+	languages languages
+	earMu     sync.Mutex
+	told      map[string]string // what Liquidsoap heard last. nil: it is off
 
 	quit chan struct{}
 	once sync.Once
@@ -234,7 +235,9 @@ func (e *Engine) Reload() {
 		want[st.ShortName+"/"+masterMount] = 1411
 	}
 	e.syncOwns(&st, mounts)
-	e.app.Hub.Sync(e.id, want, e.onDemand(&st, mounts))
+	lazy := e.onDemand(&st, mounts)
+	e.syncLanguages(&st, want, lazy)
+	e.app.Hub.Sync(e.id, want, lazy)
 	e.syncHLS(&st)
 	e.syncPast(&st, mounts)
 	if e.Running() {
