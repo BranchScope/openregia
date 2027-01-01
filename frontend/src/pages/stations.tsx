@@ -21,7 +21,7 @@ export const slug = (s: string) =>
 export function Stations() {
   const me = useMe().data!
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['stations'], queryFn: () => api.get<Row[]>('/stations'), refetchInterval: 10_000 })
+  const q = useQuery({ queryKey: ['stations'], queryFn: () => api.get<Row[]>('/stations'), refetchInterval: (x) => ((x.state.data?.length ?? 0) > 20 ? 30_000 : 10_000) })
   const [create, setCreate] = useState(false)
   const [clone, setClone] = useState<Row | null>(null)
   const admin = me.global.includes('stations')

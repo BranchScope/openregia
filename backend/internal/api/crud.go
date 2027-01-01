@@ -95,7 +95,7 @@ func (r resource[T]) create(c *Ctx) error {
 		r.after(c, nil, v)
 	}
 	c.mark()
-	c.W.WriteHeader(http.StatusCreated)
+	c.code = http.StatusCreated
 	return r.answer(c, v)
 }
 
