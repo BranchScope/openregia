@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf16"
 
 	"openregia/internal/core"
 	"openregia/internal/i18n"
@@ -620,7 +621,9 @@ func (c *chat) messages(edit int64) {
 			}
 			lines = append(lines, mark+m.CreatedAt.In(loc).Format("15:04")+" "+cmp.Or(m.Name, "?")+": "+voiceMark(&m)+clip(m.Text, 400))
 		}
-		text = strings.Join(lines, "\n\n")
+		for text = strings.Join(lines, "\n\n"); len(utf16.Encode([]rune(text))) > 4096 && len(lines) > 1; text = strings.Join(lines, "\n\n") {
+			lines = lines[1:] // Telegram takes no more than this, and an emoji counts for two
+		}
 		_ = c.do("POST", c.base()+"/messages/read", nil, nil)
 	}
 	c.send(c.row.ChatID, edit, text, [][]button{{{"🔄 " + c.t("refresh"), "messages"}}, c.back()})
