@@ -30,6 +30,7 @@ type binned struct {
 	Path    string `json:"path"`
 	Bin     string `json:"bin"`
 	Size    int64  `json:"size"`
+	Swap    bool   `json:"swap,omitempty"` // another file took its place
 }
 
 // place is a new one in the bin.
@@ -47,23 +48,66 @@ func (a *App) note(c *Change, kind string, b binned) {
 
 // Discard deletes a file of a storage, or a folder. Inside a change it goes to the bin.
 func (a *App) Discard(storageID uint, d storage.Driver, p string) error {
+	_, err := a.discard(storageID, d, p, false)
+	return err
+}
+
+// discard also tells where it went, when it is in the bin.
+func (a *App) discard(storageID uint, d storage.Driver, p string, swap bool) (string, error) {
 	c := a.change()
 	if c == nil || a.Settings().BinDays <= 0 {
-		return d.Delete(p)
+		return "", d.Delete(p)
 	}
 	i, err := d.Stat(p)
 	if err != nil {
-		return d.Delete(p)
+		return "", d.Delete(p)
 	}
-	b := binned{storageID, storage.Clean(p), storage.BinDir + "/" + c.place(p), i.Size}
+	b := binned{storageID, storage.Clean(p), storage.BinDir + "/" + c.place(p), i.Size, swap}
 	if i.Dir {
 		b.Size = weigh(d, p)
 	}
 	if err := d.Rename(p, b.Bin); err != nil {
 		slog.Warn("a file cannot go to the bin: it is deleted", "err", err)
-		return d.Delete(p)
+		return "", d.Delete(p)
 	}
 	a.note(c, binFile, b)
+	return b.Bin, nil
+}
+
+// Replace puts another sound in the file of a track, which stays the same one wherever it is. The old file goes to the bin.
+func (a *App) Replace(storageID uint, p, tmp string) error {
+	d, err := a.Driver(storageID)
+	if err != nil {
+		return err
+	}
+	fi, err := os.Stat(tmp)
+	if err != nil {
+		return err
+	}
+	mv := movesIn(storageID) // a scan that looked between the two would take the track away
+	mv.Lock()
+	defer mv.Unlock()
+	mv.n++
+	next := path.Join(path.Dir(p), ".openregia-"+Token(6)+path.Ext(p))
+	if err := d.Put(next, tmp); err != nil {
+		_ = d.Delete(next)
+		return err
+	}
+	grown, bin := fi.Size(), ""
+	if was, err := d.Stat(p); err == nil {
+		if bin, err = a.discard(storageID, d, p, true); err != nil {
+			_ = d.Delete(next)
+			return err
+		}
+		grown -= was.Size
+	}
+	if err := d.Rename(next, p); err != nil {
+		if _ = d.Delete(next); bin != "" {
+			_ = d.Rename(bin, p)
+		}
+		return err
+	}
+	a.DB.Exec(`UPDATE storage_locations SET used_bytes = GREATEST(used_bytes + ?, 0) WHERE id = ?`, grown, storageID)
 	return nil
 }
 
@@ -145,14 +189,25 @@ func (u *undoing) files(rows []undoRow) error {
 		}
 		if there, err := storage.Exists(d, b.Path); err != nil {
 			return i18n.Err("the_storage_cant_be_reached_error", "error", Explain(err))
-		} else if there {
+		} else if there && !b.Swap {
 			return i18n.Err("name_has_taken_its_place", "name", path.Base(b.Path))
+		} else if there {
+			bin, err := u.a.discard(b.Storage, d, b.Path, true)
+			if err != nil {
+				return err
+			}
+			if bin != "" {
+				u.moved = append(u.moved, func() { _ = d.Rename(bin, b.Path) })
+			}
 		}
 		if err := d.Rename(b.Bin, b.Path); err != nil {
 			return err
 		}
 		u.moved = append(u.moved, func() { _ = d.Rename(b.Path, b.Bin) })
 		u.storages[b.Storage] = true
+		if b.Swap { // it is not as long, or as loud, as the one that was there
+			u.after = append(u.after, func() error { _, err := u.a.ImportFile(b.Storage, b.Path); return err })
+		}
 		if r.Tbl == binMove {
 			u.a.movedFile(b.Storage, b.Bin, b.Path)
 		}

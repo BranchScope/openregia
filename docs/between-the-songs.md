@@ -84,11 +84,31 @@ From version 1.7.0, in the **Announcements** page, **A voice talks between the t
 
 - **Choose what it says** opens its choices: the voice, how many tracks apart, the hours and the days, and **Your own sentences**, one on each line. It says one at a time, in turn.
 - **Over the beginning of the track** lets the last words go over the music that is starting.
+- **Stop just before the singing starts**, from version 1.12.0, makes the last word come just before somebody sings, in the tracks where OpenRegia [knows that point](studio.md#talk-up-to-the-vocals). A long sentence starts before the track and ends over it, a short one ends earlier. Where nobody knows, the seconds above count as before. It is off to begin with.
 - **Right now it would say** shows the words, and **Have it talk now** tries it on air.
 - It stays quiet during live shows and next to jingles and announcements. The sentences change each time, and it speaks the language of its voice.
 - With a [natural voice](#natural-voices) it says titles and names in their own language, and stresses the title that is coming.
 
 News and host use the same voice as the announcements, so they need the extra container too.
+
+## Jingle factory
+
+From version 1.12.0, under **Programming > Jingle factory**, a sentence becomes a jingle: you write it, choose who says it, the music under the voice and a sound effect.
+
+1. At the top of the page, write the **Tagline** of the station. It is the same one that is on your public page.
+2. Press **New jingle** and write **What it says**. **Tagline** and **The name of the station**, under the text, add the words that can change.
+3. Choose the voice, **How the voice sounds** (as it is, with an echo, in a big hall, deeper, like an old telephone), a **Sound effect** and, if you want, **Music under the voice**, from any of your tracks and from the second you like. The music goes down while the voice talks.
+4. **Hear how it sounds**, and change what you don't like. Then press **Make the jingle**.
+5. Say where it plays: by itself in a playlist, one every so many tracks, or on a [button in the Studio](studio.md#jingle-buttons).
+
+**When the tagline changes**, press **Change the tagline**: all the jingles that say it are made again together, one after the other. Each one keeps its place in the playlists and on the buttons, and plays as it was until the new one is ready. If you change the tagline or the name of the station from **Settings**, nothing happens by itself: the page tells you how many jingles still say the old words, and **Make them again** does the rest. If you change your mind, the whole change [goes back with one button](undo.md).
+
+Good to know:
+
+- The voices are those of the [announcements](#announcements), so they need the extra container. Without it the jingles you already have keep playing, and new ones cannot be made.
+- A jingle is a normal track of yours, in the folder `Jingles` of **Music**, as an MP3. It never plays as a song, even if a playlist takes all your music.
+- The effects are made by OpenRegia, so nobody has rights on them. The music under the voice is yours to choose: use music you are allowed to play.
+- A station can have up to 200, and each one can say up to 300 characters.
 
 ## Your voice between two songs
 

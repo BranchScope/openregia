@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  Download,
+  Download, Megaphone,
   Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
@@ -415,6 +415,7 @@ export function StationShell() {
             { to: s.link('schedule'), label: t('schedule'), icon: <CalendarDays /> },
             { to: s.link('queue'), label: t('queue'), icon: <ListOrdered /> },
             { to: s.link('announcements'), label: t('announcements'), icon: <MessageSquareQuote /> },
+            { to: s.link('jingles'), label: t('jingle_factory'), icon: <Megaphone /> },
             { to: s.link('chart'), label: t('weekly_chart'), icon: <Trophy /> },
             { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro /> },
           ]}

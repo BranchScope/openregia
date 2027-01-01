@@ -218,6 +218,7 @@ func takePlaces(tx *gorm.DB, stations []uint, m *model.Media, others []model.Med
 		`UPDATE song_requests SET media_id = @keep WHERE media_id IN @gone`,
 		`UPDATE song_histories SET media_id = @keep, song_id = @song, title = @title, artist = @artist, album = @album WHERE media_id IN @gone OR media_id = @keep AND song_id IN @songs`,
 		`UPDATE pads SET media_id = @keep WHERE media_id IN @gone`,
+		`UPDATE jingles SET bed_id = @keep WHERE bed_id IN @gone`,
 		`UPDATE fetches SET media_id = @keep WHERE media_id IN @gone`,
 		`UPDATE episodes SET media_id = @keep, media_name = @name, mime = @mime, size = @size, length = @length WHERE media_id IN @gone`,
 		`UPDATE track_lyrics SET media_id = @keep, song_id = @song WHERE media_id = (SELECT media_id FROM track_lyrics WHERE media_id IN @gone AND text <> '' ORDER BY media_id LIMIT 1)

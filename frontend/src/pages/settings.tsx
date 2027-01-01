@@ -312,7 +312,7 @@ export function BrandingPage() {
           <Field label={t('main_color')}>
             <input type="color" className="h-11 w-28 rounded-ctl border border-line bg-surface p-1" value={v.accent || '#e4572e'} onChange={(e) => b.set('accent', e.target.value)} />
           </Field>
-          <Field label={t('tagline')}>
+          <Field label={t('tagline')} help={t('jingles_that_say_the_tagline')}>
             <Input {...b.text('tagline')} />
           </Field>
           <Field label={t('message_when_the_station_is_off')}>

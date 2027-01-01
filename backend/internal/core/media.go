@@ -501,6 +501,8 @@ func (a *App) dropJingles(fs []model.PlaylistFolder) {
 				SELECT 1 FROM playlist_media j JOIN playlists jp ON jp.id = j.playlist_id WHERE j.media_id = pm.media_id AND jp.station_id = p.station_id AND jp.is_jingle)`, f.PlaylistID)
 		}
 	}
+	// A jingle made from a sentence is never a song.
+	a.DB.Exec(`DELETE FROM playlist_media pm USING playlists p, playlist_folders f, jingles g WHERE p.id = pm.playlist_id AND NOT p.is_jingle AND pm.from_folder AND f.playlist_id = p.id AND f.path = '' AND g.media_id = pm.media_id`)
 }
 
 // DropJingles does the same for every playlist of a station.
