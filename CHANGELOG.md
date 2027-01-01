@@ -23,6 +23,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 
 - 🔇 The emergency track can be changed or removed while it is playing. Before, the audio engine stopped and started again, with a few seconds of silence
 - 🎬 The intro of an address follows the format and the bitrate of that address when you change them. On Ogg, Opus and FLAC, which cannot have one, the button is not there any more
+- 📶 When the line of a listener dies without a word, as when a router starts again, the music is back on its own after 19 seconds instead of 24
 - 👯 A station copied from another one has its own emergency track and its own intros. Before, it used the files of the first
 
 **Names, and big libraries**
