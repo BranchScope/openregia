@@ -39,3 +39,21 @@ func TestIPRules(t *testing.T) {
 		}
 	}
 }
+
+func TestParseUA(t *testing.T) {
+	for s, want := range map[string]UA{
+		"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 CrKey/1.56.500000 DeviceType/AndroidTV": {"Chromecast", "Android", "tv"},
+		"AppleCoreMedia/1.0.0.21L227 (Apple TV; U; CPU OS 17_2 like Mac OS X; en_us)":                                                                     {"Apple TV", "", "tv"},
+		"AppleCoreMedia/1.0.0.21L227 (HomePod; U; CPU OS 17_2 like Mac OS X; it_it)":                                                                      {"HomePod", "", "speaker"},
+		"Alexa Lavf/58.29":          {"Alexa", "", "speaker"},
+		"Linux UPnP/1.0 Sonos/79.1": {"Sonos", "", "speaker"},
+		"VLC/3.0.20 LibVLC/3.0.20":  {"VLC", "", "other"},
+		"ia_archiver (+http://www.alexa.com/site/help/webmasters; crawler@alexa.com)":                                           {"", "", "bot"},
+		"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36": {"Chrome", "Android", "mobile"},
+	} {
+		got := ParseUA(s)
+		if got.Device != want.Device || want.Client != "" && got.Client != want.Client {
+			t.Errorf("%s: %+v", s, got)
+		}
+	}
+}

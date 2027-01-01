@@ -78,8 +78,12 @@ func SafeName(s string) string {
 
 type UA struct{ Client, OS, Device string }
 
-var radioApps = []string{"VLC", "Winamp", "foobar2000", "iTunes", "AppleCoreMedia", "Sonos", "TuneIn", "RadioDroid", "ExoPlayer", "Lavf", "mpv", "MPlayer", "Kodi", "AIMP", "Clementine", "Audacious",
-	"BASS", "GStreamer", "NSPlayer", "Alexa", "Google-Cast", "CrKey", "Roku", "Squeezebox", "stagefright", "VSaudio", "curl", "Wget"}
+var radioApps = []string{"VLC", "Winamp", "foobar2000", "iTunes", "AppleCoreMedia", "TuneIn", "RadioDroid", "ExoPlayer", "Lavf", "mpv", "MPlayer", "Kodi", "AIMP", "Clementine", "Audacious",
+	"BASS", "GStreamer", "NSPlayer", "Squeezebox", "stagefright", "VSaudio", "curl", "Wget"}
+
+// rooms are the speakers and the televisions that say who they are. Many also call themselves a browser.
+var rooms = []struct{ says, client, device string }{{"crkey", "Chromecast", "tv"}, {"google-cast", "Chromecast", "tv"}, {"(apple tv", "Apple TV", "tv"}, {"appletv", "Apple TV", "tv"}, {"homepod", "HomePod", "speaker"},
+	{"audioaccessory", "HomePod", "speaker"}, {"alexa", "Alexa", "speaker"}, {"sonos", "Sonos", "speaker"}, {"roku", "Roku", "tv"}}
 
 func ParseUA(s string) UA {
 	u := UA{Device: "other"}
@@ -101,8 +105,21 @@ func ParseUA(s string) UA {
 	if p.Name != "" {
 		u.Client = p.Name
 	}
+	low := strings.ToLower(s)
+	for _, r := range rooms {
+		if p.Bot { // one of them was called Alexa too
+			break
+		}
+		if strings.Contains(low, r.says) {
+			u.Client, u.Device = r.client, r.device
+			if strings.Contains(low, "speaker") {
+				u.Device = "speaker"
+			}
+			return u
+		}
+	}
 	for _, a := range radioApps {
-		if strings.Contains(strings.ToLower(s), strings.ToLower(a)) && !strings.Contains(s, "Mozilla/") {
+		if strings.Contains(low, strings.ToLower(a)) && !strings.Contains(s, "Mozilla/") {
 			u.Client = a
 			return u
 		}
