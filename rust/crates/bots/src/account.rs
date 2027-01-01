@@ -2,9 +2,11 @@
 
 use crate::api::{Api, Wrong};
 use async_trait::async_trait;
+use futures_util::FutureExt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -225,6 +227,11 @@ fn next(wait: u64, began: Instant, good: u64, least: u64, most: u64) -> u64 {
     if began.elapsed().as_secs() > good { least } else { (wait * 2).min(most) }
 }
 
+/// A fault of a library is an error like the others: the next attempt comes all the same.
+async fn caught(f: impl Future<Output = Result<(), Problem>>) -> Result<(), Problem> {
+    AssertUnwindSafe(f).catch_unwind().await.unwrap_or_else(|_| Err("a fault in the program".into()))
+}
+
 impl Account {
     pub fn new(api: Arc<Api>, settings: Settings, service: Arc<dyn Service>) -> Self {
         let state = State { status: "connecting", ..Default::default() };
@@ -234,7 +241,7 @@ impl Account {
             let mut wait = 5;
             loop {
                 let began = Instant::now();
-                if let Err(e) = s.connect(&d).await {
+                if let Err(e) = caught(s.connect(&d)).await {
                     if !e.detail.is_empty() {
                         tracing::warn!("account {}: {}", d.id, e.detail);
                     }
@@ -289,7 +296,7 @@ impl Account {
                     sleep(Duration::from_secs(1)).await;
                 }
                 let began = Instant::now();
-                *locked(&c.state) = match s.play(&d, &c).await {
+                *locked(&c.state) = match caught(s.play(&d, &c)).await {
                     Ok(()) => CallState { status: "connecting", ..Default::default() },
                     Err(e) => {
                         if !e.detail.is_empty() {

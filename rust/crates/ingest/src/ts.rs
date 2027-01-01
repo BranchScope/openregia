@@ -3,28 +3,18 @@
 
 use crate::tags::tag;
 use base::flv::{PICTURE, SOUND, Tag};
-use bytes::{Bytes, BytesMut};
+use base::ts::{AAC, Block, Blocks, H264, near, parts};
 
-const PACKET: usize = 188;
 const CLOCK: i64 = 90; // ticks in a thousandth of a second
-const LONGEST: usize = 8 << 20;
 /// So nothing comes before the beginning.
 const ROOM: i64 = 10_000;
 
-const H264: u8 = 0x1b;
-const AAC: u8 = 0x0f;
 /// What else may be there that belongs to a show: HEVC, the older sounds, AAC with another heading, and what is described apart.
 const OTHERS: [u8; 7] = [0x24, 0x02, 0x03, 0x04, 0x11, 0x81, 0x06];
 
 #[derive(Default)]
 pub struct Ts {
-    rest: BytesMut,
-    /// Where the list of what there is comes, once it is known.
-    list: Option<u16>,
-    /// What there is.
-    pub known: Option<Known>,
-    view: Way,
-    sound: Way,
+    blocks: Blocks,
     conf: Vec<u8>,
     begun: bool,
     aac: [u8; 2],
@@ -40,109 +30,33 @@ pub enum Known {
     Other,
 }
 
-#[derive(Default)]
-struct Way {
-    id: Option<u16>,
-    turn: Option<u8>,
-    /// The content so far. None: its beginning was lost.
-    body: Option<Vec<u8>>,
-}
-
 impl Ts {
+    /// What there is, once it is known.
+    pub fn known(&self) -> Option<Known> {
+        let l = self.blocks.kinds.as_ref()?;
+        let strange = l.iter().any(|x| OTHERS.contains(x)) && !(l.contains(&H264) && l.contains(&AAC));
+        Some(if strange { Known::Other } else { Known::Mine })
+    }
+
     /// Takes what has arrived, and gives the pieces that are whole.
     pub fn put(&mut self, b: &[u8]) -> Vec<Tag> {
-        let mut out = vec![];
-        self.rest.extend_from_slice(b);
-        loop {
-            match self.rest.iter().position(|b| *b == 0x47) {
-                Some(n) => drop(self.rest.split_to(n)),
-                None => self.rest.clear(),
-            }
-            if self.rest.len() < PACKET {
-                return out;
-            }
-            if self.rest.get(PACKET).is_some_and(|b| *b != 0x47) {
-                drop(self.rest.split_to(1)); // it was not a beginning
-                continue;
-            }
-            let p = self.rest.split_to(PACKET).freeze();
-            self.packet(&p, &mut out);
-        }
+        let l = self.blocks.put(b);
+        self.read(l)
     }
 
     /// What was waiting for something else.
     pub fn end(&mut self) -> Vec<Tag> {
+        let l = self.blocks.end();
+        self.read(l)
+    }
+
+    fn read(&mut self, l: Vec<Block>) -> Vec<Tag> {
         let mut out = vec![];
-        for view in [true, false] {
-            let b = if view { self.view.body.take() } else { self.sound.body.take() };
-            self.whole(view, b, &mut out);
+        for b in l.iter().filter(|b| b.kind == H264 || b.kind == AAC) {
+            let at = self.at(b.read);
+            if b.kind == H264 { self.picture(at, near(0, b.shown - b.read) / CLOCK, &b.body, &mut out) } else { self.voice(at, &b.body, &mut out) }
         }
         out
-    }
-
-    fn packet(&mut self, p: &Bytes, out: &mut Vec<Tag>) {
-        let (id, begins, turn) = (u16::from_be_bytes([p[1] & 0x1f, p[2]]), p[1] & 0x40 != 0, p[3] & 0x0f);
-        let from = if p[3] & 0x20 != 0 { 5 + p[4] as usize } else { 4 };
-        if p[1] & 0x80 != 0 || p[3] & 0x10 == 0 || from >= PACKET {
-            return;
-        }
-        let body = &p[from..];
-        if id == 0 || Some(id) == self.list {
-            if begins && self.known.is_none() {
-                self.table(id == 0, body);
-            }
-            return;
-        }
-        let view = Some(id) == self.view.id;
-        if !view && Some(id) != self.sound.id {
-            return;
-        }
-        let w = if view { &mut self.view } else { &mut self.sound };
-        match w.turn.replace(turn) {
-            Some(t) if t == turn => return, // the same one again
-            Some(t) if (t + 1) & 0x0f != turn => w.body = None,
-            _ => {}
-        }
-        if begins {
-            let b = w.body.replace(body.to_vec());
-            self.whole(view, b, out);
-        } else if let Some(b) = w.body.as_mut().filter(|b| b.len() < LONGEST) {
-            b.extend_from_slice(body);
-        }
-        // The sound says how long it is: there is no need to wait for what follows.
-        if !view {
-            let b = self.sound.body.take_if(|b| b.len() >= 6 && b[4..6] != [0, 0] && b.len() >= 6 + u16::from_be_bytes([b[4], b[5]]) as usize);
-            self.whole(false, b, out);
-        }
-    }
-
-    /// The first list says where the second one is, and that one says what there is.
-    fn table(&mut self, first: bool, b: &[u8]) {
-        let read = || -> Option<Vec<(u8, u16)>> {
-            let b = b.get(1 + b[0] as usize..)?;
-            let n = u16::from_be_bytes([b.get(1)? & 0x0f, *b.get(2)?]) as usize;
-            let b = b.get(8..3 + n.checked_sub(4)?)?;
-            let id = |b: &[u8]| u16::from_be_bytes([b[0] & 0x1f, b[1]]);
-            if first {
-                return Some(b.chunks_exact(4).filter(|c| c[..2] != [0, 0]).map(|c| (0, id(&c[2..]))).collect());
-            }
-            let mut b = b.get(4 + (id(b.get(2..4)?) & 0x0fff) as usize..)?;
-            let mut l = vec![];
-            while b.len() >= 5 {
-                l.push((b[0], id(&b[1..])));
-                b = b.get(5 + (u16::from_be_bytes([b[3], b[4]]) & 0x0fff) as usize..).unwrap_or_default();
-            }
-            Some(l)
-        };
-        let Some(l) = read() else { return };
-        if first {
-            self.list = l.first().map(|x| x.1);
-            return;
-        }
-        let of = |kind: u8| l.iter().find(|x| x.0 == kind).map(|x| x.1);
-        (self.view.id, self.sound.id) = (of(H264), of(AAC));
-        let strange = l.iter().any(|x| OTHERS.contains(&x.0)) && (self.view.id.is_none() || self.sound.id.is_none());
-        self.known = Some(if strange { Known::Other } else { Known::Mine });
     }
 
     /// The moment, in thousandths of a second. The clock begins again after a day.
@@ -151,20 +65,9 @@ impl Ts {
             self.zero = ticks;
             ticks
         });
-        let near = last + ((ticks - last) << 31 >> 31);
-        self.last = Some(near);
-        ((near - self.zero) / CLOCK + ROOM).max(0)
-    }
-
-    /// A whole block, with its heading.
-    fn whole(&mut self, view: bool, b: Option<Vec<u8>>, out: &mut Vec<Tag>) {
-        let Some(b) = b.filter(|b| b.len() > 9 && b[..3] == [0, 0, 1] && b[7] & 0x80 != 0) else { return };
-        let Some(body) = b.get(9 + b[8] as usize..).filter(|_| b.len() >= 19 || b[7] & 0x40 == 0 && b.len() >= 14) else { return };
-        let ticks = |b: &[u8]| (b[0] as i64 >> 1 & 7) << 30 | (b[1] as i64) << 22 | (b[2] as i64 >> 1) << 15 | (b[3] as i64) << 7 | b[4] as i64 >> 1;
-        let shown = ticks(&b[9..]);
-        let read = if b[7] & 0x40 != 0 { ticks(&b[14..]) } else { shown };
-        let at = self.at(read);
-        if view { self.picture(at, ((shown - read) << 31 >> 31) / CLOCK, body, out) } else { self.voice(at, body, out) }
+        let now = near(last, ticks);
+        self.last = Some(now);
+        ((now - self.zero) / CLOCK + ROOM).max(0)
     }
 
     fn picture(&mut self, at: i64, later: i64, b: &[u8], out: &mut Vec<Tag>) {
@@ -217,30 +120,6 @@ impl Ts {
     }
 }
 
-/// The parts of a picture, each after its mark.
-fn parts(b: &[u8]) -> impl Iterator<Item = &[u8]> {
-    let mut marks: Vec<usize> = vec![];
-    let mut i = 0;
-    while i + 3 <= b.len() {
-        if b[i + 2] > 1 {
-            i += 3;
-        } else if b[i..i + 3] == [0, 0, 1] {
-            marks.push(i);
-            i += 3;
-        } else {
-            i += 1;
-        }
-    }
-    let ends: Vec<usize> = marks.iter().skip(1).copied().chain([b.len()]).collect();
-    marks.into_iter().zip(ends).filter_map(|(from, to)| {
-        let mut p = &b[from + 3..to];
-        while let [rest @ .., 0] = p {
-            p = rest;
-        }
-        (!p.is_empty()).then_some(p)
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,7 +147,7 @@ mod tests {
         let mut x = Ts::default();
         let mut l: Vec<Tag> = b.chunks(1316).flat_map(|b| x.put(b)).collect();
         l.extend(x.end());
-        assert_eq!(x.known, Some(Known::Mine));
+        assert_eq!(x.known(), Some(Known::Mine));
         let [a, b, c, d] = told(&l);
         assert_eq!((a, b, c), (1, 90, 1));
         assert!((129..=132).contains(&d), "{d}");
@@ -301,7 +180,7 @@ mod tests {
     fn something_else() {
         let mut x = Ts::default();
         assert!(x.put(&film(&["-c:v", "libx264", "-c:a", "mp2"])).iter().all(|t| t.kind() != SOUND));
-        assert_eq!(x.known, Some(Known::Other));
+        assert_eq!(x.known(), Some(Known::Other));
         assert!(Ts::default().put(&[0x47; 1000]).is_empty());
         assert!(Ts::default().put(&(0..=255).cycle().take(5000).collect::<Vec<u8>>()).is_empty());
     }

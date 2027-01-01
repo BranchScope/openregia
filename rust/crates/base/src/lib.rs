@@ -8,6 +8,7 @@ mod piece;
 pub mod rate;
 pub mod schedule;
 pub mod time;
+pub mod ts;
 
 pub use i18n::{Message, err, note};
 pub use piece::Piece;

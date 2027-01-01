@@ -607,7 +607,7 @@ async fn unpack(mut film: Receiver<Bytes>, mut to: impl Feed) -> io::Result<()> 
         for t in ts.put(&b) {
             x.put(t, &mut to).await;
         }
-        match ts.known {
+        match ts.known() {
             Some(Known::Mine) => first.clear(),
             Some(Known::Other) => {
                 first.extend_from_slice(&b);

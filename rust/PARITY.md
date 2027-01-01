@@ -107,4 +107,6 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Mail | yes | `livetest/outside.sh`, with a real server, encrypted |
 | The database stops, wrong requests, hostile files | yes | t30, t33, t46 |
 | Bots: calls of Telegram and Discord, voices | written | t20, with the Python program of 1.x |
-| Bots in Rust | no | |
+| Bots in Rust: voices, simple and natural | yes | t48, t69, `crates/bots` |
+| Bots in Rust: calls of Discord | written | `discord::tests`, with a make-believe Discord and the real library of the voice; not with a real account yet |
+| Bots in Rust: calls of Telegram, sound and video | written | `telegram::tests`, with a make-believe Telegram that speaks its language and a call that receives the packets; not with a real account yet |

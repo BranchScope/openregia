@@ -156,7 +156,7 @@ All checked on crates.io on December 31, 2026: maintained in the last year unles
 | `x/text` | `unicode-normalization`, `encoding_rs` | |
 | `time`, `tzdata` | `jiff` | it reads the time zones of the system, as Go does |
 | WebRTC, SRT, RTMP (1.10) | `str0m`, code of ours for RTMP, `srt-tokio` | without a runtime of their own; decided when 1.10 is ported |
-| Telethon, PyTgCalls, discord.py (bots) | `grammers-client`, `songbird`, `serenity` | last step, to be tried before promising |
+| Telethon, PyTgCalls, discord.py (bots) | `grammers-client` and `str0m` for the calls; `songbird` and a small client for Discord | the sound leaves as the station makes it, nothing is encoded again; to be tried with real accounts |
 
 ## Going from 1.x and back
 

@@ -671,7 +671,7 @@ mod tests {
     use super::*;
     use crate::account::{Account, CallSettings, Settings};
     use crate::api::Api;
-    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+    use crate::fake::{self, until};
     use tokio::net::TcpListener;
 
     /// A make-believe Discord, with OpenRegia and a station behind the same address. It writes down what it is asked.
@@ -683,53 +683,12 @@ mod tests {
 
     impl Fake {
         async fn new() -> Self {
-            let (web, gate) = (TcpListener::bind("127.0.0.1:0").await.unwrap(), TcpListener::bind("127.0.0.1:0").await.unwrap());
-            let (at, gate_at) = (format!("http://{}", web.local_addr().unwrap()), format!("ws://{}", gate.local_addr().unwrap()));
+            let gate = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let gate_at = format!("ws://{}", gate.local_addr().unwrap());
             let (note, asked) = mpsc::unbounded_channel();
             let (tell, mut told) = mpsc::unbounded_channel::<Value>();
-            let n = note.clone();
-            tokio::spawn(async move {
-                while let Ok((c, _)) = web.accept().await {
-                    let (n, gate) = (n.clone(), gate_at.clone());
-                    tokio::spawn(async move {
-                        let mut c = BufReader::new(c);
-                        loop {
-                            let (mut first, mut long) = (String::new(), 0);
-                            if c.read_line(&mut first).await.unwrap_or(0) == 0 {
-                                return;
-                            }
-                            loop {
-                                let mut l = String::new();
-                                c.read_line(&mut l).await.unwrap();
-                                if l.trim().is_empty() {
-                                    break;
-                                }
-                                if let Some(v) = l.to_lowercase().strip_prefix("content-length:") {
-                                    long = v.trim().parse().unwrap();
-                                }
-                            }
-                            let mut b = vec![0; long];
-                            c.read_exact(&mut b).await.unwrap();
-                            let what = first.rsplit_once(' ').unwrap().0.to_string();
-                            if what == "GET /sound" {
-                                let _ = c.write_all(b"HTTP/1.1 200 OK\r\ncontent-type: audio/wav\r\n\r\n").await;
-                                while c.write_all(&[9; 17640]).await.is_ok() {
-                                    sleep(Duration::from_millis(100)).await;
-                                }
-                                return;
-                            }
-                            let answer = match what.as_str() {
-                                "GET /gateway/bot" => json!({"url": gate}),
-                                "POST /api/bots/command" => json!({"text": "done"}),
-                                _ => json!({}),
-                            };
-                            let _ = n.send((what, serde_json::from_slice(&b).unwrap_or_default()));
-                            let answer = answer.to_string();
-                            let _ = c.write_all(format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\n\r\n{answer}", answer.len()).as_bytes()).await;
-                        }
-                    });
-                }
-            });
+            let at = fake::web(note.clone(), vec![9; 17640], move |what| if what == "GET /gateway/bot" { json!({"url": gate_at}) } else { json!({}) }.to_string().into())
+                .await;
             tokio::spawn(async move {
                 while let Ok((c, _)) = gate.accept().await {
                     let (mut to, mut from) = tokio_tungstenite::accept_async(c).await.unwrap().split();
@@ -764,15 +723,7 @@ mod tests {
 
         /// The next request of a kind, whatever comes before.
         async fn wait(&mut self, what: &str) -> Value {
-            let all = async {
-                loop {
-                    let (w, v) = self.asked.recv().await.unwrap();
-                    if w == what {
-                        return v;
-                    }
-                }
-            };
-            timeout(Duration::from_secs(15), all).await.unwrap_or_else(|_| panic!("nobody asked for {what}"))
+            fake::wait(&mut self.asked, what).await
         }
 
         /// The bot asks to enter a channel, and Discord lets it in.
@@ -797,16 +748,6 @@ mod tests {
             ],
             "voice_states": [{"user_id": "2", "channel_id": "11"}, {"user_id": "3", "channel_id": "11"}],
         })
-    }
-
-    async fn until(what: &str, ok: impl Fn() -> bool) {
-        for _ in 0..300 {
-            if ok() {
-                return;
-            }
-            sleep(Duration::from_millis(50)).await;
-        }
-        panic!("it never came: {what}");
     }
 
     #[tokio::test]
