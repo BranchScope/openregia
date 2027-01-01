@@ -2,6 +2,34 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.14
+
+**A DJ is always heard**
+
+- 🎙️ Who goes live with a microphone of one channel, from a phone app or a program with WHIP, is heard. Before, the **Studio** said that they were live, and listeners went on hearing the automatic music
+- 🔁 If the audio engine starts again during a live, the DJ is heard again after a few seconds also with Ogg, Opus, FLAC and from the browser. Before, with these they had to connect again
+- ⏱️ When the audio engine stops by itself it starts again after one second. Before, it took from 4 to 30. The recording of the show goes on meanwhile
+- ⚠️ If the audio engine cannot read what a DJ sends, the **Overview** says that nobody hears them, and what to do
+
+**What is left when something is deleted**
+
+- 🎧 Deleting a playlist no longer empties the podcast that takes its episodes from it. Before, within ten minutes they all disappeared, also from the apps of who follows it. Now the podcast keeps them, and new ones are added by hand
+- 🔇 An episode made from a track of your **Music** is no longer published once that track is deleted: it was there, without a sound
+- 🕐 In **Programming > Schedule > Clock**, the minutes of a deleted playlist or announcement go back to the usual rotation. Before, the clock could not be saved any more. The vote for the next track stops too
+- 📄 The **Royalty report** still says who wrote and who recorded a track that was on air and then deleted
+- 💰 The **Overview** says when a sponsor that is on has no recording left, and when an automation uses something that was deleted
+
+**Nothing gets lost in the panel**
+
+- ⬅️ The Back button of the browser asks before losing changes that were not saved: in the settings, in **Audio**, and in the editors of themes and video
+- ↩️ When two or more changes can be undone, each message says what it is about
+- 🎤 On a phone the microphone comes first in the **Studio**
+- 📡 The feed of a podcast gives the real length of a track that was cut later, and is not sent again to the apps that have it already
+- 💻 The program that makes the video on your PC gives up on a download that stalled, and tries again
+- 🔑 With an IP address in the browser, passkeys say why they cannot work instead of giving an error
+
+There is nothing to turn on.
+
 ## 1.11.13
 
 **The public page, users, podcasts and settings**
