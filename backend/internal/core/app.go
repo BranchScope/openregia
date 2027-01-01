@@ -117,6 +117,7 @@ type App struct {
 	viewers  viewers
 	push     pushKey
 	telegram telegram
+	monthly  kept[[]model.MonthPost] // who receives the page of the month
 	lookups  lookups
 	posters  posters
 	kick     kickKey
@@ -127,6 +128,8 @@ type App struct {
 
 	converting sync.Mutex // voice messages, one at a time
 	measuring  sync.Mutex // tempo and key, the same
+	counting   sync.Mutex // the page of a month, the same
+	posting    sync.Mutex // and its copies for everybody
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
 		mu sync.Mutex

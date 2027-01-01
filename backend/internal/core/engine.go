@@ -105,6 +105,7 @@ type Engine struct {
 	sharing  sharing // the show of another radio
 	taken    kept[[]*model.TakenShow]
 	advice   kept[*Advice]
+	month    kept[*Month]     // the one in progress
 	voting   voting           // for the next track
 	mixes    map[uint]mixPlan // by item of the queue: what was planned after it. See mixFor
 	spans    map[uint]span    // by item too: what of its file goes on air

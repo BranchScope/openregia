@@ -88,7 +88,13 @@ var campaigns = resource[model.Campaign]{
 		m.Spots = slices.DeleteFunc(m.Spots, func(id uint) bool { return !slices.Contains(ids, id) })
 		return checkHours(m.Days, m.StartTime, m.EndTime)
 	},
-	after: func(c *Ctx, _, _ *model.Campaign) { c.App.Engine(c.Station.ID).MarkDirty() },
+	after: func(c *Ctx, old, m *model.Campaign) {
+		if m == nil { // its months go with it
+			c.DB.Where("station_id = ? AND campaign_id = ?", c.Station.ID, old.ID).Delete(&model.MonthPage{})
+			c.DB.Where("station_id = ? AND campaign_id = ?", c.Station.ID, old.ID).Delete(&model.MonthSent{})
+		}
+		c.App.Engine(c.Station.ID).MarkDirty()
+	},
 	show: func(c *Ctx, l []*model.Campaign) {
 		now := time.Now().In(c.Loc())
 		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())

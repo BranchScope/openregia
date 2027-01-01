@@ -17,6 +17,7 @@ func (s *Server) reportRoutes() {
 	const base = station + "/reports"
 
 	s.statsRoutes(base)
+	s.monthRoutes(base)
 
 	// ------------------------------------------------ listeners
 	s.handle("GET", base+"/listeners/live", "station:reports", "who_is_listening_right_now", func(c *Ctx) error { return c.JSON(c.App.LiveListeners(c.Station.ID)) })
