@@ -94,6 +94,7 @@ interface Playing {
 }
 const PATIENCE = 120_000 // how long a dropped live show tries to come back
 const SHORT = 60 // seconds: up to here a jingle waits in memory, and starts the moment the button is pressed
+const AGAIN = -1 // the button that is not there: a piece of the show that goes on air again
 const CLOSED = 0.1 // the volume of a deck that nobody hears
 
 export const mixerSupported = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
@@ -427,6 +428,18 @@ export class Mixer implements Table {
       if (on) toast(e.message, 'error')
     }
     this.onchange()
+  }
+  /** Puts a sound that is already here on air, once. */
+  async again(buffer: AudioBuffer) {
+    this.sounds.set(AGAIN, Promise.resolve(buffer))
+    await this.press({ id: AGAIN, media_id: AGAIN, label: '', title: '', artist: '', length: 0, color: '', mode: 'once', volume: 1, duck: true, midi: 0, audio: '' })
+    this.sounds.delete(AGAIN)
+  }
+  get againPlays() {
+    return this.playing.has(AGAIN)
+  }
+  againStop() {
+    this.playing.get(AGAIN)?.stop()
   }
   release(p: Pad) {
     if (p.mode === 'hold') this.playing.get(p.id)?.stop()

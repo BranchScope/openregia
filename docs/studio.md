@@ -85,6 +85,17 @@ What to expect:
 - Loops and speed keep the whole track in the memory of the browser, about 10 MB a minute. Over 12 minutes, only the points work.
 - With the panel closed none of this happens, and the track plays as it always did.
 
+## Play that again
+
+From version 1.15.0 the goal, the laugh or the joke can go back on air with one key. In **Live shows > Studio**, open **Play that again** under the decks. From then on the last thirty seconds of what goes out are always ready: music, voices, guests and jingles.
+
+- Press the big button, or **Backspace** on the keyboard, and the last **5**, **10**, **20** or **30** seconds go on air once. Press it again to stop them. The decks go on, and their music goes down in the meantime.
+- **A jingle before it** introduces them with one of your jingle buttons, up to 15 seconds long.
+- **Choose the point on the wave** holds the thirty seconds still. Choose where they begin and end, hear them **Only in my headphones**, then put them on air.
+- **Save it among the jingles** gives the piece a name and a button. It goes in your music, in the **Jingles** folder. You need the permission to manage the music.
+
+The seconds are in the memory of the page, about 5 MB, and nowhere else: closing the page, or the panel, throws them away. Nothing is saved unless you save it. Before you open the panel nothing is kept, so open it at the beginning of the show.
+
 ## The practice studio
 
 From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.

@@ -1,5 +1,6 @@
-// The player of the desk, in the thread of the sound. Plain JavaScript: the browser loads this file as it is.
+// Two helpers of the desk, in the thread of the sound. Plain JavaScript: the browser loads this file as it is.
 // "deck" plays a track from memory: it jumps, repeats and changes speed without losing a sample, and keeps the pitch.
+// "tape" hands over what went on air, a tenth of a second at a time.
 
 const FADE = Math.round(sampleRate * 0.005) // from one place of the track to another
 const HOP = Math.round(sampleRate * 0.02) // at another speed the sound is made of pieces this long, laid one over the other
@@ -177,3 +178,27 @@ class Deck extends AudioWorkletProcessor {
   }
 }
 registerProcessor('deck', Deck)
+
+const PIECE = Math.round(sampleRate / 10)
+class Tape extends AudioWorkletProcessor {
+  constructor() {
+    super()
+    this.fresh()
+  }
+  fresh() {
+    this.b = new Int16Array(PIECE * 2) // left, then right
+    this.n = 0
+  }
+  process([input]) {
+    const l = input[0], r = input[1] ?? l
+    for (let i = 0; i < 128; i++) {
+      this.b[this.n] = l ? Math.max(-1, Math.min(1, l[i])) * 32767 : 0
+      this.b[PIECE + this.n++] = l ? Math.max(-1, Math.min(1, r[i])) * 32767 : 0
+      if (this.n < PIECE) continue
+      this.port.postMessage(this.b, [this.b.buffer])
+      this.fresh()
+    }
+    return true
+  }
+}
+registerProcessor('tape', Tape)

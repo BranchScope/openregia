@@ -1,10 +1,11 @@
-import { Cable, ChevronRight, ListMusic, SlidersVertical } from 'lucide-react'
+import { Cable, ChevronRight, ListMusic, RotateCcw, SlidersVertical } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { act, hearMidi, keyName, learning, useAct, useLearning } from '@/lib/acts'
 import { t } from '@/lib/i18n'
 import { midiSupported } from '@/lib/midi'
 import type { Mixer } from '@/lib/mixer'
+import { Again } from './again'
 import { FullMixer } from './full-mixer'
 import { busyTyping } from './pads'
 import { PointsAndLoops } from './points'
@@ -20,6 +21,7 @@ const KEY = 'openregia-desk'
 const tools: [string, () => string, ReactNode, ComponentType<Tool>][] = [
   ['mixer', () => t('full_mixer'), <SlidersVertical className="size-4" />, FullMixer],
   ['points', () => t('points_and_loops'), <ListMusic className="size-4" />, PointsAndLoops],
+  ['again', () => t('play_that_again'), <RotateCcw className="size-4" />, Again],
 ]
 
 export function DeskTools({ mixer, m }: Tool) {
@@ -34,7 +36,7 @@ export function DeskTools({ mixer, m }: Tool) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || busyTyping()) return
       const digit = /^Digit([1-8])$/.exec(e.code)
       const row = e.key.length === 1 ? 'qwertyui'.indexOf(e.key.toLowerCase()) : -1
-      const what = !e.shiftKey ? '' : digit ? `a:point:${digit[1]}` : row >= 0 ? `b:point:${row + 1}` : ''
+      const what = !e.shiftKey ? (e.key === 'Backspace' ? 'again' : '') : digit ? `a:point:${digit[1]}` : row >= 0 ? `b:point:${row + 1}` : ''
       if (!what || !act(what)) return
       e.preventDefault()
       e.stopImmediatePropagation() // the jingles have the same letters, without Shift

@@ -85,6 +85,17 @@ Che cosa aspettarsi:
 - Ripetizioni e velocità tengono tutto il brano nella memoria del browser, circa 10 MB al minuto. Oltre i 12 minuti funzionano solo i punti.
 - Con il pannello chiuso non succede niente di tutto questo, e il brano suona come ha sempre fatto.
 
+## Riascoltiamolo
+
+Dalla versione 1.15.0 il gol, la risata o la battuta tornano in onda con un tasto. In **Dirette > Studio**, apri **Riascoltiamolo** sotto i deck. Da quel momento gli ultimi trenta secondi di quello che va in onda sono sempre pronti: musica, voci, ospiti e jingle.
+
+- Premi il pulsante grande, o **Backspace** sulla tastiera, e gli ultimi **5**, **10**, **20** o **30** secondi vanno in onda una volta. Premilo di nuovo per fermarli. I deck continuano, e intanto la loro musica si abbassa.
+- **Un jingle prima** li introduce con uno dei tuoi jingle, lungo fino a 15 secondi.
+- **Scegli il punto sull'onda** tiene fermi i trenta secondi. Scegli dove cominciano e dove finiscono, ascoltali **Solo nelle mie cuffie**, poi mandali in onda.
+- **Salvalo tra i jingle** dà al pezzo un nome e un pulsante. Va nella tua musica, nella cartella **Sigle**. Serve il permesso di gestire la musica.
+
+I secondi stanno nella memoria della pagina, circa 5 MB, e in nessun altro posto: chiudere la pagina, o il pannello, li butta via. Non si salva niente se non lo salvi tu. Prima che tu apra il pannello non viene tenuto niente, quindi aprilo all'inizio della diretta.
+
 ## Lo studio di prova
 
 Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.
