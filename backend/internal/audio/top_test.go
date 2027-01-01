@@ -17,7 +17,7 @@ func TestTopOf(t *testing.T) {
 		return s
 	}
 	for _, cut := range []float64{11, 16, 17, 19, 20.5} {
-		if got := topOf(spectrum(cut), 22050); math.Abs(got-cut) > 0.3 {
+		if got := topOf(spectrum(cut), 22050); got < cut-0.1 || got > cut+0.35 { // it looks at 250 Hz at a time, from above
 			t.Errorf("%.1f kHz instead of %.1f", got, cut)
 		}
 	}
