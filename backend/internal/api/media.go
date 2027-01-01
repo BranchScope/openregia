@@ -21,9 +21,10 @@ import (
 
 var mediaSorts = map[string]string{"title": "lower(title)", "artist": "lower(artist)", "album": "lower(album)", "genre": "lower(genre)", "length": "length", "uploaded_at": "uploaded_at", "path": "path", "year": "year", "size": "size"}
 
-// searchMedia looks for every word in title, artist, album and path.
+// searchMedia looks for every word in title, artist, album and path. Each one goes through the whole library: beyond ten, nobody is looking for a track.
 func searchMedia(q *gorm.DB, text string) *gorm.DB {
-	for _, w := range strings.Fields(text) {
+	l := strings.Fields(text)
+	for _, w := range l[:min(len(l), 10)] {
 		q = q.Where("(title || ' ' || artist || ' ' || coalesce(artists::text, '') || ' ' || album || ' ' || genre || ' ' || path) ILIKE ?", "%"+core.Like(w)+"%")
 	}
 	return q
