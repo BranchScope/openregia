@@ -64,8 +64,12 @@ func (c *Ctx) webauthn() (*webauthn.WebAuthn, error) {
 	if err != nil {
 		return nil, err
 	}
-	return webauthn.New(&webauthn.Config{RPID: u.Hostname(), RPDisplayName: c.App.Settings().InstanceName, RPOrigins: []string{origin},
+	w, err := webauthn.New(&webauthn.Config{RPID: u.Hostname(), RPDisplayName: c.App.Settings().InstanceName, RPOrigins: []string{origin},
 		AuthenticatorSelection: protocol.AuthenticatorSelection{ResidentKey: protocol.ResidentKeyRequirementRequired, UserVerification: protocol.VerificationPreferred}})
+	if err != nil { // opened with an IP address: passkeys belong to a name
+		return nil, bad("passkeys_only_work_when_openregia")
+	}
+	return w, nil
 }
 
 type challenges struct {
