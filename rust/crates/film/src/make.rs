@@ -347,7 +347,7 @@ pub fn attempt(codec: &str) -> Result<(), String> {
 
 /// Makes a few seconds of video out of one picture. The first piece says how to read the ones after it.
 pub fn still(q: &Quality, f: &crate::frame::Frame, seconds: i64) -> Result<Vec<Tag>, String> {
-    let q = Quality { steady: false, ..*q };
+    let q = *q;
     let (stop, said) = (Stop::default(), Said::default());
     let fail = |e: String| format!("the video could not be prepared: {e} {}", said.text());
     let mut c = ffmpeg(5);
@@ -357,13 +357,13 @@ pub fn still(q: &Quality, f: &crate::frame::Frame, seconds: i64) -> Result<Vec<T
     data.extend_from_slice(&[0; 12]);
     data.extend_from_slice(&f.pix);
     thread("video-still", move || {
-        if to.write_all(&ivf(q.size, q.fps())).is_err() {
+        if !q.steady && to.write_all(&ivf(q.size, q.fps())).is_err() {
             return;
         }
         for i in 0..seconds * q.fps() {
             let size = data.len() - 12;
             data[..12].copy_from_slice(&ivf_heading(size, i));
-            if to.write_all(&data).is_err() {
+            if to.write_all(&data[if q.steady { 12 } else { 0 }..]).is_err() {
                 return;
             }
         }

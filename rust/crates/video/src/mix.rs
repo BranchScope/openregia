@@ -38,7 +38,7 @@ enum News {
 }
 
 /// What a video of a quality says of itself before the first picture. It never changes for the same quality, and the platforms want it
-/// to stay the same also when somebody else makes the pictures.
+/// to stay the same also when somebody else makes the pictures: a computer, or the program of before an update, 1.x too.
 static HEADINGS: LazyLock<Mutex<HashMap<Quality, Tag>>> = LazyLock::new(Mutex::default);
 
 fn heading(q: Quality) -> Result<Tag, String> {
@@ -213,7 +213,7 @@ impl<'a> Mix<'a> {
             }
             self.tell(None);
         } else if self.apart {
-            self.tell(Some(&heading(Quality { steady: false, ..self.x.q })?));
+            self.tell(Some(&heading(self.x.q)?));
         }
         self.now = Some(match far {
             Some(f) => self.far(f, 0),

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The update from 1.x to this program while people listen: t72 with 1.x on air at first, and 2.0 when it comes back.
-#   ./onto.sh [VERSION] [MODE of t72, or "video" for the live videos of t73…]     BIN: the volume with the program     CARRIER: the image at the doors
+#   ./onto.sh [VERSION] [MODE of t72, or "video" for the live videos of t73, or "lives" for those drawn by the server…]     BIN: the volume with the program     CARRIER: the image at the doors
 export MSYS_NO_PATHCONV=1
 here=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd)); W=$(cd "$here/../.." && (pwd -W 2>/dev/null || pwd)); N=omega-onto; REPO=ghcr.io/branchscope/openregia
 V=${1:-1.11.11}; shift; [ $# -gt 0 ] || set -- plain; bad=0
@@ -17,13 +17,17 @@ for mode in "$@"; do
 	docker run --rm --user 0 -v $N-data:/d/a -v $N-keys:/d/b --entrypoint chown omega-base 100:101 /d/a /d/b
 	docker run -d --name $N-db --network $N -e POSTGRES_USER=openregia -e POSTGRES_PASSWORD=openregia -e POSTGRES_DB=openregia postgres:17-alpine >/dev/null
 	docker run -d --name $N-carrier --network $N --network-alias openregia-ci-carrier -v $N-carrier:/carrier --read-only "${CARRIER:-$REPO:carrier-2}" >/dev/null || exit 1
-	docker run -d --init --name $N-tool --network $N --network-alias openregia-ci-tool -e ADMIN_PASS="$PASS" -e H=openregia-ci-app -e PYTHONPATH=/t -e PYTHONDONTWRITEBYTECODE=1 -v "$here/.work/scripts:/t:ro" -w /tmp omega-tool sleep infinity >/dev/null
+	docker run -d --init --name $N-tool --network $N --network-alias openregia-ci-tool -e ADMIN_PASS="$PASS" -e H=openregia-ci-app -e PYTHONPATH=/t -e PYTHONDONTWRITEBYTECODE=1 -v "$here/.work/scripts:/t:ro" -v "${BIN:-omega-ci-bin}:/app:ro" -w /tmp omega-tool sleep infinity >/dev/null
 	docker run -d --name $N-old "${common[@]}" "$REPO:$V" >/dev/null || exit 1
 	docker create --user 100:101 --name $N-app "${common[@]}" -v "${BIN:-omega-ci-bin}:/app:ro" -v "$W/frontend/dist:/app-web:ro" -e WEB_DIR=/app-web -v "$W/locales:/app-locales:ro" -e LOCALES_DIR=/app-locales --entrypoint /app/openregia omega-base serve >/dev/null
 	healthy $N-old openregia; py t1.py | tail -1; log=$here/.work/onto-$mode.log
 	echo "######## from $V, $mode"
-	if [ "$mode" = video ]; then
-		py t2.py | tail -1; (py t73.py open; swap 15; healthy $N-app /app/openregia; py t73.py back; py t73.py end) 2>&1 | tee "$log"
+	if [ "$mode" = lives ]; then
+		py t2.py | tail -1; docker cp "$here/lives.py" $N-tool:/tmp/lives.py >/dev/null; lv() { docker exec $N-tool python3 -u /tmp/lives.py "$1"; }
+		(lv open; swap 15; healthy $N-app /app/openregia; lv back) 2>&1 | tee "$log"
+	elif [ "$mode" = video ]; then
+		py t2.py | tail -1; (py t73.py open; swap 15; healthy $N-app /app/openregia; py t73.py back; [ -z "$LOOK" ] || docker exec $N-tool python3 -c "$LOOK"
+			docker kill $N-app >/dev/null; sleep 5; docker start $N-app >/dev/null; healthy $N-app /app/openregia; py t73.py crash; py t73.py away; py t73.py end) 2>&1 | tee "$log"
 	else
 		(for _ in $(seq 1 1200); do docker exec $N-tool test -f /tmp/t72.go 2>/dev/null && { swap; break; }; sleep .3; done) & wait=$!
 		py t72.py "$mode" 2>&1 | tee "$log"; kill $wait 2>/dev/null
