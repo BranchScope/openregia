@@ -183,6 +183,11 @@ impl Call {
         locked(&self.state).status == "on_air"
     }
 
+    /// It is wanted again.
+    pub fn back(&self) {
+        self.gone.store(false, Ordering::Relaxed);
+    }
+
     pub fn is_gone(&self) -> bool {
         self.gone.load(Ordering::Relaxed)
     }

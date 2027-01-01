@@ -3,6 +3,8 @@
 pub mod account;
 pub mod api;
 pub mod count;
+pub mod discord;
+pub mod ear;
 pub mod natural;
 pub mod onnx;
 pub mod piper;
@@ -12,6 +14,11 @@ pub mod text;
 
 /// Who knows how to make the calls of this kind of account.
 pub fn service(kind: &str) -> Option<std::sync::Arc<dyn account::Service>> {
-    tracing::warn!("no calls of this kind: {kind}");
-    None
+    match kind {
+        "discord" => Some(std::sync::Arc::new(discord::Shared(std::sync::Arc::default()))),
+        _ => {
+            tracing::warn!("no calls of this kind: {kind}");
+            None
+        }
+    }
 }

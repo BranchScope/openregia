@@ -256,7 +256,12 @@ impl Drop for Incoming {
         };
         if let Some(c) = c {
             let e = self.e.clone();
-            tokio::spawn(async move { e.film_ends(&c).await });
+            let how = self.how;
+            tokio::spawn(async move {
+                e.film_ends(&c).await;
+                let (sound, pictures, said) = c.report();
+                tracing::info!(station = e.id, kind = how, sound, pictures, matched = c.lag().is_some(), delay = (c.delay() * 100.0).round() / 100.0, said, "camera");
+            });
         }
         // The show ends when the station has played what it received: only who never went live has nothing to wait for.
         if self.sound.is_none() {
