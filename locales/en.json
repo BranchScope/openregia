@@ -8182,6 +8182,17 @@
     "people_push": "Address of the browser",
     "people_chat": "Number of the chat",
     "people_about": "What",
-    "people_operation": "Operation"
+    "people_operation": "Operation",
+    "people_supporters": "Who supports the radio",
+    "people_letter": "Who gets the weekly letter",
+    "people_quotes": "Quotes for the sponsors",
+    "people_ask_quotes": "A quote that became an order may have to be kept by law: ask who keeps your accounts.",
+    "notice_podcasts_title": "When you listen to an episode",
+    "notice_podcasts": "We count how many people listen to each episode, with which program and from which country. To count each person once, the server makes a code from the address of your connection: it changes every day and it is deleted after one day.",
+    "notice_supporters_title": "If you support the radio",
+    "notice_supporters": "If you get an address of your own to listen, we keep your name, your email, until when it is valid, and when you used it last. You can ask us to delete them: then the address becomes like everybody’s.",
+    "notice_letter_title": "If you ask for our letter",
+    "notice_letter": "We keep your email address to send you the letter, and for nothing else. We do not know whether you open it. Each letter has a link to stop it: when you press it, your address is deleted at once.",
+    "people_who_answers_sponsors": "Who answers the sponsors"
   }
 }

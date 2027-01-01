@@ -79,6 +79,11 @@ var people = []Personal{
 	// who pays, and who gets what the station sends
 	{Table: "campaigns", What: i18n.Key("people_sponsors"), Told: "team", Find: []string{"name"}, Words: []string{"notes"}, Show: []string{"created_at"}, Page: "sponsors"},
 	{Table: "sponsor_doors", What: i18n.Key("people_sponsor_mail"), Told: "team", Find: []string{"mail"}, Show: []string{"seen_at"}, Set: "mail = ''"},
+	{Table: "supporters", What: i18n.Key("people_supporters"), Told: "supporters", Find: []string{"name", "email"}, Show: []string{"created_at", "until", "seen_at"}},
+	{Table: "bulletin_readers", What: i18n.Key("people_letter"), Told: "letter", Find: []string{"email"}, Show: []string{"asked_at", "confirmed_at", "state"}},
+	{Table: "quotes", What: i18n.Key("people_quotes"), Told: "team", Find: []string{"customer", "address", "email"}, Words: []string{"notes"}, Show: []string{"created_at", "number", "state"}, Ask: i18n.Key("people_ask_quotes")},
+	{Table: "open_numbers", What: i18n.Key("people_who_answers_sponsors"), Told: "team", Find: []string{"contact"}, Show: []string{"id"}, Set: "contact = ''"},
+	{Table: "ad_sales", What: i18n.Key("people_who_answers_sponsors"), Told: "team", Find: []string{"mail"}, Show: []string{"id"}, Set: "mail = ''"},
 	{Table: "sponsor_asks", What: i18n.Key("people_sponsor_asks"), Told: "team", Find: []string{"answered_by"}, Words: []string{"note", "answer"}, Show: []string{"created_at", "name", "state"}, Set: "note = '', answer = '', answered_by = ''"},
 	{Table: "month_sponsors", What: i18n.Key("people_sponsor_mail"), Told: "team", Find: []string{"mail"}, Show: []string{"id"}, Set: "mail = ''"},
 	{Table: "month_posts", What: i18n.Key("people_month"), Told: "team", Find: []string{"mails"}, Show: []string{"id"}, Set: "mails = (SELECT coalesce(jsonb_agg(x), '[]') FROM jsonb_array_elements_text(t.mails) x WHERE x NOT ILIKE @like)"},
@@ -107,10 +112,10 @@ var people = []Personal{
 }
 
 // nobody are the tables without data about people: music, schedule, settings, and numbers that are only totals.
-var nobody = []string{"analytics", "announcements", "auditions", "automations", "bot_calls", "chart_weeks", "clocks", "computers", "custom_fields", "events", "feeds", "fetches", "gift_doors", "given_shows", "goals",
+var nobody = []string{"analytics", "announcements", "auditions", "automations", "bot_calls", "bulletin_issues", "bulletin_plans", "chart_weeks", "clocks", "computers", "custom_fields", "episode_plays", "events", "experiments", "feeds", "fetches", "gift_doors", "given_shows", "goals",
 	"hls_streams", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs", "media_points", "media_singings", "media_sounds", "media_xrays", "month_pages", "mounts",
 	"music_sources", "pads", "passages", "past_credits", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items",
-	"setting_rows", "song_histories", "storage_locations", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
+	"setting_rows", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
 
 // ---------------------------------------------------------------- who is looked for
 

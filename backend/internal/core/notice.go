@@ -99,7 +99,7 @@ type noticeNow struct {
 	st   *model.Station
 	s    *Settings
 	lang string
-	in   struct{ Quizzes, Events, Phone, Lives, Gifts, Bots bool }
+	in   struct{ Quizzes, Events, Phone, Lives, Gifts, Bots, Podcasts, Supporters, Letter bool }
 }
 
 type noticePart struct {
@@ -143,6 +143,7 @@ var noticeParts = []noticePart{
 		}
 		return n.t("notice_listening_full") + "\n" + n.t("notice_listening_why") + kept
 	}},
+	{"podcasts", i18n.Key("notice_podcasts_title"), func(n *noticeNow) bool { return n.in.Podcasts }, texts(i18n.Key("notice_podcasts"))},
 	{"ads", i18n.Key("notice_ads_title"), func(n *noticeNow) bool { return n.st.LocalAds }, texts(i18n.Key("notice_ads"))},
 	{"requests", i18n.Key("notice_requests_title"), func(n *noticeNow) bool { return n.st.EnableRequests }, func(n *noticeNow) string {
 		out := n.t("notice_requests")
@@ -187,6 +188,8 @@ var noticeParts = []noticePart{
 	{"phone", i18n.Key("notice_phone_title"), func(n *noticeNow) bool { return n.in.Phone }, texts(i18n.Key("notice_phone"))},
 	{"comments", i18n.Key("notice_comments_title"), func(n *noticeNow) bool { return n.in.Lives }, texts(i18n.Key("notice_comments"))},
 	{"gifts", i18n.Key("notice_gifts_title"), func(n *noticeNow) bool { return n.in.Gifts }, texts(i18n.Key("notice_gifts"))},
+	{"supporters", i18n.Key("notice_supporters_title"), func(n *noticeNow) bool { return n.in.Supporters }, texts(i18n.Key("notice_supporters"))},
+	{"letter", i18n.Key("notice_letter_title"), func(n *noticeNow) bool { return n.in.Letter }, texts(i18n.Key("notice_letter"))},
 	{"alexa", i18n.Key("notice_alexa_title"), func(n *noticeNow) bool { return n.st.Alexa.Enabled }, texts(i18n.Key("notice_alexa"))},
 	{"bots", i18n.Key("notice_bots_title"), func(n *noticeNow) bool { return n.in.Bots }, texts(i18n.Key("notice_bots"))},
 	{"airlog", i18n.Key("notice_airlog_title"), func(n *noticeNow) bool { return n.st.AirLog.On }, func(n *noticeNow) string {
@@ -255,7 +258,9 @@ func (a *App) noticeOf(st *model.Station, lang string) *noticeNow {
 	a.DB.Raw(`SELECT EXISTS (SELECT 1 FROM quizzes WHERE station_id = @id AND (closed_at IS NULL OR closed_at > now() - interval '30 days')) AS quizzes,
 		EXISTS (SELECT 1 FROM events WHERE station_id = @id AND is_enabled AND counted AND ends_at > now()) AS events, EXISTS (SELECT 1 FROM phone_lines WHERE station_id = @id AND is_enabled) AS phone,
 		EXISTS (SELECT 1 FROM live_videos WHERE station_id = @id AND is_enabled) AS lives, EXISTS (SELECT 1 FROM gift_doors WHERE station_id = @id) OR EXISTS (SELECT 1 FROM gifts WHERE station_id = @id) AS gifts,
-		EXISTS (SELECT 1 FROM bot_accounts WHERE station_id = @id AND is_enabled) AS bots`, sql.Named("id", st.ID)).Scan(&n.in)
+		EXISTS (SELECT 1 FROM bot_accounts WHERE station_id = @id AND is_enabled) AS bots,
+		EXISTS (SELECT 1 FROM podcasts WHERE station_id = @id AND is_enabled) AS podcasts, EXISTS (SELECT 1 FROM supporters WHERE station_id = @id) AS supporters,
+		EXISTS (SELECT 1 FROM bulletin_plans WHERE station_id = @id AND is_enabled) OR EXISTS (SELECT 1 FROM bulletin_readers WHERE station_id = @id) AS letter`, sql.Named("id", st.ID)).Scan(&n.in)
 	return n
 }
 
