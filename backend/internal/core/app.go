@@ -134,12 +134,13 @@ type appState struct {
 	patient  *http.Client // for answers that take their time
 	far      *http.Client // for the addresses people write in the settings
 
-	converting sync.Mutex    // voice messages, one at a time
-	measuring  sync.Mutex    // tempo and key, the same
-	counting   sync.Mutex    // the page of a month, the same
-	posting    sync.Mutex    // and its copies for everybody
-	hunts      map[uint]hunt // searches for doubles, by storage
-	rays       map[uint]*ray // X-rays of the files, the same
+	converting sync.Mutex     // voice messages, one at a time
+	measuring  sync.Mutex     // tempo and key, the same
+	counting   sync.Mutex     // the page of a month, the same
+	posting    sync.Mutex     // and its copies for everybody
+	hunts      map[uint]hunt  // searches for doubles, by storage
+	rays       map[uint]*ray  // X-rays of the files, the same
+	seeking    map[uint]*seek // and searches for the missing details
 	cleaning   cleaning
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
@@ -277,7 +278,7 @@ func Migrate(db *gorm.DB) error {
 
 func New(cfg Config) (*App, error) {
 	i18n.Load(cfg.LocalesDir)
-	for _, d := range []string{"stations", "art/media", "art/station", "art/podcast", "art/episode", "art/streamer", "waveforms", "prints", "cache", "tmp", "uploads", "media", "recordings", "podcasts", "backups", "geo", "keys", "branding"} {
+	for _, d := range []string{"stations", "art/media", "art/proposed", "art/station", "art/podcast", "art/episode", "art/streamer", "waveforms", "prints", "cache", "tmp", "uploads", "media", "recordings", "podcasts", "backups", "geo", "keys", "branding"} {
 		if err := os.MkdirAll(filepath.Join(cfg.DataDir, d), 0o755); err != nil {
 			return nil, fmt.Errorf("data folder not writable: %w", err)
 		}

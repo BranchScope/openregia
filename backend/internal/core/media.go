@@ -303,6 +303,7 @@ func (a *App) removeMedia(ids []uint) {
 		a.DB.Exec(`UPDATE episodes SET media_id = NULL, media_name = '', size = 0, length = 0 WHERE media_id IN ?`, part) // without sound they are not published
 		for i := range ms {
 			a.discardLocal(a.MediaArt(&ms[i]))
+			a.discardLocal(a.proposedArt(&ms[i]))
 			os.Remove(a.waveformPath(&ms[i]))
 			os.Remove(a.printPath(&ms[i]))
 		}

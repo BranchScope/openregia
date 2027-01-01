@@ -89,3 +89,24 @@ In **Station > Music**, the filter **With something wrong in the file** shows th
 - A recording from an FM radio, from a digital tape at 32 kHz or from an old sampler stops at the same point as a small file, so it looks false even when it is the original. Leave it as it is.
 - Music distorted on purpose, and sounds made by a computer with square waves, can be called distorted.
 - It can't see everything: a good copy of a bad recording is still a bad recording.
+
+## Details that are missing
+
+_Since version 1.12.0._ **Station > Music**, then the **⋮** menu and **Missing details**, looks for the year, genre, cover, album, label, composer and ISRC code that your tracks don't have. It asks [MusicBrainz](https://musicbrainz.org), an open encyclopedia of music written by its users, and its [Cover Art Archive](https://coverartarchive.org).
+
+1. Press **Look for what is missing**. The encyclopedia answers one question per second, so a track takes a few seconds, and 1,000 tracks about two hours. You can close the page. For a few tracks only, select them in **Station > Music** and press **Find the missing details**, or press it in the details of one.
+2. What is found waits under **To decide**. **No doubt** means that the names and the length agree. **Check it** means that something doesn't: it may be a live version, or another song.
+3. Take away the tick from what you don't want, then **Accept** or **No, thanks**. **Accept the … without doubts** takes all the sure ones at once, and **Undo** puts everything back.
+
+Nothing changes until you accept, and only the empty boxes are filled: what you wrote stays. If the station writes the details in the files, the files get them too.
+
+**Recognize the tracks by their sound.** Without it, a track is looked for by its ISRC code, or by its title and artist: with a wrong name it isn't found. [AcoustID](https://acoustid.org) recognizes the sound itself. It wants a key, which is free for non-commercial use only: register an application on its site, and paste the key at **Missing details > Recognize the tracks by their sound**. A track without an artist then gets its name too.
+
+**Good to know**
+
+- MusicBrainz receives the title, the artist and the ISRC code. AcoustID receives a fingerprint of the first two minutes and the length. Both see the internet address of your server and the name of the program, as any site does, and nothing else about the station.
+- The year is the one of the first time that recording came out, not of a later collection.
+- Genres are in English. If your library already uses one of those found, that one is proposed, written your way.
+- The encyclopedia is written by people: it can be wrong, and knows little of small or local artists. A recording can have several ISRC codes: the first is proposed, so check it before a [report](reports.md) where it matters.
+- Covers are protected by copyright, like the music. The archive doesn't give a license for them.
+- With **Look for the details of the new tracks too**, tracks that arrive later are looked for as well. It is off to begin with.

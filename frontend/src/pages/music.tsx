@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, ScanSearch, ArrowDown, ArrowUp, CopyCheck, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
+import { Search, BookSearch, ScanSearch, ArrowDown, ArrowUp, CopyCheck, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
@@ -122,6 +122,7 @@ export function MusicPage() {
                   { label: t('new_folder'), icon: <FolderPlus />, onClick: () => setModal('folder') },
                   { label: t('find_doubles'), icon: <CopyCheck />, onClick: () => void open(s.link('music/doubles')) },
                   { label: t('xray_of_your_files'), icon: <ScanSearch />, onClick: () => void open(s.link('music/xray')) },
+                  { label: t('missing_details'), icon: <BookSearch />, onClick: () => void open(s.link('music/missing')) },
                   {
                     label: t('rescan_the_library'),
                     icon: <RefreshCw />,
@@ -231,6 +232,11 @@ export function MusicPage() {
               {sel.ids.size > 0 && (
                 <SelButton icon={<Tags />} onClick={() => setModal('edit')}>
                   {t('edit_details')}
+                </SelButton>
+              )}
+              {sel.ids.size > 0 && (
+                <SelButton icon={<BookSearch />} onClick={() => void run('find', () => api.post(s.base + '/media/details/search', { ids: [...sel.ids] }).then(() => open(s.link('music/missing'))))}>
+                  {t('find_the_details')}
                 </SelButton>
               )}
               <SelButton icon={<Wand2 />} onClick={() => void run('an', () => batch({ do: 'analyze' }, t('analysis_started')))}>

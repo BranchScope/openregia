@@ -43,5 +43,7 @@ type StorageLocation struct {
 	MirrorError string     `json:"mirror_error"`
 	Doubles     string     `json:"-"`                           // look for the same recordings: once, always. Empty: no
 	Xray        string     `json:"-"`                           // look for the files with something wrong: the same
+	Details     string     `json:"-"`                           // look for the missing details: the same
+	AcoustID    string     `gorm:"serializer:secret" json:"-"`  // key of who wants the tracks recognized by their sound
 	Transfer    any        `gorm:"-" json:"transfer,omitempty"` // progress of a copy under way
 }

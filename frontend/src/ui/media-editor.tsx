@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { bytes, clock, dateTime, dec } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { CustomField, Media } from '@/lib/types'
+import { MissingDetails } from './details'
 import { XraySection } from './xray'
 import { Art, Button, Field, FilePick, Fold, FormDialog, Input, Names, NumberInput, Segmented, Textarea, cx, toast, useForm } from '.'
 
@@ -126,6 +127,7 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
               <dd>{m.playlists?.map((p) => p.name).join(', ') || t('none_lowercase')}</dd>
             </div>
           </dl>
+          <MissingDetails m={m} fill={(x) => f.setV((o) => ({ ...o, ...Object.fromEntries(Object.entries(x).filter(([k]) => !o[k as keyof typeof o])), ...(x.artist && !o.artist ? { artists: [x.artist], title: x.title ?? o.title } : {}) }))} />
           <div className="sm:col-span-2">
             <XraySection m={m} onReplaced={onClose} onMend={(x) => f.setV((o) => ({ ...o, cue_in: x.cue_in, cue_out: x.cue_out, start_next: x.start_next, fade_out: x.fade_out }))} />
           </div>

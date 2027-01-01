@@ -89,3 +89,24 @@ In **Stazione > Musica** il filtro **Con qualcosa che non va nel file** mostra g
 - Una registrazione presa da una radio FM, da una cassetta digitale a 32 kHz o da un vecchio campionatore si ferma allo stesso punto di un file piccolo, quindi sembra falsa anche quando è l'originale. Lasciala così.
 - La musica distorta apposta, e i suoni fatti al computer con onde quadre, possono risultare distorti.
 - Non può vedere tutto: una buona copia di una brutta registrazione resta una brutta registrazione.
+
+## Dettagli che mancano
+
+_Dalla versione 1.12.0._ **Stazione > Musica**, poi il menu **⋮** e **Dettagli mancanti**, cerca l'anno, il genere, la copertina, l'album, l'etichetta, il compositore e il codice ISRC che i tuoi brani non hanno. Li chiede a [MusicBrainz](https://musicbrainz.org), un'enciclopedia libera della musica scritta da chi la usa, e al suo [Cover Art Archive](https://coverartarchive.org).
+
+1. Premi **Cerca quello che manca**. L'enciclopedia risponde a una domanda al secondo, quindi per un brano ci vuole qualche secondo, e per 1.000 brani circa due ore. Puoi chiudere la pagina. Per pochi brani, selezionali in **Stazione > Musica** e premi **Cerca i dettagli mancanti**, oppure premilo nei dettagli di uno.
+2. Quello che si trova aspetta in **Da decidere**. **Senza dubbi** vuol dire che i nomi e la durata coincidono. **Da controllare** vuol dire che qualcosa non torna: può essere una versione dal vivo, o un'altra canzone.
+3. Togli la spunta a quello che non vuoi, poi **Accetta** oppure **No, grazie**. **Accetta i … senza dubbi** prende in un colpo tutti quelli sicuri, e **Annulla** rimette tutto com'era.
+
+Non cambia niente finché non accetti, e si riempiono solo le caselle vuote: quello che hai scritto tu resta. Se la stazione scrive i dettagli nei file, li ricevono anche i file.
+
+**Riconosci i brani dal suono.** Senza, un brano si cerca dal codice ISRC, oppure da titolo e artista: con un nome sbagliato non si trova. [AcoustID](https://acoustid.org) riconosce il suono stesso. Vuole una chiave, gratuita solo per uso non commerciale: registra un'applicazione sul suo sito, e incolla la chiave in **Dettagli mancanti > Riconosci i brani dal suono**. Così un brano senza artista riceve anche il nome.
+
+**Buono a sapersi**
+
+- MusicBrainz riceve il titolo, l'artista e il codice ISRC. AcoustID riceve un'impronta dei primi due minuti e la durata. Tutti e due vedono l'indirizzo internet del tuo server e il nome del programma, come qualunque sito, e nient'altro della radio.
+- L'anno è quello in cui quella registrazione è uscita la prima volta, non quello di una raccolta successiva.
+- I generi sono in inglese. Se il tuo archivio usa già uno di quelli trovati viene proposto quello, scritto a modo tuo.
+- L'enciclopedia è scritta da persone: può sbagliare, e sa poco degli artisti piccoli o locali. Una registrazione può avere più codici ISRC: viene proposto il primo, quindi controllalo prima di un [borderò](reports.md) in cui conta.
+- Le copertine sono protette dal diritto d'autore, come la musica. L'archivio non dà una licenza per usarle.
+- Con **Cerca anche i dettagli dei brani nuovi** si cercano anche i brani che arrivano dopo. All'inizio è spento.

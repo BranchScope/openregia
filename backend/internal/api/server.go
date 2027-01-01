@@ -270,6 +270,7 @@ func New(app *core.App) *Server {
 	s.mediaRoutes()
 	s.doubleRoutes()
 	s.xrayRoutes()
+	s.detailRoutes()
 	s.cleanRoutes()
 	s.playlistRoutes()
 	s.clockRoutes()

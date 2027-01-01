@@ -37,6 +37,7 @@ const MusicPage = page(() => import('./pages/music'), 'MusicPage')
 const FindPage = page(() => import('./pages/find'), 'FindPage')
 const DoublesPage = page(() => import('./pages/doubles'), 'DoublesPage')
 const XrayPage = page(() => import('./pages/xray'), 'XrayPage')
+const MissingPage = page(() => import('./pages/missing'), 'MissingPage')
 const playlists = () => import('./pages/playlists')
 const PlaylistsPage = page(playlists, 'PlaylistsPage')
 const PlaylistPage = page(playlists, 'PlaylistPage')
@@ -213,6 +214,7 @@ export function Manage() {
           <Route path="music/find" element={<FindPage />} />
           <Route path="music/doubles" element={<DoublesPage />} />
           <Route path="music/xray" element={<XrayPage />} />
+          <Route path="music/missing" element={<MissingPage />} />
           <Route path="playlists" element={<PlaylistsPage />} />
           <Route path="playlists/:id" element={<PlaylistPage />} />
           <Route path="schedule" element={<CalendarPage />} />
