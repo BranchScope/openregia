@@ -20,10 +20,14 @@ type Stock struct {
 	Note    json.RawMessage     // what OpenRegia writes to itself
 }
 
+// Reserve is how much of what has just been on air goes to who arrives now.
+const Reserve = 6 * time.Second
+
 // Reel is the sound of an address, already encoded.
 type Reel struct {
-	Head   string // what answers who arrives now
-	Titled string // the same for who wants the titles too. Empty: there are none
+	Head   string  // what answers who arrives now
+	Titled string  // the same for who wants the titles too. Empty: there are none
+	Before []Piece // the last seconds before all this, for who arrives at the beginning
 	Pieces []Piece
 	Opens  map[int][]byte // pieces that begin with something a player needs: who starts from a later one gets it first
 	Marks  []int          // the piece that begins at each of the marks of the stock

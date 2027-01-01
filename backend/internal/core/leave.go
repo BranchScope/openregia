@@ -572,6 +572,7 @@ type leavingMount struct {
 	end    int64 // of the tape
 	first  int   // the frame that comes after the cut
 	cutAt  time.Time
+	before []byte // the last seconds that went out
 	turns  []turn
 
 	// Of an Ogg stream.
@@ -642,6 +643,8 @@ func (e *Engine) encodeLives(ctx context.Context, t *stream.Tape, till, end int6
 
 func (m *leavingMount) ogg() bool { return stream.LazyFormats[m.m.Format] == "" }
 
+func (m *leavingMount) kbps() int { return max(m.m.Bitrate, 32) }
+
 func (m *leavingMount) encode(ctx context.Context, till int64) error {
 	if m.ogg() { // there the tracks are separate
 		return m.encodeOgg(ctx, till)
@@ -657,8 +660,7 @@ func (m *leavingMount) encode(ctx context.Context, till int64) error {
 		if err != nil {
 			return err
 		}
-		kbps := max(m.m.Bitrate, 32)
-		last := heard[max(len(heard)-5*kbps*125, 0):]
+		last := heard[max(len(heard)-5*m.kbps()*125, 0):]
 		at, alike, err := m.tape.End(ctx, m.m.Format, last, till-sampleRate/2)
 		if err != nil {
 			return err
@@ -682,6 +684,7 @@ func (m *leavingMount) encode(ctx context.Context, till int64) error {
 func (m *leavingMount) cut() {
 	all := m.watch.Cut()
 	m.cutAt = time.Now()
+	m.before = all[max(len(all)-int(carry.Reserve.Seconds()*float64(m.kbps()*125)), 0):]
 	switch {
 	case m.ogg():
 		return
@@ -741,6 +744,11 @@ func (m *leavingMount) reel(began time.Time, turns []turn, meta stream.Meta) *ca
 			}
 		}
 		flush(left[len(left)-1].Last)
+		rest := len(m.before)
+		for _, b := range stream.Bits(m.before, m.kbps()*125/4) { // who arrives now gets the last seconds too, as always
+			rest -= len(b)
+			r.Before = append(r.Before, carry.Piece{At: late - time.Duration(rest)*time.Second/time.Duration(m.kbps()*125), Data: b, Title: left[0].Title})
+		}
 		for ; next < len(turns); next++ {
 			r.Marks = append(r.Marks, len(r.Pieces))
 		}

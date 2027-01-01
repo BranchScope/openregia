@@ -517,6 +517,22 @@ func (x *StandIn) instead(c *chunk) *chunk {
 	return c
 }
 
+// Bits cuts some frames, one after the other, into pieces of at least size bytes.
+func Bits(b []byte, size int) (out [][]byte) {
+	b = b[syncOffset(b):]
+	for n := 0; n < len(b); {
+		k := frameSize(b[n:])
+		if k <= 0 || n+k > len(b) {
+			break
+		}
+		if n += k; n >= size || n == len(b) {
+			out = append(out, b[:n:n])
+			b, n = b[n:], 0
+		}
+	}
+	return out
+}
+
 // CountFrames tells how many frames there are in a piece that begins with one.
 func CountFrames(b []byte) (n int) {
 	for len(b) > 0 {

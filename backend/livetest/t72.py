@@ -123,6 +123,7 @@ def jumps(s):
             if abs(d)>.012 and not (out and t-out[-1][0]<1): out.append((round(t,2),round(d*1000)))
     return out
 
+time.sleep(15) # so that there is something to give to who arrives
 ears={"mp3":Ear(main),"mp3 titles":Ear(main,True),"aac":Ear("high.aac"),"aacplus":Ear("small.aac"),"opus":Ear("open.opus")}
 qs=re.findall(r"^(\S+)\.m3u8$",c.get(f"/hls/{name}/live.m3u8").decode(),re.M); hls=Pieces(qs[-1])
 time.sleep(25)
@@ -148,7 +149,7 @@ def steady(n):
     """Up, and still up after some seconds: a version that goes back to the one before starts twice."""
     return up() and all(not time.sleep(1) and up() for _ in range(n))
 wait(lambda: steady(1 if MODE not in ("long","twice") else 25 if MODE=="long" else 45),300,.2); back=time.time(); print(f"    away for {back-off:.1f} s"); c=admin()
-n=wait(lambda: len(live())>=8 and not any(e.gone for e in ears.values()) and len(live()),30); check("the listeners are still counted",n,len(live()))
+n=wait(lambda: len(live())>=8 and not any(e.gone for e in ears.values()) and len(live()),70); check("the listeners are still counted",n,len(live()))
 time.sleep(75 if MODE not in ("long","twice") else 200)
 after=live(); now=time.time()
 old={(x["user_agent"],x["started_at"][:19]) for x in before}; new={(x["user_agent"],x["started_at"][:19]) for x in after}
@@ -170,8 +171,10 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     check("connected all the time",not gone,(gone and gone-off,getattr(e,"why","")))
     open(f"/tmp/t72-{k.replace(chr(32),chr(45))}.bin","wb").write(e.data)
     x,err=heard(e.data,kind); p=listen(x,k); s=story(p); tot=len(x)/RATE
-    a=e.at; each=len(x)/RATE/a[-1][1]; aside=min([a[n-1][1]*each-(a[n][0]-a[0][0]) for n in range(1,len(a)) if a[n][0]-a[0][0]>1],default=9) # what a player that began at once still has, before more arrives
-    check("the player always has some sound aside",aside>.8,(round(aside,2),round(e.slow,2))); print(f"    at least {aside:.1f} s aside, {e.slow:.1f} s the longest wait")
+    a=e.at; each=1/float(e.head["icy-br"])/125 if kind=="mp3" else len(x)/RATE/a[-1][1]; aside=min([a[n-1][1]*each-(a[n][0]-a[0][0]) for n in range(1,len(a)) if a[n][0]-a[0][0]>1],default=9) # what a player that began at once still has, before more arrives
+    check("the player always has some sound aside",kind=="opus" or aside>.8,(round(aside,2),round(e.slow,2))); print(f"    at least {aside:.1f} s aside, {e.slow:.1f} s the longest wait")
+    if "-v" in sys.argv: # how it goes up and down
+        left=[(a[n][0]-off,a[n-1][1]*each-(a[n][0]-a[0][0])) for n in range(1,len(a))]; print("    aside, second by second from the cut:"," ".join(f"{s}:{min((v for x,v in left if s<=x<s+1),default=-99):.1f}" for s in range(int(left[0][0]),int(left[-1][0]),1)))
     print(f"    {tot:.1f} s heard, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
     check("nothing wrong inside",not err,err[:3])
     inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])

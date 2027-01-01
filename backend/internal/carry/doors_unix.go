@@ -353,14 +353,25 @@ func (p *Porter) hold(g *guest) {
 	}
 }
 
-// reserve is how much of what has just been on air goes to who arrives now.
-const reserve = 6 * time.Second
+// early is how much before its time each piece leaves: it makes up for the moment in which the sound changes hands.
+const early = 300 * time.Millisecond
 
 // play sends the sound when it is due. True: it is time to go back.
 func (r *room) play(p *Porter, g *guest, reel *Reel) bool {
 	write := func(b []byte) (int, error) {
 		_ = g.conn.SetWriteDeadline(time.Now().Add(30 * time.Second))
 		return g.conn.Write(b)
+	}
+	send := func(x Piece) bool {
+		var k int
+		var err error
+		if g.Titled {
+			k, err = g.Titles.Write(write, x.Data, x.Title)
+		} else {
+			k, err = write(x.Data)
+		}
+		g.Bytes += int64(k)
+		return err == nil
 	}
 	n := 0
 	if g.New {
@@ -369,9 +380,15 @@ func (r *room) play(p *Porter, g *guest, reel *Reel) bool {
 			head = reel.Titled
 			g.Titles = Titles{Left: TitleEvery}
 		}
-		n = min(reel.at(time.Since(r.Began)-reserve), len(reel.Pieces)-1)
+		from := time.Since(r.Began) - Reserve
+		n = min(reel.at(from), len(reel.Pieces)-1)
 		if _, err := write(append([]byte(head), reel.opening(n)...)); err != nil {
 			return false
+		}
+		for _, x := range reel.Before {
+			if x.At >= from && !send(x) {
+				return false
+			}
 		}
 	}
 	length, turn := r.Length(), time.Duration(0)
@@ -395,7 +412,7 @@ func (r *room) play(p *Porter, g *guest, reel *Reel) bool {
 			if to != nil && (mark < 0 || mark >= len(reel.Marks) || n >= reel.Marks[mark]) {
 				return true
 			}
-			wait := time.Until(r.Began.Add(x.At + turn))
+			wait := time.Until(r.Began.Add(x.At + turn - early))
 			if wait <= 0 {
 				break
 			}
@@ -406,15 +423,7 @@ func (r *room) play(p *Porter, g *guest, reel *Reel) bool {
 			}
 			break
 		}
-		var k int
-		var err error
-		if g.Titled {
-			k, err = g.Titles.Write(write, x.Data, x.Title)
-		} else {
-			k, err = write(x.Data)
-		}
-		g.Bytes += int64(k)
-		if err != nil {
+		if !send(x) {
 			return false
 		}
 	}

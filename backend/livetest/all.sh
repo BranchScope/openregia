@@ -110,7 +110,7 @@ one() { # one test, with what it needs around it
 run() { # one test and its result: name, ok, failed, seconds
   local s=$SECONDS f=$R/$1${2:-}.log bad; one "$1" > "$f"
   docker rm -f "$N-sftp" >/dev/null 2>&1
-  awk -v t="$1" -v s=$((SECONDS - s)) '/^--- /{ok+=$2; bad+=$4; n++} END{print t, ok+0, n?bad+0:1, s}' "$f" > "$f.sum"
+  awk -v t="$1" -v s=$((SECONDS - s)) '/^Traceback/{bad++} /^--- /{ok+=$2; bad+=$4; n++} END{print t, ok+0, n?bad+0:1, s}' "$f" > "$f.sum"
   cat "$f.sum" >> $R/done; read -r _ _ bad _ < "$f.sum"; rm "$f.sum"
   [ "$bad" = 0 ]
 }

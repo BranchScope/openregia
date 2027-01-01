@@ -6,7 +6,8 @@ phase=sys.argv[1] if len(sys.argv)>1 else "join"; MAIN="openregia-ci-app"; SPARE
 def wait(f,t=60,every=1):
     e=time.time()+t
     while time.time()<e:
-        r=f()
+        try: r=f()
+        except (TypeError,KeyError): r=None # while the database is being replaced the answer is an error
         if r: return r
         time.sleep(every)
     return f()

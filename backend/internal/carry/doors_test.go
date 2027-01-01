@@ -114,6 +114,7 @@ func TestTheSoundGoesOnWithoutOpenRegia(t *testing.T) {
 	in := <-h.in
 	io.WriteString(in, "live ")
 	s := sound(40)
+	s.Reels["demo/a"].Before = []Piece{{At: -7 * time.Second, Data: []byte("[old]")}, {At: -time.Second, Data: []byte("[before]")}}
 	if err := Store(s); err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +152,7 @@ func TestTheSoundGoesOnWithoutOpenRegia(t *testing.T) {
 	}
 	for range 2 {
 		x := <-h.back
-		if time.Since(s.Began) < 850*time.Millisecond {
+		if time.Since(s.Began) < 850*time.Millisecond-early {
 			t.Error("too early", time.Since(s.Began))
 		}
 		if x.l.New && !bytes.Contains(x.l.Asked, []byte("tag=z")) || !x.l.New && string(x.l.Note) != `{"id":7}` {
@@ -168,7 +169,7 @@ func TestTheSoundGoesOnWithoutOpenRegia(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 	got, _ := io.ReadAll(n)
-	if !strings.Contains(string(got), "icy-metaint") || !strings.HasSuffix(string(got), "\r\n\r\n[000][001][002][003][004][005][006][007][008][009] live") {
+	if !strings.Contains(string(got), "icy-metaint") || !strings.HasSuffix(string(got), "\r\n\r\n[before][000][001][002][003][004][005][006][007][008][009] live") {
 		t.Errorf("%q", got)
 	}
 	if len(h.p.Stocks()) != 0 {
