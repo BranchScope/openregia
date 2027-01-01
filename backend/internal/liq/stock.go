@@ -41,6 +41,9 @@ radio.on_track(synchronous=true, fun(m) -> begin
 end)
 thread.run(delay=10., fun() -> if not began() then shutdown(code=1) end) # files that are not there any more
 `, strings.Join(l, ", "))
+	if c.Processing == "ear" {
+		earFunctions(b)
+	}
 	process(b, c)
 	fmt.Fprintf(b, `
 written = output.file(fallible=true, %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), %s, radio)

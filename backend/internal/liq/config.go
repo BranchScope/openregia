@@ -2,7 +2,9 @@
 package liq
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -275,6 +277,13 @@ end`, p.HarborPort, Q(p.Station.HarborPass), F(buf), F(buf+1.5))
 radio = mksafe(id="safe", radio)`, strings.Join(tr, ", "), strings.Join(src, ", "))
 	w(`live.on_disconnect(synchronous=false, fun() -> openregia_live := false)`)
 
+	owns := Owns(p.Station, p.Mounts)
+	if needsEar(&c, owns) {
+		earFunctions(b)
+	}
+	if len(owns) > 0 {
+		w("openregia_untouched = %s", untouched(&c))
+	}
 	process(b, c)
 
 	if c.SilenceSeconds > 0 {
@@ -305,6 +314,15 @@ def openregia_visible(m) =
 end
 radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 	section(b, "before the outputs", c.CustomBeforeOutput)
+	sounds := map[string]string{}
+	for _, o := range owns {
+		if !o.Rests {
+			sounds[o.ID] = "sound_" + o.ID
+		}
+		w("\n# An address with a sound of its own")
+		o.make(b, "sound_"+o.ID, "openregia_untouched", &c)
+		w(`sound_%[1]s = metadata.map(id="visible_%[1]s", update=false, openregia_visible, sound_%[1]s)`, o.ID)
+	}
 
 	// ---------------------------------------------- outputs
 	w("\n# ------------------------------------------------- outputs")
@@ -312,12 +330,24 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 		if m.RelayURL != "" || OnDemand(p.Station, &m) {
 			continue
 		}
-		w(`output.icecast(id="mount_%d", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
-			m.ID, encoder(m.Format, m.Bitrate), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+m.Name), m.Format == "mp3" || m.Format == "aac" || m.Format == "aacplus")
+		w(`output.icecast(id="mount_%d", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, %s)`,
+			m.ID, encoder(m.Format, m.Bitrate), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+m.Name), m.Format == "mp3" || m.Format == "aac" || m.Format == "aacplus", cmp.Or(sounds[strconv.FormatUint(uint64(m.ID), 10)], "radio"))
 	}
 	// The sound before any encoder, for the video, the calls and the meters: what is encoded once stays better.
-	w(`output.icecast(id="master", %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), format="audio/wav", host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
-		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand || p.Station.LocalAds)
+	master := ""
+	if slices.ContainsFunc(owns, func(o Own) bool { return o.Rests }) {
+		master = "master = "
+	}
+	w(`%soutput.icecast(id="master", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
+		master, masterFormat, p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand || p.Station.LocalAds)
+	if master != "" {
+		w("openregia_since = ref(0.)\nmaster.on_connect(synchronous=true, fun() -> openregia_since := source.time(radio))")
+	}
+	for _, o := range owns {
+		if o.Rests {
+			o.resting(b, &p)
+		}
+	}
 	for _, r := range p.Relays {
 		if !r.EnableAutodj || r.SourceHost == "" || vault.Locked(r.SourcePassword) {
 			continue
@@ -448,6 +478,8 @@ radio = limit(id="limiter", threshold=-1., attack=3., release=60., radio)`)
 radio = filter.iir.butterworth.high(frequency=75., radio)
 radio = compress(id="comp", threshold=-20., ratio=4., attack=8., release=150., knee=3., gain=5., radio)
 radio = limit(id="limiter", threshold=-1.5, attack=3., release=60., radio)`)
+	case "ear":
+		ear(b, EarStation, "radio", "radio", c.Ear, &c)
 	case "stereotool":
 		if c.StereoToolLibrary != "" {
 			w("\n# Processing: Stereo Tool\nradio = stereotool(library_file=%s, license_key=%s, preset=%s, radio)", Q(c.StereoToolLibrary), Q(c.StereoToolKey), Q(c.StereoToolPreset))

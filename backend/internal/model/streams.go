@@ -13,6 +13,8 @@ type Mount struct {
 	CustomURL        string `json:"custom_url"`
 	IntroPath        string `json:"intro_path"`
 	MaxListenerHours int    `json:"max_listener_hours"`
+	Sound            string `json:"sound"` // empty as the station, plain nothing changes the music, ear its own
+	Ear              Ear    `gorm:"serializer:json;type:jsonb" json:"ear"`
 }
 
 type HlsStream struct {
