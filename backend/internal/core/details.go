@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -34,6 +35,7 @@ const (
 	DetailsOnce   = "once"   // the tracks there are now
 	DetailsAlways = "always" // and those that will arrive
 	recognizable  = 30.0     // seconds: under this it is a jingle
+	tooFar        = 12.0     // seconds between two lengths of the same recording
 )
 
 var (
@@ -326,6 +328,12 @@ func (r *mbRelease) worth(album string) int {
 	return n
 }
 
+// proper tells whether a release says when a track came out and where: a collection of old songs does not.
+func (r *mbRelease) proper(m *model.Media) bool {
+	odd := func(x string) bool { return x != "Live" || !slices.Contains(versionOf(m), "live") }
+	return r.worth(m.Album) >= 1 && (m.Album != "" && same(r.Title, m.Album) || r.Group.Type != "Other" && !slices.ContainsFunc(r.Group.Others, odd))
+}
+
 func bestRelease(l []mbRelease, album string) *mbRelease {
 	var best *mbRelease
 	for i := range l {
@@ -368,7 +376,7 @@ func choose(m *model.Media, list []mbCandidate, heard []string) (best *mbCandida
 			continue
 		}
 		apart := math.Abs(c.Length/1000 - m.Length)
-		if c.Length > 0 && apart > 12 {
+		if c.Length > 0 && apart > tooFar {
 			continue
 		}
 		version := slices.Equal(words, versionOf(&model.Media{Title: c.Title + " " + c.About}))
@@ -392,7 +400,8 @@ func choose(m *model.Media, list []mbCandidate, heard []string) (best *mbCandida
 			year = c.First
 		}
 		if score > top || score == top && before(c.First, best.First) {
-			best, top, sure = c, score, version && c.Length > 0 && apart <= 5
+			r := bestRelease(c.Releases, m.Album)
+			best, top, sure = c, score, version && c.Length > 0 && apart <= 5 && r != nil && r.proper(m)
 		}
 	}
 	return
@@ -436,7 +445,7 @@ func (a *App) recognize(ctx context.Context, m *model.Media) (d *model.MediaDeta
 		var found struct {
 			Recordings []mbCandidate `json:"recordings"`
 		}
-		err := a.askMusicBrainz(ctx, "/recording", url.Values{"query": {query}, "limit": {"50"}}, &found)
+		err := a.askMusicBrainz(ctx, "/recording", url.Values{"query": {query}, "limit": {"100"}}, &found)
 		list = found.Recordings
 		return err
 	}
@@ -480,13 +489,20 @@ func (a *App) recognize(ctx context.Context, m *model.Media) (d *model.MediaDeta
 			artist = who.Artists[0]
 		}
 		query := "recording:" + quoted(plainTitle(who.Title)) + " AND artist:" + quoted(artist)
-		if err = look(query + " AND status:official"); err == nil && len(list) == 0 {
-			err = look(query)
+		// A famous song has hundreds of recordings, and only the first hundred come: first those as long as this one, on a proper record.
+		narrow := fmt.Sprintf(" AND status:official AND dur:[%.0f TO %.0f]", max(0, m.Length-tooFar)*1000, (m.Length+tooFar)*1000)
+		if !slices.Contains(versionOf(&who), "live") {
+			narrow += " AND primarytype:(album OR single OR ep)"
 		}
-		if err != nil {
-			return
+		for _, q := range []string{query + narrow, query} {
+			if err = look(q); err != nil {
+				return
+			}
+			if best, year, d.Sure = choose(&who, list, heard); best != nil {
+				break
+			}
 		}
-		if best, year, d.Sure = choose(&who, list, heard); best == nil && len(sounds) > 0 {
+		if best == nil && len(sounds) > 0 {
 			best, year = &sounds[0], ""
 		}
 		if d.How == "" {
@@ -515,13 +531,14 @@ func (a *App) recognize(ctx context.Context, m *model.Media) (d *model.MediaDeta
 			set("title", "", full.Title)
 		}
 	}
+	r := bestRelease(full.Releases, m.Album)
+	good := r != nil && r.proper(m)
 	if before(full.First, year) {
 		year = full.First
 	}
-	if y := Clip(year, 4); len(y) == 4 {
+	if y := Clip(year, 4); len(y) == 4 && good {
 		set("year", m.Year, y)
 	}
-	r := bestRelease(full.Releases, m.Album)
 	if m.Genre == "" {
 		var group, artists []mbGenre
 		if r != nil {
@@ -542,7 +559,8 @@ func (a *App) recognize(ctx context.Context, m *model.Media) (d *model.MediaDeta
 	if len(full.ISRCs) > 0 {
 		set("isrc", m.ISRC, full.ISRCs[0])
 	}
-	if r == nil || r.worth(m.Album) < 1 { // a concert recorded by somebody says nothing about the record
+	if !good {
+		d.Sure = false
 		return
 	}
 	set("album", m.Album, r.Title)
@@ -615,7 +633,7 @@ func (a *App) recognizeSound(ctx context.Context, m *model.Media) ([]mbCandidate
 		}
 		for _, x := range r.Recordings {
 			c := scored{mbCandidate{ID: x.ID, Title: x.Title, Length: x.Duration * 1000}, r.Score + math.Log10(float64(1+x.Sources))}
-			if x.Title == "" || x.Duration > 0 && math.Abs(x.Duration-m.Length) > 12 {
+			if x.Title == "" || x.Duration > 0 && math.Abs(x.Duration-m.Length) > tooFar {
 				continue
 			}
 			for _, y := range x.Artists {

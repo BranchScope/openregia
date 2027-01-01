@@ -105,7 +105,8 @@ Non cambia niente finché non accetti, e si riempiono solo le caselle vuote: que
 **Buono a sapersi**
 
 - MusicBrainz riceve il titolo, l'artista e il codice ISRC. AcoustID riceve un'impronta dei primi due minuti e la durata. Tutti e due vedono l'indirizzo internet del tuo server e il nome del programma, come qualunque sito, e nient'altro della radio.
-- L'anno è quello in cui quella registrazione è uscita la prima volta, non quello di una raccolta successiva.
+- L'anno è quello in cui quella registrazione è uscita la prima volta. Quando l'enciclopedia la conosce solo da una raccolta di vecchie canzoni, anno, album e copertina non vengono proposti.
+- L'enciclopedia è spesso troppo occupata per rispondere. OpenRegia aspetta e richiede. Dopo cinque errori di fila la ricerca si ferma, la pagina lo dice, e riparte da sola entro dieci minuti.
 - I generi sono in inglese. Se il tuo archivio usa già uno di quelli trovati viene proposto quello, scritto a modo tuo.
 - L'enciclopedia è scritta da persone: può sbagliare, e sa poco degli artisti piccoli o locali. Una registrazione può avere più codici ISRC: viene proposto il primo, quindi controllalo prima di un [borderò](reports.md) in cui conta.
 - Le copertine sono protette dal diritto d'autore, come la musica. L'archivio non dà una licenza per usarle.

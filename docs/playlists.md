@@ -105,7 +105,8 @@ Nothing changes until you accept, and only the empty boxes are filled: what you 
 **Good to know**
 
 - MusicBrainz receives the title, the artist and the ISRC code. AcoustID receives a fingerprint of the first two minutes and the length. Both see the internet address of your server and the name of the program, as any site does, and nothing else about the station.
-- The year is the one of the first time that recording came out, not of a later collection.
+- The year is the one of the first time that recording came out. When the encyclopedia knows it only from a collection of old songs, no year, album or cover is proposed.
+- The encyclopedia is often too busy to answer. OpenRegia waits and asks again. After five failures in a row the search stops, the page says so, and it starts again by itself within ten minutes.
 - Genres are in English. If your library already uses one of those found, that one is proposed, written your way.
 - The encyclopedia is written by people: it can be wrong, and knows little of small or local artists. A recording can have several ISRC codes: the first is proposed, so check it before a [report](reports.md) where it matters.
 - Covers are protected by copyright, like the music. The archive doesn't give a license for them.

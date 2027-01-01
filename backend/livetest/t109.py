@@ -28,12 +28,13 @@ class Book(http.server.BaseHTTPRequestHandler):
                 {"id":"best","score":100,"title":"Window","length":40100,"first-release-date":"2001","artist-credit":who("The Made Up"),"releases":[rel("best","Best of",more=["Compilation"],date="2001")]},
                 {"id":"window","score":97,"title":"Window","length":40200,"first-release-date":"1994-03-02","artist-credit":who("The Made Up"),"releases":[rel("best","Best of",more=["Compilation"],date="2001"),rel("album","Houses")]}]
             elif "Long One" in t: out=[{"id":"long","score":100,"title":"Long One","length":49000,"first-release-date":"2010","artist-credit":who("The Made Up"),"releases":[rel("single","Long One","Single",date="2010")]}]
+            elif "Old Hit" in t and "primarytype" not in t: out=[{"id":"old","score":100,"title":"Old Hit","length":40000,"first-release-date":"2010","artist-credit":who("The Made Up"),"releases":[rel("top","Top 1000","Other",["Compilation"],"2010")]}]
             return s.say({"recordings":out})
         if "/recording/" in p.path:
-            i=p.path.split("/")[-1]; T={"code":("Code Road","The Coded","1987","Roads",[]),"window":("Window","The Made Up","1994-03-02","Houses",["GBAAA9400001","GBAAA9400002"]),"long":("Long One","The Made Up","2010","Long One",[])}.get(i)
+            i=p.path.split("/")[-1]; T={"code":("Code Road","The Coded","1987","Roads",[]),"window":("Window","The Made Up","1994-03-02","Houses",["GBAAA9400001","GBAAA9400002"]),"old":("Old Hit","The Made Up","2010","Top 1000",["GBAAA7000001"]),"long":("Long One","The Made Up","2010","Long One",[])}.get(i)
             if not T: return s.say({"error":"Not Found"},404)
             work=[{"type":"performance","work":{"relations":[{"type":"composer","artist":{"name":"Ada Note"}}]}}] if i=="window" else []
-            return s.say({"id":i,"title":T[0],"first-release-date":T[2],"isrcs":T[4],"genres":[],"artist-credit":who(T[1],[{"name":"downtempo","count":1}]),"relations":work,"releases":[rel("single" if i=="long" else "album",T[3],"Single" if i=="long" else "Album",date=T[2])]})
+            return s.say({"id":i,"title":T[0],"first-release-date":T[2],"isrcs":T[4],"genres":[],"artist-credit":who(T[1],[{"name":"downtempo","count":1}]),"relations":work,"releases":[rel("top",T[3],"Other",["Compilation"],T[2]) if i=="old" else rel("single" if i=="long" else "album",T[3],"Single" if i=="long" else "Album",date=T[2])]})
         return s.say({"label-info":[{"label":{"name":"Made Up Records"}}]})
     def log_message(*a): pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("",9104),Book).serve_forever,daemon=True).start()
@@ -70,13 +71,14 @@ check("undo takes them back",undo() is True and track(win)["year"]=="" and track
 c.put(f"{S}/media/{win}",{"year":"1993","genre":"Mine"}); c.post(D+"/accept",{"tracks":[{"id":win}]}); m=track(win); check("what was written by hand stays",m["year"]=="1993" and m["genre"]=="Mine" and m["album"]=="Houses" and m["isrc"]=="GBAAA9400001",m); r=c.post(D+"/accept",{"tracks":[{"id":win}]}); check("not twice",c.status==400,r)
 
 print("== the whole library, in the background")
-c.post(S+"/media/batch",{"do":"delete","ids":[win]}); win=tone("window2",310,40,"title=Window (Remastered 2011)","artist=The Made Up","genre=trip hop"); code=tone("code",320,40,"title=code road","artist=Coded, The","TSRC=ZZTST9400001"); long=tone("long",330,40,"title=Long One","artist=The Made Up"); no=tone("unknown",340,40,"title=Nobody Knows","artist=Me"); short=tone("jingle",350,8,"title=Window","artist=The Made Up")
-mine={win,code,long,no,short}; check("the code is read from the file",track(code)["isrc"]=="ZZTST9400001",track(code)["isrc"]); s=c.get(D)["search"]; check("how many lack something",s["new"]>=4 and s["mode"]=="" and not s["key"],s)
+c.post(S+"/media/batch",{"do":"delete","ids":[win]}); win=tone("window2",310,40,"title=Window (Remastered 2011)","artist=The Made Up","genre=trip hop"); code=tone("code",320,40,"title=code road","artist=Coded, The","TSRC=ZZTST9400001"); long=tone("long",330,40,"title=Long One","artist=The Made Up"); no=tone("unknown",340,40,"title=Nobody Knows","artist=Me"); old=tone("old",345,40,"title=Old Hit","artist=The Made Up"); short=tone("jingle",350,8,"title=Window","artist=The Made Up")
+mine={win,code,long,no,old,short}; check("the code is read from the file",track(code)["isrc"]=="ZZTST9400001",track(code)["isrc"]); s=c.get(D)["search"]; check("how many lack something",s["new"]>=4 and s["mode"]=="" and not s["key"],s)
 Book.at.clear(); Book.seen.clear(); Book.busy=1; c.post(D+"/search",{"mode":"once"}); s=c.get(D)["search"]; check("it runs",s["mode"]=="once" and s["total"]>=4,s); s=wait(lambda: c.get(D)["search"]["mode"]=="" and idle(),600,1); check("it ends, also when they were busy for a moment",bool(s) and not s["error"] and s["new"]==0,c.get(D)["search"])
 gaps=[y-x for x,y in zip(Book.at,Book.at[1:])]; check("one question per second at most",min(gaps)>=1,min(gaps)); check("it says which program asks",all(u.startswith("OpenRegia/") and "github.com/BranchScope/openregia" in u for p_,u in Book.seen if not p_.startswith("/there")),Book.seen[:2])
 check("and nothing of the station",not any("demo" in p_.lower() or "Lacking" in p_ or "station" in p_ for p_,_ in Book.seen),Book.seen[:4])
-o=names(); check("proposals",mine&set(o)=={win,code,long},{k:v["title"] for k,v in o.items()}); check("not found",no in names("none") and short not in names("none"))
+o=names(); check("proposals",mine&set(o)=={win,code,long,old},{k:v["title"] for k,v in o.items()}); check("not found",no in names("none") and short not in names("none"))
 check("a remaster is the same song: no doubt, with the genre it had",o[win]["details"]["sure"] and "genre" not in o[win]["details"]["fields"],o[win]["details"]); check("by its code",o[code]["details"]["how"]=="code" and o[code]["details"]["sure"] and o[code]["details"]["fields"]["year"]=="1987",o[code]["details"]); check("nine seconds apart: to check",not o[long]["details"]["sure"] and o[long]["details"]["fields"]["year"]=="2010" and not o[long]["details"]["cover"],o[long]["details"])
+x=o[old]["details"]; check("known only from a collection: no year, no record, to check",not x["sure"] and not {"year","album","label"}&set(x["fields"]) and not x["cover"] and x["fields"]["isrc"]=="GBAAA7000001",x); check("first those as long as this one, on a proper record",any("dur:[28" in p_ and "primarytype" in p_ and "status:official" in p_ for p_,_ in Book.seen),Book.seen[:3])
 g=o[code]["details"]["fields"]["genre"]; check("the genre as the library writes it",g=="trip hop",g)
 n=c.get(D)["counts"]; check("counted",n["open"]>=3 and n["sure"]>=2,n)
 
