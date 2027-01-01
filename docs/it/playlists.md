@@ -20,6 +20,7 @@ Con **Mixa i brani come un DJ** acceso, OpenRegia trova la velocità e la tonali
 - Funziona con la musica dal ritmo costante, come house, techno, disco e molto pop. Dove il ritmo cambia, o le velocità sono troppo lontane, i brani si incrociano come sempre.
 - **Nessun brano viene accelerato o rallentato**: il suono resta quello dei tuoi file. Per questo i due brani suonano insieme per qualche secondo, e non per un minuto.
 - I limiti sulle ripetizioni di brani e artisti restano gli stessi. Più musica c'è nella playlist, migliore è la scelta.
+- Con pochi artisti, il tempo prima che uno di loro ritorni si accorcia. Lo stesso artista non passa mai due volte di fila, finché nella playlist c'è qualcun altro che non è appena passato _(dalla versione 1.12.1)_.
 - Ogni brano si misura una volta sola, uno alla volta e con la priorità più bassa: qualche secondo l'uno.
 - Se le dissolvenze sono spente, nella pagina **Audio**, il mix non c'è.
 

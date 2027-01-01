@@ -4,6 +4,10 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 
 ## 1.12.1
 
+**The same artist, twice in a row**
+
+- 🎶 With few artists in a playlist, one of them could play twice in a row: with eight artists it happened about 7 times out of 100. Now somebody else comes in between, as long as there is somebody who has not just played, and every track still plays as often as the others
+
 **What you write about a track reaches the file**
 
 - 🏷️ Ogg and Opus files with a cover take your changes. Before, OpenRegia said that they could not be written, and the file kept the old details
@@ -23,6 +27,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 - 🈶 Stations, custom fields, storages and HLS qualities can have names in any alphabet: Japanese, Arabic, Greek. Before, some gave an error or an empty address
 - 🧹 Deleting a custom field also deletes what was written in it, in every track
 - ⚡ With a hundred thousand tracks, **Transitions** open in half a second instead of six, and the **Dress rehearsal** in less than half
+- 🎛️ On a phone the length written on a jingle button can be read, also in the sun
 - 🇩🇪 In German, nouns keep their capital letter in the middle of a sentence
 
 We also tried to go straight to this version from 1.1, 1.4, 1.7, 1.9 and 1.11, each with its music, people and playlists: everything is there, and the radio plays.

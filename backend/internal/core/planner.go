@@ -366,6 +366,13 @@ func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
 			list = again
 		}
 	}
+	if !once && p.roundEnds(pl, list, at) {
+		p.items.Reset(pl, at)
+		pl.QueueResetAt = at
+		if again := p.songs(pl, at, once); len(again) > 0 {
+			list = again
+		}
+	}
 	if aged {
 		if list = p.spaced(pl, list, at); len(list) == 0 {
 			return nil
@@ -396,6 +403,18 @@ func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
 		}
 		return []pick{k}
 	}
+}
+
+// roundEnds tells that the round may as well start again: the few tracks left are all of the artist who has just played, and
+// somebody else in the playlist has rested enough.
+func (p *planner) roundEnds(pl *model.Playlist, list []plItem, at time.Time) bool {
+	if len(list) > 3 || pl.Order != model.OrderShuffle || pl.IsJingle || !pl.AvoidDuplicates || p.dup <= 0 || slices.ContainsFunc(list, func(it plItem) bool { return !p.sameArtist(it) }) {
+		return false
+	}
+	h := p.lately()
+	return slices.ContainsFunc(p.recent, func(x played) bool {
+		return x.PlaylistID == pl.ID && !x.Jingle && x.At.After(pl.QueueResetAt) && p.rested(h.song, x.SongID, at) && !p.sameArtist(plItem{Artists: x.Artists})
+	})
 }
 
 // choose avoids repeating track and artist within the configured window. When that is not
@@ -429,7 +448,7 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 	}
 	good := func(it plItem) bool { return p.may(pl, h, it, at) }
 	rested := func(it plItem) bool { return p.rested(h.song, it.SongID, at) }
-	if it, ok := mixed(good, rested); ok {
+	if it, ok := mixed(good, func(it plItem) bool { return rested(it) && !p.sameArtist(it) }, rested); ok {
 		return it, mixNote(it)
 	}
 	for _, it := range list {
@@ -437,13 +456,31 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 			return it, i18n.Note("track_and_artist_not_heard_recently")
 		}
 	}
-	for _, it := range list {
-		if rested(it) {
-			return it, i18n.Note("artist_heard_recently_new_track")
+	// Few artists in the playlist: the time between two tracks of the same one gets shorter, and only at the end it is none.
+	for part := time.Duration(2); part <= 8; part *= 2 {
+		for _, it := range list {
+			if rested(it) && !slices.ContainsFunc(it.who(), func(a string) bool {
+				t, ok := h.artist[artistKey(a)]
+				return ok && at.Sub(t) < p.dup/part
+			}) {
+				return it, i18n.Note("artist_heard_recently_new_track")
+			}
+		}
+	}
+	for _, same := range []bool{false, true} {
+		for _, it := range list {
+			if rested(it) && p.sameArtist(it) == same {
+				return it, i18n.Note("artist_heard_recently_new_track")
+			}
 		}
 	}
 	best := append([]plItem(nil), list...)
-	sort.SliceStable(best, func(i, j int) bool { return h.song[best[i].SongID].Before(h.song[best[j].SongID]) })
+	sort.SliceStable(best, func(i, j int) bool {
+		if a, b := p.sameArtist(best[i]), p.sameArtist(best[j]); a != b && pl.Order == model.OrderShuffle {
+			return b
+		}
+		return h.song[best[i].SongID].Before(h.song[best[j].SongID])
+	})
 	return best[0], i18n.Note("every_track_is_recent_chose")
 }
 
