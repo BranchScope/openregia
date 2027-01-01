@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sort"
 	"time"
+	_ "time/tzdata" // the system in the image knows only the newest name of a zone, and browsers use the old ones too: Asia/Calcutta, Europe/Kiev
 
 	"openregia/internal/model"
 )

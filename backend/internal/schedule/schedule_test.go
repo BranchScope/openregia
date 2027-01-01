@@ -1,6 +1,8 @@
 package schedule
 
 import (
+	"os"
+	"os/exec"
 	"testing"
 	"time"
 
@@ -110,6 +112,23 @@ func TestEveryHourWhenTheClocksChange(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+// Chrome calls India, Ukraine, Argentina and others with their old names, which the system in the image does not have.
+func TestTheNamesThatBrowsersUse(t *testing.T) {
+	if os.Getenv("GOROOT") != "/nowhere" { // Go has the old names, and is not in the image either: the test starts again without it
+		cmd := exec.Command(os.Args[0], "-test.run=^TestTheNamesThatBrowsersUse$")
+		cmd.Env = []string{"GOROOT=/nowhere"}
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s", out)
+		}
+		return
+	}
+	for _, name := range []string{"Asia/Calcutta", "Asia/Katmandu", "Asia/Saigon", "Asia/Rangoon", "Europe/Kiev", "America/Buenos_Aires", "America/Indianapolis", "Atlantic/Faeroe", "US/Pacific"} {
+		if _, err := time.LoadLocation(name); err != nil {
+			t.Error(err)
 		}
 	}
 }
