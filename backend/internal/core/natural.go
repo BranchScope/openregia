@@ -113,6 +113,7 @@ func (a *App) prepareNatural(ctx context.Context) error {
 		n.done, n.err = make(chan struct{}), nil
 		n.got.Store(0)
 		go func() {
+			defer caught("natural")
 			err := a.downloadNatural()
 			if err != nil {
 				slog.Warn("the natural voices", "err", err)

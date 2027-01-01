@@ -80,6 +80,7 @@ var measuringPractice sync.Mutex
 
 // measurePractices does those that wait, and those that a restart interrupted.
 func (a *App) measurePractices() {
+	defer caught("practice")
 	measuringPractice.Lock()
 	defer measuringPractice.Unlock()
 	for a.ctx.Err() == nil {

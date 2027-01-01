@@ -134,6 +134,7 @@ func (a *App) copyAll(ctx context.Context, src, dst storage.Driver, p *Transfer)
 	for range 4 {
 		wg.Add(1)
 		go func() {
+			defer caught("transfer")
 			defer wg.Done()
 			for i := range jobs {
 				var err error
@@ -237,6 +238,7 @@ func (a *App) MoveStorage(id, to uint) error {
 	}
 	a.DB.Model(&model.StorageLocation{}).Where("id = ?", id).Update("move_to", to)
 	go func() {
+		defer caught("transfer")
 		err := a.move(ctx, id, to, p)
 		if a.ctx.Err() != nil {
 			return // shutting down: it goes on at the next start
@@ -387,6 +389,7 @@ func (a *App) MirrorAll() {
 
 // Mirror brings the second copy of a storage up to date.
 func (a *App) Mirror(id uint) {
+	defer caught("transfer")
 	var l model.StorageLocation
 	if a.DB.First(&l, id).Error != nil || l.MirrorID == 0 {
 		return

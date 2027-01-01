@@ -319,6 +319,7 @@ func (a *App) nightTell(n *nightNotes) {
 
 // checkHeard is for the version that has just arrived: the stations that were on air must be heard again.
 func (a *App) checkHeard() {
+	defer caught("night")
 	n := readNight()
 	if n.Last == nil || n.Last.Result != "" || n.Last.Version != Version {
 		return
@@ -328,6 +329,7 @@ func (a *App) checkHeard() {
 	done := make(chan struct{})
 	for i, id := range n.Last.Stations {
 		go func() {
+			defer caught("night")
 			defer func() { done <- struct{}{} }()
 			if e := a.Engine(id); !e.heardAgain(a.ctx, jobs) {
 				silent[i] = cmp.Or(e.Current().Name, utoa(id))

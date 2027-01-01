@@ -169,6 +169,7 @@ func (a *App) askWords(key string, precise bool, file func() (string, func(), er
 		return nil
 	}
 	go func() {
+		defer caught("clips")
 		defer a.clips.mine()()
 		end(a.listen(a.ctx, key, precise, file, set, nil))
 	}()
@@ -684,6 +685,7 @@ func (a *App) ClipPath(id uint) string { return a.Path("clips", utoa(id)+".mp4")
 // MakeClip draws the video of a piece of a recording. Words are in seconds of the recording.
 func (a *App) MakeClip(c *model.Clip) {
 	go func() {
+		defer caught("clips")
 		defer a.clips.mine()()
 		set := func(v map[string]any) {
 			a.DB.Model(&model.Clip{}).Where("id = ?", c.ID).Updates(v)

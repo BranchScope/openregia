@@ -209,6 +209,7 @@ func (a *App) RemakeJingles(station uint, user *model.User) error {
 	ctx, change := WithChange(a.ctx, "station:media")
 	with := a.With(ctx)
 	go func() {
+		defer caught("jingles")
 		for _, j := range todo {
 			one, cancel := context.WithTimeout(ctx, 4*time.Minute)
 			err := with.MakeJingle(one, j)

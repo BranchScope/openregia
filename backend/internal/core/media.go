@@ -230,6 +230,7 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 		sem <- struct{}{}
 		wg.Add(1)
 		go func() {
+			defer caught("media")
 			defer func() { <-sem; wg.Done() }()
 			if _, err := a.ImportFile(id, j.info.Path); err != nil {
 				mu.Lock()

@@ -96,6 +96,7 @@ func (a *App) hookListeners() {
 			c.SetRecord(0)
 		} else {
 			go func() {
+				defer caught("listen")
 				l := a.describe(c)
 				if level == "anonymous" { // hash that changes every day, no address saved
 					l.IP, l.City, l.Lat, l.Lon = "", "", 0, 0
@@ -109,6 +110,7 @@ func (a *App) hookListeners() {
 	}
 	a.Hub.OnDisconnect = func(c *stream.Client) {
 		go func() {
+			defer caught("listen")
 			if id := c.Record(); id != 0 {
 				a.DB.Model(&model.Listener{}).Where("id = ?", id).Updates(map[string]any{"ended_at": time.Now(), "bytes": c.Bytes.Load()})
 			}

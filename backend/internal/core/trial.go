@@ -185,6 +185,7 @@ func (a *App) StartTrial() error {
 	}
 	a.trying.Store(&TrialWork{Kind: "backup", Step: "reading"})
 	go func() {
+		defer caught("trial")
 		defer leave()
 		a.tryBackups(ctx, true)
 	}()

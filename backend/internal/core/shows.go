@@ -72,6 +72,7 @@ func (a *App) alertShows() {
 
 // alertLive tells who follows the show of a DJ that the DJ is on air. Coming back after a drop is not a new start.
 func (e *Engine) alertLive(streamer uint) {
+	defer caught("shows")
 	var list []model.Show
 	e.app.DB.Where("station_id = ? AND is_enabled AND alerts AND streamers @> ?::jsonb", e.id, "["+utoa(streamer)+"]").Find(&list)
 	for _, sh := range list {

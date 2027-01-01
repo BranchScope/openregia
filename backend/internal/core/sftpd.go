@@ -127,11 +127,13 @@ func (a *App) sftpConn(c net.Conn, cfg *ssh.ServerConfig) {
 			return
 		}
 		go func() {
+			defer caught("sftpd")
 			for r := range rq {
 				_ = r.Reply(r.Type == "subsystem" && len(r.Payload) > 4 && string(r.Payload[4:]) == "sftp", nil)
 			}
 		}()
 		go func() {
+			defer caught("sftpd")
 			defer ch.Close()
 			h := &jail{root: root, changed: changed.Touch}
 			srv := sftp.NewRequestServer(ch, sftp.Handlers{FileGet: h, FilePut: h, FileCmd: h, FileList: h})

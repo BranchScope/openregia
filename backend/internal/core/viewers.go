@@ -69,6 +69,7 @@ func (a *App) sampleViewers() {
 		id := e.id
 		wg.Add(1)
 		go func() {
+			defer caught("viewers")
 			defer wg.Done()
 			total, any := 0, false
 			seen := func(kind string, ref uint, name string, v Viewers) {

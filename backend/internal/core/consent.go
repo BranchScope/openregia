@@ -157,6 +157,7 @@ func (a *App) Withdraw(g *model.GuestConsent, use string) (gone []string, err er
 
 // WasThere adds a live show to those of some guests.
 func (a *App) WasThere(guests []uint, session uint) {
+	defer caught("consent")
 	a.DB.Exec(`UPDATE guest_consents SET sessions = sessions || to_jsonb(?::bigint) WHERE id IN ? AND NOT sessions @> to_jsonb(?::bigint)`, session, guests, session)
 }
 

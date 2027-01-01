@@ -71,6 +71,7 @@ func (a *App) pollRelays() {
 	a.DB.Find(&rs)
 	for _, r := range rs {
 		go func() {
+			defer caught("relays")
 			s, err := a.fetchRelay(&r)
 			if err != nil {
 				s = relayStat{Err: Explain(err)}

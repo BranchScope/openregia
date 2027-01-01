@@ -224,6 +224,7 @@ func (a *App) sendPush(s *model.PushSub, m PushMessage) (gone bool, err error) {
 
 // alert writes to whoever asked to know when a show starts, each in their own language.
 func (a *App) alert(st *model.Station, sh *model.Show) {
+	defer caught("push")
 	id := utoa(sh.ID)
 	a.tell(st.ID, followsShow, sh.ID, func(lang string) PushMessage {
 		return PushMessage{Title: sh.Name, Body: i18n.T(lang, "on_air_now_on_station", "station", st.Name), Icon: "/api/public/" + st.ShortName + "/shows/" + id + "/art.jpg", URL: "/" + st.ShortName + "/show/" + id, Tag: "show-" + id}

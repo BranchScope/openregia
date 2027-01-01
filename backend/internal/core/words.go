@@ -788,6 +788,7 @@ func (a *App) WriteWords(station uint, h model.WordsHunt) error {
 }
 
 func (a *App) resumeWords() {
+	defer caught("words")
 	var ids []uint
 	a.DB.Model(&model.Station{}).Where("words->>'mode' <> ''").Order("id").Pluck("id", &ids)
 	for _, id := range ids {
@@ -797,6 +798,7 @@ func (a *App) resumeWords() {
 
 // writeWords goes through what has no words yet, the newest first, while nobody is live and the processor has room.
 func (a *App) writeWords(station uint) {
+	defer caught("words")
 	if able, _, _ := a.Hears(); !able || !wordsDesk.lock(station) {
 		return
 	}

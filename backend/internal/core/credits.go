@@ -60,6 +60,7 @@ func (a *App) LookUpCredits(station uint, media []uint) {
 	l := &Lookup{Running: true, Total: len(media)}
 	a.lookups.now[station] = l
 	go func() {
+		defer caught("credits")
 		a.lookups.turn.Lock()
 		defer a.lookups.turn.Unlock()
 		wrong := 0

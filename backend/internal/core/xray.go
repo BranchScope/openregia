@@ -74,6 +74,7 @@ func (a *App) SetXray(storage uint, mode string) error {
 }
 
 func (a *App) resumeXrays() {
+	defer caught("xray")
 	var ids []uint
 	a.DB.Model(&model.StorageLocation{}).Where("xray <> ''").Order("id").Pluck("id", &ids)
 	for _, id := range ids {
@@ -82,6 +83,7 @@ func (a *App) resumeXrays() {
 }
 
 func (a *App) takeXrays(storage uint) {
+	defer caught("xray")
 	if !raying.lock(storage) {
 		return
 	}

@@ -215,6 +215,7 @@ func (a *App) TellSponsor(d *model.SponsorDoor, x *model.SponsorAsk) {
 		lines = append(lines, s)
 	}
 	go func() {
+		defer caught("sponsor")
 		name := e.Station().Name
 		if err := e.mailMonth(d.Mail, lang, i18n.T(lang, title, "station", name), lines, i18n.T(lang, "open_your_page"), e.DoorURL(d), i18n.T(lang, "why_this_mail_answer", "station", name)); err != nil {
 			slog.Warn("the answer to a sponsor did not leave", "sponsor", d.CampaignID, "error", err)

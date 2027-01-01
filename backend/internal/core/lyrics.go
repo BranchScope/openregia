@@ -52,6 +52,7 @@ func (a *App) lyricsOf(m *model.Media, online bool, ready func()) []video.Line {
 	d.busy[m.ID] = true
 	track := *m
 	go func() {
+		defer caught("lyrics")
 		defer func() { d.mu.Lock(); delete(d.busy, track.ID); d.mu.Unlock() }()
 		d.one.Lock()
 		defer d.one.Unlock()

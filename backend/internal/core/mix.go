@@ -274,6 +274,7 @@ func (a *App) measureLater(id uint) {
 
 // MeasureMissing queues all of those a playlist needs.
 func (a *App) MeasureMissing() {
+	defer caught("mix")
 	if len(a.Jobs.measure) > 0 {
 		return
 	}

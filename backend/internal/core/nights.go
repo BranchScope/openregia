@@ -166,6 +166,7 @@ func EventLine(v *model.Event, lang string, loc *time.Location, now time.Time) s
 }
 
 func (a *App) tellEvent(st *model.Station, v *model.Event, body func(lang string) string) {
+	defer caught("nights")
 	id := utoa(v.ID)
 	a.tell(st.ID, followsEvent, v.ID, func(lang string) PushMessage {
 		return PushMessage{Title: v.Title, Body: body(lang), Icon: "/api/public/" + st.ShortName + "/agenda/" + id + "/art.jpg", URL: "/" + st.ShortName + "/event/" + id, Tag: "event-" + id, Life: max(30*time.Minute, time.Until(v.StartsAt))}

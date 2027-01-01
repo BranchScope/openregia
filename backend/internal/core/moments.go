@@ -1047,6 +1047,7 @@ func (a *App) GoBack(w Back) error {
 		return i18n.Err("a_backup_is_already_running")
 	}
 	go func() {
+		defer caught("moments")
 		got, file, err := a.goBack(w)
 		x := &MomentsWork{Step: "done", Got: &got, File: file}
 		if err != nil {

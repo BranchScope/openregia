@@ -201,6 +201,7 @@ func (a *App) EyesChanged() {
 
 // watchRadio looks at the radio of somebody else until nobody wants it any more.
 func (a *App) watchRadio(id uint) {
+	defer caught("eyes")
 	l := &eye.Lookout{Client: a.outside(0), Agent: eye.Agent + Version, FFmpeg: "ffmpeg"}
 	for {
 		var x model.Eye

@@ -165,6 +165,7 @@ func (e *Engine) MonthURL(key, month, lang string) string {
 
 // PostMonths sends what has to leave. Every five minutes, and a minute after the start.
 func (a *App) PostMonths() {
+	defer caught("monthpost")
 	a.posting.Lock()
 	defer a.posting.Unlock()
 	posts := a.monthly.get(time.Hour, func() (l []model.MonthPost, err error) {

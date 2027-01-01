@@ -370,6 +370,7 @@ func Render(lang, tpl, trigger string, np *NowPlaying) string {
 
 // Fire notifies every integration interested in an event.
 func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
+	defer caught("webhooks")
 	a.automate(station, trigger, np, nil)
 	var hooks []model.Webhook
 	a.DB.Where("station_id = ? AND is_enabled", station).Find(&hooks)
@@ -389,6 +390,7 @@ func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
 			np = a.Engine(station).NowPlaying()
 		}
 		go func() {
+			defer caught("webhooks")
 			done, ok := a.hooks.turn(h.ID, trigger == "periodic")
 			if !ok {
 				slog.Warn("an integration does not keep up: something was not sent", "name", h.Name, "type", h.Type, "event", trigger)

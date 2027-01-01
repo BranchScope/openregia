@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"crypto/md5"
 	"encoding/hex"
+	"log/slog"
 	"math/rand"
 	"os"
 	"path"
 	"regexp"
+	"runtime/debug"
 	"strings"
 	"time"
 	"unicode"
@@ -153,4 +155,11 @@ func Tail(p string, max int64) string {
 		}
 	}
 	return strings.ToValidUTF8(string(b), "?")
+}
+
+// caught goes after defer in a job that lives on its own: if it breaks, it ends there and the station goes on.
+func caught(where string) {
+	if r := recover(); r != nil {
+		slog.Error("internal error", "where", where, "err", r, "stack", string(debug.Stack()))
+	}
 }

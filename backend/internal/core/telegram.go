@@ -224,6 +224,7 @@ func (a *App) Tell(station uint, action string, text func(lang string) string) {
 }
 
 func (a *App) tellAll(who []chat, text func(lang string) string) {
+	defer caught("telegram")
 	for _, wait := range append([]time.Duration{0}, tellAgain...) { // a notice is written once: when the line is down it must not get lost
 		select {
 		case <-a.ctx.Done():

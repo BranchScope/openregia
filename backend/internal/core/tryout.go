@@ -166,6 +166,7 @@ func (x *Tryout) start(ctx context.Context, t EarTrial, over func()) (err error)
 		return err
 	}
 	go func() {
+		defer caught("tryout")
 		defer over()
 		last := ""
 		for l := bufio.NewScanner(said); l.Scan(); {

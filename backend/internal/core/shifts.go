@@ -158,6 +158,7 @@ func (a *App) tellShift(x *model.Shift, but uint, text func(lang, when string) s
 }
 
 func (a *App) tellDJ(c *model.DJChat, text string) {
+	defer caught("shifts")
 	b := a.TelegramBot()
 	if b.Token == "" {
 		return

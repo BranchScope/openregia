@@ -428,6 +428,7 @@ func (a *App) runStandby(s *Standby) {
 				select {
 				case copies <- struct{}{}:
 					go func() {
+						defer caught("standby")
 						defer func() { <-copies }()
 						if a.CopyMain(ctx) != nil {
 							time.Sleep(time.Minute)
@@ -669,6 +670,7 @@ func (a *App) giveBack(ctx context.Context) {
 }
 
 func (a *App) tellAdmins(subject, text string) {
+	defer caught("standby")
 	if !a.MailReady() {
 		return
 	}

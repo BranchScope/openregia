@@ -394,6 +394,7 @@ loop:
 	if rec != nil {
 		close(rec.in)
 		go func() {
+			defer caught("live")
 			<-rec.done
 			if e.saveRecording(sess, s, rec.f.Name(), liveExt(ctype)) != nil {
 				e.app.later(cutFile{"rec", sess.ID, rec.f.Name()})

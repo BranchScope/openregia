@@ -482,6 +482,7 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 }
 
 func (e *Engine) StopProc() {
+	defer caught("engine")
 	e.pmu.Lock()
 	e.want = false
 	cmd, done := e.cmd, e.exited

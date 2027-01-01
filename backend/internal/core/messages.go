@@ -65,6 +65,7 @@ func (a *App) VoiceMessage(ctx context.Context, m *model.StudioMessage, sent str
 
 // writeDown adds the words of a voice message, once they are ready.
 func (a *App) writeDown(m model.StudioMessage) {
+	defer caught("messages")
 	defer a.clips.mine()()
 	_, fast, precise := a.Hears()
 	words := ""

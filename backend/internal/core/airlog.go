@@ -391,6 +391,7 @@ func (a *App) tight(storageID uint) bool { free, _ := a.AirFree(storageID); retu
 
 // sendAir takes the files that are ready to their storage. Those that cannot leave wait here.
 func (a *App) sendAir() {
+	defer caught("airlog")
 	if !a.airSending.TryLock() {
 		return
 	}
@@ -552,6 +553,7 @@ func (e *Engine) AirCut(ctx context.Context, from, to time.Time, w io.Writer) er
 		return err
 	}
 	go func() {
+		defer caught("airlog")
 		defer in.Close()
 		at := from
 		quiet := func(until time.Time) error {

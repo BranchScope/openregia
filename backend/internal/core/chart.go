@@ -232,6 +232,7 @@ func (e *Engine) AirChart(w *model.ChartWeek) error {
 
 // AirChartLater is AirChart for whoever cannot wait for the voice.
 func (e *Engine) AirChartLater(w *model.ChartWeek) {
+	defer caught("chart")
 	e.safely(func() {
 		if err := e.AirChart(w); err != nil {
 			slog.Warn("the weekly chart is not on air", "station", e.id, "err", err)

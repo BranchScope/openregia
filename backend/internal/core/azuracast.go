@@ -96,6 +96,7 @@ func (a *App) MoveFromAzuraCast(r io.Reader, by *model.User) error {
 		return err
 	}
 	go func() {
+		defer caught("azuracast")
 		defer os.RemoveAll(dir)
 		err := a.settle(a.ctx, db, dir, by)
 		moved(func(m *Move) {

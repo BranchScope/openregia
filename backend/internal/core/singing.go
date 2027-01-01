@@ -167,6 +167,7 @@ func (a *App) LookForSinging(storage uint, mode string) error {
 }
 
 func (a *App) resumeSinging() {
+	defer caught("singing")
 	var ids []uint
 	a.DB.Model(&model.StorageLocation{}).Where("singing <> ''").Order("id").Pluck("id", &ids)
 	for _, id := range ids {
@@ -175,6 +176,7 @@ func (a *App) resumeSinging() {
 }
 
 func (a *App) findSinging(storage uint) {
+	defer caught("singing")
 	if !listening.lock(storage) {
 		return
 	}

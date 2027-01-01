@@ -74,6 +74,7 @@ func (a *App) Doubles(storage uint, mode string) error {
 
 // resumeDoubles goes on where the searches were left, and takes care of the tracks that have arrived since.
 func (a *App) resumeDoubles() {
+	defer caught("doubles")
 	var ids []uint
 	a.DB.Model(&model.StorageLocation{}).Where("doubles <> ''").Order("id").Pluck("id", &ids)
 	for _, id := range ids {
@@ -82,6 +83,7 @@ func (a *App) resumeDoubles() {
 }
 
 func (a *App) findDoubles(storage uint) {
+	defer caught("doubles")
 	if !hunting.lock(storage) {
 		return
 	}

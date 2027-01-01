@@ -117,6 +117,7 @@ func (a *App) stopCleaning(rec uint) {
 
 // cleanRecordings makes the copies that somebody asked for, until there are no more.
 func (a *App) cleanRecordings() {
+	defer caught("cleaned")
 	c := &a.cleaning
 	c.mu.Lock()
 	defer c.mu.Unlock()

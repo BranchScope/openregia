@@ -140,6 +140,7 @@ func (a *App) AskDetails(storage uint, ids []uint) (int64, error) {
 }
 
 func (a *App) resumeDetails() {
+	defer caught("details")
 	var ids []uint
 	a.DB.Raw("SELECT id FROM storage_locations WHERE details <> '' UNION SELECT DISTINCT m.storage_id FROM media_details d JOIN media m ON m.id = d.media_id WHERE d.state = 'waiting' ORDER BY 1").Scan(&ids)
 	for _, id := range ids {
@@ -148,6 +149,7 @@ func (a *App) resumeDetails() {
 }
 
 func (a *App) seekDetails(storage uint) {
+	defer caught("details")
 	if !seeking.lock(storage) {
 		return
 	}
@@ -873,6 +875,7 @@ func (a *App) AcceptDetails(storage uint, yes []Answer, sure, tags bool) (int, e
 	if tags {
 		root := a.Jobs.app // the files are written afterwards, with what is true by then: also after an Undo
 		go func() {
+			defer caught("details")
 			for _, c := range changed {
 				var m model.Media
 				if root.ctx.Err() != nil || root.DB.First(&m, c.id).Error != nil {

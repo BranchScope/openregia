@@ -116,6 +116,7 @@ func (p *probed) of(a *App, m *model.Media) *audio.Format {
 	if p.id != m.ID {
 		p.id, p.file = m.ID, nil
 		go func() {
+			defer caught("transmission")
 			d, err := a.Driver(m.StorageID)
 			if err != nil {
 				return

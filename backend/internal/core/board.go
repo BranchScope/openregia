@@ -146,6 +146,7 @@ func (a *App) boardToUser(x *model.BoardItem, id uint, head func(lang string) st
 	} else if a.MailReady() {
 		lang := cmp.Or(u.Locale, a.Settings().Locale)
 		go func() {
+			defer caught("board")
 			if err := a.SendMail([]string{u.Email}, head(lang), text(lang)); err != nil {
 				slog.Warn("a message of the board did not leave", "user", id, "error", err)
 			}
