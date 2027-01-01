@@ -6,7 +6,6 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"net/netip"
 	"slices"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"golang.org/x/crypto/argon2"
+	"gorm.io/gorm"
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -159,7 +159,7 @@ func (a *App) NewSession(u *model.User, ip, ua string, full bool) (string, error
 
 func (a *App) SessionByToken(t string) (*model.Session, error) {
 	if t == "" {
-		return nil, errors.New("no session")
+		return nil, gorm.ErrRecordNotFound
 	}
 	var s model.Session
 	if err := a.DB.First(&s, "id = ? AND expires_at > ?", HashToken(t), time.Now()).Error; err != nil {
@@ -173,16 +173,13 @@ func (a *App) SessionByToken(t string) (*model.Session, error) {
 }
 
 func (a *App) UserByAPIKey(key string) (*model.User, error) {
-	id, secret, ok := strings.Cut(key, ":")
-	if !ok {
-		return nil, errors.New("invalid API key")
-	}
+	id, secret, _ := strings.Cut(key, ":")
 	var k model.ApiKey
 	if err := a.DB.First(&k, "id = ?", id).Error; err != nil {
-		return nil, errors.New("invalid API key")
+		return nil, err
 	}
 	if subtle.ConstantTimeCompare([]byte(k.Hash), []byte(HashToken(secret))) != 1 {
-		return nil, errors.New("invalid API key")
+		return nil, gorm.ErrRecordNotFound
 	}
 	if k.LastUsed == nil || time.Since(*k.LastUsed) > time.Minute {
 		a.DB.Model(&k).Update("last_used", time.Now())
