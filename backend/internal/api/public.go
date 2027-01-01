@@ -107,7 +107,7 @@ func stationPage(a *core.App, st *model.Station) map[string]any {
 	a.DB.Model(&model.Show{}).Where("station_id = ? AND is_enabled", st.ID).Count(&shows)
 	a.DB.Model(&model.Podcast{}).Where("station_id = ? AND is_enabled", st.ID).Count(&pods)
 	if st.EnableOnDemand {
-		a.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
+		a.DB.Model(&model.Media{}).Select("1").Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Limit(1).Scan(&od) // one is enough to show the list
 	}
 	return map[string]any{"standby": a.StandbyAddress(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
 		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "shows": shows, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink}

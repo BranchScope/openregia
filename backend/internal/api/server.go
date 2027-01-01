@@ -13,6 +13,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync"
 	"uuid"
 
 	"gorm.io/gorm"
@@ -30,6 +31,7 @@ type Server struct {
 	mux    *http.ServeMux
 	routes []Route
 	limit  core.Limiter
+	lists  sync.Map // the beginning of the public lists of tracks: see publicSongs
 	rooms  rooms
 	remote remote
 }

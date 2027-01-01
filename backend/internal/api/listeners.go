@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -27,20 +28,49 @@ type songView struct {
 	Art    string  `json:"art"`
 }
 
+const firstSongs = 100 // what the page shows before anybody searches
+
+// songList is the beginning of a list, kept for a moment: everybody who opens the page asks for it, and it goes through the whole
+// library.
+type songList struct {
+	mu    sync.Mutex
+	at    time.Time
+	total int64
+	rows  []songView
+}
+
 func publicSongs(c *Ctx, flag string) error {
-	if c.Q("q") != "" && !c.S.limit.Allow("songs:"+c.Net(), 200, 10*time.Minute) {
-		return errSlow
+	q, from, n := c.Q("q"), c.QInt("offset", 0, 1<<30), c.QInt("limit", 50, firstSongs)
+	if q != "" || from > 0 {
+		if !c.S.limit.Allow("songs:"+c.Net(), 200, 10*time.Minute) {
+			return errSlow
+		}
+		total, rows := openSongs(c, flag, q, from, n)
+		return c.JSON(map[string]any{"total": total, "rows": rows})
 	}
-	q := searchMedia(c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+fmt.Sprintf(requestableSQL, flag), c.Station.MediaStorageID, c.Station.ID), c.Q("q"))
-	var total int64
+	v, _ := c.S.lists.LoadOrStore(flag+itoa(c.Station.ID), &songList{})
+	l := v.(*songList)
+	l.mu.Lock()
+	if time.Since(l.at) > 5*time.Second {
+		if l.total, l.rows = openSongs(c, flag, "", 0, firstSongs); c.R.Context().Err() == nil { // whoever left halfway has an empty list
+			l.at = time.Now()
+		}
+	}
+	total, rows := l.total, l.rows
+	l.mu.Unlock()
+	return c.JSON(map[string]any{"total": total, "rows": rows[:min(n, len(rows))]})
+}
+
+func openSongs(c *Ctx, flag, text string, from, n int) (total int64, out []songView) {
+	q := searchMedia(c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+fmt.Sprintf(requestableSQL, flag), c.Station.MediaStorageID, c.Station.ID), text)
 	q.Session(&gorm.Session{}).Count(&total)
 	var ms []model.Media
-	q.Order("lower(artist), lower(title), id").Limit(c.QInt("limit", 50, 100)).Offset(c.QInt("offset", 0, 1<<30)).Find(&ms)
-	out := []songView{}
+	q.Order("lower(artist), lower(title), id").Limit(n).Offset(from).Find(&ms)
+	out = []songView{}
 	for _, m := range ms {
 		out = append(out, songView{m.UniqueID, m.Title, m.Artist, m.Album, m.Length, fmt.Sprintf("/api/public/%s/art/%s?v=%d", c.Station.ShortName, m.UniqueID, m.ArtAt)})
 	}
-	return c.JSON(map[string]any{"total": total, "rows": out})
+	return total, out
 }
 
 func requestable(c *Ctx) error {
