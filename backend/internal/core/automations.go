@@ -11,6 +11,7 @@ import (
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/schedule"
 )
 
 // Automations: when something happens, do something. They use what is already there: the messages on Telegram, the
@@ -89,7 +90,7 @@ func (a *App) runClocks() {
 func lastClock(x *model.Automation, now, after time.Time) time.Time {
 	for d := now; ; d = d.AddDate(0, 0, -1) {
 		day := time.Date(d.Year(), d.Month(), d.Day(), 12, 0, 0, 0, d.Location())
-		t := strikes(day, x.Clock)
+		t := schedule.At(day, x.Clock)
 		if !t.After(after) {
 			return time.Time{}
 		}
@@ -97,26 +98,6 @@ func lastClock(x *model.Automation, now, after time.Time) time.Time {
 			return t
 		}
 	}
-}
-
-// strikes is when the clock shows an hour (HHMM) on a day. Once a year the clocks jump over an hour: what was due in it starts as
-// they jump. And once a year an hour comes twice: only the first counts.
-func strikes(day time.Time, clock int) time.Time {
-	t := time.Date(day.Year(), day.Month(), day.Day(), clock/100, clock%100, 0, 0, day.Location())
-	from, to := t.ZoneBounds()
-	if shown := t.Hour()*100 + t.Minute(); shown > clock {
-		return from
-	} else if shown < clock {
-		return to
-	}
-	if !from.IsZero() {
-		_, before := from.Add(-time.Second).Zone()
-		_, since := t.Zone()
-		if first := t.Add(time.Duration(since-before) * time.Second); first.Before(from) && first.Hour()*100+first.Minute() == clock {
-			return first
-		}
-	}
-	return t
 }
 
 // RunAutomation runs one now, to try it.

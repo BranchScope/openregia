@@ -152,7 +152,7 @@ const lastTrack = 6 * time.Minute
 func hours(from, to int, days []int, start, end string, day time.Time) (schedule.Occurrence, bool) {
 	if from == to { // all day
 		o, ok := schedule.OnDay(model.ScheduleItem{Days: days, StartDate: start, EndDate: end}, day)
-		o.End = time.Date(day.Year(), day.Month(), day.Day()+1, 0, 0, 0, 0, day.Location())
+		o.End = schedule.At(day.AddDate(0, 0, 1), 0)
 		return o, ok
 	}
 	return schedule.OnDay(model.ScheduleItem{StartTime: from, EndTime: to, Days: days, StartDate: start, EndDate: end}, day)

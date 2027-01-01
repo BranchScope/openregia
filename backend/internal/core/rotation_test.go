@@ -155,3 +155,22 @@ func TestAnnouncements(t *testing.T) {
 	}
 	t.Log(said)
 }
+
+// In Chile the clocks go forward at midnight: the day before still ends then, and the day itself does not begin in April.
+func TestAllDayWhenMidnightIsSkipped(t *testing.T) {
+	loc, err := time.LoadLocation("America/Santiago")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []struct{ at, from, to string }{
+		{"2026-09-05 23:30", "2026-09-05 00:00", "2026-09-06 01:00"},
+		{"2026-09-06 01:10", "2026-09-06 01:00", "2026-09-07 00:00"},
+		{"2026-09-06 23:30", "2026-09-06 01:00", "2026-09-07 00:00"},
+	} {
+		at, _ := time.ParseInLocation("2006-01-02 15:04", x.at, loc)
+		o, ok := hoursAt(0, 0, nil, "", "", at)
+		if a, b := o.Start.Format("2006-01-02 15:04"), o.End.Format("2006-01-02 15:04"); !ok || a != x.from || b != x.to {
+			t.Errorf("at %s: %v, from %s to %s instead of %s and %s", x.at, ok, a, b, x.from, x.to)
+		}
+	}
+}

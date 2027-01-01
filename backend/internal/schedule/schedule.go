@@ -21,18 +21,18 @@ type Occurrence struct {
 	Point      bool
 }
 
-// at is an hour of a day. When the clocks change, an hour that is skipped is the moment of the change, and one that happens twice
-// is the first of the two.
-func at(day time.Time, hhmm int) time.Time {
-	t := time.Date(day.Year(), day.Month(), day.Day(), hhmm/100, hhmm%100, 0, 0, day.Location())
+// At is an hour (HHMM) of a day. When the clocks change, an hour that is skipped is the moment of the change, and one that happens
+// twice is the first of the two.
+func At(day time.Time, hhmm int) time.Time {
+	wall := time.Date(day.Year(), day.Month(), day.Day(), hhmm/100, hhmm%100, 0, 0, time.UTC)
+	t := time.Date(wall.Year(), wall.Month(), wall.Day(), wall.Hour(), wall.Minute(), 0, 0, day.Location())
 	from, to := t.ZoneBounds()
-	if got := t.Hour()*100 + t.Minute(); got != hhmm%2400 {
-		if got > hhmm {
-			return from
-		}
+	switch got := time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), 0, 0, time.UTC); { // with its day: in Chile it is midnight that is skipped
+	case got.After(wall):
+		return from
+	case got.Before(wall):
 		return to
-	}
-	if from.IsZero() {
+	case from.IsZero():
 		return t
 	}
 	_, was := from.Add(-time.Second).Zone()
@@ -60,7 +60,7 @@ func OnDay(it model.ScheduleItem, day time.Time) (Occurrence, bool) {
 	if (it.StartDate != "" && key < it.StartDate) || (it.EndDate != "" && key > it.EndDate) {
 		return Occurrence{}, false
 	}
-	s := at(day, it.StartTime)
+	s := At(day, it.StartTime)
 	if it.StartTime == it.EndTime {
 		return Occurrence{Start: s, End: s.Add(PointWindow), Point: true}, true
 	}
@@ -68,7 +68,7 @@ func OnDay(it model.ScheduleItem, day time.Time) (Occurrence, bool) {
 	if it.EndTime < it.StartTime {
 		endDay = day.AddDate(0, 0, 1)
 	}
-	return Occurrence{Start: s, End: at(endDay, it.EndTime)}, true
+	return Occurrence{Start: s, End: At(endDay, it.EndTime)}, true
 }
 
 // Current returns the slot active at the instant now.

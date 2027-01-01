@@ -85,3 +85,31 @@ func TestTheNightTheClocksChange(t *testing.T) {
 		}
 	}
 }
+
+// Every quarter of an hour of the days around the changes, in zones with rules of their own (in some it is midnight that is
+// skipped): it is the first moment at which the clock on the wall shows that hour, or a later one when it never shows it.
+func TestEveryHourWhenTheClocksChange(t *testing.T) {
+	onTheWall := func(x time.Time) time.Time {
+		return time.Date(x.Year(), x.Month(), x.Day(), x.Hour(), x.Minute(), 0, 0, time.UTC)
+	}
+	for _, name := range []string{"Europe/Rome", "America/New_York", "America/Santiago", "America/Havana", "Atlantic/Azores", "Africa/Cairo", "Asia/Beirut", "Australia/Lord_Howe", "Pacific/Auckland", "America/St_Johns"} {
+		loc, err := time.LoadLocation(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, next := time.Date(2026, 1, 1, 0, 0, 0, 0, loc).ZoneBounds(); next.Year() < 2029; _, next = next.ZoneBounds() {
+			for d := -1; d <= 1; d++ {
+				noon := time.Date(next.Year(), next.Month(), next.Day()+d, 12, 0, 0, 0, loc)
+				for m := 0; m < 1440; m += 15 {
+					want := noon.Add(-30 * time.Hour)
+					for onTheWall(want).Before(time.Date(noon.Year(), noon.Month(), noon.Day(), 0, m, 0, 0, time.UTC)) {
+						want = want.Add(15 * time.Minute)
+					}
+					if got := At(noon, m/60*100+m%60); !got.Equal(want) {
+						t.Errorf("%s, %s %02d:%02d: %v instead of %v", name, noon.Format("2006-01-02"), m/60, m%60, got, want)
+					}
+				}
+			}
+		}
+	}
+}
