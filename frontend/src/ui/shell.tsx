@@ -332,12 +332,12 @@ function ThemeButton({ className }: { className?: string }) {
 function LockedNotice() {
   if (!useMe().data?.locked) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
-      <span>{t('some_keys_and_passwords_are_locked')}</span>
+    <section aria-labelledby="locked-notice" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+      <span id="locked-notice">{t('some_keys_and_passwords_are_locked')}</span>
       <Link className="font-semibold text-brand-ink hover:underline" to="/system/backups">
         {t('open_them')}
       </Link>
-    </div>
+    </section>
   )
 }
 
@@ -345,14 +345,14 @@ function LockedNotice() {
 function StandbyNotice() {
   if (!useStatus().data?.standby) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+    <section aria-labelledby="standby-notice" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
       <span>
-        <strong>{t('this_is_the_standby_server')}</strong> {t('make_changes_on_the_main_one')}
+        <strong id="standby-notice">{t('this_is_the_standby_server')}</strong> {t('make_changes_on_the_main_one')}
       </span>
       <Link className="font-semibold text-brand-ink hover:underline" to="/system/standby">
         {t('see_how_it_is_doing')}
       </Link>
-    </div>
+    </section>
   )
 }
 
@@ -362,14 +362,14 @@ function RestartNotice() {
   const st = s.overview?.station
   if (!st?.needs_restart || !s.overview?.status.running || !s.can('broadcast')) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+    <section aria-labelledby="restart-notice" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
       <span>
-        <strong>{t('some_changes_arent_on_air_yet')}</strong> {t('applying_them_causes_a_pause')}
+        <strong id="restart-notice">{t('some_changes_arent_on_air_yet')}</strong> {t('applying_them_causes_a_pause')}
       </span>
       <Button small variant="primary" icon={<RefreshCw className="size-4" />} busy={busy === 'r'} onClick={() => run('r', () => api.post(s.base + '/restart'), t('changes_on_air'))}>
         {t('apply_the_changes')}
       </Button>
-    </div>
+    </section>
   )
 }
 
