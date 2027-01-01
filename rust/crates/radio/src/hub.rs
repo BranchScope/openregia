@@ -1,6 +1,7 @@
 //! Who is listening, and to which address. The sound goes out from the process of the station: here people are counted, let in, and
 //! written down.
 
+use crate::together::{Guest, SECOND, THERE};
 use crate::{App, Noted, Result, agent, clean, clip, hash_token, refuse};
 use base::Time;
 use data::Listener;
@@ -50,6 +51,8 @@ struct Crowd {
     met: bool,
     people: BTreeMap<u64, Arc<Client>>,
     hls: HashMap<String, Arc<Client>>,
+    /// Who listens from the second server.
+    there: BTreeMap<u64, Arc<Client>>,
     away: HashSet<String>, // sent away from the automatic quality
     mounts: HashMap<String, MountState>,
     count: Option<(Counts, Arc<HashMap<String, Counts>>)>,
@@ -68,6 +71,11 @@ pub fn hash_of(ip: &str, agent: &str) -> String {
 }
 
 impl Client {
+    pub(crate) fn new(id: u64, hash: String, mount: String, ip: String, agent: String, started: Time, bytes: i64) -> Client {
+        let (record, seen) = (AtomicI64::new(0), Mutex::new(Instant::now()));
+        Client { id, mount, kind: "stream", ip, agent, hash, started, bytes: AtomicI64::new(bytes), tag: String::new(), record, seen }
+    }
+
     /// For one tap Safari opens the address twice, on iPhones and on Macs, and keeps both: they are one listener.
     pub(crate) fn record(&self) -> i64 {
         self.record.load(Ordering::Relaxed)
@@ -82,7 +90,8 @@ impl Crowd {
     /// Each listener once.
     fn each(&self) -> Vec<&Arc<Client>> {
         let mut seen = HashSet::new();
-        self.people.values().filter(|c| c.group().is_none_or(|g| seen.insert(g))).chain(self.hls.values()).collect()
+        let here = self.people.values().filter(|c| c.tag != SECOND && c.group().is_none_or(|g| seen.insert(g)));
+        here.chain(self.hls.values()).chain(self.there.values()).collect()
     }
 
     fn count(&mut self) -> (Counts, Arc<HashMap<String, Counts>>) {
@@ -165,6 +174,35 @@ impl Hub {
         self.with(station, |c| c.count().0)
     }
 
+    /// Those who take the sound from this server, without the ones of the second.
+    pub(crate) fn here(&self, station: i64) -> i64 {
+        self.with(station, |c| c.count().0.total - c.there.len() as i64)
+    }
+
+    /// Who listens from the second server now. It tells who came, and who left.
+    pub(crate) fn there(&self, station: i64, now: Vec<Guest>) -> (Vec<Arc<Client>>, Vec<Arc<Client>>) {
+        self.with(station, |c| {
+            let (mut came, mut old) = (vec![], std::mem::take(&mut c.there));
+            for g in now {
+                let id = g.id | THERE;
+                let x = match old.remove(&id).filter(|x| x.started == g.since) {
+                    Some(x) => {
+                        x.bytes.store(g.bytes, Ordering::Relaxed);
+                        x
+                    }
+                    None => {
+                        let x = g.client();
+                        came.push(x.clone());
+                        x
+                    }
+                };
+                c.there.insert(id, x);
+            }
+            c.count = None;
+            (came, old.into_values().collect())
+        })
+    }
+
     pub fn per_mount(&self, station: i64) -> Arc<HashMap<String, Counts>> {
         self.with(station, |c| c.count().1)
     }
@@ -237,7 +275,7 @@ impl App {
             seen: Mutex::new(Instant::now()),
         });
         let first = self.hub.with(station, |x| {
-            let first = c.group().is_none_or(|g| !x.people.values().any(|o| o.group() == Some(g)));
+            let first = c.tag != SECOND && c.group().is_none_or(|g| !x.people.values().any(|o| o.group() == Some(g)));
             x.people.insert(c.id, c.clone());
             x.count = None;
             first
@@ -256,10 +294,10 @@ impl App {
     }
 
     /// Writes down a new listener, and tells whoever wants to know.
-    fn arrived(&self, station: i64, c: Arc<Client>) {
+    pub(crate) fn arrived(&self, station: i64, c: Arc<Client>) {
         self.crowd_changed(station, "listener_gained");
         let s = self.settings();
-        if s.analytics_level == "none" {
+        if s.analytics_level == "none" || self.passive() {
             return;
         }
         let me = self.arc();
@@ -285,7 +323,7 @@ impl App {
         let (c, last) = self.hub.with(station, |x| {
             let c = x.people.remove(&id);
             x.count = None;
-            let last = c.as_ref().is_some_and(|c| c.group().is_none_or(|g| !x.people.values().any(|o| o.group() == Some(g))));
+            let last = c.as_ref().is_some_and(|c| c.tag != SECOND && c.group().is_none_or(|g| !x.people.values().any(|o| o.group() == Some(g))));
             (c, last)
         });
         if let Some(c) = &c {
@@ -301,7 +339,7 @@ impl App {
         }
     }
 
-    fn close_listener(&self, record: i64, bytes: i64) {
+    pub(crate) fn close_listener(&self, record: i64, bytes: i64) {
         let me = self.arc();
         tokio::spawn(async move {
             me.db.run("UPDATE listeners SET ended_at = now(), bytes = $2 WHERE id = $1", &[&record, &bytes]).await.noted("the end of a listener");
@@ -325,7 +363,7 @@ impl App {
             tokio::time::sleep(TOLD).await;
             let what = me.hub.with(station, |c| std::mem::take(&mut c.what));
             me.bus.tell(station, "listeners", &me.crowd(station), true);
-            for t in what {
+            for t in what.into_iter().filter(|_| !me.passive()) {
                 me.fire(station, t, None).await;
             }
         });
@@ -353,9 +391,8 @@ impl App {
         }
     }
 
-    /// Who is connected right now.
-    pub async fn live_listeners(&self, station: i64) -> Vec<Listener> {
-        // How much they have received is known by the process.
+    /// Asks how much each has received: the process of the station knows it.
+    pub(crate) async fn weigh(&self, station: i64) {
         if let Some((l, _)) = self.engine(station).ask::<Vec<Present>>(&wire::Question::Present).await {
             self.hub.with(station, |c| {
                 for p in l {
@@ -365,6 +402,11 @@ impl App {
                 }
             });
         }
+    }
+
+    /// Who is connected right now.
+    pub async fn live_listeners(&self, station: i64) -> Vec<Listener> {
+        self.weigh(station).await;
         let anonymous = self.settings().analytics_level != "full";
         let mut out: Vec<Listener> = (self.hub.clients(station).iter())
             .map(|c| {
@@ -385,6 +427,10 @@ impl App {
         let ids: Vec<u64> = self.hub.with(station, |x| {
             let away = &mut x.away;
             if x.hls.iter().any(|(k, c)| c.id == id && away.insert(k.clone())) {
+                return vec![0];
+            }
+            if x.there.contains_key(&id) {
+                self.send_from_there(station, id);
                 return vec![0];
             }
             let Some(c) = x.people.get(&id) else { return vec![] };
@@ -482,6 +528,19 @@ mod tests {
         {
             assert_eq!(match_ip(&l, ip), is, "{ip}");
         }
+    }
+
+    #[test]
+    fn those_of_the_second_server_are_counted_too() {
+        let h = Hub::default();
+        let g = |id, ip: &str| Guest { id, mount: "radio.mp3".into(), ip: ip.into(), since: Time::from_millis(5), ..Default::default() };
+        let (came, left) = h.there(1, vec![g(1, "192.0.2.1"), g(2, "192.0.2.2")]);
+        assert_eq!((came.len(), left.len(), h.count(1).total, h.here(1)), (2, 0, 2, 0));
+        let (came, left) = h.there(1, vec![g(2, "192.0.2.2"), g(3, "192.0.2.3")]);
+        assert_eq!((came.len(), left.len(), h.count(1).total), (1, 1, 2));
+        assert_eq!((came[0].id, left[0].id), (THERE | 3, THERE | 1));
+        assert_eq!(h.per_mount(1)["radio.mp3"].unique, 2);
+        assert_eq!((h.there(1, vec![]).1.len(), h.count(1).total), (2, 0));
     }
 
     #[test]

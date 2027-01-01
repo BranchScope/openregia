@@ -1920,7 +1920,23 @@
     "ip_address_of_this_server": "此服务器的 IP 地址",
     "empty_found_automatically": "留空:自动检测。",
     "cloudflare_api_key": "Cloudflare API 密钥",
-    "create_it_on_cloudflare": "在 Cloudflare 上使用“Edit zone DNS”模板创建,仅限此域名。"
+    "create_it_on_cloudflare": "在 Cloudflare 上使用“Edit zone DNS”模板创建,仅限此域名。",
+    "share_the_listeners": "",
+    "the_second_server_can_also_carry": "",
+    "it_is_not_ready_yet_everybody": "",
+    "beyond_n_listeners_here_the_next": "",
+    "whoever_listens_from_these_countries_goes": "",
+    "from_how_many_listeners_on": "",
+    "with_this_many_listeners_here_the": "",
+    "from_which_countries": "",
+    "the_automatic_quality_stays_on_the": "",
+    "it_carries_the_addresses_of_the": "",
+    "there_is_no_standby_server_yet": "",
+    "choose_who_goes_to_the_other": "",
+    "n_listen_from_there": {
+      "other": ""
+    },
+    "stop_sharing_the_listeners": ""
   },
   "server_messages": {
     "administrator": "管理员",

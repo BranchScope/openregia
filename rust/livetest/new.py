@@ -1,6 +1,6 @@
-"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop"""
+"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop|share"""
 from lib import *
-c=admin(); S="/api/stations/demo"; part=sys.argv[1]
+c=None if sys.argv[1]=="share" else admin(); S="/api/stations/demo"; part=sys.argv[1]
 def key(limits=None,end=None,**more):
     k=c.post("/api/me/keys",{"comment":"a program","limits":limits,"expires_at":end,**more}); return c.status,k
 def ask(k,method,path,body=None,whole=False):
@@ -122,6 +122,77 @@ elif part=="shop": # what others share: run.sh puts SHOP_URL at this container, 
     json.dump(j,open(W+"/index.json","w")); code,r=again(); check("what is written badly is left out",code==200 and len(r)==len(l),[x["id"] for x in r])
     json.dump({"format":2,"items":[]},open(W+"/index.json","w")); code,r=again(); check("a list of the future asks for a newer OpenRegia",code==400 and "newer" in str(r),r)
     web.shutdown(); web.server_close(); code,r=again(); check("without the shop there is a sentence, not a fault",code==400 and "answer" in str(r),(code,r))
+    done()
+elif part=="share": # two servers for the same listeners: the phases are join, share, down, up. own.sh starts and stops the main one in between
+    import re,threading
+    phase=sys.argv[2]; MAIN="openregia-ci-app"; SPARE="openregia-ci-spare"; at=lambda h: f"http://{h}:8080"
+    def wait(f,t=60,every=.5):
+        e=time.time()+t
+        while time.time()<e:
+            r=f()
+            if r: return r
+            time.sleep(every)
+        return f()
+    def go(host,path="/listen/demo/radio.mp3",**h): # where a listener ends up: the connection stays open
+        import http.client
+        for _ in range(3):
+            k=http.client.HTTPConnection(host,8080,timeout=90); k.request("GET",path,headers={"User-Agent":h.get("agent","VLC/3.0"),**({"Icy-MetaData":"1"} if h.get("icy") else {}),**h.get("more",{})}); r=k.getresponse()
+            if r.status!=302: return host,r,k
+            u=urllib.parse.urlparse(r.getheader("Location")); host,path=u.hostname,u.path+("?"+u.query if u.query else "")
+        return None,r,k
+    def loud(b): open("/tmp/share.mp3","wb").write(b); r=subprocess.run(["ffmpeg","-hide_banner","-i","/tmp/share.mp3","-af","volumedetect","-f","null","-"],capture_output=True,text=True).stderr; v=re.search(r"mean_volume: (-?[\d.]+) dB",r); return v and float(v[1])>-60
+    who={}
+    def boss(h): who[h]=who.get(h) or admin(h); return who[h] # a session each: signing in again and again is refused
+    def state(): return boss(MAIN).get("/api/standby")
+    def listeners(): return c.get(S+"/reports/listeners/live")
+    c=boss(MAIN) if phase in("join","share") else None
+    if phase=="join":
+        code=c.post("/api/standby/code",{"address":at(MAIN)})["code"]; x=C(SPARE); x.post("/api/standby/join",{"code":code,"address":at(SPARE)}); check("paired",x.status==200)
+        c.put("/api/standby",{"share":{"on":True,"beyond":0,"countries":[]}}); check("somebody has to be chosen",c.status==400,c.status)
+        check("first copy",wait(lambda: state()["peer"].get("copied"),120))
+        r=c.put("/api/standby",{"share":{"on":True,"beyond":1,"countries":["IT"]}}); check("shared",c.status==200 and r["peer"]["share"]["on"],r)
+        t=time.time(); check("the second server carries the stations",wait(lambda: state()["ready"],60),state()); print(f"   after {time.time()-t:.0f} s")
+        y=boss(SPARE); s=y.get("/api/standby")["state"]; check("and it is not on air",not s["active"] and s["share"]["on"],s)
+    if phase=="share":
+        n=c.get("/api/public/demo/nowplaying")["listeners"]["total"]; check("its connections are not listeners",n==0,n)
+        a=go(MAIN); check("the first listener stays here",a[0]==MAIN and a[1].status==200,a[0]); a[1].read(2000); time.sleep(.5)
+        b=go(MAIN,icy=True); got=b[1].read(200000); check("the second goes there",b[0]==SPARE and b[1].getheader("icy-metaint"),(b[0],b[1].getheaders())); check("the same music is heard there",loud(got),len(got))
+        check("with the title in it",b"StreamTitle='" in got)
+        d=go(MAIN,path="/listen/demo/radio.mp3?tag=second%20server"); check("nobody hides by taking the name of a server",d[0]==SPARE,d[0]); d[1].read(1000)
+        r=wait(lambda: (lambda l: l if len(l)==3 else None)(listeners()),15); check("the main server counts all three",r,listeners())
+        n=wait(lambda: c.get("/api/public/demo/nowplaying")["listeners"]["total"]==3,15); check("on the public page too",n,c.get("/api/public/demo/nowplaying")["listeners"]); check("and it knows how many are there",state()["there"]==2,state()["there"])
+        far=max(x["id"] for x in r); c.delete(f"{S}/reports/listeners/live/{far}"); check("one of those there is sent away from here",c.status==200 and wait(lambda: state()["there"]==1,15),(c.status,state()["there"]))
+        b[1].close(); b[2].close(); d[1].close(); d[2].close(); check("who leaves there has left",wait(lambda: state()["there"]==0,15),state()["there"])
+        # The copy happens again while somebody listens there.
+        b=go(MAIN); b[1].read(4000); y=boss(SPARE); old=y.get("/api/standby")["state"]["copied"]; y.post("/api/standby/copy"); ok=[True]
+        def drink():
+            try:
+                while len(b[1].read(4000))>0 and ok[0]: pass
+                ok[0]=ok[0] and False
+            except Exception as e: ok.append(str(e)); ok[0]=False
+        t=threading.Thread(target=drink,daemon=True); t.start(); check("copied again",wait(lambda: (boss(SPARE).get("/api/standby").get("state") or {}).get("copied",old)!=old,90)); time.sleep(3); check("who was listening there did not notice",ok[0],ok)
+        ok[0]=False
+    if phase=="down": # the main one is off: who was there stays, and hears the station of the second
+        b=go(SPARE); check("the second server lets listeners in by itself too",b[1].status==200,b[1].status); got=b""; t=time.time(); taken=None; y=None
+        end=time.time()+75; cut=None; last=time.time(); worst=0
+        while time.time()<end:
+            try: x=b[1].read(4000)
+            except Exception as e: cut=str(e); break
+            if not x: cut="closed"; break
+            worst=max(worst,time.time()-last); last=time.time(); got=(got+x)[-400000:]
+        y=boss(SPARE); s=y.get("/api/standby")["state"]; check("it took over",s["active"],s); check("who was listening is still connected",cut is None,cut); print(f"   longest wait without sound {worst:.0f} s"); check("and hears music",loud(got[-160000:]),len(got))
+    if phase=="up":
+        b=go(SPARE); b[1].read(4000); cut=None; y=boss(SPARE)
+        def back(): return not boss(SPARE).get("/api/standby")["state"]["active"]
+        end=time.time()+150; gone=None
+        while time.time()<end and not (gone and time.time()-gone>20):
+            try: x=b[1].read(16000)
+            except Exception as e: cut=str(e); break
+            if not x: cut="closed"; break
+            if gone is None and back(): gone=time.time(); print("   it gave back")
+        c=boss(MAIN)
+        check("it gives back",gone); check("who was listening there stays",cut is None,cut); check("ready again",wait(lambda: state()["ready"],40),state())
+        r=c.put("/api/standby",{"share":{"on":False}}); check("off",c.status==200); a=go(MAIN); a[1].read(1000); b=go(MAIN); check("everybody stays here",b[0]==MAIN,b[0]); check("the other one stops carrying",wait(lambda: not boss(SPARE).get("/api/standby")["state"]["share"]["on"],40)); c.delete("/api/standby/code")
     done()
 elif part=="extensions": # small programs of others, each inside what was allowed: the packages are those of samples/extensions/dist
     import io,zipfile,urllib.request

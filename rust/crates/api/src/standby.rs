@@ -28,6 +28,12 @@ pub fn routes(r: &mut Table) {
     peer("GET", "/api/standby/key", "The key of the secrets, closed for the standby server", |c| Box::pin(async move { c.json(&c.app.hand_key(c.header(KEY))) }));
     peer("GET", "/api/standby/files", "Files of a storage, for the standby server", |c| Box::pin(files(c)));
     peer("GET", "/api/standby/file", "One file of a storage, for the standby server", |c| Box::pin(file(c)));
+    peer("POST", "/api/standby/listeners", "The standby server says who listens from there", |c| {
+        Box::pin(async move {
+            let t: radio::Told = c.json_in().await?;
+            c.json(&c.app.told_by_the_second(t).await)
+        })
+    });
     // For administrators.
     r.on("GET", "/api/standby", "super", "standby_server", show);
     r.on("POST", "/api/standby/code", "super", "create_the_code_that_pairs", pair);
@@ -94,7 +100,8 @@ async fn show(c: Ctx) -> Answer {
     }
     let mut p = c.app.standby_peer().await;
     let paired = !std::mem::take(&mut p.key_hash).is_empty();
-    c.json(&json!({"role": "main", "paired": paired, "peer": p, "version": radio::VERSION}))
+    let (there, ready) = c.app.second_state();
+    c.json(&json!({"role": "main", "paired": paired, "peer": p, "there": there, "ready": ready, "version": radio::VERSION}))
 }
 
 #[derive(Default, Deserialize)]
@@ -135,7 +142,7 @@ async fn join(c: Ctx) -> Answer {
 }
 
 async fn edit(c: Ctx) -> Answer {
-    let Some(s) = c.app.standby_state() else { return Err(bad("this_isnt_a_standby_server")) };
+    let Some(s) = c.app.standby_state() else { return share(c).await };
     let mut n = s.set.clone();
     n.dns_token = String::new();
     crate::ctx::patch_value(&mut n, c.change().await?)?;
@@ -156,6 +163,25 @@ async fn edit(c: Ctx) -> Answer {
     c.app.set_standby(|s| {
         (s.address, s.wait, s.every, s.dns_token, s.dns_name, s.dns_ip) = (n.address, n.wait, n.every, n.dns_token, n.dns_name, n.dns_ip.trim().into());
     });
+    show(c).await
+}
+
+/// On the main server there is one choice: how to share the listeners.
+async fn share(c: Ctx) -> Answer {
+    let mut p = c.app.standby_peer().await;
+    if p.key_hash.is_empty() {
+        return Err(bad("there_is_no_standby_server_yet"));
+    }
+    crate::ctx::patch_value(&mut p, c.change().await?)?;
+    let mut s = p.share;
+    s.beyond = s.beyond.clamp(0, 1_000_000);
+    s.countries.retain(|c| c.len() == 2 && c.bytes().all(|b| b.is_ascii_uppercase()));
+    s.countries.dedup();
+    if s.on && s.beyond == 0 && s.countries.is_empty() {
+        return Err(bad("choose_who_goes_to_the_other"));
+    }
+    c.app.share_listeners(s).await?;
+    c.audit("update", "standby_server", "", "", Map::new()).await;
     show(c).await
 }
 

@@ -67,6 +67,31 @@ fn line(s: &str) -> String {
     radio::one_line(s)
 }
 
+fn address(station: &str, mount: &str) -> String {
+    const PIECE: percent_encoding::AsciiSet = percent_encoding::NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~');
+    format!("/listen/{station}/{}", percent_encoding::utf8_percent_encode(mount, &PIECE))
+}
+
+/// The key of the second server, when it is the one that asks.
+fn radio_key(h: &HeaderMap) -> Option<String> {
+    use base64::Engine;
+    let b = base64::engine::general_purpose::STANDARD.decode(h.get(AUTHORIZATION)?.to_str().ok()?.strip_prefix("Basic ")?).ok()?;
+    Some(String::from_utf8(b).ok()?.strip_prefix("standby:")?.to_string())
+}
+
+/// Another server has the same sound.
+fn sent_there(to: &str, query: Option<&str>) -> Response {
+    let to = query.map_or(to.to_string(), |q| format!("{to}?{q}"));
+    let mut r = Response::new(empty());
+    *r.status_mut() = StatusCode::FOUND;
+    if let Ok(v) = HeaderValue::from_str(&to) {
+        r.headers_mut().insert(LOCATION, v);
+    }
+    r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    r.headers_mut().insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    r
+}
+
 fn clear(s: &str) -> String {
     percent_encoding::percent_decode_str(s).decode_utf8_lossy().into_owned()
 }
@@ -117,9 +142,18 @@ impl Server {
             Ok(b) if b >= 0.0 => b.min(MOST),
             _ => reserve(st.broadcast.listen_buffer, m.bitrate, ogg, player),
         };
+        // The second server takes each address once, for everybody who listens there.
+        let second = match radio_key(&h.headers) {
+            Some(k) => self.app.standby_key(&k).await,
+            None => false,
+        };
+        if second || v.tag == radio::SECOND {
+            v.tag = if second { radio::SECOND.into() } else { String::new() };
+        }
         let show = q("show");
         match q("from").parse::<i64>() {
             Ok(ms) if ms > 0 && st.back_minutes > 0 => v.from = ms,
+            _ if second => (v.burst, v.most) = (0.0, 0.0),
             _ if show.is_empty() => v.intro = m.intro_path.clone(),
             _ => {}
         }
@@ -135,13 +169,20 @@ impl Server {
                 Some((tag, true)) => (v.part, v.tag) = (show, tag),
             }
         }
-        if let Err(e) = self.app.may_listen(st.id, ip, player) {
+        if !second && let Err(e) = self.app.may_listen(st.id, ip, player) {
             return Heard::Said(plain(403, &e.say(&lang)));
         }
         if state.kind.is_empty() || !state.online && !state.asleep {
             let mut r = plain(503, &t(&lang, "the_station_isnt_broadcasting", &[]));
             r.headers_mut().insert(RETRY_AFTER, HeaderValue::from_static("5"));
             return Heard::Said(r);
+        }
+        if !second
+            && v.part.is_empty()
+            && v.from == 0
+            && let Some(there) = self.app.better_there(st.id, &m.name, ip, secure).await
+        {
+            return Heard::Said(sent_there(&format!("{there}{}", address(&st.short_name, &m.name)), h.uri.query()));
         }
         v.icy = h.headers.get("icy-metadata").is_some_and(|x| x == "1") && !ogg;
         let mut headers = vec![
@@ -187,8 +228,7 @@ impl Server {
     async fn playlist_file(&self, h: &Parts, st: &Station, m: &Mount, name: &str, secure: bool) -> Response {
         let own = self.app.settings().base_url.clone();
         let own = if own.is_empty() { format!("{}://{}", if secure { "https" } else { "http" }, host(h)) } else { own };
-        const PIECE: percent_encoding::AsciiSet = percent_encoding::NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~');
-        let end = format!("/listen/{}/{}", st.short_name, percent_encoding::utf8_percent_encode(&m.name, &PIECE));
+        let end = address(&st.short_name, &m.name);
         // Players go to the second address when the first one does not answer.
         let all: Vec<String> =
             [own.trim_end_matches('/').to_string(), self.app.standby_address().await].into_iter().filter(|a| !a.is_empty()).map(|a| format!("{a}{end}")).collect();

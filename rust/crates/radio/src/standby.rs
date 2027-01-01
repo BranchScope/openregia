@@ -2,6 +2,7 @@
 //! answering. The main server knows only the hash of the pairing key and the address of the other one. The standby server keeps its own
 //! settings in a file, because its database is replaced by the one of the main server at every copy.
 
+use crate::together::{Share, There};
 use crate::transfer::{Passing, gone};
 use crate::{App, Error, Noted, Result, VERSION, hash_token, refuse, said, token};
 use async_trait::async_trait;
@@ -31,6 +32,7 @@ pub struct Peer {
     pub version: String,
     pub seen: Option<Time>,
     pub copied: Option<Time>,
+    pub share: Share,
 }
 
 const ROW: &str = "standby";
@@ -66,13 +68,21 @@ impl App {
 
     /// Records that the standby server is there.
     pub async fn standby_hello(&self, address: &str, version: &str, copied: Option<Time>) -> Result<()> {
-        let p = Peer {
-            key_hash: self.standby_peer().await.key_hash,
-            address: address.trim_end_matches('/').into(),
-            version: version.into(),
-            seen: Some(Time::now()),
-            copied,
-        };
+        let old = self.standby_peer().await;
+        let p =
+            Peer { key_hash: old.key_hash, share: old.share, address: address.trim_end_matches('/').into(), version: version.into(), seen: Some(Time::now()), copied };
+        self.save_peer(&p).await
+    }
+
+    /// The same as `standby_peer`, but it is not asked to the database each time.
+    pub(crate) async fn peer(&self) -> Peer {
+        self.standby.peer.get(Duration::from_secs(60), || async { Ok(self.db.setting::<Peer>(ROW).await?.unwrap_or_default()) }).await
+    }
+
+    /// How the listeners are shared from now on.
+    pub async fn share_listeners(&self, s: Share) -> Result<()> {
+        let mut p = self.standby_peer().await;
+        p.share = s;
         self.save_peer(&p).await
     }
 
@@ -81,7 +91,7 @@ impl App {
         if self.is_standby() {
             return String::new();
         }
-        let p = self.standby.peer.get(Duration::from_secs(60), || async { Ok(self.db.setting::<Peer>(ROW).await?.unwrap_or_default()) }).await;
+        let p = self.peer().await;
         match (p.seen, p.copied) {
             (Some(seen), Some(_)) if seen.ago() < 24.0 * 3600.0 => p.address,
             _ => String::new(),
@@ -129,6 +139,8 @@ pub struct StandbyConfig {
     /// What the record contained before the switch.
     pub main_ip: String,
     pub dns_error: String,
+    /// Chosen on the main server.
+    pub share: Share,
 }
 
 /// What the control panel shows.
@@ -156,6 +168,7 @@ pub(crate) struct Standby {
     /// The database is being replaced: nobody goes on air in the meantime.
     replacing: tokio::sync::Mutex<()>,
     peer: crate::Kept<Peer>,
+    pub(crate) there: Mutex<There>,
 }
 
 #[derive(Default, Deserialize)]
@@ -406,6 +419,10 @@ impl App {
         Ok(st)
     }
 
+    pub(crate) async fn ask_main(&self, s: &StandbyConfig, path: &str, body: Value) -> Result<reqwest::Response> {
+        timeout(Duration::from_secs(10), ask(&self.http.patient, s, reqwest::Method::POST, path, Some(body))).await.map_err(|_| no_answer())?
+    }
+
     async fn hello(&self, s: &StandbyConfig) -> Result<()> {
         let body = json!({"address": s.address, "version": VERSION, "copied": s.copied});
         let r = timeout(Duration::from_secs(20), ask(&self.http.patient, s, reqwest::Method::POST, "hello", Some(body))).await.map_err(|_| no_answer())??;
@@ -419,7 +436,7 @@ impl App {
     /// Copies and watches until the server is promoted or shut down.
     async fn run_standby(self: Arc<Self>) {
         let never = Instant::now() - Duration::from_secs(3600);
-        let (mut next, mut greet, mut dns) = (Instant::now(), never, never);
+        let (mut next, mut greet, mut dns, mut told) = (Instant::now(), never, never, never);
         let mut each = tokio::time::interval(Duration::from_secs(3));
         each.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
@@ -450,6 +467,11 @@ impl App {
                 self.switch_dns(false).await;
             }
             if st.answers && !st.active {
+                // Who listens from here is news. Without them, now and then it asks whether it has to begin.
+                if self.carrying() || told.elapsed() > Duration::from_secs(20) {
+                    told = Instant::now();
+                    self.tell_main().await;
+                }
                 if greet.elapsed() > Duration::from_secs(300) {
                     greet = Instant::now();
                     let _ = self.hello(&st.set).await;
@@ -567,7 +589,13 @@ impl App {
             sleep(Duration::from_secs(90)).await; // time for players to move
         }
         self.change_standby(|s| (s.active, s.forced) = (false, false));
-        self.stop_engines().await;
+        if self.carrying() {
+            // Whoever listens from here stays: from now on the sound is the one of the main server.
+            futures_util::future::join_all(self.engines().iter().map(|e| e.stop())).await;
+            self.carry().await.noted("the addresses of the main server");
+        } else {
+            self.stop_engines().await;
+        }
         self.tell_admins("the_main_server_is_back", "the_main_server_address_answers_again", &st.set.main);
     }
 

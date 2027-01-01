@@ -78,6 +78,7 @@ mod tasks;
 pub mod telegram;
 mod text;
 mod timetable;
+mod together;
 mod transfer;
 mod transmission;
 mod updates;
@@ -125,6 +126,7 @@ pub use smart::check_smart;
 pub use stations::valid_short_name;
 pub use tasks::listen_span;
 pub use text::*;
+pub use together::{SECOND, Share, Told};
 pub use transfer::Transfer;
 pub use transmission::{Pictures, Transmission};
 pub use updates::{Release, Updates, newer};
@@ -443,6 +445,7 @@ impl App {
             loop {
                 tokio::time::sleep(Duration::from_secs(10)).await;
                 me.sweep_hls();
+                me.sweep_there();
             }
         });
         Ok(())

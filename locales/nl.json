@@ -1955,7 +1955,24 @@
     "ip_address_of_this_server": "IP-adres van deze server",
     "empty_found_automatically": "Leeg: wordt automatisch gevonden.",
     "cloudflare_api_key": "API-sleutel van Cloudflare",
-    "create_it_on_cloudflare": "Maak hem bij Cloudflare met het sjabloon “Edit zone DNS”, alleen voor dit domein."
+    "create_it_on_cloudflare": "Maak hem bij Cloudflare met het sjabloon “Edit zone DNS”, alleen voor dit domein.",
+    "share_the_listeners": "",
+    "the_second_server_can_also_carry": "",
+    "it_is_not_ready_yet_everybody": "",
+    "beyond_n_listeners_here_the_next": "",
+    "whoever_listens_from_these_countries_goes": "",
+    "from_how_many_listeners_on": "",
+    "with_this_many_listeners_here_the": "",
+    "from_which_countries": "",
+    "the_automatic_quality_stays_on_the": "",
+    "it_carries_the_addresses_of_the": "",
+    "there_is_no_standby_server_yet": "",
+    "choose_who_goes_to_the_other": "",
+    "n_listen_from_there": {
+      "one": "",
+      "other": ""
+    },
+    "stop_sharing_the_listeners": ""
   },
   "server_messages": {
     "administrator": "Beheerder",

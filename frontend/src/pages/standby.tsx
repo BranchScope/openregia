@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { plural, t } from '@/lib/i18n'
+import { locale, plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { Button, CopyText, ErrorBox, Field, FormDialog, Input, Loading, Notice, NumberInput, Page, Section, Sections, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
@@ -23,14 +23,21 @@ interface State {
   forced: boolean
   copying: boolean
   has_dns: boolean
+  share?: Share
+}
+interface Share {
+  on: boolean
+  beyond: number
+  countries: string[]
 }
 interface Peer {
   address: string
   version: string
   seen: string | null
   copied: string | null
+  share?: Share
 }
-type View = { role: 'main'; paired: boolean; peer: Peer; version: string } | { role: 'standby'; state: State }
+type View = { role: 'main'; paired: boolean; peer: Peer; version: string; there: number; ready: boolean } | { role: 'standby'; state: State }
 
 /** The second server, seen from the main one or from itself. */
 export function StandbyPage() {
@@ -55,6 +62,7 @@ function Main({ v }: { v: Extract<View, { role: 'main' }> }) {
   const { run, busy } = useAction()
   const [code, setCode] = useState('')
   const [join, setJoin] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const p = v.peer
   const create = async () => {
     if (v.paired && !(await confirm({ title: t('create_a_new_code_question'), body: t('the_standby_server_paired_now_stops'), action: t('create_the_code') }))) return
@@ -80,6 +88,25 @@ function Main({ v }: { v: Extract<View, { role: 'main' }> }) {
               <dd>{p.copied ? ago(p.copied) : t('not_yet')}</dd>
             </dl>
             {p.version !== v.version && <Notice tone="lamp">{t('it_has_version_there_this_server', { there: p.version, here: v.version })}</Notice>}
+          </Section>
+        )}
+        {p.seen && p.copied && (
+          <Section title={t('share_the_listeners')}>
+            <p className="max-w-[60ch] text-sm">{t('the_second_server_can_also_carry')}</p>
+            {p.share?.on ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  {v.ready ? <Tag tone="brand">{plural(v.there, 'n_listen_from_there')}</Tag> : <Tag tone="lamp">{t('it_is_not_ready_yet_everybody')}</Tag>}
+                </div>
+                <ul className="list-disc pl-5 text-sm">
+                  {p.share.beyond > 0 && <li>{t('beyond_n_listeners_here_the_next', { n: p.share.beyond })}</li>}
+                  {p.share.countries.length > 0 && <li>{t('whoever_listens_from_these_countries_goes', { countries: p.share.countries.map(country).join(', ') })}</li>}
+                </ul>
+              </>
+            ) : null}
+            <Button className="justify-self-start" onClick={() => setSharing(true)}>
+              {p.share?.on ? t('edit') : t('share_the_listeners')}
+            </Button>
           </Section>
         )}
         <Section title={t('how_to_add_it')}>
@@ -119,6 +146,7 @@ function Main({ v }: { v: Extract<View, { role: 'main' }> }) {
         </Section>
       </Sections>
       {join && <JoinForm onClose={() => setJoin(false)} />}
+      {sharing && <ShareForm x={p.share} onClose={() => setSharing(false)} again={again} />}
     </>
   )
 }
@@ -147,6 +175,38 @@ export function JoinForm({ setup, onClose }: { setup?: string; onClose: () => vo
   )
 }
 
+const lines = (l: string[]) => l.join('\n')
+const unlines = (s: string) => s.split(/[\n,]+/).map((x) => x.trim())
+const country = (c: string) => new Intl.DisplayNames([locale], { type: 'region' }).of(c) ?? c
+
+function ShareForm({ x, onClose, again }: { x?: Share; onClose: () => void; again: () => unknown }) {
+  const f = useForm<Share>({ on: true, beyond: x?.beyond ?? 0, countries: x?.countries ?? [] })
+  const put = (share: Share) => api.put('/standby', { share }).then(again).then(onClose)
+  return (
+    <FormDialog
+      open
+      title={t('share_the_listeners')}
+      onClose={onClose}
+      onSubmit={() => put({ ...f.v, countries: f.v.countries.filter(Boolean) })}
+      extra={
+        x?.on && (
+          <Button variant="danger" onClick={() => void put({ ...f.v, on: false })}>
+            {t('stop_sharing_the_listeners')}
+          </Button>
+        )
+      }
+    >
+      <Field label={t('from_how_many_listeners_on')} help={t('with_this_many_listeners_here_the')}>
+        <NumberInput min={0} value={f.v.beyond} onValue={(n) => f.set('beyond', n ?? 0)} />
+      </Field>
+      <Field label={t('from_which_countries')} help={t('two_letter_codes_for_example_us')}>
+        <Textarea value={lines(f.v.countries)} onChange={(e) => f.set('countries', unlines(e.target.value.toUpperCase()))} />
+      </Field>
+      <p className="text-sm text-muted">{t('the_automatic_quality_stays_on_the')}</p>
+    </FormDialog>
+  )
+}
+
 function Standby({ s }: { s: State }) {
   const again = useAgain()
   const { run, busy } = useAction()
@@ -169,6 +229,12 @@ function Standby({ s }: { s: State }) {
             </dd>
             <dt className="text-muted">{t('last_copy')}</dt>
             <dd>{s.copying ? t('in_progress') : s.copied ? ago(s.copied) : t('not_yet')}</dd>
+            {s.share?.on && !s.active && (
+              <>
+                <dt className="text-muted">{t('listeners')}</dt>
+                <dd>{t('it_carries_the_addresses_of_the')}</dd>
+              </>
+            )}
           </dl>
           {s.error && <Notice tone="lamp">{t('the_last_copy_failed_error', { error: s.error })}</Notice>}
           {s.dns_error && <Notice tone="lamp">{t('the_dns_record_wasnt_changed_error', { error: s.dns_error })}</Notice>}

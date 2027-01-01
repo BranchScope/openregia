@@ -291,7 +291,7 @@ impl Engine {
         let sql = "WHERE station_id = $1 AND is_enabled AND source = $2 AND remote_type <> 'playlist' AND remote_url <> '' ORDER BY id";
         let remotes: Vec<Playlist> = db.all(sql, &[&self.id, &kind::REMOTE]).await?;
         let courtesy = if tokio::fs::try_exists(&st.fallback_path).await.unwrap_or(false) { st.fallback_path.clone() } else { String::new() };
-        Ok(wire::Config {
+        let mut c = wire::Config {
             station: self.id,
             name: st.name.clone(),
             genre: st.genre.clone(),
@@ -360,7 +360,17 @@ impl Engine {
             cores: st.limits.cores.max(0) as usize,
             memory: st.limits.memory.max(0) as u64,
             agent: format!("OpenRegia/{}", crate::VERSION),
-        })
+        };
+        if self.app.carrying() {
+            // The second server, while it waits: the addresses of the main one, and nothing of its own.
+            for m in &mut c.mounts {
+                (m.from, m.sleeps) = (self.app.carried(&st.short_name, &m.name), false);
+            }
+            (c.hls, c.past) = (None, None);
+            c.relays.clear();
+            c.remotes.clear();
+        }
+        Ok(c)
     }
 
     fn emergency(&self) -> PathBuf {

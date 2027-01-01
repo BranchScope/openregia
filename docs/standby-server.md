@@ -32,6 +32,22 @@ Without a domain that can move, only the pages and players that are already open
 
 To move the domain, create an API token on Cloudflare with the **Edit zone DNS** template, limited to your domain, and paste it on the standby server together with the name of the domain. OpenRegia changes only the A record of that name.
 
+## Sharing the listeners
+
+While it waits, the standby server can also carry the stations. It takes each address once from the main server and hands it out to everybody who listens from there, so the connection of the main server stays free. It helps when there are many listeners, or when many of them are in another country.
+
+On the main server, in **System > Standby server**, press **Share the listeners** and choose who goes there:
+
+- **From how many listeners on**: once the main server has that many, the next ones go to the other one.
+- **From which countries**: whoever listens from there always goes to the other one.
+
+Players are sent there when they connect, and whoever is already listening is not moved. The listeners of both servers are counted together, in the control panel, in the statistics and in the limits of the station. If the standby server stops answering, within 15 seconds everybody listens from the main one again.
+
+- It needs an address of its own that listeners can reach, with HTTPS if the main one has it.
+- It takes every address of every station all the time, even when nobody listens from there: with three addresses at 128 kbit/s that is about 0.4 Mbit/s.
+- The automatic quality (HLS), the sound of the last minutes and the video stay on the main server.
+- If the main server stops, whoever listens from the standby one stays connected and waits for it to go on air.
+
 ## Planned maintenance
 
 On the standby server press **Go on air from here**: it takes over and stays on air until you stop it, so you can restart or update the main server without silence.

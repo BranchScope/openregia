@@ -708,7 +708,11 @@ impl App {
         self.db.forget_connections(); // those already open remember the old tables
         self.put_back("sessions", &sessions).await.noted("who was signed in");
         self.load_settings().await?;
-        self.stop_engines().await;
+        if self.carrying() {
+            self.carry().await?;
+        } else {
+            self.stop_engines().await;
+        }
         self.close_open(&[], &[]).await
     }
 

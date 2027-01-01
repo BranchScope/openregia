@@ -32,6 +32,22 @@ Senza un dominio che si può spostare, solo le pagine e i player già aperti tro
 
 Per spostare il dominio crea un token API su Cloudflare con il modello **Modifica DNS zona**, limitato al tuo dominio, e incollalo sul server di riserva insieme al nome del dominio. OpenRegia cambia solo il record A di quel nome.
 
+## Dividere gli ascoltatori
+
+Mentre aspetta, il server di riserva può anche distribuire l'ascolto. Prende ogni indirizzo una volta sola dal server principale e lo passa a tutti quelli che ascoltano da lì, così la linea del principale resta libera. Serve quando gli ascoltatori sono tanti, o quando molti sono in un altro paese.
+
+Sul server principale, in **Sistema > Server di riserva**, premi **Dividi gli ascoltatori** e scegli chi va là:
+
+- **Da quanti ascoltatori in su**: quando il server principale ne ha così tanti, i successivi vanno sull'altro.
+- **Da quali paesi**: chi ascolta da lì va sempre sull'altro.
+
+I lettori vengono mandati là quando si collegano, e chi sta già ascoltando non viene spostato. Gli ascoltatori dei due server si contano insieme, nel pannello, nelle statistiche e nei limiti della stazione. Se il server di riserva smette di rispondere, entro 15 secondi si ascolta di nuovo tutti dal principale.
+
+- Gli serve un indirizzo suo che gli ascoltatori possano raggiungere, con HTTPS se ce l'ha il principale.
+- Prende sempre tutti gli indirizzi di tutte le stazioni, anche quando da lì non ascolta nessuno: con tre indirizzi a 128 kbit/s sono circa 0,4 Mbit/s.
+- La qualità automatica (HLS), l'ascolto degli ultimi minuti e il video restano sul server principale.
+- Se il principale si ferma, chi ascolta da quello di riserva resta collegato e aspetta che vada in onda.
+
 ## Manutenzione programmata
 
 Sul server di riserva premi **Vai in onda da qui**: subentra e resta in onda finché non lo fermi, così puoi riavviare o aggiornare il server principale senza silenzio.
