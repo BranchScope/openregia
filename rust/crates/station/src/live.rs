@@ -1,11 +1,14 @@
 //! Somebody goes live: their open connection is here, and nothing else stands between them and the listeners.
 
 use crate::Station;
+use crate::beginning::{Beginning, Skip};
 use crate::mount::thread;
+use base64::prelude::{BASE64_STANDARD, Engine as _};
 use rustix::fd::OwnedFd;
 use rustix::net::sockopt::{Timeout, set_socket_timeout};
 use rustix::net::{Shutdown, shutdown};
-use sound::decode;
+use sound::Frame;
+use sound::decode::{self, Decoder};
 use sound::line::{Arrival, line, pump};
 use std::fs::File;
 use std::io::{ErrorKind, Read, Write};
@@ -13,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{SyncSender, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use wire::{News, Show};
 
 pub struct Live {
@@ -21,6 +24,8 @@ pub struct Live {
     bytes: AtomicU64,
     sent_away: AtomicBool,
     silent: AtomicBool,
+    /// Some sound has come out of it.
+    heard: AtomicBool,
     socket: OwnedFd,
 }
 
@@ -71,15 +76,49 @@ impl Drop for Record {
 /// What comes from the DJ. Everything that is read is also kept, as it arrived.
 struct Arriving {
     first: std::io::Cursor<Vec<u8>>,
+    /// What comes first was there already, before the process of before died.
+    again: bool,
+    skip: Skip,
+    left: std::io::Cursor<Vec<u8>>,
+    beginning: Beginning,
     socket: File,
     record: Option<Record>,
     live: Arc<Live>,
     tell: crate::Tell,
     told: Instant,
+    /// Since when nothing can be heard, and how much has come since.
+    deaf: (Instant, usize, bool),
 }
+
+/// Something arrives and there is no sound in it: after this long it is said.
+const DEAF: Duration = Duration::from_secs(15);
+const SOMETHING: usize = 12 << 10;
 
 impl Read for Arriving {
     fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
+        if self.again {
+            let n = self.first.read(b)?;
+            if n > 0 {
+                return Ok(n);
+            }
+            self.again = false;
+        }
+        loop {
+            let n = self.left.read(b)?;
+            if n > 0 {
+                return Ok(n);
+            }
+            let n = self.arrive(b)?;
+            match self.skip.pass(&b[..n]) {
+                Some(l) if n > 0 => self.left = std::io::Cursor::new(l),
+                _ => return Ok(n),
+            }
+        }
+    }
+}
+
+impl Arriving {
+    fn arrive(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
         let mut n = self.first.read(b)?;
         while n == 0 {
             match self.socket.read(b) {
@@ -100,7 +139,47 @@ impl Read for Arriving {
         if let Some(r) = &self.record {
             r.write(&b[..n]);
         }
+        if let Some(h) = self.beginning.see(&b[..n]) {
+            self.tell.note(News::LiveHead { id: self.live.show.id, head: BASE64_STANDARD.encode(h) });
+        }
+        let (since, much, told) = &mut self.deaf;
+        if self.live.heard.swap(false, Ordering::Relaxed) {
+            if *told {
+                self.tell.note(News::LiveDeaf { id: self.live.show.id, deaf: false });
+            }
+            (*since, *much, *told) = (Instant::now(), 0, false);
+        }
+        *much += n;
+        if !*told && since.elapsed() > DEAF && *much > SOMETHING {
+            *told = true;
+            tracing::warn!(show = self.live.show.id, kind = self.live.show.kind, "nothing that can be heard comes from a live show");
+            self.tell.note(News::LiveDeaf { id: self.live.show.id, deaf: true });
+        }
         Ok(n)
+    }
+}
+
+/// The decoder may give up: who reads after it goes on from there.
+#[derive(Clone)]
+struct Shared(Arc<Mutex<Arriving>>);
+
+impl Read for Shared {
+    fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().read(b)
+    }
+}
+
+/// Says when there is some sound.
+struct Heard(Box<dyn Decoder>, Arc<Live>);
+
+impl Decoder for Heard {
+    fn more(&mut self, out: &mut Vec<Frame>) -> Result<bool, String> {
+        let was = out.len();
+        let more = self.0.more(out);
+        if out.len() > was {
+            self.1.heard.store(true, Ordering::Relaxed);
+        }
+        more
     }
 }
 
@@ -111,26 +190,53 @@ pub fn receive(st: &Arc<Station>, show: Show, socket: OwnedFd, first: Vec<u8>) -
     let record = if show.record.is_empty() {
         None
     } else {
-        File::create(&show.record).and_then(Record::start).inspect_err(|e| tracing::error!(err = %e, "the show is not recorded")).ok()
+        let file = if show.again.is_some() { File::options().append(true).create(true).open(&show.record) } else { File::create(&show.record) };
+        file.and_then(Record::start).inspect_err(|e| tracing::error!(err = %e, "the show is not recorded")).ok()
     };
     let recorded = record.is_some();
-    let live = Arc::new(Live { show, bytes: AtomicU64::new(0), sent_away: AtomicBool::new(false), silent: AtomicBool::new(false), socket: socket.try_clone()? });
+    let live = Arc::new(Live {
+        bytes: AtomicU64::new(show.again.unwrap_or_default()),
+        sent_away: AtomicBool::new(false),
+        silent: AtomicBool::new(false),
+        heard: AtomicBool::new(false),
+        socket: socket.try_clone()?,
+        show,
+    });
     let reserve = st.config().live_reserve.max(0.5);
     let (to, l) = line(reserve, reserve + 1.5);
-    let from = Arriving { first: std::io::Cursor::new(first), socket: File::from(socket), record, live: live.clone(), tell: st.tell.clone(), told: Instant::now() };
+    let (kind, again) = (&live.show.kind, live.show.again.is_some());
+    let from = Shared(Arc::new(Mutex::new(Arriving {
+        again,
+        skip: Skip::new(kind, again),
+        left: Default::default(),
+        beginning: Beginning::of(kind, again),
+        first: std::io::Cursor::new(first),
+        socket: File::from(socket),
+        record,
+        live: live.clone(),
+        tell: st.tell.clone(),
+        told: Instant::now(),
+        deaf: (Instant::now(), 0, false),
+    })));
     let (st2, me) = (st.clone(), live.clone());
     thread("live", 512, move || {
         let _ = to.send(Arrival::Began);
-        let readable = match decode::open_stream(from, &me.show.kind) {
-            Ok(mut d) => {
-                pump(&mut *d, &to);
-                true
+        let mut rest = from.clone();
+        let readable = loop {
+            match decode::open_stream(from.clone(), &me.show.kind) {
+                Ok(d) => {
+                    pump(&mut Heard(d, me.clone()), &to);
+                    break true;
+                }
+                Err(why) => tracing::info!(why, "a live show cannot be decoded"),
             }
-            Err(why) => {
-                tracing::info!(why, "a live show cannot be decoded");
-                false
+            // They are still there: perhaps what comes next can be read. Meanwhile the overview says that nobody hears them.
+            let mut some = [0; 4096];
+            if me.sent_away.load(Ordering::Relaxed) || !matches!(rest.read(&mut some), Ok(n) if n > 0) {
+                break false;
             }
         };
+        drop((from, rest));
         let _ = to.send(Arrival::Ended);
         drop(to);
         let why = match () {

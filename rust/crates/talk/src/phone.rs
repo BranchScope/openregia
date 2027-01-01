@@ -689,7 +689,11 @@ impl Media {
                     "sendonly" | "recvonly" | "inactive" | "sendrecv" => way = v,
                     _ => {
                         if let Some(x) = v.strip_prefix("rtpmap:").filter(|x| x.contains("telephone-event/8000")) {
-                            event = x.split(' ').next()?;
+                            let n = x.split(' ').next()?;
+                            // It is said back to them: nothing but a number.
+                            if n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u8>().is_ok_and(|n| n < 128) {
+                                event = n;
+                            }
                         }
                     }
                 },

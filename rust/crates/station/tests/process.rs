@@ -333,7 +333,7 @@ fn somebody_goes_live() {
     std::thread::sleep(Duration::from_secs(2));
     let (mut mine, theirs) = socket_pair().unwrap();
     let kept = p.folder.join("show.mp3").display().to_string();
-    let s = Show { id: 5, kind: "audio/mpeg".into(), patience: 10.0, record: kept.clone(), note: serde_json::json!({"who": "me"}) };
+    let s = Show { id: 5, kind: "audio/mpeg".into(), patience: 10.0, record: kept.clone(), again: None, note: serde_json::json!({"who": "me"}) };
     let first = 8000;
     c.out.send(Kind::Note, 0, &Order::Live(s), show[..first].to_vec(), vec![OwnedFd::from(theirs)]);
     c.order(Order::LiveTitle(sound::encode::Names { title: "Show".into(), artist: "DJ".into(), ..Default::default() }));

@@ -421,7 +421,7 @@ impl App {
             genre: s.own("genre"),
             url: s.own("url"),
             timezone: s.own("timezone"),
-            is_enabled: true,
+            is_enabled: s.text("is_enabled").is_empty() || s.yes("is_enabled"), // one that was off stays off
             enable_public_page: s.yes("enable_public_page"),
             enable_requests: s.yes("enable_requests"),
             request_delay: s.num("request_delay"),

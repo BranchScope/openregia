@@ -228,6 +228,9 @@ pub struct Show {
     pub patience: f64,
     /// Where to keep what arrives, as it arrives. Empty: nowhere.
     pub record: String,
+    /// It was on air already, with this many bytes, when the process of the station died: it goes on from there.
+    #[serde(default)]
+    pub again: Option<u64>,
     /// Whatever the control process wants back if it starts again.
     pub note: serde_json::Value,
 }
@@ -409,6 +412,16 @@ pub enum News {
         why: String,
     },
     Silence(bool),
+    /// What opens the sound of a show, in base64: it is needed again if this process dies.
+    LiveHead {
+        id: i64,
+        head: String,
+    },
+    /// Something arrives from a show, and there is no sound in it that can be read.
+    LiveDeaf {
+        id: i64,
+        deaf: bool,
+    },
     /// The sound of its own of an address is being made, or is not any more.
     Tone {
         of: String,

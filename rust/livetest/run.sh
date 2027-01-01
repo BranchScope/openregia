@@ -19,6 +19,7 @@ for f in "$here"/../../backend/livetest/*; do
 		-e "s|^  docker run --rm .*livetest/build.sh.*|  bash '$ROOT/rust/livetest/build.sh' \|\| exit 1|" \
 		-e 's/echo "######## $t FAILED TWICE";/& docker logs "$N-app" 2>\&1 | grep msg=camera | tail -4 | cut -c40-240 | sed "s,^,failed with ,";/' \
 		-e 's/^bash ci\.sh build || exit 1/[ -n "$READY" ] || &/' \
+		-e 's/grep -aq "^liquidsoap" $p\/cmdline/grep -q "^station$" $p\/comm/' \
 		-e '/atmoz\/sftp/s|>/dev/null ;;|>/dev/null; for _ in $(seq 60); do docker logs "$N-sftp" 2>\&1 \| grep -q "listening on" \&\& break; sleep 1; done ;; # a slow computer takes a while to make its keys|' \
 		-e 's|docker run -d --init --user|docker run -d --cpus "${APP_CPUS:-3}" --memory 3g -e SHOP_URL=http://openregia-ci-tool:8099/index.json --init --user|' "$f" > "$work/scripts/${f##*/}" ;;
 	caller) ;;

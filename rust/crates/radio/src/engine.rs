@@ -467,12 +467,18 @@ impl Engine {
         Ok(())
     }
 
+    /// It should be on, even if it is not right now.
+    pub(crate) fn wanted(&self) -> bool {
+        self.air.lock().unwrap().want
+    }
+
     pub async fn stop(self: &Arc<Self>) {
         {
             let mut a = self.air.lock().unwrap();
             (a.want, a.restarts, a.error) = (false, 0, String::new());
         }
         self.cut_live();
+        self.forget_lost().await;
         self.changed.notify_one();
         for _ in 0..200 {
             if !self.running() {
@@ -640,7 +646,7 @@ impl Engine {
                 self.app.gone(self.id, c.id, c.record(), 0);
             }
             tracing::error!(station = self.id, after = up.as_secs(), "the process of a station ended");
-            self.cut_live();
+            self.live_lost().await;
             self.close_song().await;
             if was {
                 self.announce("station_offline");
@@ -794,6 +800,7 @@ impl Engine {
                 }
                 None => {
                     p.order(&Order::Air(true));
+                    self.live_found(p);
                     self.announce("station_online");
                 }
             }
@@ -833,6 +840,8 @@ impl Engine {
             News::Gone { id, record, bytes, .. } => self.app.gone(self.id, id, record, bytes),
             News::LiveOver { id, bytes, why, recorded } => self.live_over(id, bytes, &why, recorded).await,
             News::LiveBytes { id, bytes } => self.live_bytes(id, bytes),
+            News::LiveHead { id, head } => self.live_head(id, &head),
+            News::LiveDeaf { id, deaf } => self.live_deaf(id, deaf),
             News::Relay { id, on, why } => {
                 self.log(&if on { format!("Relay {id}: connected") } else { format!("Relay {id}: {why}") });
             }

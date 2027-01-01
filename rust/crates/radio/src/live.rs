@@ -7,10 +7,11 @@ use crate::rescue::prefix;
 use crate::text::safe_name;
 use crate::{App, Noted, Result, check_password, hash_password, one_line, refuse, song_id};
 use base::i18n;
+use base64::prelude::{BASE64_STANDARD, Engine as _};
 use data::{LiveSession, ScheduleItem, Streamer, Time};
 use serde::{Deserialize, Serialize};
 use sound::encode::Names;
-use std::os::fd::OwnedFd;
+use std::os::fd::{AsFd, OwnedFd};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -37,6 +38,12 @@ pub struct Live {
     pub held: f64,
     pub bytes: AtomicI64,
     record: String,
+    /// Their connection is kept here too, with what opens their sound: if the process of the station dies, the next one goes on with it.
+    line: Mutex<Option<(OwnedFd, Show)>>,
+    head: Mutex<Vec<u8>>,
+    lost: AtomicBool,
+    /// Something arrives, and nobody can hear it.
+    pub deaf: AtomicBool,
     cut: AtomicBool,  // see `can_return`
     shut: AtomicBool, // somebody here closed it
     talk: Mutex<Talk>,
@@ -281,6 +288,10 @@ impl Engine {
             recording,
             held: c.held,
             bytes: AtomicI64::new(0),
+            line: Mutex::default(),
+            head: Mutex::default(),
+            lost: AtomicBool::new(false),
+            deaf: AtomicBool::new(false),
             record: String::new(),
             cut: AtomicBool::new(false),
             shut: AtomicBool::new(false),
@@ -314,7 +325,9 @@ impl Engine {
             l.record = self.app.path("tmp").join(name).to_string_lossy().into_owned();
         }
         let note = Note { streamer: l.streamer, name: l.name.clone(), art_at: l.art_at, client: l.client.clone(), started, recording, held: l.held, resume };
-        let show = Show { id: session.id, kind, patience: st.broadcast.dj_timeout.max(5) as f64, record: l.record.clone(), note: serde_json::to_value(&note)? };
+        let show =
+            Show { id: session.id, kind, patience: st.broadcast.dj_timeout.max(5) as f64, record: l.record.clone(), again: None, note: serde_json::to_value(&note)? };
+        *l.line.lock().unwrap() = Some((c.socket.as_fd().try_clone_to_owned()?, show.clone()));
         let l = Arc::new(l);
         let taken = {
             let mut now = self.live.lock().unwrap();
@@ -378,6 +391,10 @@ impl Engine {
             recording: n.recording,
             held: n.held,
             bytes: AtomicI64::new(0),
+            line: Mutex::default(),
+            head: Mutex::default(),
+            lost: AtomicBool::new(false),
+            deaf: AtomicBool::new(false),
             record: s.record,
             cut: AtomicBool::new(false),
             shut: AtomicBool::new(false),
@@ -390,6 +407,60 @@ impl Engine {
         tokio::spawn(async move { me.film_show(l.session).await });
     }
 
+    /// The process of the station died in the middle of a show. Whoever is live stays connected, and the next one goes on with their sound.
+    pub(crate) async fn live_lost(self: &Arc<Self>) {
+        let Some(l) = self.live() else { return };
+        if l.shut.load(Ordering::Relaxed) || l.line.lock().unwrap().is_none() || !self.wanted() {
+            return self.live_dropped(&l).await;
+        }
+        l.lost.store(true, Ordering::Relaxed);
+        let me = self.clone();
+        tokio::spawn(async move {
+            sleep(Duration::from_secs(60)).await;
+            if l.lost.load(Ordering::Relaxed) {
+                me.live_dropped(&l).await;
+            }
+        });
+    }
+
+    async fn live_dropped(self: &Arc<Self>, l: &Live) {
+        self.live_over(l.session, l.bytes.load(Ordering::Relaxed) as u64, "the sound engine stopped", !l.record.is_empty()).await;
+    }
+
+    /// The station is stopping before they are heard again.
+    pub(crate) async fn forget_lost(self: &Arc<Self>) {
+        if let Some(l) = self.live().filter(|l| l.lost.swap(false, Ordering::Relaxed)) {
+            self.live_dropped(&l).await;
+        }
+    }
+
+    /// The station is on again: who was live is heard again.
+    pub(crate) fn live_found(&self, p: &crate::process::Process) {
+        let Some(l) = self.live().filter(|l| l.lost.swap(false, Ordering::Relaxed)) else { return };
+        let Some((socket, mut show)) = l.line.lock().unwrap().as_ref().and_then(|(s, w)| Some((s.try_clone().ok()?, w.clone()))) else { return };
+        show.again = Some(l.bytes.load(Ordering::Relaxed) as u64);
+        p.order(&Order::Resume(l.resumes()));
+        let head = l.head.lock().unwrap().clone();
+        if p.give(&Order::Live(show), head, socket) {
+            self.log(&format!("Live: {} goes on after the sound engine stopped", l.name));
+        }
+    }
+
+    pub(crate) fn live_head(&self, id: i64, head: &str) {
+        if let Some(l) = self.live().filter(|l| l.session == id) {
+            *l.head.lock().unwrap() = BASE64_STANDARD.decode(head).unwrap_or_default();
+        }
+    }
+
+    pub(crate) fn live_deaf(&self, id: i64, deaf: bool) {
+        if let Some(l) = self.live().filter(|l| l.session == id) {
+            l.deaf.store(deaf, Ordering::Relaxed);
+            if deaf {
+                self.log(&format!("Live: nobody hears {}, what they send cannot be read", l.name));
+            }
+        }
+    }
+
     pub(crate) fn live_bytes(&self, id: i64, bytes: u64) {
         if let Some(l) = self.live().filter(|l| l.session == id) {
             l.bytes.store(bytes as i64, Ordering::Relaxed);
@@ -400,6 +471,7 @@ impl Engine {
     pub(crate) async fn live_over(self: &Arc<Self>, id: i64, bytes: u64, why: &str, recorded: bool) {
         let Some(l) = self.live().filter(|l| l.session == id) else { return };
         l.bytes.store(bytes as i64, Ordering::Relaxed);
+        l.line.lock().unwrap().take();
         *self.live.lock().unwrap() = None;
         self.close_song().await;
         if l.resumes() {

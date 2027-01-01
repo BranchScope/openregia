@@ -15,6 +15,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use tokio::net::UnixStream;
+use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 /// A connection of any kind.
@@ -123,8 +124,22 @@ struct Incoming {
     how: &'static str,
     leave: CancellationToken,
     /// The way to the station, once they are live.
-    sound: Option<UnixStream>,
+    sound: Option<mpsc::Sender<Bytes>>,
     film: Arc<Mutex<Reel>>,
+}
+
+/// Pieces of sound that wait for the station, half a minute or more: while its process starts again, nothing is lost.
+const WAITING: usize = 2048;
+
+/// Takes the sound to the station.
+async fn carry(mut from: mpsc::Receiver<Bytes>, mut to: UnixStream) {
+    let mut l = vec![];
+    while from.recv_many(&mut l, 64).await > 0 {
+        if to.write_all(&l.concat()).await.is_err() {
+            return;
+        }
+        l.clear();
+    }
 }
 
 #[derive(Default)]
@@ -164,7 +179,9 @@ impl Incoming {
     fn start(&mut self, kind: &str) -> std::io::Result<()> {
         let (ours, theirs) = Pair::pair()?;
         ours.set_nonblocking(true)?;
-        self.sound = Some(UnixStream::from_std(ours)?);
+        let (to, from) = mpsc::channel(WAITING);
+        tokio::spawn(carry(from, UnixStream::from_std(ours)?));
+        self.sound = Some(to);
         let (e, s, leave) = (self.e.clone(), self.s.clone(), self.leave.clone());
         let show = Coming {
             kind: kind.into(),
@@ -203,8 +220,8 @@ impl ingest::Feed for Incoming {
     }
 
     async fn sound(&mut self, b: Bytes) {
-        if let Some(s) = &mut self.sound {
-            let _ = s.write_all(&b).await;
+        if let Some(s) = &self.sound {
+            let _ = s.send(b).await;
         }
     }
 

@@ -123,6 +123,9 @@ impl Engine {
                 add("warning", n("space_for_music_is_almost_full"), used, "music", "free_up_space");
             }
         }
+        if let Some(l) = self.live().filter(|l| l.deaf.load(std::sync::atomic::Ordering::Relaxed)) {
+            add("error", note("nobody_hears_the_live_of_name", &[("name", &l.name)]), n("the_audio_engine_cannot_read_their_sound"), "logs", "see_the_logs");
+        }
         if is.running && self.deck.lock().await.silent {
             add("error", n("silence_on_air"), n("no_audio_has_come_out"), "queue", "check_the_queue");
         }
