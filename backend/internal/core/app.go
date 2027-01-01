@@ -229,7 +229,14 @@ func pgxConfig(address string) (*pgx.ConnConfig, error) {
 
 type slogWriter struct{}
 
-func (slogWriter) Printf(f string, v ...any) { slog.Warn("db", "msg", fmt.Sprintf(f, v...)) }
+func (slogWriter) Printf(f string, v ...any) {
+	for _, x := range v {
+		if err, ok := x.(error); ok && errors.Is(err, context.Canceled) {
+			return // somebody closed the page before its answer: nothing went wrong
+		}
+	}
+	slog.Warn("db", "msg", fmt.Sprintf(f, v...))
+}
 
 func Migrate(db *gorm.DB) error {
 	// Up to 1.1.0 the demo station let listeners play single tracks: that is now something to turn on.
