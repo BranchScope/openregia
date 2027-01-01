@@ -38,6 +38,8 @@ export interface Status {
   needs_2fa: boolean
 }
 
+/** A sound set by ear: model/ear.go says what the numbers are. */
+export interface Ear { eq: number[]; squeeze: number[]; speed: number; louder: number; even: boolean }
 export interface Broadcast {
   crossfade_type: 'none' | 'normal' | 'smart'
   crossfade_seconds: number
@@ -50,7 +52,10 @@ export interface Broadcast {
   after_live?: '' | 'next'
   record_streams: boolean; record_voices: boolean; clean_recordings?: '' | 'copy' | 'use'
   live_message: string
-  processing: 'none' | 'soft' | 'radio' | 'voice' | 'stereotool'
+  processing: 'none' | 'soft' | 'radio' | 'voice' | 'ear' | 'stereotool'
+  ear?: Ear
+  hls_sound?: '' | 'plain' | 'ear'
+  hls_ear?: Ear
   stereo_tool_library: string
   stereo_tool_preset: string
   stereo_tool_key: string
@@ -943,6 +948,8 @@ export interface Mount {
   custom_url: string
   intro_path: string
   max_listener_hours: number
+  sound?: '' | 'plain' | 'ear'
+  ear?: Ear
 }
 export interface HlsStream {
   id: number

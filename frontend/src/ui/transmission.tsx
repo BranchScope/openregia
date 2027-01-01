@@ -152,7 +152,7 @@ const Row = ({ k, v }: { k: string; v: ReactNode }) => (
     <span className="num text-right font-semibold">{v}</span>
   </div>
 )
-const processing = (p: string) => ({ none: t('none'), soft: t('light_sound_processing'), radio: t('fm_radio'), voice: t('speech') })[p] ?? 'Stereo Tool'
+const processing = (p: string) => ({ none: t('none'), soft: t('light_sound_processing'), radio: t('fm_radio'), voice: t('speech'), ear: t('set_by_ear') })[p] ?? 'Stereo Tool'
 
 /** Moves ten times a second: it is drawn without going through React. */
 function Loudness({ levels, on }: { levels: { current?: (l: Levels) => void }; on: boolean }) {
