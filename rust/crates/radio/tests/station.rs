@@ -125,6 +125,7 @@ async fn a_station_from_its_birth_on() {
     a.leave().await;
     hear(&mut one, 40_000);
     let a = App::open(cfg.clone()).await.unwrap();
+    a.know().await.unwrap();
     a.start().await.unwrap();
     let e = a.engine(st.id);
     until("the station is found again", 5, async || e.running().then_some(())).await;

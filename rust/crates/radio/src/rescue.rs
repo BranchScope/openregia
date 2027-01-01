@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Who writes them may not have finished.
-const QUIET: Duration = Duration::from_secs(120);
+const QUIET: Duration = Duration::from_secs(20);
 
 pub(crate) const fn prefix(k: Kind) -> &'static str {
     match k {

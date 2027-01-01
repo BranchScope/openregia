@@ -473,16 +473,19 @@ impl App {
         Ok(())
     }
 
-    /// Starts everything.
+    /// Reads the settings of every station: before this, nobody may ask for one.
+    pub async fn know(&self) -> Result<()> {
+        self.load_extensions().await?;
+        for id in self.db.list("SELECT id FROM stations ORDER BY id", &[]).await? {
+            self.engine(id).reload().await?;
+        }
+        Ok(())
+    }
+
+    /// Starts everything, after `know`.
     pub async fn start(&self) -> Result<()> {
         let _ = tokio::fs::remove_file(self.path("restore.sql")).await; // before 1.11.7 a restore that was stopped halfway left it here
         rescue::empty(&self.path("tmp"));
-        self.load_extensions().await?;
-        let ids: Vec<i64> = self.db.list("SELECT id FROM stations ORDER BY id", &[]).await?;
-        for id in &ids {
-            let e = self.engine(*id);
-            e.reload().await?;
-        }
         // Whoever is playing already says so at once.
         let (mut playing, mut present) = (vec![], vec![]);
         for e in self.engines() {

@@ -48,19 +48,26 @@ async fn serve(cfg: Config) -> Result<bool> {
     let app = App::open(cfg).await?;
     let s = Server::new(app.clone());
     let c = &app.cfg;
+    // Whoever calls while the stations begin waits at the door: nobody finds them half ready.
+    let mut open = vec![];
     for (name, address, door) in
         [("web", &c.http, Door::Web), ("https", &c.https, Door::Https), ("streaming", &c.stream, Door::Stream), ("shoutcast", &c.shoutcast, Door::Shoutcast)]
     {
         match doors::take(name, address).and_then(TcpListener::from_std) {
             Ok(l) => {
                 tracing::info!(service = name, address = %l.local_addr()?, "listening");
-                tokio::spawn(api::serve(s.clone(), l, door));
+                open.push((l, door));
             }
             Err(e) => tracing::warn!(service = name, err = %e, "not available"),
         }
     }
+    app.know().await?;
     if let Err(e) = app.open_door().await {
         tracing::warn!(err = %e, "SRT and WebRTC not available");
+    }
+    app.start().await?;
+    for (l, door) in open {
+        tokio::spawn(api::serve(s.clone(), l, door));
     }
     match doors::take("sftp", &c.sftp).and_then(TcpListener::from_std) {
         Ok(l) => {
@@ -74,7 +81,6 @@ async fn serve(cfg: Config) -> Result<bool> {
         }
         Err(e) => tracing::warn!(service = "sftp", err = %e, "not available"),
     }
-    app.start().await?;
     api::doors(s.clone());
     s.start();
     tracing::info!(version = radio::VERSION, "OpenRegia is ready");

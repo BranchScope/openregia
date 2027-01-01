@@ -9,6 +9,13 @@ pub fn background(n: i32) {
     let _ = rustix::process::setpriority_process(Some(rustix::thread::gettid()), n);
 }
 
+/// A file that becomes longer than the system lets it is a write that fails, as with a full disk, and not the end of the program. The
+/// programs that it starts do the same.
+pub fn long_files() {
+    // SAFETY: nothing runs when the signal arrives: it is ignored.
+    unsafe { libc::signal(libc::SIGXFSZ, libc::SIG_IGN) };
+}
+
 /// Sets the limits of the whole process: memory (MB) and open files. They can be changed later, up to these.
 pub fn process(memory: u64, files: u64) {
     let both = |n| Rlimit { current: Some(n), maximum: Some(n) };

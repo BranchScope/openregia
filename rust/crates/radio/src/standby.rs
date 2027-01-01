@@ -615,8 +615,13 @@ impl App {
                 self.fits_in_bag(&from, &to).await?;
             }
             let (_, theirs, ours) = self.copy_all(l.id, &from, &to).await?;
-            for p in gone(&theirs, &ours) {
-                let _ = to.delete(&p).await;
+            let old = gone(&theirs, &ours);
+            let _one = self.standby.replacing.lock().await;
+            if self.passive() {
+                // On air it may have recordings of its own.
+                for p in old {
+                    let _ = to.delete(&p).await;
+                }
             }
         }
         match &s.bag {
@@ -627,10 +632,11 @@ impl App {
 
     // ------------------------------------------------------------ switching
 
-    /// Puts this server on air. `forced` when a person asked for it.
+    /// Puts this server on air. `forced` when a person asked for it. A copy that is going on brings the music that is still missing, but no
+    /// longer touches the database, nor deletes anything.
     pub async fn take_over(&self, forced: bool) {
+        let _still = self.standby.replacing.lock().await;
         let Some(st) = self.standby_state().filter(|s| !s.active) else { return };
-        let _still = self.stop_copy().await;
         tracing::warn!(forced, "the standby server goes on air");
         self.change_standby(|s| (s.active, s.forced) = (true, forced));
         self.close_open(&[], &[], &[]).await.noted("what was open");

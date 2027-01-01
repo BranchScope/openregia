@@ -3,7 +3,7 @@
 #   ./run.sh              every test            ./run.sh t4 t9        only these
 #   LANES=2 ./run.sh      how many copies at the same time
 #   READY=1 ./run.sh      the programs and the images are there already
-#   ./run.sh -- COMMAND   one of the scripts of that folder: "ci.sh", "tool.sh t4.py", "all.sh"
+#   ./run.sh -- COMMAND   one of the scripts of that folder: "ci.sh", "tool.sh t4.py", "all.sh", "hand.sh t95 t96"
 # The scripts are taken from there each time, with other names for the containers and with the program built here.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
@@ -25,6 +25,7 @@ for f in "$here"/../../backend/livetest/*; do
 	*) cp -r "$f" "$work/scripts/" ;;
 	esac
 done
+cp "$here/hand.sh" "$work/scripts/"
 cd "$work/scripts"
 if [ "$1" = -- ]; then
 	shift
