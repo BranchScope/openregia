@@ -76,7 +76,7 @@ func TakeOut(ctx context.Context, src, dst string, cuts []Cut, progress func(flo
 	if err != nil {
 		return err
 	}
-	codec, _, _ := Codec(f.live(), f.kbps())
+	codec := f.Encoder()
 	out := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y", "-f", "s16le", "-ar", strconv.Itoa(rate), "-ac", strconv.Itoa(ch), "-i", "pipe:0"}, codec, []string{arg(dst)})...)
 	w, err := out.StdinPipe()
 	if err != nil {
@@ -96,6 +96,9 @@ func TakeOut(ctx context.Context, src, dst string, cuts []Cut, progress func(flo
 	}
 	return errors.Join(err, in.Wait(), out.Wait())
 }
+
+// Encoder is what ffmpeg needs to write a copy in the same format.
+func (f *Format) Encoder() []string { args, _, _ := Codec(f.live(), f.kbps()); return args }
 
 // live is the name of the format for Codec.
 func (f *Format) live() string {
