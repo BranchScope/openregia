@@ -127,10 +127,9 @@ function Quality() {
   const auto = [...hls.data].sort((a, b) => b.bitrate - a.bitrate)
   const steps = [...auto].reverse().map((x) => x.bitrate).join()
   const current = SETS.find((x) => own.length === 1 && main?.bitrate === x.main && steps === x.steps.join())?.id
-  const running = !!s.overview?.status.running && s.can('broadcast')
   const pick = async (x: (typeof SETS)[number]) => {
     const extra = own.length > 1 ? t('the_main_address_stays_the_same') : t('the_addresses_stay_the_same')
-    if (await confirm({ title: t('use_the_name_set', { name: x.label }), body: `${extra} ${running ? t('the_station_restarts_people_listening_hear') : ''}`, action: t('use_it') })) await run('set', () => api.post(s.base + '/quality', { set: x.id }).then(() => (running ? api.post(s.base + '/restart') : null)).then(again), t('qualities_updated'))
+    if (await confirm({ title: t('use_the_name_set', { name: x.label }), body: extra, action: t('use_it') })) await run('set', () => api.post(s.base + '/quality', { set: x.id }).then(again), t('qualities_updated'))
   }
   return (
     <>

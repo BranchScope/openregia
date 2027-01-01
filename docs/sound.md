@@ -50,7 +50,7 @@ In **Audio > By ear** you move the sound of your station while you listen to it.
 2. Choose **Where to start**: **Clear voice**, **Warm**, **Like FM** or **Soft**. **From zero** changes nothing yet.
 3. Go from **Before** to **After** as often as you like. Before is how the station sounds today, at the same moment of the same track.
 4. If you want to do more, open **Equalizer**, **Compressor** and **Volume** and move the sliders. What you move is heard after about a third of a second.
-5. Save. The first time the station has to restart, and who is listening hears a few seconds of silence. After that, when you move this sound again and save, it changes on air at once and nobody is interrupted.
+5. Save. It changes on air at once, and nobody is interrupted. Up to version 1.13 the station had to restart the first time.
 
 A louder sound always seems better, even when it is not. For this reason **Compare them at the same volume** is on: the louder of the two is brought down while you compare, and the page tells you how many dB there are between them.
 
@@ -70,7 +70,7 @@ An address does not have to sound like the station: compact for who is in the ca
 - **Untouched**: nothing changes the music. Tracks are still brought to the same volume, if you have that on.
 - **Its own sound**: the one you set on that page, as you would for the whole station.
 
-You can also get there from **Audio > Quality**, in the menu of an address, with **Change how it sounds**. The automatic quality (HLS) can have its own too. Going from one of the three to another takes effect when the station restarts. Moving the sliders of a sound that is already on air does not need it.
+You can also get there from **Audio > Quality**, in the menu of an address, with **Change how it sounds**. The automatic quality (HLS) can have its own too. Going from one of the three to another is heard at once.
 
 What it costs and what it does not do:
 
@@ -79,11 +79,10 @@ What it costs and what it does not do:
 - Opus, Ogg Vorbis and FLAC addresses are always encoded, so their sound is always made.
 - When you update OpenRegia, each address goes on with its own sound. Before it stops, the program prepares some minutes of every sound that somebody is listening to, so the update takes a little longer. If the server is too slow for all of them or has little memory left, some addresses go over to the sound of the station little by little, and take their own back when the update is over.
 - The live video, the calls, the recordings and the addresses that rebroadcast another stream do not have a sound of their own.
-- Liquidsoap code of yours placed just before the output works on the sound of the station, not on those of the addresses.
 
 ## Encoded only while somebody listens
 
-From version 1.8.0 a quality can rest when nobody is listening to it. The switch is in **Audio > Quality**, under **When the sound is encoded**. It is off until you turn it on, and it takes effect when the station restarts.
+From version 1.8.0 a quality can rest when nobody is listening to it. The switch is in **Audio > Quality**, under **When the sound is encoded**. It is off until you turn it on.
 
 - MP3, AAC and the automatic quality (HLS) rest after two minutes without listeners. The first person who arrives wakes them up. Opus, Ogg Vorbis and FLAC are always encoded.
 - **Nobody hears the difference.** OpenRegia always keeps the last seconds of the station as it mixes them, before any compression. Whoever arrives gets those seconds encoded at once, then the live sound. The first piece of an MP3 arrives after about 50 ms, and an AAC one after about 5 ms. The distance from the live moment stays the same.

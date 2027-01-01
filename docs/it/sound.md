@@ -50,7 +50,7 @@ In **Audio > A orecchio** regoli il suono della tua stazione mentre lo ascolti. 
 2. Scegli **Da dove partire**: **Voce chiara**, **Caldo**, **Come in FM** o **Morbido**. **Da zero** non cambia ancora niente.
 3. Passa da **Prima** a **Dopo** quante volte vuoi. Prima è come suona oggi la stazione, nello stesso momento dello stesso brano.
 4. Se vuoi fare di più, apri **Equalizzatore**, **Compressore** e **Volume** e muovi i cursori. Quello che muovi si sente dopo circa un terzo di secondo.
-5. Salva. La prima volta la stazione deve riavviarsi, e chi ascolta sente qualche secondo di silenzio. Dopo, quando muovi ancora questo suono e salvi, cambia subito in onda e nessuno viene interrotto.
+5. Salva. Cambia subito in onda, e nessuno viene interrotto. Fino alla versione 1.13 la prima volta la stazione doveva riavviarsi.
 
 Un suono più forte sembra sempre migliore, anche quando non lo è. Per questo **Confrontali allo stesso volume** è acceso: il più forte dei due viene abbassato mentre confronti, e la pagina ti dice quanti dB ci sono tra l'uno e l'altro.
 
@@ -70,7 +70,7 @@ Un indirizzo non deve per forza suonare come la stazione: compatto per chi è in
 - **Senza ritocchi**: niente cambia la musica. I brani vengono comunque portati allo stesso volume, se l'hai attivato.
 - **Un suono suo**: quello che regoli in quella pagina, come faresti per tutta la stazione.
 
-Ci arrivi anche da **Audio > Qualità**, nel menu di un indirizzo, con **Cambia come suona**. Anche la qualità automatica (HLS) può avere il suo. Passare da una all'altra delle tre vale dal riavvio della stazione. Per muovere i cursori di un suono già in onda non serve.
+Ci arrivi anche da **Audio > Qualità**, nel menu di un indirizzo, con **Cambia come suona**. Anche la qualità automatica (HLS) può avere il suo. Passare da una all'altra delle tre si sente subito.
 
 Quanto costa e cosa non fa:
 
@@ -79,11 +79,10 @@ Quanto costa e cosa non fa:
 - Gli indirizzi Opus, Ogg Vorbis e FLAC sono sempre codificati, quindi il loro suono viene fatto sempre.
 - Quando aggiorni OpenRegia, ogni indirizzo va avanti con il suo suono. Prima di fermarsi, il programma prepara qualche minuto di ogni suono che qualcuno sta ascoltando, e quindi l'aggiornamento dura un po' di più. Se il server è troppo lento per farli tutti o ha poca memoria libera, alcuni indirizzi passano poco a poco al suono della stazione, e riprendono il loro quando l'aggiornamento è finito.
 - La diretta video, le chiamate, le registrazioni e gli indirizzi che ritrasmettono un altro flusso non hanno un suono loro.
-- Il tuo codice Liquidsoap messo appena prima dell'uscita lavora sul suono della stazione, non su quello degli indirizzi.
 
 ## Codificato solo mentre qualcuno ascolta
 
-Dalla versione 1.8.0 una qualità può riposare quando nessuno la ascolta. L'interruttore è in **Audio > Qualità**, sotto **Quando il suono viene codificato**. È spento finché non lo accendi, e vale dal riavvio della stazione.
+Dalla versione 1.8.0 una qualità può riposare quando nessuno la ascolta. L'interruttore è in **Audio > Qualità**, sotto **Quando il suono viene codificato**. È spento finché non lo accendi.
 
 - MP3, AAC e la qualità automatica (HLS) riposano dopo due minuti senza ascoltatori. Il primo che arriva le risveglia. Opus, Ogg Vorbis e FLAC sono sempre codificati.
 - **Nessuno sente la differenza.** OpenRegia tiene sempre da parte gli ultimi secondi della stazione così come li mixa, prima di comprimerli. Chi arriva riceve subito quei secondi codificati, poi il suono in diretta. Il primo pezzo di un MP3 arriva dopo circa 50 ms, quello di un AAC dopo circa 5 ms. La distanza dal momento della diretta resta la stessa.

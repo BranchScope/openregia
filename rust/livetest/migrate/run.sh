@@ -6,7 +6,7 @@
 export MSYS_NO_PATHCONV=1
 here=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd)); W=$(cd "$here/../../.." && (pwd -W 2>/dev/null || pwd))
 N=omega-mig; NET=$N; REPO=ghcr.io/branchscope/openregia; WORK=${WORK:-$here/.work}; mkdir -p "$WORK"
-all=("$@"); [ $# -gt 0 ] || all=(1.0.0 1.0.1 1.1.1 1.2.0 1.3.0 1.4.4 1.5.1 1.6.4 1.7.1 1.8.3 1.9.1 1.10.0 1.10.2)
+all=("$@"); [ $# -gt 0 ] || all=(1.0.0 1.0.1 1.1.1 1.2.0 1.3.0 1.4.4 1.5.1 1.6.4 1.7.1 1.8.3 1.9.1 1.10.0 1.10.2 1.11.14 1.12.1 1.13.0)
 vols=(data keys certs bots updates carrier)
 
 clean() { local v; docker rm -f -v $N-app $N-db $N-tool >/dev/null 2>&1; for v in "${vols[@]}"; do docker volume rm "$N-$v" >/dev/null 2>&1; done; }
@@ -36,6 +36,7 @@ one() {
 	docker exec $N-db pg_dump -U openregia openregia > "$WORK/$v.sql" # to look at it if something goes wrong
 	new && healthy || { stop "$v-2-new"; return 1; }
 	tool check "$v"
+	docker exec $N-db psql -U openregia -Atc "SELECT CASE WHEN recording_id IS NULL THEN '--- 0 ok, 1 failed: the episode does not know its recording' ELSE '--- 1 ok, 0 failed' END FROM episodes WHERE title = 'The boxes, live'" openregia
 	docker restart -t 40 $N-app >/dev/null; healthy; tool again "$v"
 	f=$(docker exec $N-app sh -c 'ls /var/openregia/backups | grep ^before-2-' | head -1); echo "  backup from before: ${f:-NONE}"; [ -n "$f" ] || echo "--- 0 ok, 1 failed"
 	stop "$v-2-new"
