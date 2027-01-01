@@ -61,7 +61,8 @@ func (a *App) SendPage(to []string, subject, body, page string) error {
 	_ = c.SetDeadline(time.Now().Add(45 * time.Second))
 	cl, err := smtp.NewClient(c, s.SMTPHost)
 	if err != nil {
-		return err
+		c.Close()
+		return i18n.Err("the_email_server_cant_be_reached", "error", Explain(err))
 	}
 	defer cl.Close()
 	if s.SMTPSecure && s.SMTPPort != 465 {
@@ -80,10 +81,17 @@ func (a *App) SendPage(to []string, subject, body, page string) error {
 	if err := cl.Mail(s.SMTPFrom); err != nil {
 		return err
 	}
-	for _, r := range rcpt {
-		if err := cl.Rcpt(r); err != nil {
-			return err
+	var refused error
+	some := rcpt[:0:0]
+	for _, r := range rcpt { // one that no longer exists does not keep the mail from the others
+		if err := cl.Rcpt(r); err == nil {
+			some = append(some, r)
+		} else if refused == nil {
+			refused = i18n.Err("the_email_server_refused_address", "address", r, "error", err)
 		}
+	}
+	if rcpt = some; len(rcpt) == 0 {
+		return refused
 	}
 	w, err := cl.Data()
 	if err != nil {
@@ -122,5 +130,9 @@ func (a *App) SendPage(to []string, subject, body, page string) error {
 	if err := w.Close(); err != nil {
 		return err
 	}
-	return cl.Quit()
+	_ = cl.Quit() // it has taken the mail: how it says goodbye does not matter
+	if refused != nil {
+		return arrived{refused}
+	}
+	return nil
 }

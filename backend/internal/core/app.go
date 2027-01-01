@@ -151,6 +151,7 @@ type appState struct {
 	weathers  weathers
 	lyrics    lyricsDesk
 	moments   Moments
+	hooks     hookTurns
 	apart     apart
 	crowd     pretenders
 	trying    atomic.Pointer[TrialWork] // the trial of the backups
