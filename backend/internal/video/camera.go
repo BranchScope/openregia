@@ -538,6 +538,7 @@ func newFilmFrom(ctx context.Context, box image.Rectangle, t *take, fps int, sai
 	cmd.Stderr = said
 	in, err := cmd.StdinPipe()
 	if err != nil {
+		cancel()
 		close(f.pics)
 		return f
 	}
