@@ -179,7 +179,7 @@ moved() { # the button of the control panel works on this folder, wherever it is
 }
 
 cmd_install() {
-  local domain='' version='' http='' https=''
+  local domain='' version='' http='' https='' zone
   while [ $# -gt 0 ]; do
     case "$1" in
       --domain) domain=${2:?}; shift 2 ;;
@@ -199,7 +199,8 @@ cmd_install() {
   if [ ! -f .env ]; then
     (umask 077; cp .env.example .env); chmod 600 .env
     put POSTGRES_PASSWORD "$(random 24)"; put SETUP_CODE "$(random 8)"
-    [ -r /etc/timezone ] && put TZ "$(cat /etc/timezone)"
+    zone=$(cat /etc/timezone 2>/dev/null || readlink /etc/localtime) || zone=''; zone=${zone##*/zoneinfo/} # Debian 13 and Fedora only have the link
+    [[ ! $zone =~ ^[A-Z][A-Za-z0-9_+/-]*$ ]] || put TZ "$zone"
     if from_source; then put COMPOSE_PATH_SEPARATOR ":"; put COMPOSE_FILE docker-compose.yml:docker-compose.build.yml; fi
   fi
   put OPENREGIA_VERSION "$version"
