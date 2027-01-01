@@ -79,12 +79,12 @@ for (const c of [0, 1]) {
   for (let i = 0; i < N; i++) mix[c][i] = drums[c][i] * 0.5 + low[c][i] * duck[i] * 0.42 + (soft[c][i] + bright[c][i] * 1.5 + wet[i] * 1.3) * (0.35 + 0.65 * duck[i])
 }
 
-// While the standby server is taking over, the music sounds far away.
-if (starts.standby != null) for (const c of [0, 1]) {
+// While the standby server is taking over, the music sounds far away. In the scene of the sound by ear it is only dull, as it was before.
+for (const [scene, later, until, a, loud] of [['standby', 4, 5.6, 0.03, 0.8], ['ear', 5.6, 7.3, 0.11, 0.9]]) if (starts[scene] != null) for (const c of [0, 1]) {
   let y = 0, z = 0
-  const from = starts.standby + 4, to = starts.standby + 5.6
-  for (let i = 0; i < N; i++) { const t = i / SR, k = Math.min(1, Math.max(0, t < to ? (t - from) / 0.25 : 1 - (t - to) / 0.12)), a = 0.03
-    y += (mix[c][i] - y) * a; z += (y - z) * a; mix[c][i] += (z * 0.8 - mix[c][i]) * k }
+  const from = starts[scene] + later, to = starts[scene] + until
+  for (let i = 0; i < N; i++) { const t = i / SR, k = Math.min(1, Math.max(0, t < to ? (t - from) / 0.25 : 1 - (t - to) / 0.12))
+    y += (mix[c][i] - y) * a; z += (y - z) * a; mix[c][i] += (z * loud - mix[c][i]) * k }
 }
 
 // The voices, with the music that steps back.
