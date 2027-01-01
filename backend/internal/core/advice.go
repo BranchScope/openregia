@@ -97,16 +97,19 @@ func (e *Engine) Advice() *Advice {
 func (e *Engine) whatAired(from, to time.Time) ([]aired, error) {
 	// Players keep some seconds in reserve, and it takes a moment to turn a radio off: who goes away in the first seconds of
 	// a track was hearing the one before. Whoever is back within two minutes never went away: a tunnel, a change of network.
+	// The listeners of the period are read once: looking for the same person again in the whole archive took minutes.
 	var lost []struct {
 		ID       uint
 		N, Burst int
 	}
-	err := e.app.DB.Raw(`WITH gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY date_trunc('second', l.ended_at)) AS same FROM listeners l
-			WHERE l.station_id = ? AND l.ended_at >= ? AND l.ended_at < ? AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
-				SELECT 1 FROM listeners n WHERE n.hash = l.hash AND l.hash <> '' AND n.station_id = l.station_id AND n.id <> l.id
+	err := e.app.DB.Raw(`WITH s AS MATERIALIZED (SELECT id, hash, device, started_at, ended_at FROM listeners
+			WHERE station_id = @id AND started_at < CAST(@to AS timestamptz) + interval '2 minutes' AND (ended_at IS NULL OR ended_at >= @from)),
+		gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY date_trunc('second', l.ended_at)) AS same FROM s l
+			WHERE l.ended_at >= @from AND l.ended_at < @to AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
+				SELECT 1 FROM s n WHERE n.hash = l.hash AND n.hash <> '' AND n.id <> l.id
 					AND n.started_at > l.started_at AND n.started_at < l.ended_at + interval '2 minutes' AND coalesce(n.ended_at, now()) > l.ended_at))
 		SELECT h.id, count(*) AS n, max(g.same) AS burst FROM gone g CROSS JOIN LATERAL (SELECT id FROM song_histories
-			WHERE station_id = ? AND started_at <= g.ended_at - interval '5 seconds' ORDER BY started_at DESC LIMIT 1) h GROUP BY h.id`, e.id, from, to, e.id).Scan(&lost).Error
+			WHERE station_id = @id AND started_at <= g.ended_at - interval '5 seconds' ORDER BY started_at DESC LIMIT 1) h GROUP BY h.id`, map[string]any{"id": e.id, "from": from, "to": to}).Scan(&lost).Error
 	if err != nil {
 		return nil, err
 	}

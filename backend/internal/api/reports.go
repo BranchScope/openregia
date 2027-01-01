@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -262,6 +263,7 @@ func missingCredits(c *Ctx) []creditRow {
 
 type royaltyRow struct {
 	StartedAt time.Time
+	EndedAt   time.Time
 	Title     string
 	Artist    string
 	Album     string
@@ -274,6 +276,53 @@ type royaltyRow struct {
 	Playlist  string
 }
 
+// countAudience counts the listeners of each play: the ones who came before it ended, without the ones who had left before it began.
+// Looking for them play by play took minutes on a month of a large radio.
+func (c *Ctx) countAudience(rows []royaltyRow) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	from, to := rows[0].StartedAt, rows[0].EndedAt
+	for _, r := range rows {
+		if r.EndedAt.After(to) {
+			to = r.EndedAt
+		}
+	}
+	l, err := c.DB.Raw(`SELECT (extract(epoch FROM started_at)*1000000)::bigint, (extract(epoch FROM ended_at)*1000000)::bigint FROM listeners l
+		WHERE station_id = ? AND device <> 'bot' AND (ended_at IS NULL OR ended_at > started_at) AND `+core.ListenSpan("l")+` && tstzrange(?, ?)`, c.Station.ID, from, to).Rows()
+	if err != nil {
+		return err
+	}
+	defer l.Close()
+	var came, left []int64
+	for l.Next() {
+		var a int64
+		var b *int64 // still here
+		if err := l.Scan(&a, &b); err != nil {
+			return err
+		}
+		if came = append(came, a); b != nil {
+			left = append(left, *b)
+		}
+	}
+	slices.Sort(came)
+	slices.Sort(left)
+	for i := range rows {
+		rows[i].Audience = heardBetween(came, left, rows[i].StartedAt.UnixMicro(), rows[i].EndedAt.UnixMicro())
+	}
+	return l.Err()
+}
+
+// heardBetween counts who was there at some time between two moments, from the sorted moments people came and left.
+func heardBetween(came, left []int64, from, to int64) int64 {
+	if to <= from {
+		return 0
+	}
+	in, _ := slices.BinarySearch(came, to)
+	out, _ := slices.BinarySearch(left, from+1)
+	return int64(in - out)
+}
+
 // royalties prepares the data collecting societies such as SIAE, SCF or SoundExchange need.
 // The audience of a track is the number of listeners connected at any time while it played.
 func royalties(c *Ctx) error {
@@ -283,10 +332,12 @@ func royalties(c *Ctx) error {
 	}
 	var rows []royaltyRow
 	err := c.DB.Raw(`SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label,'') AS label, coalesce(m.composer,'') AS composer, coalesce(m.isrc,'') AS isrc, coalesce(p.name,'') AS playlist,
-			CASE WHEN h.ended_at IS NOT NULL THEN extract(epoch FROM h.ended_at - h.started_at) ELSE h.duration END AS seconds, 1 AS plays,
-			(SELECT count(*) FROM listeners l WHERE l.station_id = h.station_id AND l.device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(h.started_at, coalesce(h.ended_at, now()))) AS audience
+			CASE WHEN h.ended_at IS NOT NULL THEN extract(epoch FROM h.ended_at - h.started_at) ELSE h.duration END AS seconds, 1 AS plays, coalesce(h.ended_at, now()) AS ended_at
 		FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
 		WHERE h.station_id = ? AND h.visible AND h.started_at >= ? AND h.started_at < ? AND (h.title <> '' OR h.artist <> '') ORDER BY h.started_at`, c.Station.ID, from, to).Scan(&rows).Error
+	if err == nil {
+		err = c.countAudience(rows)
+	}
 	if err != nil {
 		return err
 	}

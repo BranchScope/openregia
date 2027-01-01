@@ -184,9 +184,11 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 		return nil, nil, err
 	}
 	// Our questions are many and short: preparing machine code for the longer ones takes more than answering them. And on the
-	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using.
+	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using. With
+	// more room than the 4 MB it has by itself, the database reads a month of a large radio through them, and not all the years.
 	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
-		_, err := c.Exec(ctx, "SET jit = off; SET random_page_cost = 1.1")
+		_, err := c.Exec(ctx, `SET jit = off; SET random_page_cost = 1.1;
+			SELECT set_config('work_mem', '16MB', false) WHERE pg_size_bytes(current_setting('work_mem')) < 16 * 1024 * 1024`)
 		return err
 	})
 	var db *gorm.DB
