@@ -13,6 +13,7 @@ import { Album, Art, Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox
 import { MediaEditor, mediaArt } from '@/ui/media-editor'
 import { usePlaylists } from '@/ui/tape'
 import { mediaTitle } from '@/ui/song-picker'
+import { DuplicatesTabs } from './doubles'
 
 export const AUDIO = '.mp3,.flac,.wav,.ogg,.oga,.opus,.m4a,.m4b,.aac,.wma,.aif,.aiff,.mka,.webm,.mp4,audio/*'
 const LIMIT = 100
@@ -20,7 +21,7 @@ const filters = [
   ['', t('all_music')],
   ['no-playlist', t('not_in_any_playlist')],
   ['never-played', t('never_played')],
-  ['duplicates', t('duplicates')],
+  ['duplicates', t('same_title_and_artist')],
   ['no-artist', t('without_an_artist')],
   ['no-cover', t('without_a_cover')],
   ['errors', t('unreadable_files')],
@@ -31,7 +32,8 @@ interface Sel {
   dirs: Set<string>
 }
 const none = (): Sel => ({ ids: new Set(), dirs: new Set() })
-type Modal = null | 'folder' | 'playlists' | 'move' | 'edit' | 'sftp' | 'csv' | { rename: string } | { media: number }
+const touch = matchMedia('(pointer: coarse)').matches
+type Modal = null | 'folder' | { playlists: Sel } | 'move' | 'edit' | 'sftp' | 'csv' | { rename: string } | { media: number }
 
 export function MusicPage() {
   const s = useStation()
@@ -70,8 +72,8 @@ export function MusicPage() {
       again,
     )
   }
-  const batch = async (body: object, ok?: string) => {
-    const r = await api.post(s.base + '/media/batch', { ids: [...sel.ids], dirs: [...sel.dirs], ...body })
+  const batch = async (body: object, ok?: string, of = sel) => {
+    const r = await api.post(s.base + '/media/batch', { ids: [...of.ids], dirs: [...of.dirs], ...body })
     if (r.failed?.length) toast(r.failed.slice(0, 3).join('\n'), 'error')
     else if (ok) toast(ok)
     again()
@@ -80,6 +82,14 @@ export function MusicPage() {
   const b = list.data
   const flat = !!(p.q || p.filter || p.playlist)
   const count = sel.ids.size + sel.dirs.size
+  const bare = !!b && !flat && !p.dir && !b.files.length && !b.dirs.length // the first day: nothing to search in
+  const alone = pls.find((x) => x.is_enabled && x.folders.some((f) => !f.path)) // it takes whatever is uploaded
+  const pick = (
+    <FilePick className={btn('primary')} accept={AUDIO} multiple onFiles={(f) => upload(f.map((file) => ({ file, dir: '' })))}>
+      <Upload className="size-4" />
+      {t('upload_tracks')}
+    </FilePick>
+  )
   const remove = async (x: Sel, what: string) => {
     if (await confirm({ title: t('delete_what', { what }), body: t('the_files_are_deleted'), action: t('delete'), danger: true }))
       await run('delete', async () => {
@@ -98,20 +108,16 @@ export function MusicPage() {
         actions={
           can && (
             <>
-              <Button icon={<FolderPlus className="size-4" />} onClick={() => setModal('folder')}>
-                {t('new_folder')}
-              </Button>
               <LinkButton to={s.link('music/find')} icon={<Search className="size-4" />}>
                 {t('find_music')}
               </LinkButton>
-              <FilePick className={btn('primary')} accept={AUDIO} multiple onFiles={(f) => upload(f.map((file) => ({ file, dir: '' })))}>
-                <Upload className="size-4" />
-              {t('upload_tracks')}
-            </FilePick>
+              {pick}
               <Menu
                 label={t('more_music_actions')}
                 icon={<MoreVertical className="size-5" />}
                 items={[
+                  { label: t('new_folder'), icon: <FolderPlus />, onClick: () => setModal('folder') },
+                  { label: t('find_doubles'), icon: <CopyCheck />, onClick: () => void open(s.link('music/doubles')) },
                   {
                     label: t('rescan_the_library'),
                     icon: <RefreshCw />,
@@ -122,7 +128,6 @@ export function MusicPage() {
                         toast(t('found_found_files_added_new_removed', { found: r.found, added: r.added, removed: r.removed, updated: r.updated }))
                       }),
                   },
-                  { label: t('find_doubles'), icon: <CopyCheck />, onClick: () => void open(s.link('music/doubles')) },
                   { label: t('upload_over_sftp'), icon: <HardDrive />, onClick: () => setModal('sftp') },
                   { label: t('export_track_details_csv'), icon: <Download />, onClick: () => (location.href = `/api${s.base}/media/export`) },
                   { label: t('import_track_details_csv'), icon: <FileUp />, onClick: () => setModal('csv') },
@@ -132,7 +137,8 @@ export function MusicPage() {
           )
         }
       >
-        <div className="flex flex-wrap items-center gap-3">
+        {p.filter === 'duplicates' && can && <DuplicatesTabs value="title" />}
+        <div className={cx('flex flex-wrap items-center gap-3', bare && 'hidden')}>
           <SearchInput className="min-w-56 flex-1 sm:max-w-sm" value={p.q} onChange={(v) => go({ q: v })} placeholder={t('search_by_title_artist_album')} />
           <Select aria-label={t('show')} className="w-auto! min-w-44" value={p.filter} onChange={(e) => go({ filter: e.target.value })}>
             {filters.map(([k, l]) => (
@@ -157,8 +163,17 @@ export function MusicPage() {
             </span>
           )}
         </div>
-        {!bad && (p.dir || !flat) && <Crumbs dir={p.dir} go={(d) => go({ dir: d })} />}
-        {p.filter === 'duplicates' && can && <Notice action={<LinkButton small to={s.link('music/doubles')}>{t('find_doubles')}</LinkButton>}>{t('find_doubles_help')}</Notice>}
+        {!bad && !bare && (p.dir || !flat) && (
+          <div className="-my-1 flex flex-wrap items-center justify-between gap-2">
+            <Crumbs dir={p.dir} go={(d) => go({ dir: d })} />
+            {can && (
+              <Button small variant="plain" icon={<FolderPlus className="size-4" />} onClick={() => setModal('folder')}>
+                {t('new_folder')}
+              </Button>
+            )}
+          </div>
+        )}
+        {p.filter === 'duplicates' && can && <p className="max-w-[70ch] text-sm text-muted">{t('same_title_explained')}</p>}
         {!!b?.pending && !bad && <Notice>{plural(b.pending, 'measuring_volume_and_silence_of_n')}</Notice>}
         {list.error && <ErrorBox error={list.error} retry={list.refetch} />}
         {bad ? (
@@ -173,8 +188,9 @@ export function MusicPage() {
                   {p.filter && !p.q ? t('no_track_matches_this_filter') : t('try_other_words_or_remove')}
                 </Empty>
               ) : (
-                <Empty title={p.dir ? t('empty_folder') : t('no_tracks_yet')} icon={<Music />}>
-                  {t('drag_files_or_whole_folders_here')}
+                <Empty title={p.dir ? t('empty_folder') : t('no_tracks_yet')} icon={<Music />} action={can && pick}>
+                  {can && (touch ? t('choose_the_files_on_this_device') : t('drag_files_or_whole_folders_here'))}
+                  {can && alone && <p className="mt-2">{t('what_you_upload_goes_on_air', { name: alone.name })}</p>}
                 </Empty>
               )
             ) : (
@@ -194,7 +210,7 @@ export function MusicPage() {
         <div className="sticky bottom-3 z-10 mx-4 flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-1.5 rounded-panel bg-rail p-2 text-rail-ink shadow-2xl sm:mx-8">
           <span className="num px-3 text-sm font-bold">{plural(count, 'n_selected')}</span>
           {s.can('playlists') && (
-            <SelButton icon={<ListMusic />} onClick={() => setModal('playlists')}>
+            <SelButton icon={<ListMusic />} onClick={() => setModal({ playlists: sel })}>
               {t('playlists')}
             </SelButton>
           )}
@@ -232,7 +248,7 @@ export function MusicPage() {
         <NameDialog title={t('rename')} label={t('new_name')} action={t('rename')} value={modal.rename.split('/').pop()} onClose={() => setModal(null)} onSave={(n) => api.post(s.base + '/media/rename', { from: modal.rename, name: n }).then(again)} />
       )}
       {modal && typeof modal === 'object' && 'media' in modal && <MediaEditor id={modal.media} onClose={() => setModal(null)} />}
-      {modal === 'playlists' && b && <PlaylistsDialog sel={sel} files={b.files} dirs={b.dirs} pls={pls} onClose={() => setModal(null)} batch={batch} done={() => setSel(none())} />}
+      {modal && typeof modal === 'object' && 'playlists' in modal && b && <PlaylistsDialog sel={modal.playlists} files={b.files} dirs={b.dirs} pls={pls} onClose={() => setModal(null)} batch={(o, ok) => batch(o, ok, modal.playlists)} done={() => setSel(none())} />}
       {modal === 'move' && <MoveDialog onClose={() => setModal(null)} onMove={(to) => batch({ do: 'move', to }, t('moved')).then(() => setSel(none()))} />}
       {modal === 'edit' && <GroupEdit n={sel.ids.size} onClose={() => setModal(null)} onSave={(fields) => batch({ do: 'edit', fields }, t('details_updated'))} />}
       {modal === 'sftp' && <SftpDialog onClose={() => setModal(null)} />}
@@ -250,7 +266,7 @@ const SelButton = ({ icon, children, onClick }: { icon: React.ReactNode; childre
 function Crumbs({ dir, go }: { dir: string; go: (d: string) => void }) {
   const parts = dir ? dir.split('/') : []
   return (
-    <nav aria-label={t('folder')} className="-my-2 flex flex-wrap items-center gap-1 text-sm">
+    <nav aria-label={t('folder')} className="flex flex-wrap items-center gap-1 text-sm">
       <button className={cx('rounded-ctl px-1.5 py-1 font-semibold', parts.length ? 'text-brand-ink hover:underline' : 'text-ink')} onClick={() => go('')}>
         {t('library')}
       </button>
@@ -380,7 +396,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                     label={t('actions_for_name', { name: d.name })}
                     icon={<MoreVertical className="size-4" />}
                     items={[
-                      { label: t('add_to_a_playlist'), icon: <ListMusic />, onClick: () => (setSel({ ids: new Set(), dirs: new Set([d.path]) }), open('playlists')) },
+                      { label: t('add_to_a_playlist'), icon: <ListMusic />, onClick: () => open({ playlists: { ids: new Set(), dirs: new Set([d.path]) } }) },
                       { label: t('rename'), icon: <Pencil />, onClick: () => open({ rename: d.path }) },
                       { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => remove({ ids: new Set(), dirs: new Set([d.path]) }, t('the_folder_name_with_count', { name: d.name, count: plural(d.songs, 'n_tracks') })) },
                     ]}
@@ -409,7 +425,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                   </button>
                   <span className="block truncate text-note text-muted">
                     {m.artist || t('unknown_artist')}
-                    {flat && m.path.includes('/') && <span className="narrow"> in {m.path.slice(0, m.path.lastIndexOf('/'))}</span>}
+                    {flat && m.path.includes('/') && <span className="narrow"> · {m.path.slice(0, m.path.lastIndexOf('/'))}</span>}
                   </span>
                   <Album name={m.album} className="mt-0.5 xl:hidden" />
                 </td>
@@ -427,6 +443,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                     icon={<MoreVertical className="size-4" />}
                     items={[
                       { label: t('open_details'), icon: <Pencil />, onClick: () => open({ media: m.id }) },
+                      s.can('playlists') && { label: t('playlists_of_this_track'), icon: <ListMusic />, onClick: () => open({ playlists: { ids: new Set([m.id]), dirs: new Set() } }) },
                       s.can('broadcast') && { label: t('play_it_now'), icon: <Play />, onClick: () => void queue(m, 'now', t('on_air_in_a_moment')) },
                       s.can('broadcast') && { label: t('after_this_track'), icon: <ListPlus />, onClick: () => void queue(m, 'next', t('itll_be_next')) },
                       can && { label: t('rename_the_file'), icon: <Tags />, onClick: () => open({ rename: m.path }) },

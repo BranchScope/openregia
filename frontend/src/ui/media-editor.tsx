@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import { bytes, clock, dateTime, dec } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { CustomField, Media } from '@/lib/types'
-import { Art, Button, Field, FilePick, FormDialog, Input, Names, NumberInput, Segmented, Textarea, cx, toast, useForm } from '.'
+import { Art, Button, Field, FilePick, Fold, FormDialog, Input, Names, NumberInput, Segmented, Textarea, cx, toast, useForm } from '.'
 
 type Tab = 'details' | 'audio' | 'cover'
 export const mediaArt = (short: string, m: { unique_id: string; art_updated_at: number }) => `/api/public/${short}/art/${m.unique_id}?v=${m.art_updated_at}`
@@ -78,23 +78,29 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
           <Field label={t('year')}>
             <Input {...f.text('year')} />
           </Field>
-          <Field label={t('label')}>
-            <Input {...f.text('label')} />
-          </Field>
-          <Field label={t('composer')} help={t('required_in_royalty_reports')}>
-            <Input {...f.text('composer')} />
-          </Field>
-          <Field label="ISRC" help={t('the_recordings_code_for_rights_organizations')}>
-            <Input {...f.text('isrc')} />
-          </Field>
-          {fields.map((c) => (
-            <Field key={c.id} label={c.name}>
-              <Input value={f.v.custom_fields[c.short_name] ?? ''} onChange={(e) => f.set('custom_fields', { ...f.v.custom_fields, [c.short_name]: e.target.value })} />
-            </Field>
-          ))}
-          <Field label={t('lyrics')} help={t('with_times_they_scroll_in_the_live_video')} className="sm:col-span-2">
-            <Textarea rows={4} {...f.text('lyrics')} />
-          </Field>
+          <div className="sm:col-span-2">
+            <Fold title={t('lyrics_and_rights')} note={t('label_composer_isrc')} open={!!(f.v.lyrics || f.v.isrc || f.v.composer || f.v.label || Object.values(f.v.custom_fields).some(Boolean))}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t('label')}>
+                  <Input {...f.text('label')} />
+                </Field>
+                <Field label={t('composer')} help={t('required_in_royalty_reports')}>
+                  <Input {...f.text('composer')} />
+                </Field>
+                <Field label="ISRC" help={t('the_recordings_code_for_rights_organizations')}>
+                  <Input {...f.text('isrc')} />
+                </Field>
+                {fields.map((c) => (
+                  <Field key={c.id} label={c.name}>
+                    <Input value={f.v.custom_fields[c.short_name] ?? ''} onChange={(e) => f.set('custom_fields', { ...f.v.custom_fields, [c.short_name]: e.target.value })} />
+                  </Field>
+                ))}
+                <Field label={t('lyrics')} help={t('with_times_they_scroll_in_the_live_video')} className="sm:col-span-2">
+                  <Textarea rows={4} {...f.text('lyrics')} />
+                </Field>
+              </div>
+            </Fold>
+          </div>
           <dl className="grid gap-x-6 gap-y-1 border-t border-line pt-4 text-note text-muted sm:col-span-2 sm:grid-cols-2 [&_dd]:text-ink [&>div]:flex [&>div]:gap-2">
             <div className="min-w-0 sm:col-span-2">
               <dt>{t('file')}</dt>
