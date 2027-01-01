@@ -129,3 +129,32 @@ func TestQueueClearChoosesAgain(t *testing.T) {
 		t.Errorf("%d tracks are still to be played in this round, out of %d, with %d in the queue", left, len(ms), len(now))
 	}
 }
+
+// The first track of the queue starts when the crossfade begins, not when the one on air is over.
+func TestWhenTheNextOneStarts(t *testing.T) {
+	a, e := trial(t)
+	ms := e.music(t, 10, 200)
+	p := &model.Playlist{StationID: e.id, Name: "Rotation", IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderSequential, Weight: 3}
+	a.DB.Create(p)
+	for i, m := range ms {
+		a.DB.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: m.ID, Position: i + 1, Pending: true})
+	}
+	start := time.Now().Add(-time.Minute)
+	e.locked(func() {
+		e.now = &OnAir{Title: "x", StartedAt: start, Duration: 180}
+		e.fill()
+	})
+	cross := e.overlap()
+	for i, q := range e.rows() {
+		if want := start.Add(180*time.Second - cross + time.Duration(i)*(200*time.Second-cross)); cross == 0 || q.PlayAt.Sub(want).Abs() > time.Second {
+			t.Errorf("number %d at %v instead of %v", i+1, q.PlayAt.Sub(start), want.Sub(start))
+		}
+	}
+	e.locked(func() { // almost over: never in the past
+		e.now.StartedAt = time.Now().Add(-179 * time.Second)
+		e.fill()
+	})
+	if q := e.rows()[0]; time.Since(q.PlayAt) > time.Second {
+		t.Errorf("the next one started %v ago", time.Since(q.PlayAt))
+	}
+}

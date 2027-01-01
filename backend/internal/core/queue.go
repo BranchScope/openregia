@@ -130,7 +130,10 @@ func (e *Engine) fill() { e.fillPast(nil) }
 func (e *Engine) fillPast(stuck []uint) {
 	defer e.songs.forget()
 	rows := e.rows()
-	at := e.currentEnd()
+	at := e.currentEnd().Add(-e.overlap())
+	if now := time.Now(); at.Before(now) {
+		at = now
+	}
 	unsent := 0
 	for i := range rows {
 		if rows[i].PlayAt.Sub(at).Abs() > time.Second { // people read it to the second
