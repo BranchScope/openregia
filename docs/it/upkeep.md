@@ -32,7 +32,7 @@ OpenRegia guarda ogni dieci secondi e scrive una riga ogni cinque minuti. Le con
 
 ### Quanti ascoltatori regge
 
-_Dalla versione 1.11.0._ **Sistema > Stato del server > Quanti ascoltatori regge > Prova.** OpenRegia finge 100 ascoltatori, poi 250, 500, 1.000 e così via fino a 4.000 (2.000 con la qualità automatica). Entrano da dove entrano quelli veri e ricevono lo stesso suono allo stesso ritmo, prima con una connessione a testa e poi, se è accesa, con la qualità automatica. In due-quattro minuti ti dice qualcosa come "Circa 2.300 persone a 128 kbit/s. La prima a cedere è la rete", con i numeri per ogni qualità.
+_Dalla versione 1.11.0._ **Sistema > Stato del server > Quanti ascoltatori regge > Provalo.** OpenRegia finge 100 ascoltatori, poi 250, 500, 1.000 e così via fino a 4.000 (2.000 con la qualità automatica). Entrano da dove entrano quelli veri e ricevono lo stesso suono allo stesso ritmo, prima con una connessione a testa e poi, se è accesa, con la qualità automatica. In due-quattro minuti ti dice qualcosa come "Circa 2.300 persone a 128 kbit/s. La prima a cedere è la rete", con i numeri per ogni qualità.
 
 - **Quelli finti non sono persone.** Non entrano nelle statistiche, nel conto di chi ascolta, nei limiti o nelle automazioni. Nessun altro può farsi passare per uno di loro.
 - **Chi ascolta davvero viene prima.** Smette di salire quando il processore arriva al 75%, quando la memoria sta per finire o quando il suono arriva tardi a qualcuno. Non parte durante una diretta, e se ne comincia una si ferma. Il pulsante **Ferma** manda via tutti subito.
