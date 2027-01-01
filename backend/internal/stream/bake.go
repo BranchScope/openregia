@@ -26,11 +26,15 @@ type Tape struct {
 	at    time.Time // when its first sample is on air
 }
 
-// NewTape puts some samples at a place of the broadcast. titles tells what is playing at a sample.
+// TapeEnd is how many bytes of silence are after a tape: they push the last frames out of the encoders.
+const TapeEnd = 2 * masterRate * masterBlock
+
+// NewTape puts some samples at a place of the broadcast. They are not copied, if there is room after them for a little silence: what
+// changes in them changes in the tape. titles tells what is playing at a sample.
 func NewTape(pcm []byte, pos int64, at time.Time, titles func(pos int64) string) *Tape {
 	t := &Tape{m: &Mount{ctype: Master, pos: pos, lastData: time.Now().Add(time.Hour), src: &source{close: func() {}}}, began: pos, at: at}
-	const step = masterRate / 10 * masterBlock
-	for b := range slices.Chunk(append(pcm[:len(pcm):len(pcm)], make([]byte, 20*step)...), step) { // the silence at the end pushes the last frames out of the encoders
+	const step = TapeEnd / 20
+	for b := range slices.Chunk(append(pcm, make([]byte, TapeEnd)...), step) {
 		title := titles(t.m.pos)
 		t.m.pos += int64(len(b) / masterBlock)
 		t.m.ring = append(t.m.ring, &chunk{data: b, title: title, till: t.m.pos, at: t.When(t.m.pos)})

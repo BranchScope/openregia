@@ -27,6 +27,7 @@ import (
 	"golang.org/x/text/encoding/charmap"
 
 	"openregia/internal/i18n"
+	"openregia/internal/liq"
 	"openregia/internal/model"
 	"openregia/internal/stream"
 )
@@ -547,6 +548,15 @@ func (a *App) ingest(w http.ResponseWriter, r *http.Request, p string) {
 	}
 	defer conn.close()
 	if user == "source" && eq(pass, st.ApiSecret) { // it is our own Liquidsoap
+		if id, ok := strings.CutPrefix(mount, liq.OwnMount("")); ok {
+			o := a.Engine(st.ID).own(id)
+			if o == nil {
+				conn.deny(404, "unknown sound")
+			} else if conn.ok() == nil {
+				o.Receive(conn.r, conn.close)
+			}
+			return
+		}
 		m := a.Hub.Mount(st.ShortName + "/" + mount)
 		if m == nil {
 			conn.deny(404, "unknown mount")

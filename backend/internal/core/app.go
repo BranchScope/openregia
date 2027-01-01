@@ -115,6 +115,7 @@ type appState struct {
 	engines  map[uint]*Engine
 	relays   relayStats
 	load     serverLoad
+	tryouts  tryouts
 	https    httpsState
 	vitals   vitals
 	proxy    frontProxy

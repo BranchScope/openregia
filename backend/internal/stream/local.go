@@ -17,12 +17,12 @@ import (
 
 // Local is a piece that is not the same for everybody.
 type Local struct {
-	Of       func(ip string) int                                 // the version for a listener. Below zero: that of everybody
-	Sound    func(version int, format string, kbps int) [][]byte // the frames of a version. The last one is silent
-	Versions int                                                 // how many
-	Long     int64                                               // samples of everybody's piece, without the silence around it
-	After    int64                                               // the silence before it is not earlier than this place
-	Until    int64                                               // nor later than this: then it stays the same for everybody
+	Of       func(ip string) int                               // the version for a listener. Below zero: that of everybody
+	Sound    func(version int, kind string, kbps int) [][]byte // the frames of a version, for a kind of address: see Lazy. The last one is silent
+	Versions int                                               // how many
+	Long     int64                                             // samples of everybody's piece, without the silence around it
+	After    int64                                             // the silence before it is not earlier than this place
+	Until    int64                                             // nor later than this: then it stays the same for everybody
 
 	mu         sync.Mutex
 	quiet      int64 // samples of silence, one after the other
@@ -137,12 +137,12 @@ func (x *Local) Version(ip string) int {
 func (x *Local) place() (from, till int64) { x.mu.Lock(); defer x.mu.Unlock(); return x.from, x.till }
 
 // frame is what a version has in the place of a frame. nil: the same.
-func (x *Local) frame(version int, format string, kbps int, pos int64, samples int) []byte {
+func (x *Local) frame(version int, kind string, kbps int, pos int64, samples int) []byte {
 	from, till := x.place()
 	if from == 0 || pos < from || till > 0 && pos >= till {
 		return nil
 	}
-	l := x.Sound(version, format, kbps)
+	l := x.Sound(version, kind, kbps)
 	if len(l) == 0 {
 		return nil
 	}
@@ -150,7 +150,7 @@ func (x *Local) frame(version int, format string, kbps int, pos int64, samples i
 }
 
 // instead is a piece of the sound of an address, as a version has it.
-func (x *Local) instead(version int, format string, kbps int, c *chunk) *chunk {
+func (x *Local) instead(version int, kind string, kbps int, c *chunk) *chunk {
 	from, till := x.place()
 	if from == 0 || c.till == 0 || c.till <= from {
 		return c
@@ -176,7 +176,7 @@ func (x *Local) instead(version int, format string, kbps int, c *chunk) *chunk {
 	out := *c
 	out.data = make([]byte, 0, len(c.data)+64)
 	for _, f := range all {
-		b := x.frame(version, format, kbps, pos, f.samples)
+		b := x.frame(version, kind, kbps, pos, f.samples)
 		if b == nil {
 			b = f.b
 		}
@@ -198,7 +198,7 @@ func (m *Mount) own(c *Client, l []*chunk) []*chunk {
 	}
 	l = slices.Clone(l)
 	for i := range l {
-		l[i] = x.instead(v, m.lazy.Format, m.Bitrate, l[i])
+		l[i] = x.instead(v, m.lazy.Kind(), m.Bitrate, l[i])
 	}
 	return l
 }
@@ -245,9 +245,9 @@ func Split(b []byte) (out [][]byte, err error) {
 type bits map[int][][]byte
 
 // add puts a frame in each version: its own, or that of everybody. before are the frames that came before it.
-func (v *bits) add(x *Local, versions int, kbps int, before [][]byte, b []byte, pos int64, samples int) {
+func (v *bits) add(x *Local, versions int, kind string, kbps int, before [][]byte, b []byte, pos int64, samples int) {
 	for i := range versions {
-		own := x.frame(i, "aac", kbps, pos, samples)
+		own := x.frame(i, kind, kbps, pos, samples)
 		l, ok := (*v)[i]
 		if own == nil && !ok {
 			continue

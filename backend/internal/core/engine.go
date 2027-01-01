@@ -122,6 +122,11 @@ type Engine struct {
 	away     atomic.Pointer[comeback]
 	hostTurn int // how many times the automatic host talked: see HostWords
 
+	// The sounds set by ear: see ownsound.go.
+	owns  atomic.Pointer[map[string]*stream.Own] // by address
+	earMu sync.Mutex
+	tuned map[string]string // what Liquidsoap was told last. nil: it is off
+
 	quit chan struct{}
 	once sync.Once
 }
@@ -200,9 +205,13 @@ func (e *Engine) Reload() {
 		}
 		want[st.ShortName+"/"+masterMount] = 1411
 	}
+	e.syncOwns(&st, mounts)
 	e.app.Hub.Sync(e.id, want, e.onDemand(&st, mounts))
 	e.syncHLS(&st)
 	e.syncPast(&st, mounts)
+	if e.Running() {
+		go e.safely(e.tune)
+	}
 	e.app.syncRelayMounts(&st, mounts)
 }
 
@@ -248,9 +257,10 @@ func (e *Engine) script() string {
 	return liq.Generate(p)
 }
 
-// hashOf tells two configurations apart. Whether it had to wait for its turn when it started makes no difference.
+// hashOf tells two configurations apart. Whether it had to wait for its turn when it started makes no difference, and
+// neither does what can change while it runs.
 func hashOf(s string) string {
-	h := sha256.Sum256([]byte(strings.Replace(s, "openregia_wait = ref(true)", "openregia_wait = ref(false)", 1)))
+	h := sha256.Sum256([]byte(strings.Replace(liq.Settled(s), "openregia_wait = ref(true)", "openregia_wait = ref(false)", 1)))
 	return hex.EncodeToString(h[:])
 }
 
@@ -345,7 +355,9 @@ func (e *Engine) spawn() error { // with pmu held
 	os.RemoveAll(e.dir("hls")) // up to 1.10 its pieces were there
 	os.Remove(e.socket())
 	e.writeEmergency()
-	s := e.script()
+	e.earMu.Lock()
+	defer e.earMu.Unlock()
+	s, ears := e.script(), e.ears()
 	if err := os.WriteFile(e.ConfigPath(), []byte(s), 0o600); err != nil {
 		return err
 	}
@@ -361,6 +373,7 @@ func (e *Engine) spawn() error { // with pmu held
 		return err
 	}
 	e.cmd, e.runHash, e.startedAt, e.exited = cmd, hashOf(s), time.Now(), make(chan struct{})
+	e.tuned = ears
 	e.on.Store(true)
 	e.mu.Lock()
 	e.schedKey, e.remoteOn = "", 0
@@ -535,6 +548,7 @@ func (e *Engine) loop() {
 			}
 			if e.Running() {
 				e.safely(e.tick)
+				e.safely(e.tune)
 				e.safely(e.share)
 				e.safely(e.poll)
 			}

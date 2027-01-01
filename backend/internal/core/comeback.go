@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -148,10 +149,18 @@ func (c *comeback) play() {
 		defer f.Close()
 	}
 	pos := max(c.note.Pos, c.place(time.Now())-12*sampleRate)
+	var others map[string]*os.File
 	if f != nil {
 		_, _ = f.Seek((pos-c.note.Pos)*4, io.SeekStart)
 		c.in = master.StandIn(pos)
+		others = c.others(pos)
+		defer func() {
+			for _, f := range others {
+				f.Close()
+			}
+		}()
 		c.seed()
+		defer c.keepOwns(master)()
 	}
 	buf := make([]byte, sampleRate/10*4)
 	for f != nil {
@@ -177,7 +186,14 @@ func (c *comeback) play() {
 		}
 		k, err := io.ReadFull(f, buf[:n*4])
 		if k > 0 {
-			c.in.Play(slices.Clone(buf[:k]), c.title(pos), c.when(pos+int64(k/4)))
+			also := map[string][]byte{}
+			for id, f := range others {
+				b := make([]byte, k)
+				if _, err := io.ReadFull(f, b); err == nil {
+					also[id] = b
+				}
+			}
+			c.in.Play(slices.Clone(buf[:k]), also, c.title(pos), c.when(pos+int64(k/4)))
 			pos += int64(k / 4)
 			c.begins(pos)
 		}
@@ -204,6 +220,40 @@ func (c *comeback) play() {
 		time.Sleep(wait)
 	}
 	c.begin(pos)
+}
+
+// others opens what was left for the addresses with a sound of their own, where pos is.
+func (c *comeback) others(pos int64) map[string]*os.File {
+	out := map[string]*os.File{}
+	if l := c.e.owns.Load(); l != nil {
+		for id := range *l {
+			if f, err := os.Open(c.e.dir(meanwhileFile + "." + id)); err == nil {
+				_, _ = f.Seek((pos-c.note.Pos)*4, io.SeekStart)
+				out[id] = f
+			}
+		}
+	}
+	return out
+}
+
+// keepOwns has the sounds of the addresses ready for the moment their listeners come back. It returns what lets them rest again.
+func (c *comeback) keepOwns(master *stream.Mount) func() {
+	var done []func()
+	e := c.e
+	for _, m := range e.Mounts() {
+		key := e.Current().ShortName + "/" + m.Name
+		if o := e.own(mountID(&m)); o != nil && slices.ContainsFunc(c.note.Listeners, func(g stream.Guest) bool { return g.Mount == key }) {
+			_, close := o.Open(master)
+			done = append(done, close)
+		}
+	}
+	return func() {
+		time.AfterFunc(20*time.Second, func() {
+			for _, f := range done {
+				f()
+			}
+		})
+	}
 }
 
 // begin lets the station be heard.
@@ -388,7 +438,10 @@ func (c *comeback) finish() {
 		return
 	}
 	c.arriving.Wait()
-	os.Remove(e.dir(meanwhileFile))
+	l, _ := filepath.Glob(e.dir(meanwhileFile + "*"))
+	for _, f := range l {
+		os.Remove(f)
+	}
 	here := append(e.app.Hub.Records(e.id), 0)
 	e.app.DB.Model(&model.Listener{}).Where("station_id = ? AND ended_at IS NULL AND id <= ? AND id NOT IN ?", e.id, c.lastRow, here).Update("ended_at", time.Now())
 }

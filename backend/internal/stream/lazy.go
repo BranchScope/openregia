@@ -23,6 +23,16 @@ type Lazy struct {
 	Master func() *Mount
 	// Reserve is how many seconds of the past the encoder starts from: what a listener usually gets.
 	Reserve float64
+	// Own is the sound of the address, when it is not that of the station.
+	Own *Own
+}
+
+// Kind is the format, and whose sound it is.
+func (l *Lazy) Kind() string {
+	if l.Own == nil {
+		return l.Format
+	}
+	return l.Format + "-" + l.Own.Name
 }
 
 // LazyFormats tells the content type of what can be encoded on demand. An Ogg stream carries the titles inside, and has to
@@ -156,6 +166,11 @@ func (l *Lazy) pour(ctx context.Context, kbps int, from int64, each func(b []byt
 	if master == nil {
 		return errors.New("there is no sound")
 	}
+	if l.Own != nil {
+		var done func()
+		master, done = l.Own.Open(master)
+		defer done()
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	in, out, err := l.Encode(ctx, l.Format, kbps)
@@ -279,7 +294,7 @@ func (m *Mount) wake(sec float64) int64 {
 	ctx, cancel := context.WithCancel(context.Background())
 	m.awake = true
 	m.ctype = LazyFormats[m.lazy.Format]
-	m.src = &source{cancel, time.Now()}
+	m.src = &source{close: cancel, since: time.Now()}
 	m.ring, m.ringSize = nil, 0
 	go m.encode(ctx, m.src, start-int64(max(m.lazy.Reserve-sec, 0)*masterRate))
 	return start
