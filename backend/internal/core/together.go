@@ -21,14 +21,14 @@ type Together struct {
 	Places  map[string]map[int64]int64 `json:"places"` // of the pieces that are not where their number says
 }
 
-type room struct {
+type circle struct {
 	line, next, from float64
 	seen             map[string]float64
 }
 
 type lounges struct {
 	mu  sync.Mutex
-	all map[string]*room
+	all map[string]*circle
 }
 
 const (
@@ -74,9 +74,9 @@ func (x *lounges) meet(key, device string, began, least, ready, now float64) *To
 			return nil
 		}
 		if x.all == nil {
-			x.all = map[string]*room{}
+			x.all = map[string]*circle{}
 		}
-		r = &room{line: least, next: least, seen: map[string]float64{}}
+		r = &circle{line: least, next: least, seen: map[string]float64{}}
 		x.all[key] = r
 	}
 	if n := r.count(now); n >= devicesMost && r.seen[device] == 0 {
@@ -103,7 +103,7 @@ func (x *lounges) meet(key, device string, began, least, ready, now float64) *To
 }
 
 // count forgets the devices that went away.
-func (r *room) count(now float64) int {
+func (r *circle) count(now float64) int {
 	for k, at := range r.seen {
 		if now-at > awayAfter {
 			delete(r.seen, k)

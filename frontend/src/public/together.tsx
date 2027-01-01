@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, Minus, Play, Plus, Share, Square, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { t } from '@/lib/i18n'
+import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { remember, useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
@@ -70,7 +70,7 @@ export function PublicTogether() {
   const says = {
     off: np.online ? t('press_play_on_every_device') : t('well_be_back_soon'),
     wait: t('getting_in_step_with_the_others'),
-    on: s.devices > 1 ? t('n_devices_play_together', { n: s.devices }) : t('this_is_the_only_device_for_now'),
+    on: s.devices > 1 ? plural(s.devices, 'n_devices_play_together') : t('this_is_the_only_device_for_now'),
     late: t('the_network_is_slow_here'),
     lost: t('connection_lost_reconnecting'),
   }[s.state]

@@ -205,7 +205,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
 	n.Alexa = model.Alexa{} // a skill belongs to one station
 	n.FallbackPath = ""
-	n.AirLog = model.AirLog{} // it takes room on the disk: the other station chooses for itself
+	n.AirLog = model.AirLog{}     // it takes room on the disk: the other station chooses for itself
 	n.Access.Invite.MediaID = nil // a recording of the other library
 	n.Words, n.Consent.Since = model.WordsHunt{}, nil
 	if n.Consent.On { // the questions are the same, the answers belong to who gave them to the other station

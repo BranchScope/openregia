@@ -155,8 +155,8 @@ type appState struct {
 		t  *time.Timer
 	}
 	headlines  headlines
-	coming    arrivals // playlists and points of another program, waiting for a yes
-	eyes      eyes
+	coming     arrivals // playlists and points of another program, waiting for a yes
+	eyes       eyes
 	autos      automations
 	farOff     *http.Client // the same, for streams that never end
 	weathers   weathers
