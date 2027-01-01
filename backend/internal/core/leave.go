@@ -250,13 +250,15 @@ func (e *Engine) leave(ctx context.Context) error {
 	t := taped(tape)
 	sounds := map[string][]byte{} // of the addresses that have one of their own
 	for _, o := range owns {
-		if b := e.ownTape(o.ID, tape, p, left, from, place, till); b != nil {
+		if b := e.ownTape(o, tape, p, left, from, place, till); b != nil {
 			sounds[o.ID] = b
 		}
 	}
 	for _, m := range mounts {
 		if m.tape, m.pcm = t, sounds[mountID(&m.m)]; m.pcm != nil {
 			m.tape, m.from = taped(m.pcm), from
+			_, err := os.Stat(p.rendered(mountID(&m.m)))
+			m.other = err != nil
 		}
 	}
 	if err := e.encodeAhead(ctx, st, mounts, n.Turns, till, end); err != nil {
@@ -371,19 +373,19 @@ func (e *Engine) ownsHeard(st *model.Station) []liq.Own {
 }
 
 // ownTape is the same minutes as tape, with the sound of an address that has one of its own. nil: there is none.
-func (e *Engine) ownTape(id string, tape []byte, p *prepared, left int, from, place, till int64) []byte {
+func (e *Engine) ownTape(own liq.Own, tape []byte, p *prepared, left int, from, place, till int64) []byte {
 	out := make([]byte, len(tape), len(tape)+stream.TapeEnd)
 	copy(out, tape) // where there is nothing better
 	var heard []byte
 	var at int64
-	if o := e.own(id); o != nil {
+	if o := e.own(own.ID); o != nil {
 		if m := o.Heard(); m != nil {
 			heard, at = m.Lay(out, from)
 		}
 	}
-	f, err := os.Open(p.rendered(id))
+	f, err := os.Open(p.rendered(own.ID))
 	if err != nil {
-		if heard == nil {
+		if heard == nil && own.Rests {
 			return nil
 		}
 	} else {
@@ -394,9 +396,7 @@ func (e *Engine) ownTape(id string, tape []byte, p *prepared, left int, from, pl
 		return out
 	}
 	if err != nil { // from here on it is the station: at first as loud as what one was hearing
-		if g := louder(tape, heard, int(at-from)); g > 0 {
-			ease(out, int(till-from), max(.2, min(2, g)))
-		}
+		ease(out, int(till-from), louder(tape, heard, int(at-from)))
 		return out
 	}
 	asLoudAs(out, heard, int(at-from), int(till-from))
@@ -439,7 +439,12 @@ func asLoudAs(pcm, x []byte, at, till int) {
 	}
 }
 
+// ease makes what comes louder or quieter for a while, and then lets it go back little by little. 0: nobody can tell by how much.
 func ease(pcm []byte, till int, g float64) {
+	if g == 0 {
+		return
+	}
+	g = max(.2, min(2, g))
 	const hold, ease = 15 * sampleRate, 10 * sampleRate
 	for i := till; i < min(till+hold+ease, len(pcm)/4); i++ {
 		k := g
@@ -723,6 +728,7 @@ type leavingMount struct {
 	tape   *stream.Tape
 	pcm    []byte // what it is made of, from this place on, when the address has a sound of its own
 	from   int64
+	other  bool  // it could not be prepared: what comes is the sound of the station
 	end    int64 // of the tape
 	first  int   // the frame that comes after the cut
 	cutAt  time.Time
@@ -842,7 +848,12 @@ func (m *leavingMount) level(ctx context.Context, heard []byte, at, till int64) 
 	}
 	pcm, err := stream.Decode(ctx, m.m.Format, heard)
 	if pcm = pcm[max(len(pcm)-2*sampleRate*4, 0)/4*4:]; err == nil && at-int64(len(pcm)/4) >= m.from {
-		asLoudAs(m.pcm, pcm, int(at-m.from)-len(pcm)/4, int(max(at, till-sampleRate)-m.from))
+		was, next := int(at-m.from)-len(pcm)/4, int(max(at, till-sampleRate)-m.from)
+		if m.other {
+			ease(m.pcm, next, louder(m.pcm, pcm, was))
+		} else {
+			asLoudAs(m.pcm, pcm, was, next)
+		}
 	}
 }
 
