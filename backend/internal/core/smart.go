@@ -112,7 +112,7 @@ func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 			args = append(args, station)
 		}
 		switch x.Op {
-		case "is":
+		case "is", "is_not":
 			if f.kind == "number" {
 				v, _ := strconv.ParseFloat(x.Value, 64)
 				sql, args = "round(("+sql+")::numeric) = round(?::numeric)", append(args, v)
@@ -123,11 +123,8 @@ func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 			} else {
 				sql, args = sql+" ILIKE ?", append(args, Like(x.Value))
 			}
-		case "is_not":
-			if x.Field == "folder" {
-				sql, args = sql+" NOT ILIKE ?", append(args, Like(strings.Trim(x.Value, "/"))+"/%")
-			} else {
-				sql, args = sql+" NOT ILIKE ?", append(args, Like(x.Value))
+			if x.Op == "is_not" {
+				sql = "(" + sql + ") IS NOT TRUE"
 			}
 		case "contains":
 			sql, args = sql+" ILIKE ?", append(args, "%"+Like(x.Value)+"%")
