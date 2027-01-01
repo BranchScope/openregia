@@ -488,7 +488,7 @@ func (a *App) recognize(ctx context.Context, m *model.Media) (d *model.MediaDeta
 		if len(who.Artists) > 0 {
 			artist = who.Artists[0]
 		}
-		query := "recording:" + quoted(plainTitle(who.Title)) + " AND artist:" + quoted(artist)
+		query := "recording:" + quoted(openTitle(who.Title)) + " AND artist:" + quoted(artist)
 		// A famous song has hundreds of recordings, and only the first hundred come: first those as long as this one, on a proper record.
 		narrow := fmt.Sprintf(" AND status:official AND dur:[%.0f TO %.0f]", max(0, m.Length-tooFar)*1000, (m.Length+tooFar)*1000)
 		if !slices.Contains(versionOf(&who), "live") {
@@ -585,8 +585,8 @@ func (a *App) recognize(ctx context.Context, m *model.Media) (d *model.MediaDeta
 	return
 }
 
-// plainTitle is a title without what stands between brackets, when there is something else.
-func plainTitle(s string) string {
+// openTitle is a title without what stands between brackets, when there is something else.
+func openTitle(s string) string {
 	if i := strings.IndexAny(s, "(["); i > 1 {
 		return strings.TrimSpace(s[:i])
 	}
