@@ -35,7 +35,7 @@ if mode=="before":
 if mode=="after":
     check("it is recording again",on(),air()["now"]); time.sleep(12); d=air(); p=d["parts"][-2:]; h=iso(p[1]["begins"])-iso(p[0]["ends"]); check("only a moment is missing",-.01<h<float(sys.argv[2]),h); print(f"    missing between the two files: {h:.2f} s. Holes:",gone(iso(p[0]["ends"])-60)); right("after it, the sound is where the clock says"); done(); sys.exit()
 if mode=="hour":
-    n=len(air()["parts"]); t=(time.time()//3600+1)*3600; print("    waiting",round(t-time.time()),"s"); time.sleep(t-time.time()+20); p=air()["parts"][-2:]; check("another file",len(air()["parts"])==n+1 and iso(p[1]["begins"])==t,p); check("not a sample is missing",p[0]["ends"]==p[1]["begins"],p)
+    n=len(air()["parts"]); t=(time.time()//3600+1)*3600; print("    waiting",round(t-time.time()),"s"); time.sleep(t-time.time()+20); p=air()["parts"][-2:]; check("another file",len(air()["parts"])==n+1 and iso(p[1]["begins"])==t,p); check("not a sample is missing",abs(iso(p[1]["begins"])-iso(p[0]["ends"]))<1/44100,p)
     x=pcm(piece(t-5,t+5)); check("a piece across the two",abs(len(x)/RATE-10)<.1,len(x)/RATE); e=subprocess.run(["ffmpeg","-hide_banner","-i","pipe:0","-af","silencedetect=n=-60dB:d=0.05","-f","null","-"],input=piece(t-5,t+5),capture_output=True).stderr.decode(); check("without a hole",not re.findall("silence_duration",e),e[-300:]); done(); sys.exit()
 if mode=="off": c.put(A,{"on":False}); check("off",until(lambda: not air()["now"]["state"],10)); done(); sys.exit()
 try:

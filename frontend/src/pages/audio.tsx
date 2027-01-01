@@ -4,7 +4,6 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { locale, plural, rich, t } from '@/lib/i18n'
-import type { TextId } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { hour, int, listed } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
@@ -262,16 +261,16 @@ function Quality() {
 }
 
 /** What the server says does not let it sleep: see core/nap.go. */
-const AWAKE: Record<string, TextId> = {
-  listeners: 'awake_for_listeners',
-  live: 'awake_for_live',
-  video: 'awake_for_video',
-  calls: 'awake_for_calls',
-  shared_show: 'awake_for_shared_show',
-  relays: 'awake_for_relays',
-  standby: 'awake_for_standby',
-  sponsors: 'awake_for_sponsors',
-  recording: 'awake_for_recording',
+const AWAKE: Record<string, string> = {
+  listeners: t('awake_for_listeners'),
+  live: t('awake_for_live'),
+  video: t('awake_for_video'),
+  calls: t('awake_for_calls'),
+  shared_show: t('awake_for_shared_show'),
+  relays: t('awake_for_relays'),
+  standby: t('awake_for_standby'),
+  sponsors: t('awake_for_sponsors'),
+  recording: t('awake_for_recording'),
 }
 
 /** The whole station rests, and not only its encoders. */
@@ -297,7 +296,7 @@ function Sleeps({ minutes, again }: { minutes: number; again: () => void }) {
             </Field>
             {q.data && (
               <p className="text-sm" role="status">
-                {q.data.since ? t('asleep_since_time', { time: hour(q.data.since, s.overview?.nowplaying.station.timezone) }) : q.data.awake.length ? t('awake_because', { why: listed(q.data.awake.map((w) => t(AWAKE[w]))) }) : t('awake_and_about_to_sleep')}
+                {q.data.since ? t('asleep_since_time', { time: hour(q.data.since, s.overview?.nowplaying.station.timezone) }) : q.data.awake.length ? t('awake_because', { why: listed(q.data.awake.map((w) => AWAKE[w])) }) : t('awake_and_about_to_sleep')}
               </p>
             )}
           </>

@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { api, qs } from '@/lib/api'
 import { addDays, bytes, date, day as dayName, hourMark, hourSec, isoDay, span, wall } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
-import type { TextId } from '@/lib/i18n'
 import { preview, usePreview, usePreviewTime } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import { Button, Empty, ErrorBox, Field, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Select, Switch, cx, toast, useAction } from '@/ui'
@@ -27,7 +26,7 @@ interface Day {
   kbps: number[]
 }
 
-const STATE: Record<string, TextId> = { on: 'everything_on_air_is_recorded', waiting: 'nothing_is_going_on_air_now', full: 'the_disk_is_nearly_full_so_it_stopped', failing: 'the_file_cannot_be_written' }
+const STATE: Record<string, string> = { on: t('everything_on_air_is_recorded'), waiting: t('nothing_is_going_on_air_now'), full: t('the_disk_is_nearly_full_so_it_stopped'), failing: t('the_file_cannot_be_written') }
 const ms = (x: string) => new Date(x).getTime()
 
 /** Everything that went on air, hour by hour. Only who has the permission for it gets here. */
@@ -47,7 +46,7 @@ export function OnAirPage() {
         <Loading />
       ) : (
         <>
-          {d.now.state && d.now.state !== 'on' && <Notice tone={d.now.state === 'waiting' ? 'brand' : 'lamp'}>{t(STATE[d.now.state])}</Notice>}
+          {d.now.state && d.now.state !== 'on' && <Notice tone={d.now.state === 'waiting' ? 'brand' : 'lamp'}>{STATE[d.now.state]}</Notice>}
           {d.now.late > 0 && <Notice tone="amber">{plural(d.now.late, 'n_hours_wait_for_the_storage')}</Notice>}
           {d.now.first ? (
             <Listen key={on} d={d} on={on} today={today} tz={tz} pick={pick} />
