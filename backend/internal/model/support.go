@@ -33,3 +33,17 @@ type Supporter struct {
 	CreatedAt time.Time  `json:"created_at"`
 	Gifts     int64      `gorm:"-" json:"gifts"`
 }
+
+// InsteadPlay is the piece of a track heard by who supports the station while the others heard an ad: the societies that collect
+// for the authors count it too. It is not in the history, because it was not the program of everybody.
+type InsteadPlay struct {
+	ID        uint      `gorm:"primaryKey"`
+	StationID uint      `gorm:"index:idx_instead,priority:1"`
+	StartedAt time.Time `gorm:"index:idx_instead,priority:2"`
+	MediaID   uint      `gorm:"index"`
+	Title     string
+	Artist    string
+	Album     string
+	Seconds   float64
+	Listeners int
+}

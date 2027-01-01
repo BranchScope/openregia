@@ -19,7 +19,7 @@ I numeri sono quelli degli ultimi 30 giorni conclusi, ricontati ogni ora. Se la 
 - La pagina dice sempre da quanti ascolti e da quanti giorni vengono i numeri. Con meno di 50 ascolti dice che sono troppo pochi, e non mostra né orari né luoghi.
 - Una città o un paese ha un nome solo dal numero di persone che scegli, almeno 3: con meno, potrebbe far capire chi sono. Per i luoghi servono le statistiche complete (**Sistema > Impostazioni**), perché con quelle anonime la stessa persona conta di nuovo ogni giorno.
 - Ogni dispositivo conta come una persona. Chi ne usa due, o cambia connessione, conta più di una volta. I programmi che ascoltano da soli non contano.
-- Di un podcast dice quanti episodi ci sono, non quante persone li ascoltano: lo sanno solo le app dove lo fanno.
+- Gli ascolti di un podcast sono [contati con le regole degli inserzionisti](statistics.md#podcast-contati-bene), dal giorno in cui aggiorni alla 1.16.0. Quelli delle piattaforme che ne tengono una copia, come YouTube, non sono nel numero.
 
 ## Spazi da vendere
 

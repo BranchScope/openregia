@@ -2,6 +2,7 @@ package api
 
 import (
 	"cmp"
+	"database/sql"
 	"fmt"
 	"io"
 	"slices"
@@ -257,8 +258,10 @@ type creditRow struct {
 func missingCredits(c *Ctx) []creditRow {
 	from, to := c.Range(30)
 	var rows []creditRow
-	c.DB.Raw(`SELECT m.id, m.title, m.artist, m.composer, m.label, m.isrc, count(*) AS plays FROM song_histories h JOIN media m ON m.id = h.media_id
-		WHERE h.station_id = ? AND h.visible AND h.started_at >= ? AND h.started_at < ? GROUP BY m.id ORDER BY plays DESC, m.id`, c.Station.ID, from, to).Scan(&rows)
+	c.DB.Raw(`SELECT m.id, m.title, m.artist, m.composer, m.label, m.isrc, count(*) AS plays FROM (
+			SELECT media_id FROM song_histories WHERE station_id = @id AND visible AND started_at >= @from AND started_at < @to
+			UNION ALL SELECT media_id FROM instead_plays WHERE station_id = @id AND started_at >= @from AND started_at < @to) h
+		JOIN media m ON m.id = h.media_id GROUP BY m.id ORDER BY plays DESC, m.id`, sql.Named("id", c.Station.ID), sql.Named("from", from), sql.Named("to", to)).Scan(&rows)
 	return rows
 }
 
@@ -275,6 +278,7 @@ type royaltyRow struct {
 	Audience  int64
 	Plays     int64
 	Playlist  string
+	Heard     *int64 // who heard it, when it was not everybody
 }
 
 // countAudience counts the listeners of each play: the ones who came before it ended, without the ones who had left before it began.
@@ -309,6 +313,10 @@ func (c *Ctx) countAudience(rows []royaltyRow) error {
 	slices.Sort(came)
 	slices.Sort(left)
 	for i := range rows {
+		if rows[i].Heard != nil {
+			rows[i].Audience = *rows[i].Heard
+			continue
+		}
 		rows[i].Audience = heardBetween(came, left, rows[i].StartedAt.UnixMicro(), rows[i].EndedAt.UnixMicro())
 	}
 	return l.Err()
@@ -333,9 +341,12 @@ func royalties(c *Ctx) error {
 	}
 	var rows []royaltyRow
 	err := c.DB.Raw(`SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label,g.label,'') AS label, coalesce(m.composer,g.composer,'') AS composer, coalesce(m.isrc,g.isrc,'') AS isrc, coalesce(p.name,'') AS playlist,
-			CASE WHEN h.ended_at IS NOT NULL THEN extract(epoch FROM h.ended_at - h.started_at) ELSE h.duration END AS seconds, 1 AS plays, coalesce(h.ended_at, now()) AS ended_at
+			CASE WHEN h.ended_at IS NOT NULL THEN extract(epoch FROM h.ended_at - h.started_at) ELSE h.duration END AS seconds, 1 AS plays, coalesce(h.ended_at, now()) AS ended_at, NULL::bigint AS heard
 		FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN past_credits g ON g.media_id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
-		WHERE h.station_id = ? AND h.visible AND h.started_at >= ? AND h.started_at < ? AND (h.title <> '' OR h.artist <> '') ORDER BY h.started_at`, c.Station.ID, from, to).Scan(&rows).Error
+		WHERE h.station_id = @id AND h.visible AND h.started_at >= @from AND h.started_at < @to AND (h.title <> '' OR h.artist <> '')
+		UNION ALL SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label,g.label,''), coalesce(m.composer,g.composer,''), coalesce(m.isrc,g.isrc,''), '', h.seconds, 1, h.started_at + h.seconds * interval '1 second', h.listeners
+		FROM instead_plays h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN past_credits g ON g.media_id = h.media_id WHERE h.station_id = @id AND h.started_at >= @from AND h.started_at < @to AND (h.title <> '' OR h.artist <> '')
+		ORDER BY started_at`, sql.Named("id", c.Station.ID), sql.Named("from", from), sql.Named("to", to)).Scan(&rows).Error
 	if err == nil {
 		err = c.countAudience(rows)
 	}

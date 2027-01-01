@@ -41,12 +41,13 @@ type Figures struct {
 	Podcasts  []OpenCast   `json:"podcasts,omitempty"`
 }
 
-// OpenCast is a podcast of the station. How many people hear it is known only to the apps where they do.
+// OpenCast is a podcast of the station.
 type OpenCast struct {
 	Name     string  `json:"name"`
 	Episodes int     `json:"episodes"` // all of them
 	New      int     `json:"new"`      // in these days
 	Seconds  float64 `json:"seconds"`  // of an episode, on average
+	Listens  int64   `json:"listens"`  // in these days, counted as advertisers ask for
 }
 
 // OpenNumbers is how the page is set up. Without a key it is closed.
@@ -175,8 +176,9 @@ func (e *Engine) countNumbers(least int) (*Figures, error) {
 			}
 		}
 	}
-	return n, e.app.DB.Raw(`SELECT p.title AS name, count(*) AS episodes, count(*) FILTER (WHERE coalesce(e.publish_at, e.created_at) >= @from) AS new, avg(nullif(e.length, 0)) AS seconds FROM podcasts p JOIN episodes e ON e.podcast_id = p.id
-		WHERE p.station_id = @id AND p.is_enabled AND coalesce(e.publish_at, e.created_at) <= now() GROUP BY p.id, p.title ORDER BY new DESC, p.title LIMIT 12`, map[string]any{"id": e.id, "from": from}).Scan(&n.Podcasts).Error
+	return n, e.app.DB.Raw(`SELECT p.title AS name, count(*) AS episodes, count(*) FILTER (WHERE coalesce(e.publish_at, e.created_at) >= @from) AS new, avg(nullif(e.length, 0)) AS seconds,
+			(SELECT count(*) FROM episode_plays x WHERE x.station_id = @id AND x.podcast_id = p.id AND x.counted AND x.first_at >= @from) AS listens FROM podcasts p JOIN episodes e ON e.podcast_id = p.id
+		WHERE p.station_id = @id AND p.is_enabled AND coalesce(e.publish_at, e.created_at) <= now() GROUP BY p.id, p.title ORDER BY listens DESC, new DESC, p.title LIMIT 12`, map[string]any{"id": e.id, "from": from}).Scan(&n.Podcasts).Error
 }
 
 // numberPlaces adds where the listeners are and what they use. A place with few people is not named, and with anonymous statistics

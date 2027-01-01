@@ -19,7 +19,7 @@ The numbers are those of the last 30 days that are over, counted again every hou
 - The page always says from how many listens and how many days the numbers come. With fewer than 50 listens it says that they are too few, and shows no times and no places.
 - A city or a country has a name only from the number of people you choose, 3 at least: with fewer, it could tell who they are. Places need the full statistics (**System > Settings**), because with the anonymous ones the same person counts again every day.
 - Each device counts as one person. Who uses two, or changes connection, counts more than once. Programs that listen by themselves don't count.
-- Of a podcast it says how many episodes there are, not how many people hear them: only the apps where they do know it.
+- The listens of a podcast are [counted with the rules of advertisers](statistics.md#podcasts-counted-properly), from the day you update to 1.16.0. Those of platforms that keep a copy, such as YouTube, are not in the number.
 
 ## Ad breaks to sell
 

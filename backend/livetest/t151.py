@@ -115,6 +115,8 @@ for n,e in pieces.items():
     s=story(e.init+b"".join(e.got[k] for k in sorted(e.got))); print("     by pieces,",n,s); k={x[0] for x in s if x[0] in SEC}; check("by pieces, "+n,k=={"ad" if n=="everybody" else "bed"},s)
 if failed and "log" in sys.argv: print(str(c.get(S+"/logs").get("text",""))[-3000:])
 x=Pg()(f"SELECT no_ads, count(*) FROM listeners WHERE station_id={st['id']} AND ended_at IS NOT NULL GROUP BY 1"); check("the statistics know who heard no ads",{r[0] for r in x}=={"t","f"},x)
+day=lambda d: time.strftime("%Y-%m-%d",time.gmtime(time.time()+d*86400)); rep=c.get(f"{S}/reports/royalties?format=plays&from={day(-1)}&to={day(1)}")
+r=[x for x in rep.decode("utf-8-sig").splitlines() if "bed" in x.lower()]; check("the music in its place is in the report for the societies, with who heard it",r and r[0].rstrip().endswith(("2","3","4")),r)
 c.put(f"{S}/campaigns/{ad['id']}",{"is_enabled":False})
 
 print("== given around")

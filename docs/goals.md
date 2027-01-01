@@ -42,7 +42,7 @@ When a gift arrives, a card with the name appears for twelve seconds on the publ
 _From version 1.16.0._ Who gives a sum you choose, or more, gets a code. With it they hear the station without ads, or with a quality that only they have. It is off until you turn it on: **Live shows > Goals and thanks > Who supports you**, for who can change the station's profile.
 
 1. Turn on **Give an address to who gives**, and choose the sum, the currency and how many days it lasts. Another donation with the same email makes it longer.
-2. **Without ads**: while the others hear the ad, they hear some music, from a playlist of yours or from any track. It is not in the list of the tracks played, so it is not in the report for your music license either: better some music that is yours, or free.
+2. **Without ads**: while the others hear the ad, they hear some music, from a playlist of yours or from any track. It is not in the list of the tracks played, but it is in the [reports for collecting societies](reports.md), with how many people heard it.
 3. **A quality that only they have**: in **Station > Audio** add a quality and turn on **Only for who supports the station**. The others don't see it, and its address doesn't open without a code.
 4. Copy the address of the page where they find the code, and put it among the thanks of the service where people give. On Stripe, use the longer one as the page after the payment: the code appears by itself.
 

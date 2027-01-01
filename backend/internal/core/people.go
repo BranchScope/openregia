@@ -113,7 +113,7 @@ var people = []Personal{
 
 // nobody are the tables without data about people: music, schedule, settings, and numbers that are only totals.
 var nobody = []string{"analytics", "announcements", "auditions", "automations", "bot_calls", "bulletin_issues", "bulletin_plans", "chart_weeks", "clocks", "computers", "custom_fields", "episode_plays", "events", "experiments", "feeds", "fetches", "gift_doors", "given_shows", "goals",
-	"hls_streams", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs", "media_points", "media_singings", "media_sounds", "media_xrays", "month_pages", "mounts",
+	"hls_streams", "instead_plays", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs", "media_points", "media_singings", "media_sounds", "media_xrays", "month_pages", "mounts",
 	"music_sources", "pads", "passages", "past_credits", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items",
 	"setting_rows", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
 

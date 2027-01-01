@@ -42,6 +42,7 @@ type localAd struct {
 	sounds   []map[string][][]byte // of each version, by kind of address and quality
 	long     int64                 // samples of everybody's recording
 	free     int                   // the version of who hears no ads. Below zero: there is none
+	music    *model.Media          // what they hear
 }
 
 func soundKey(kind string, kbps int) string { return kind + "-" + strconv.Itoa(kbps) }
@@ -339,7 +340,7 @@ func (e *Engine) localSpot(q *model.QueueItem, m *model.Media, file string) (*mo
 	if free {
 		if err = e.lockLocal(ctx); err == nil {
 			var sounds map[string][][]byte
-			if sounds, err = e.instead(ctx, ad.long); err == nil {
+			if ad.music, sounds, err = e.instead(ctx, ad.long); err == nil {
 				ad.free, ad.names, ad.sounds = len(ad.sounds), append(ad.names, ""), append(ad.sounds, sounds)
 			}
 			e.localMu.Unlock()
@@ -410,15 +411,21 @@ func (e *Engine) heardLocal(qid uint, ad *localAd, x *stream.Local) {
 		e.logf("%s: there was no silence before the ad, and everybody heard the same", ad.campaign.Name)
 		return
 	}
-	n := map[string]int{}
+	n, free := map[string]int{}, 0
 	for _, c := range e.app.Hub.Clients(e.id) {
 		if c.Kind != "hls" {
 			if m := e.app.Hub.Mount(c.Mount); m == nil || !m.Localized() {
 				continue
 			}
 		}
-		if v := c.Hears(x); v >= 0 && len(ad.sounds[v]) > 0 && ad.names[v] != "" {
+		v := c.Hears(x)
+		if v < 0 || len(ad.sounds[v]) == 0 {
+			continue
+		}
+		if ad.names[v] != "" {
 			n[ad.names[v]]++
+		} else if v == ad.free {
+			free++
 		}
 	}
 	e.mu.Lock()
@@ -429,6 +436,9 @@ func (e *Engine) heardLocal(qid uint, ad *localAd, x *stream.Local) {
 	e.mu.Unlock()
 	if id > 0 && len(n) > 0 {
 		e.app.DB.Model(&model.SongHistory{ID: id}).Select("areas").Updates(&model.SongHistory{Areas: n})
+	}
+	if m := ad.music; free > 0 && m != nil {
+		e.app.DB.Create(&model.InsteadPlay{StationID: e.id, StartedAt: time.Now().Add(-3 * time.Second), MediaID: m.ID, Title: m.Title, Artist: m.Artist, Album: m.Album, Seconds: float64(ad.long) / sampleRate, Listeners: free})
 	}
 }
 

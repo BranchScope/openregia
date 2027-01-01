@@ -19,7 +19,7 @@ export interface Numbers {
   countries?: { name: string; people: number }[]
   cities?: { name: string; people: number }[]
   devices?: { name: string; people: number; seconds: number }[]
-  podcasts?: { name: string; episodes: number; new: number; seconds: number }[]
+  podcasts?: { name: string; episodes: number; new: number; seconds: number; listens: number }[]
 }
 
 /** The station in numbers, for who may become a sponsor: on a screen, a phone and paper. */
@@ -95,7 +95,7 @@ export function NumbersPaper({ n, station, logo, words, contact, alone }: { n: N
                   {n.podcasts.map((x) => (
                     <li key={x.name}>
                       <b className="wrap-anywhere">{x.name}</b>
-                      <span className="block text-muted">{[plural(x.episodes, 'n_episodes'), x.new > 0 && plural(x.new, 'n_in_these_days'), x.seconds > 0 && t('about_time_each', { time: span(x.seconds) })].filter(Boolean).join(', ')}</span>
+                      <span className="block text-muted">{[x.listens > 0 && plural(x.listens, 'n_listens'), plural(x.episodes, 'n_episodes'), x.new > 0 && plural(x.new, 'n_in_these_days'), x.seconds > 0 && t('about_time_each', { time: span(x.seconds) })].filter(Boolean).join(', ')}</span>
                     </li>
                   ))}
                 </ul>

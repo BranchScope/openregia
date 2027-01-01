@@ -218,7 +218,7 @@ func (e *Engine) supported() bool {
 }
 
 // instead prepares some music as long as an ad, for who hears none. The piece of the last ad goes on, if it was a moment ago.
-func (e *Engine) instead(ctx context.Context, long int64) (map[string][][]byte, error) {
+func (e *Engine) instead(ctx context.Context, long int64) (*model.Media, map[string][][]byte, error) {
 	s, need := &e.support, float64(long)/sampleRate+1
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -235,7 +235,7 @@ func (e *Engine) instead(ctx context.Context, long int64) (map[string][][]byte, 
 		q := e.app.DB.Where(`storage_id = ? AND length >= ? AND id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id
 			WHERE p.station_id = ? AND CASE WHEN ? > 0 THEN p.id = ? ELSE p.is_enabled AND NOT p.is_jingle AND p.source = 'songs' END)`, e.st.Load().MediaStorageID, need+2, e.id, e.SupportPlan().PlaylistID, e.SupportPlan().PlaylistID)
 		if err := q.Order("random()").First(&x).Error; err != nil {
-			return nil, errors.New("there is no track to play in its place")
+			return nil, nil, errors.New("there is no track to play in its place")
 		}
 		in, _ := cues(&x, e.Station().Broadcast)
 		m, s.media, s.at = &x, x.ID, in
@@ -244,10 +244,10 @@ func (e *Engine) instead(ctx context.Context, long int64) (map[string][][]byte, 
 	out, err := e.versionSounds(ctx, m.ID, long, from, e.localQualities())
 	if err != nil {
 		s.media = 0
-		return nil, err
+		return nil, nil, err
 	}
 	s.at, s.till = from+float64(long)/sampleRate, time.Now()
-	return out, nil
+	return m, out, nil
 }
 
 // songPart cuts some samples out of a track, with soft ends.

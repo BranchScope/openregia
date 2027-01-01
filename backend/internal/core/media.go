@@ -296,7 +296,7 @@ func (a *App) removeMedia(ids []uint) {
 		a.DB.Select("id", "unique_id").Where("id IN ?", part).Find(&ms)
 		// The report for the collecting societies is made later: who wrote a track that was played must still be there.
 		a.DB.Exec(`INSERT INTO past_credits (media_id, composer, label, isrc) SELECT id, composer, label, isrc FROM media m
-			WHERE id IN ? AND (composer <> '' OR label <> '' OR isrc <> '') AND EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = m.id)
+			WHERE id IN ? AND (composer <> '' OR label <> '' OR isrc <> '') AND (EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = m.id) OR EXISTS (SELECT 1 FROM instead_plays h WHERE h.media_id = m.id))
 			ON CONFLICT (media_id) DO UPDATE SET composer = excluded.composer, label = excluded.label, isrc = excluded.isrc`, part)
 		if a.DB.Where("id IN ?", part).Delete(&model.Media{}).Error != nil {
 			continue

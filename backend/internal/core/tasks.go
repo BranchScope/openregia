@@ -211,7 +211,8 @@ func (a *App) cleanup() {
 	// The stations are named because the indexes begin with them: otherwise these two read years of rows, every hour.
 	if s.HistoryDays > 0 {
 		a.DB.Where("station_id IN (SELECT id FROM stations) AND started_at < ?", now.AddDate(0, 0, -s.HistoryDays)).Delete(&model.SongHistory{})
-		a.DB.Exec(`DELETE FROM past_credits p WHERE NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = p.media_id)`)
+		a.DB.Where("started_at < ?", now.AddDate(0, 0, -s.HistoryDays)).Delete(&model.InsteadPlay{})
+		a.DB.Exec(`DELETE FROM past_credits p WHERE NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = p.media_id) AND NOT EXISTS (SELECT 1 FROM instead_plays h WHERE h.media_id = p.media_id)`)
 	}
 	if s.ListenerDays > 0 {
 		a.DB.Where("station_id IN (SELECT id FROM stations) AND started_at < ? AND ended_at IS NOT NULL", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.Listener{})

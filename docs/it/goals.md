@@ -42,7 +42,7 @@ Quando arriva un dono, un cartello con il nome appare per dodici secondi nella p
 _Dalla versione 1.16.0._ Chi dona la cifra che scegli, o di più, riceve un codice. Con quello ascolta la radio senza pubblicità, o con una qualità che hanno solo loro. È spento finché non lo accendi: **Dirette > Obiettivi e grazie > Chi ti sostiene**, per chi può modificare il profilo della radio.
 
 1. Accendi **Dai un indirizzo a chi dona**, e scegli la cifra, la valuta e quanti giorni dura. Un'altra donazione con la stessa email lo allunga.
-2. **Senza pubblicità**: mentre gli altri sentono lo spot, loro sentono un po' di musica, da una tua playlist o un brano qualsiasi. Non finisce nell'elenco dei brani trasmessi, quindi nemmeno nel rapporto per la licenza musicale: meglio musica tua, o libera.
+2. **Senza pubblicità**: mentre gli altri sentono lo spot, loro sentono un po' di musica, da una tua playlist o un brano qualsiasi. Non finisce nell'elenco dei brani trasmessi, ma c'è nei [rapporti per le società di raccolta](reports.md), con quante persone l'hanno sentita.
 3. **Una qualità che hanno solo loro**: in **Stazione > Audio** aggiungi una qualità e accendi **Solo per chi sostiene la radio**. Gli altri non la vedono, e il suo indirizzo senza codice non si apre.
 4. Copia l'indirizzo della pagina dove trovano il codice, e mettilo nei ringraziamenti del servizio dove si dona. Su Stripe usa quello più lungo come pagina dopo il pagamento: il codice appare da solo.
 

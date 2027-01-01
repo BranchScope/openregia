@@ -24,7 +24,7 @@ const PARTS: [string, string, string?][] = [
   ['times', t('at_what_time')],
   ['places', t('where_they_listen'), t('only_with_the_full_statistics')],
   ['devices', t('what_they_listen_with')],
-  ['podcasts', t('podcasts'), t('how_many_hear_them_is_not_known_here')],
+  ['podcasts', t('podcasts'), t('how_many_hear_them')],
 ]
 
 /** The page to send to who may become a sponsor. */
