@@ -2649,7 +2649,34 @@
     "not_known": "Not known",
     "minute_by_minute": "Minute by minute",
     "apps": "Apps",
-    "podcasts_are_counted_by_the_rules": "Counted by the rules of the IAB, which advertisers use (Podcast Measurement Technical Guidelines 2.2): at least one minute of sound, the same person once a day, known robots left out, the pieces of a file put together. OpenRegia follows them, but has no certificate. The names of the apps are those they give themselves."
+    "podcasts_are_counted_by_the_rules": "Counted by the rules of the IAB, which advertisers use (Podcast Measurement Technical Guidelines 2.2): at least one minute of sound, the same person once a day, known robots left out, the pieces of a file put together. OpenRegia follows them, but has no certificate. The names of the apps are those they give themselves.",
+    "forecast": "Forecast",
+    "about_number": "About {n}",
+    "from_low_to_high": "from {low} to {high}",
+    "too_early_for_a_forecast": "It is too early for a forecast",
+    "too_early_for_a_forecast_why": "At least {needed} weeks of listening are needed to know what is usual on your station. So far there are {weeks}.",
+    "too_few_people_for_a_forecast": "Too few people for a forecast",
+    "too_few_people_for_a_forecast_why": "With fewer than two people on average every number would be a guess. The forecast appears by itself when your audience grows.",
+    "the_most_people_will_be": "The best hour will be {when}: about {n} people, almost always from {low} to {high}.",
+    "now_fewer_people_than_usual": "People listening now: {n}. At this hour there are almost always from {low} to {high}. Listen to your station: it may be a fault.",
+    "now_people_are_listening": "People listening now: {n}. At this hour there are almost always from {low} to {high}.",
+    "the_next_seven_days": "The next seven days",
+    "the_line_is_the_forecast": "The line is the forecast. Eight times out of ten the truth stays inside the band.",
+    "at_least_this_many": "At least",
+    "at_most_this_many": "At most",
+    "public_holiday": "Public holiday",
+    "public_holiday_as_a_sunday": "Public holiday: counted as a Sunday",
+    "the_best_hour_of_each_day": "The best hour of each day",
+    "almost_always": "Almost always",
+    "when_far_fewer_people_listen": "When far fewer people listen",
+    "write_to_me_when_few_listen": "Tell me when far fewer people than usual listen",
+    "write_to_me_when_few_listen_how": "After 20 minutes it writes on Telegram to who can see the statistics. Most times it is a fault. For an email or a notification on the phone, choose the same event under Integrations > Notifications.",
+    "public_holidays_of": "Public holidays of",
+    "public_holidays_of_how": "On those days people listen as on a Sunday.",
+    "by_the_time_zone_country": "{country}, by the time zone",
+    "by_the_time_zone": "The country of the time zone, if it is known",
+    "do_not_count_holidays": "None: all days are ordinary",
+    "how_the_forecast_is_made": "Made from the same hours of the last {weeks} weeks, and from whether you are growing. In the last weeks it was wrong by less than {wrong}% half of the times. It counts who listens to your streams, not who follows on other platforms, and it does not know about special events."
   },
   "system": {
     "asking_lets_encrypt_for_the_certificate": "Asking Let's Encrypt for the certificate: it usually takes half a minute.",
@@ -4063,7 +4090,10 @@
     "write_the_two_teams": "Write the names of the two teams",
     "write_at_least_one_period": "Write the name of at least one period",
     "too_many_things_happened_in_this_match": "Too many things happened in this match",
-    "this_step_of_the_match_is_not_right": "This step of the match is not right"
+    "this_step_of_the_match_is_not_right": "This step of the match is not right",
+    "far_fewer_people_than_usual_listen": "Far fewer people than usual are listening",
+    "few_people_listen_to_station": "{station}: far fewer people than usual have been listening for {minutes} minutes.\nNow: {n}. Usually at this hour: about {usual}.\nMost times it is a fault. Listen to the station as your listeners do, from the public page, and look at the log.",
+    "forecast_of_the_listeners": "Forecast of the listeners"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -4385,7 +4415,9 @@
     "phones_used_as_cameras_with_dj": "Phones used as cameras, for a DJ without an account (WebSocket)",
     "be_a_camera_of_a_live_show": "Be a camera of a live show, with the link of its host (WebSocket)",
     "podcasts_counted_by_the_rules_of_advertisers": "Listens of the podcasts by episode, country and app, by the rules of advertisers (format=csv)",
-    "which_seconds_of_an_episode_were_heard": "Which seconds of an episode came out of the speakers on the public page"
+    "which_seconds_of_an_episode_were_heard": "Which seconds of an episode came out of the speakers on the public page",
+    "how_many_people_are_expected": "How many people are expected in each hour of the next seven days",
+    "choose_the_notice_and_the_holidays": "Choose the notice for too few listeners, and whose holidays count"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

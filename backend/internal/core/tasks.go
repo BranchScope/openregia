@@ -43,6 +43,7 @@ func (a *App) runScheduler() {
 		run       func()
 	}{
 		{1, 0, guard("statistics", statistics)},
+		{1, 0, guard("few listeners", a.watchLow)},
 		{1, 0, guard("automations", a.runClocks)},
 		{1, 0, guard("alarms", a.ring)},
 		{1, 0, guard("chart", a.charts)},

@@ -120,6 +120,8 @@ type Engine struct {
 	sharing  sharing // the show of another radio
 	taken    kept[[]*model.TakenShow]
 	advice   kept[*Advice]
+	forecast kept[*Forecast]
+	low      lowWatch          // the minutes with too few people
 	month    kept[*Month]      // the one in progress
 	mailing  sync.Mutex        // the weekly letter leaves
 	refusals int               // of the mail server, one after the other

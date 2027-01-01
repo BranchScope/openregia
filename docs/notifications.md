@@ -20,7 +20,7 @@ Everything here is under **Integrations > Notifications**: press **New integrati
 
 ## When
 
-A change of track (always, or only during live shows), a listener who connects or leaves, a DJ who starts or ends, the station that starts or stops, a long silence and the return of sound, a track request, a message for the studio, a show about to start, with [its poster](shows.md#posters).
+A change of track (always, or only during live shows), a listener who connects or leaves, a DJ who starts or ends, the station that starts or stops, a long silence and the return of sound, a track request, a message for the studio, a show about to start, with [its poster](shows.md#posters), and [far fewer people than usual](statistics.md#how-many-on-saturday-night) listening.
 
 **Start with this one**: ntfy, or email, on **Long silence on air**. It tells you that your radio is silent before your listeners do.
 

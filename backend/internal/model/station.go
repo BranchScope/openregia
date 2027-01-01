@@ -53,6 +53,7 @@ type Station struct {
 	Words          WordsHunt       `gorm:"serializer:json;type:jsonb" json:"-"`
 	Consent        Consent         `gorm:"serializer:json;type:jsonb" json:"-" file:"name=consent"`
 	AirLog         AirLog          `gorm:"serializer:json;type:jsonb" json:"-" file:"name=air_log"`
+	Forecast       ForecastConfig  `gorm:"serializer:json;type:jsonb" json:"-" file:"name=forecast"`
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id" file:"-"`

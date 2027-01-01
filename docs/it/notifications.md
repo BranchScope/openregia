@@ -20,7 +20,7 @@ Trovi tutto in **Integrazioni > Notifiche**: premi **Nuova integrazione**, scegl
 
 ## Quando
 
-Il cambio di brano (sempre, o solo durante le dirette), un ascoltatore che si collega o se ne va, un DJ che comincia o finisce, la stazione che parte o si ferma, un silenzio prolungato e il ritorno dell'audio, una richiesta musicale, un messaggio per lo studio, un programma che sta per iniziare, con [la sua locandina](shows.md#locandine).
+Il cambio di brano (sempre, o solo durante le dirette), un ascoltatore che si collega o se ne va, un DJ che comincia o finisce, la stazione che parte o si ferma, un silenzio prolungato e il ritorno dell'audio, una richiesta musicale, un messaggio per lo studio, un programma che sta per iniziare, con [la sua locandina](shows.md#locandine), e [molte meno persone del solito](statistics.md#quanti-sabato-sera) in ascolto.
 
 **Comincia da questa**: ntfy, o email, su **Silenzio prolungato in onda**. Ti dice che la radio è muta prima che lo facciano gli ascoltatori.
 

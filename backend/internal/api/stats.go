@@ -321,6 +321,7 @@ func (s *Server) statsRoutes(base string) {
 
 	s.handle("GET", base+"/playlists", "station:reports", "playlist_chart_format_csv", playlistChart)
 
+	s.numberRoutes(base)
 	s.handle("GET", base+"/podcasts", "station:reports", "podcasts_counted_by_the_rules_of_advertisers", podcastReport)
 
 	s.handle("GET", base+"/advice", "station:reports", "advice_from_the_statistics", func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).Advice()) })

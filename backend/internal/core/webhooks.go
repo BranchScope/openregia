@@ -57,6 +57,7 @@ var Triggers = [][2]string{
 	{"request", i18n.Note("a_track_request_arrives")},
 	{"message", i18n.Note("a_message_for_the_studio_arrives")},
 	{"show_soon", i18n.Note("a_show_is_about_to_start")},
+	{"few_listeners", i18n.Note("far_fewer_people_than_usual_listen")},
 }
 
 var defaultMsg = i18n.Note("now_playing_on_station_name_now")

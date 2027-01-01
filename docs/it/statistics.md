@@ -78,3 +78,21 @@ Da sapere:
 - OpenRegia segue le regole, ma non ha un certificato, e non usa gli elenchi a pagamento degli indirizzi dei data center.
 - Il conto parte dal giorno in cui aggiorni alla 1.16.0. Contano anche gli ascolti di chi lavora alla radio sulla pagina pubblica, non quelli dal pannello.
 - Gli indirizzi non vengono mai scritti: solo un'impronta, diversa ogni giorno, che se ne va insieme agli ascolti dopo il tempo scelto in **Sistema > Impostazioni**. Quanti erano resta.
+
+## Quanti sabato sera?
+
+**Statistiche > Previsione**, dalla versione 1.16.0, dice quante persone ascolteranno in ogni ora dei prossimi sette giorni: l'ora migliore della settimana, un grafico e l'ora migliore di ogni giorno.
+
+Guarda le stesse ore delle settimane prima, fino a sedici, e se stai crescendo. Un giorno festivo conta come una domenica: il paese viene dal fuso orario della stazione, e puoi sceglierne un altro, o nessuno. Ci sono i giorni festivi di 37 paesi, solo quelli che valgono in tutto il paese.
+
+La linea è la previsione, e la **fascia** intorno è dove finisce la realtà otto volte su dieci. È larga quanto la previsione ha sbagliato nelle ultime settimane: in una radio dove ogni settimana è diversa è larga, ed è la risposta onesta. In fondo alla pagina leggi di quanto ha sbagliato.
+
+**Un avviso quando qualcosa è rotto.** Accendi **Avvisami quando ascoltano molte meno persone del solito**. Quando per 20 minuti di fila ci sono molte meno persone del lato basso della fascia, così poche che il caso non basta quasi mai a spiegarlo, parte un messaggio sul [telecomando Telegram](remote-control.md) per chi può vedere le statistiche. Quasi sempre è un guasto che nessuno ha notato: un flusso senza suono, una pagina rotta, un'app con l'indirizzo vecchio. Scrive una volta sola, e di nuovo soltanto dopo che tutto è stato normale per un quarto d'ora. Per un'email o una notifica sul telefono scegli l'evento **Ascoltano molte meno persone del solito** in **Integrazioni > Notifiche**, e per far succedere qualcosa da solo sceglilo nelle [automazioni](automations.md).
+
+Da sapere:
+
+- Servono almeno quattro settimane di ascolti. Prima, e con meno di due persone in media, non dice niente.
+- Per l'avviso servono almeno cinque persone che di solito ci sono a quell'ora. Con dieci o venti persone si distingue dal caso solo un guasto che manda via quasi tutti.
+- Non sa niente degli eventi speciali: una partita, un'intervista, uno sciopero. Tu sì.
+- Conta chi ascolta i tuoi flussi, non chi segue da YouTube o dalle altre piattaforme.
+- Se il server è spento non può scrivere: per quello c'è [un occhio da fuori](notifications.md#un-occhio-da-fuori).

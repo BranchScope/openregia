@@ -626,7 +626,7 @@ func (t *taking) clear(p part, seen map[string]bool, n *yaml.Node) error {
 }
 
 // stationParts are those of the station itself, with who may change them.
-var stationParts = map[string]string{"video": "webhooks", "rotation": "playlists", "energy": "playlists", "consent": "streamers"}
+var stationParts = map[string]string{"video": "webhooks", "rotation": "playlists", "energy": "playlists", "consent": "streamers", "forecast": "profile"}
 
 // station puts in place the settings there is only one of.
 func (t *taking) station(root *yaml.Node) error {
@@ -670,7 +670,7 @@ func (t *taking) station(root *yaml.Node) error {
 		}
 		was := *st
 		err := func() error {
-			for k, dst := range map[string]any{"rotation": &st.Rotation, "energy": &st.Energy, "consent": &st.Consent} {
+			for k, dst := range map[string]any{"rotation": &st.Rotation, "energy": &st.Energy, "consent": &st.Consent, "forecast": &st.Forecast} {
 				if v, ok := some[k]; ok {
 					b, _ := json.Marshal(v)
 					return cmp.Or(patch(dst, b), check())
@@ -698,6 +698,7 @@ func (t *taking) station(root *yaml.Node) error {
 		return core.CheckEnergy(&st.Energy)
 	})
 	set("consent", []string{"consent"}, func() (err error) { st.Consent, err = core.CheckConsent(old, st.Consent); return err })
+	set("forecast", []string{"forecast"}, func() error { return core.CheckForecast(&st.Forecast) })
 	set("video", []string{"video"}, func() error { checkVideo(&st.Video); return nil })
 	var rest []string
 	for k := range m {

@@ -18,7 +18,7 @@ import (
 // integrations, the podcasts, the playlists, the live videos.
 
 // AutoWhens are the things that can start one.
-var AutoWhens = []string{"live_connect", "live_disconnect", "recording", "listeners", "clock", "show_soon", "silence", "silence_end", "station_online", "station_offline", "request", "message"}
+var AutoWhens = []string{"live_connect", "live_disconnect", "recording", "listeners", "clock", "show_soon", "silence", "silence_end", "station_online", "station_offline", "request", "message", "few_listeners"}
 
 // AutoDos are the things one can do.
 var AutoDos = []string{"telegram", "integration", "podcast", "track", "announcement", "live_on", "live_off", "playlist_on", "playlist_off", "wait"}

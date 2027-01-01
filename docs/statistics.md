@@ -78,3 +78,21 @@ What to know:
 - OpenRegia follows the rules, but has no certificate, and it does not use the paid lists of addresses of data centers.
 - The count starts from the day you update to 1.16.0. Listens of your own team on the public page count too; those from the control panel do not.
 - Addresses are never written down: only a fingerprint, another one each day, which goes away with the listens after the time you chose under **System > Settings**. How many they were stays.
+
+## How many on Saturday night?
+
+**Statistics > Forecast**, from version 1.16.0, says how many people will listen in each hour of the next seven days: the best hour of the week, a chart, and the best hour of each day.
+
+It looks at the same hours of the weeks before, up to sixteen, and at whether you are growing. A public holiday counts as a Sunday: the country comes from the time zone of the station, and you can choose another one, or none. The holidays of 37 countries are there, only those that hold in the whole country.
+
+The line is the forecast, and the **band** around it is where the truth ends up eight times out of ten. It is as wide as the forecast was wrong in the last weeks: on a station where every week is different it is wide, and that is the honest answer. Under the page you read how much it was wrong.
+
+**A notice when something is broken.** Turn on **Tell me when far fewer people than usual listen**. When for 20 minutes in a row there are far fewer people than the lower side of the band, so few that chance hardly explains it, a message leaves on the [remote control on Telegram](remote-control.md) for who can see the statistics. Most times it is a fault nobody has noticed: a stream without sound, a broken page, an app with the old address. It writes once, and again only after things have been normal for a quarter of an hour. For an email or a notification on the phone choose the event **Far fewer people than usual are listening** under **Integrations > Notifications**, and for something that happens by itself choose it in the [automations](automations.md).
+
+What to know:
+
+- It needs at least four weeks of listening. Before that, and with fewer than two people on average, it says nothing.
+- The notice needs at least five people usually there at that hour. With ten or twenty people only a fault that takes almost everybody away can be told from chance.
+- It doesn't know about special events: a match, an interview, a strike. You do.
+- It counts who listens to your streams, not who follows on YouTube or on the other platforms.
+- If the server is off it cannot write: for that there is [an eye from outside](notifications.md#an-eye-from-outside).

@@ -138,6 +138,7 @@ type appState struct {
 	kick     kickKey
 	clips    clips
 	plays    plays // of the podcasts
+	lowSeen  bool  // who wants to know about too few listeners has been looked at
 	find     finder
 	patient  *http.Client // for answers that take their time
 	far      *http.Client // for the addresses people write in the settings

@@ -24,6 +24,7 @@ const whens = (): [string, string][] => [
   ['station_offline', t('the_station_turns_off')],
   ['request', t('a_listener_requests_a_track')],
   ['message', t('a_listener_writes_to_the_studio')],
+  ['few_listeners', t('far_fewer_people_than_usual_listen')],
 ]
 const dos = (): [string, string][] => [
   ['telegram', t('write_to_the_team_on_telegram')],

@@ -23,3 +23,9 @@ type EpisodePlay struct {
 	FirstAt   time.Time
 	LastAt    time.Time `gorm:"index"`
 }
+
+// ForecastConfig is what the station chose about the forecast of its listeners.
+type ForecastConfig struct {
+	Notice  bool   `json:"notice"`  // write when far fewer people than usual listen
+	Country string `json:"country"` // whose holidays count. Empty: the one of the time zone. "-": none
+}
