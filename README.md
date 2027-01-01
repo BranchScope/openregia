@@ -134,6 +134,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **[Check-up and updates](docs/upkeep.md)**: one button tries everything and says what to fix, another moves to the new version and goes back by itself if it does not start.
 - **[Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here)** with its backup file: stations, music, playlists, schedule and DJs.
 - **[Encrypted keys and passwords](docs/encryption.md)**, in the database and in the backups, with a recovery code that opens them again if the server gets lost. Every version is signed, and an update refuses one that is not.
+- **[Undo](docs/undo.md)** for every change, also the day after: who changed what, how it was, and a button that puts it back.
 - **[Backups](docs/backups.md)** every day or at every change, on the server or elsewhere, encrypted if you like: you can go back to how it was yesterday at 9:42.
 - Restarting a station or changing its settings does not disconnect listeners.
 - A documented REST API, under **My account > API docs**.

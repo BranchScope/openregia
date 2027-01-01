@@ -127,7 +127,7 @@ live=lambda: c.get(S+"/reports/listeners/live")
 before=live(); check("everybody is here",len(before)>=6,len(before))
 open("/tmp/t72.go","w").write("now"); t0=time.time(); print("    waiting for somebody to stop OpenRegia")
 def up():
-    try: return C().get("/api/status") and True
+    try: k=C(); r=k.get("/api/status"); return k.status==200 and "setup_done" in r
     except Exception: return False
 while up() and time.time()-t0<100: time.sleep(.2)
 off=time.time(); check("it went away",time.time()-t0<100); print(f"    gone after {off-t0:.1f} s")

@@ -134,6 +134,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **[Check-up e aggiornamenti](docs/it/upkeep.md)**: un pulsante prova tutto e dice che cosa sistemare, un altro passa alla versione nuova e torna indietro da solo se non parte.
 - **[Trasloco da AzuraCast](docs/it/azuracast.md#portare-qui-le-tue-stazioni)** con il suo file di backup: stazioni, musica, playlist, palinsesto e DJ.
 - **[Chiavi e password cifrate](docs/it/encryption.md)**, nel database e nei backup, con un codice di recupero che le riapre se il server va perso. Ogni versione è firmata, e un aggiornamento rifiuta quella che non lo è.
+- **[Annulla](docs/it/undo.md)** per ogni modifica, anche il giorno dopo: chi ha cambiato che cosa, com'era, e un pulsante che lo rimette.
 - **[Backup](docs/it/backups.md)** ogni giorno o a ogni cambiamento, sul server o altrove, cifrati se vuoi: puoi tornare a com'era ieri alle 9:42.
 - Riavviare una stazione o cambiarne le impostazioni non scollega chi ascolta.
 - API REST documentata, in **Il mio account > Documentazione API**.
