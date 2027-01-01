@@ -3,6 +3,7 @@ package core
 import (
 	"cmp"
 	"database/sql"
+	"log/slog"
 	"path/filepath"
 	"strings"
 	"time"
@@ -57,6 +58,18 @@ func EventSlot(tx *gorm.DB, v *model.Event, loc *time.Location) error {
 		return err
 	}
 	return tx.Create(slotOf(v, loc)).Error
+}
+
+// MoveEventSlots writes again the times of the DJs of the events that are still to come: they follow the clock of the station,
+// which has changed, and an event begins at the same instant as before.
+func (a *App) MoveEventSlots(station uint) {
+	var l []model.Event
+	a.DB.Where("station_id = ? AND streamer_id IS NOT NULL AND ends_at > ?", station, time.Now()).Find(&l)
+	for i := range l {
+		if err := a.DB.Transaction(func(tx *gorm.DB) error { return EventSlot(tx, &l[i], a.Engine(station).Loc()) }); err != nil {
+			slog.Error("the time of a DJ did not follow the new time zone", "event", l[i].ID, "err", err)
+		}
+	}
 }
 
 func slotOf(v *model.Event, loc *time.Location) *model.ScheduleItem {
@@ -164,6 +177,15 @@ func (a *App) EventCanceled(v *model.Event) {
 	if st := a.Engine(v.StationID).Station(); st.EnablePublicPage && v.IsEnabled && v.EndsAt.After(time.Now()) {
 		go a.tellEvent(&st, v, func(lang string) string {
 			return i18n.T(lang, "canceled_when", "when", EventLine(v, lang, a.Engine(st.ID).Loc(), time.Now()))
+		})
+	}
+}
+
+// EventMoved tells who had asked for the reminder that it has another time or another place, or that it is on again.
+func (a *App) EventMoved(v *model.Event) {
+	if st := a.Engine(v.StationID).Station(); st.EnablePublicPage && v.IsEnabled && !v.Canceled && v.StartsAt.After(time.Now()) {
+		go a.tellEvent(&st, v, func(lang string) string {
+			return i18n.T(lang, "changed_now_when", "when", EventLine(v, lang, a.Engine(st.ID).Loc(), time.Now()))
 		})
 	}
 }

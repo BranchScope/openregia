@@ -1337,6 +1337,7 @@
     "the_dj_is_not_there_any_more": "This DJ is not there any more: choose another one",
     "this_event_is_over": "This event is over, or it was canceled",
     "canceled_when": "Canceled. It was: {when}",
+    "changed_now_when": "Changed. Now it is: {when}",
     "upload_the_picture_of_an_event": "Upload the picture of an event",
     "the_events_that_are_coming": "The events that are coming",
     "an_event": "An event",

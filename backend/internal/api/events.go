@@ -92,6 +92,8 @@ var events = resource[model.Event]{
 			c.App.DeleteEvent(old)
 		} else if old != nil && v.Canceled && !old.Canceled {
 			c.App.EventCanceled(v)
+		} else if old != nil && (old.Canceled || !old.StartsAt.Equal(v.StartsAt) || old.Place != v.Place) {
+			c.App.EventMoved(v)
 		}
 		c.App.EventsChanged()
 	},

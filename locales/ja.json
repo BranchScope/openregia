@@ -1290,6 +1290,7 @@
     "the_dj_is_not_there_any_more": "このDJはもういません。別のDJを選んでください",
     "this_event_is_over": "このイベントは終了したか、中止になりました",
     "canceled_when": "中止。予定：{when}",
+    "changed_now_when": "変更。新しい予定：{when}",
     "upload_the_picture_of_an_event": "イベントの画像をアップロード",
     "the_events_that_are_coming": "今後のイベント",
     "an_event": "イベント",
