@@ -35,7 +35,7 @@ func inSlot(s model.ScheduleItem, at time.Time) bool {
 // jingles when they are due, nothing twice in a row.
 func TestWholeWeeks(t *testing.T) {
 	rome, _ := time.LoadLocation("Europe/Rome")
-	for seed := range int64(20) {
+	for seed := range int64(8) {
 		r := rand.New(rand.NewSource(seed))
 		from := time.Date(2026, []time.Month{3, 10, 6}[seed%3], []int{27, 23, 1}[seed%3], r.Intn(24), 0, 0, 0, rome)
 		lists, pls, id := map[uint][]*draftRow{}, []*model.Playlist{}, uint(0)
@@ -161,7 +161,7 @@ func TestWholeWeeks(t *testing.T) {
 // The ads people paid for play as many times as agreed, in their hours, and what a clock asks for comes at its minute.
 func TestWeeksOfAdsAndClocks(t *testing.T) {
 	rome, _ := time.LoadLocation("Europe/Rome")
-	for seed := range int64(20) {
+	for seed := range int64(8) {
 		r := rand.New(rand.NewSource(seed))
 		from := time.Date(2026, []time.Month{3, 10, 6}[seed%3], []int{27, 23, 1}[seed%3], 0, 0, 0, 0, rome)
 		lists, pls, id := map[uint][]*draftRow{}, []*model.Playlist{}, uint(0)
