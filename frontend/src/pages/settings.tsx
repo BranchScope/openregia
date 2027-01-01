@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { LANGUAGES, t } from '@/lib/i18n'
@@ -8,7 +8,7 @@ import { Activity } from './activity'
 import { useStay } from '@/lib/awake'
 import { useMe, useStation, useStatus } from '@/lib/station'
 import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLocation } from '@/lib/types'
-import { Art, Button, Checkbox, CopyText, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, toast, useAction, useForm } from '@/ui'
+import { Art, Button, Checkbox, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, copy, toast, useAction, useForm } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleEditor } from '@/ui/schedule-editor'
 import { slug } from './stations'
@@ -524,7 +524,12 @@ function Embed({ short }: { short: string }) {
         </Select>
         {(kind === 'player' || kind === 'bar') && <Checkbox checked={auto} onChange={setAuto} label={t('try_to_start_automatically_many_browsers')} />}
       </div>
-      <CopyText text={code} label={t('copy_the_code')} />
+      <div className="flex flex-wrap items-center gap-3">
+        <code className="min-w-0 basis-full rounded-ctl bg-sunken px-3 py-2 font-sans text-note break-all select-all">{code}</code>
+        <Button icon={<Copy className="size-4" />} onClick={() => void copy(code).then(() => toast(t('copied')))}>
+          {t('copy_the_code')}
+        </Button>
+      </div>
       <iframe key={url} src={url} title={t('preview')} className="w-full rounded-ctl border border-line" style={{ height: h }} />
     </Section>
   )

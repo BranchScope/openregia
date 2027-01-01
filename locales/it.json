@@ -4644,7 +4644,6 @@
   "themes": {
     "the_page_now_wears_name": "La pagina pubblica ora usa “{name}”",
     "theme_of_the_page": "Tema",
-    "choose_how_the_page_looks": "L'aspetto della pagina pubblica. Un tema si applica appena lo scegli, e puoi cambiarlo quando vuoi.",
     "create_your_own_theme": "Crea il tuo tema",
     "starts_from_name": "Lettore: {name}",
     "copy_of_name": "Copia di {name}",
@@ -5333,6 +5332,7 @@
     "share_the_link": "Condividi il link",
     "save_and_send": "Salva e manda",
     "say_first_who_receives_it": "Prima di' a chi va: un indirizzo email, oppure Telegram.",
-    "who_has_the_link_sees_the_ads_of_name": "Chi ce l'ha vede, senza un account, i mesi finiti di {name}: solo i suoi spot."
+    "who_has_the_link_sees_the_ads_of_name": "Chi ce l'ha vede, senza un account, i mesi finiti di {name}: solo i suoi spot.",
+    "choose_a_theme_or_customize_it": "L'aspetto della pagina pubblica: un tema si applica appena lo scegli. Con Personalizza sposti le parti della pagina, aggiungi testi, immagini e pulsanti, e cambi colori e caratteri."
   }
 }
