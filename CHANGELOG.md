@@ -2,6 +2,38 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.0
+
+**The music goes on while OpenRegia updates, and every change can be undone**
+
+All ten ideas planned for this version are here. Nothing you have changes by itself: what is new is off, or is a button, unless this page says otherwise.
+
+**For who keeps the station going**
+
+- 🔁 [Updates that listeners do not notice](docs/upkeep.md#who-is-listening-does-not-notice): while OpenRegia is replaced the music goes on, with the same tracks, volumes and crossfades, and nobody is disconnected. **It works from the next update on**: this one still stops the sound for a moment, because the parts that make it possible arrive with it
+- ↩️ [Undo](docs/undo.md) for everything: after each change a button puts it back, and **Log > Activity log** does it for the last 30 days. You see who changed what, how it was and how it became. What you delete waits in a bin for 7 days: change that in **System > Settings**
+- 🧪 [Backups that test themselves](docs/backups.md#does-it-really-open): once a week, after a backup, the last one is opened in a corner and checked, then thrown away. If it does not open you know at once. It is on from the start, in **System > Backups**
+- 📊 [How many listeners it can take](docs/upkeep.md#how-many-listeners-it-can-take): a button sends in 100, 500, 1,000 pretend listeners and tells you where the server stops, and if it is the processor, the memory or the network. In **System > Server status**
+
+**For who makes the radio**
+
+- 🧬 [A library without doubles](docs/playlists.md#the-same-recording-twice): the same recording is recognized from its sound, even under another name. You choose the copy to keep, and it takes the place of the others in playlists, queue, votes and charts. In **Music**, in the **⋮** menu
+- 🎚️ [Recordings that sound good by themselves](docs/going-live.md#recordings-that-sound-good-by-themselves): less hiss and echo, every voice as loud as the others, the music lower under who talks. It works best with the voices recorded one by one, and the original stays. In **DJs and recordings**, or for all of them in **Audio > Live shows and delay**
+- 📍 [An ad for each area](docs/between-the-songs.md#an-ad-for-each-area): who listens from Milan hears the sponsor of Milan, who listens from Naples hears another. In **Sponsors**
+- 📬 [The month on one page](docs/statistics.md#the-month-on-one-page): hours, people, best moments, tracks and what to try next month. If you want, it leaves by itself on the 1st, by email and on Telegram, with a version for each sponsor. In **Statistics > Month**
+- 📡 [HEVC and AV1](docs/live-video.md#hevc-and-av1-half-the-weight) for the live on YouTube: half the weight, and almost the same picture. They are made by the graphics card of your computer, with [its program](docs/live-video.md#made-by-your-computer). We have not tried them on the real YouTube yet. In **Integrations > Live video**
+
+**For who listens**
+
+- 🔊 [Speakers and TVs](docs/speakers.md): on your public page, a button to play on a Chromecast or on an AirPlay speaker, when there is one nearby. It is there from the start, and needs an MP3 or AAC address
+- 🗣️ [A skill for Alexa](docs/speakers.md#alexa) with the name of your station: OpenRegia prepares it, you publish it with your Amazon account. In **Integrations > Alexa**. We tried it with requests like those of Amazon, not with a skill already in the store
+
+**And also**
+
+- 🎵 On Opus addresses browsers could make a click where one track ends and the next begins. Now they don't
+- 📏 Speeds of the sound are written in kbit/s everywhere
+- 🌍 All the new texts are in 14 languages from the start
+
 ## 1.10.3
 
 **Warnings that say what happened, and the first trial of the Windows program**

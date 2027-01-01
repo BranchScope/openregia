@@ -22,7 +22,7 @@ Administrators also have it for the whole server, in **System > Activity log**.
 
 Tracks, episodes and recordings are not deleted at once: they wait in a bin inside their own storage, so they can come back. In **System > Settings** choose how long with **Keep what is deleted**: 7 days at first, 0 to delete at once.
 
-- The bin takes up room. In **System > Storages** you see how much, and **Empty the bin** frees it.
+- The bin takes up room. In **System > Storage** you see how much, and **Empty the bin** frees it.
 - When the disk is about to be full the bin empties itself, from the oldest file.
 - A station that was deleted comes back with its music and programs, but without its statistics and the list of what it played.
 

@@ -103,7 +103,7 @@ They all stay within what [YouTube asks for](https://support.google.com/youtube/
 
 **Updates** do not interrupt these lives either: the platform sees the [same card](#updates-do-not-interrupt-the-lives), in the same compression, and then the live again on the same connection. If the computer is not back within a minute from the restart, the live goes on in H.264 as above.
 
-**How much you gain.** With the cover and the bars you see no difference: at 1080p all three look perfect already at 3 Mbit/s. With a picture that moves all the time, HEVC and AV1 at 7 Mbit/s came out like H.264 at about 8.5: better than H.264 at the same weight, not as good as H.264 at 14. We measured it with an NVIDIA RTX 5070 Ti.
+**How much you gain.** With the cover and the bars you see no difference: at 1080p all three look perfect already at 3 Mbit/s. With a picture that moves all the time, HEVC and AV1 at 7 Mbit/s came out like H.264 at about 8.5: better than H.264 at the same weight, not as good as H.264 at 14. We measured it with a recent NVIDIA card.
 
 **What we have not tried.** We tried the two with that NVIDIA card and without a card, towards a pretend platform. We have not tried them on the real YouTube, nor with Intel, AMD and Apple cards: the program tries those by itself when it starts, and offers only what works. The video that you [keep of a whole show](#the-video-of-a-whole-show), your public page and the calls stay in H.264, which every browser plays.
 

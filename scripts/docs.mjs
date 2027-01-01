@@ -48,19 +48,19 @@ for (const [en, it] of pairs.filter((p) => existsSync(join(root, p[1])))) {
 // Names of buttons and pages, in bold: they must be those of the interface.
 const words = (lang) => {
   const out = {}
-  const walk = (o) => Object.entries(o).forEach(([k, v]) => (typeof v !== 'object' ? (out[k] = v) : 'other' in v ? (out[k] = v.other) : walk(v)))
-  walk(JSON.parse(read(`locales/${lang}.json`)))
+  const walk = (o) => Object.entries(o).forEach(([k, v]) => (typeof v !== 'object' ? (out[k] = v) : 'other' in v ? Object.assign(out, { [k]: v.other, [k + ' one']: v.one ?? v.other }) : walk(v)))
+  Object.values(JSON.parse(read(`locales/${lang}.json`))).filter((x) => typeof x === 'object').forEach(walk) // a section can have a text called "other"
   return out
 }
 const text = (s) => s.replace(/<[^>]+>/g, '').replace(/[.:,]$/, '').trim()
 const en = words('en'), it = words('it'), ids = new Map()
 for (const [k, v] of Object.entries(en)) ids.set(text(v), [...(ids.get(text(v)) ?? []), k])
-const theirs = ['Start', 'Bot', 'Reset Token', 'Server settings', 'Edit zone DNS', 'Storage Boxes', 'External Reachability'] // buttons of Telegram, Discord, Cloudflare and Hetzner
+const theirs = ['Start', 'Bot', 'Reset Token', 'Server settings', 'Edit zone DNS', 'Storage Boxes', 'External Reachability', 'Alexa'] // buttons of Telegram, Discord, Cloudflare and Hetzner, and names that are the same everywhere
 for (const f of list('docs')) {
   const italian = existsSync(join(root, 'docs/it', f)) ? read('docs/it/' + f).toLowerCase() : ''
   for (const [, before, bold] of bare(read('docs/' + f)).matchAll(/(\w+(?: the)?)? ?\*\*([^*\n]+)\*\*/g))
     for (const name of bold.split(' > ').map(text)) {
-      if (theirs.some((x) => bold.startsWith(x))) continue
+      if (theirs.some((x) => bold.startsWith(x) || name === x)) continue
       const same = ids.get(name)
       if (!same) /^(press|open|under|in|choose|tick|on|off)( the)?$/i.test(before ?? '') && bad.push(`docs/${f}: there is no "${name}" in the interface`)
       else if (!same.some((id) => italian.includes(text(it[id] ?? '-').toLowerCase()))) bad.push(`docs/it/${f}: "${name}" is called "${text(it[same[0]])}" in the interface`)

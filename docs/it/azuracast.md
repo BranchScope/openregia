@@ -24,15 +24,18 @@ Questa pagina confronta OpenRegia 1.10.0 con AzuraCast 0.24.5, com'erano a dicem
 | [Sponsor](between-the-songs.md#sponsor) | Tante volte al giorno, concorrenti lontani, resoconto da consegnare | Con playlist da preparare a mano |
 | [Orologio della radio](clock.md#lorologio) | Un'ora tipo disegnata su una ruota | Playlist a un certo minuto di ogni ora |
 | [Prova generale](clock.md#la-prova-generale) | Che cosa andrebbe in onda un altro giorno, con le cose da sistemare | I brani in coda |
+| [Una pubblicità per ogni zona](between-the-songs.md#una-pubblicità-per-ogni-zona) | Chi ascolta da Milano sente uno sponsor, chi ascolta da Napoli un altro | No |
 | [Annunci](between-the-songs.md#annunci) | Una voce naturale dice l'ora, il meteo o il tuo testo, con i nomi stranieri nella loro lingua | No |
 | [Voce tra due brani](between-the-songs.md#la-tua-voce-tra-due-brani), registrata prima | Sì, sentendo la fine dell'uno e l'inizio dell'altro | No |
 | [Video brevi](shows.md#video-brevi-per-i-social) dalle registrazioni, con le parole scritte | Sì, tutto sul tuo server | No |
 | [Montare una registrazione dalle parole](shows.md#montare-una-registrazione-dalle-parole) | Cancelli una frase, e sparisce anche dal suono | No |
+| [Registrazioni che suonano bene da sole](going-live.md#registrazioni-che-suonano-bene-da-sole) | Via il rumore, voci allo stesso volume, musica più bassa sotto chi parla | No |
 | [Programmi in comune](shows.md#programmi-in-comune-con-altre-radio) fra due stazioni | Un link: la tua passa sull'altra quando il programma comincia davvero, e torna quando finisce | Una playlist che trasmette l'indirizzo di uno stream a orari fissi |
 | [Locandine](shows.md#locandine) prima di ogni programma | Sì, partono da sole | No |
 | [Telecomando](remote-control.md) su Telegram | Sì | No |
 | [Studio nel browser](studio.md) | Due piatti, microfono, pulsanti dei jingle, suoni per la voce, messaggi vocali degli ascoltatori | Due piatti e un microfono |
 | [Playlist che si riempiono da sole](playlists.md) | Da regole su genere, anno, passaggi, voti e altro | Dalle cartelle |
+| [La stessa registrazione due volte](playlists.md#la-stessa-registrazione-due-volte) | Riconosciuta dal suono; la copia che tieni prende il posto delle altre | Riconosciuta da titolo e artista |
 | [Cercare la musica](find-music.md) che non hai ancora | Da una ricerca o dal link di una playlist, se lo attivi | No |
 | [Mix a tempo](playlists.md#mixare-come-un-dj) | Sì, con brani che stanno bene insieme | Dissolvenze in base al volume |
 | [Speaker automatico](between-the-songs.md#speaker-automatico) e [notizie](between-the-songs.md#notizie) | Sì | No |
@@ -41,19 +44,25 @@ Questa pagina confronta OpenRegia 1.10.0 con AzuraCast 0.24.5, com'erano a dicem
 | [Obiettivi e grazie](goals.md) per chi sostiene la stazione | Una barra e i nomi, sulla pagina e nel video | No |
 | [Quiz, dediche e classifica della settimana](listeners.md) | Sulla pagina, nei commenti delle dirette e in onda | No |
 | [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
+| [Casse e TV](speakers.md) | Chromecast e AirPlay dalla pagina pubblica, e una skill per Alexa | No |
 | [Tornare indietro](listeners.md#tornare-indietro) mentre si ascolta | Sì, se la stazione lo accende | No |
 | [Aspetto della pagina pubblica](themes.md) | Sei temi e un editor con i blocchi da trascinare | Immagini, più CSS e JavaScript scritti da te |
 | [Statistiche che danno consigli](statistics.md) | Che cosa fa andare via o restare la gente, e che cosa farci | I brani che fanno guadagnare e perdere più ascoltatori |
+| [Il mese in una pagina](statistics.md#il-mese-in-una-pagina) | Per te e per i tuoi sponsor, si manda da sola se vuoi | No |
 | Stazioni che si consigliano a vicenda | Sì, agli orari che scegli | Elenco delle stazioni |
+| [Annulla](undo.md) | Ogni modifica torna indietro con un pulsante, per 30 giorni | Un registro delle modifiche |
+| [Backup che si provano da soli](backups.md#si-apre-davvero) | Una volta a settimana l'ultimo viene aperto davvero | No |
 | [Tornare a un certo minuto](backups.md#tornare-indietro) | Sì, con il backup continuo | All'ora di un backup |
 | [Server di riserva](standby-server.md) | Va in onda da solo se il primo si ferma | No |
 | [Seconda copia della musica](storage.md) | Subentra se il primo archivio non risponde | No |
 | [Chiavi e password](encryption.md) degli altri servizi | Cifrate nel database e nei backup, con un codice di recupero | Scritte come sono |
 | [Suono codificato solo mentre qualcuno ascolta](sound.md#codificato-solo-mentre-qualcuno-ascolta) | Se vuoi, indirizzo per indirizzo | Sempre codificato |
 | [Cosa sta facendo il server](upkeep.md#cosa-sta-facendo-il-server) | Adesso e negli ultimi sette giorni, con gli avvisi, e per Prometheus | Adesso, e per Prometheus |
+| [Quanti ascoltatori regge](upkeep.md#quanti-ascoltatori-regge) | Provato con ascoltatori finti, e dice che cosa cede per primo | No |
 | [Che cosa esce adesso](sound.md), misurato | Livelli, bitrate e video in una finestra | Registri di sistema |
 | [Check-up](upkeep.md#check-up) | Un pulsante prova suono, dominio, porte, piattaforme e server | Stato dei servizi, e i log |
 | Riavvio di una stazione | Nessuno viene scollegato | Gli ascoltatori vengono scollegati |
+| [Passaggio a una versione nuova](upkeep.md#chi-ascolta-non-se-ne-accorge) | La musica continua, nessuno viene scollegato | Gli ascoltatori vengono scollegati |
 
 ## Portare qui le tue stazioni
 

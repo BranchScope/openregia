@@ -103,7 +103,7 @@ Restano tutti dentro quello che [chiede YouTube](https://support.google.com/yout
 
 **Gli aggiornamenti** non interrompono nemmeno queste dirette: la piattaforma vede lo [stesso cartello](#gli-aggiornamenti-non-interrompono-le-dirette), nella stessa compressione, e poi di nuovo la diretta sulla stessa connessione. Se entro un minuto dal riavvio il computer non è tornato, la diretta va avanti in H.264 come sopra.
 
-**Quanto ci guadagni.** Con la copertina e le barre non vedi differenze: a 1080p tutti e tre sono perfetti già a 3 Mbit/s. Con un'immagine che si muove di continuo, HEVC e AV1 a 7 Mbit/s sono venuti come H.264 a circa 8,5: meglio di H.264 con lo stesso peso, non come H.264 a 14. Lo abbiamo misurato con una NVIDIA RTX 5070 Ti.
+**Quanto ci guadagni.** Con la copertina e le barre non vedi differenze: a 1080p tutti e tre sono perfetti già a 3 Mbit/s. Con un'immagine che si muove di continuo, HEVC e AV1 a 7 Mbit/s sono venuti come H.264 a circa 8,5: meglio di H.264 con lo stesso peso, non come H.264 a 14. Lo abbiamo misurato con una scheda NVIDIA recente.
 
 **Cosa non abbiamo provato.** Li abbiamo provati con quella scheda NVIDIA e senza scheda, verso una piattaforma finta. Non li abbiamo provati sul vero YouTube, né con schede Intel, AMD e Apple: il programma le prova da solo quando parte, e offre solo quello che funziona. Il video che [conservi di tutta la diretta](#il-video-di-tutta-la-diretta), la pagina pubblica e le chiamate restano in H.264, che ogni browser riproduce.
 
