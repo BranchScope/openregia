@@ -149,11 +149,12 @@ func (a *App) askMusicBrainz(ctx context.Context, path string, q url.Values, out
 	return a.patiently(ctx, func() error { return a.do("GET", musicBrainz+path+"?"+q.Encode(), "", nil, whoAsks, out) })
 }
 
-// patiently is inTurn for a service that is often too busy to answer: it waits a little, and asks again.
+// patiently is inTurn for a service that is often too busy to answer: it waits a little, and asks again, up to six times. On some
+// days two questions out of three come back.
 func (a *App) patiently(ctx context.Context, ask func() error) error {
-	for wait := 4 * time.Second; ; wait *= 2 {
+	for wait := 3 * time.Second / 2; ; wait *= 2 {
 		err := a.inTurn(ctx, ask)
-		if c := codeOf(err); c != http.StatusServiceUnavailable && c != http.StatusTooManyRequests || wait > 10*time.Second {
+		if c := codeOf(err); c != http.StatusServiceUnavailable && c != http.StatusTooManyRequests || wait > 30*time.Second {
 			return err
 		}
 		select {
