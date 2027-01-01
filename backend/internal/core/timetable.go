@@ -112,8 +112,12 @@ func (e *Engine) tick() {
 		}
 		live = e.isLive()
 	})
-	if from != to {
-		e.switchRemote(from, to)
+	if from != to && !e.switchRemote(from, to) { // the audio engine is still starting: in a second again
+		e.locked(func() {
+			if e.remoteOn == to {
+				e.remoteOn = from
+			}
+		})
 	}
 	if len(first) > 0 {
 		if err := e.PlayFirst(first, !live && to == 0 && e.SharedOn() == nil); err != nil {
@@ -158,12 +162,15 @@ func (e *Engine) recalc(force bool) (refresh bool) {
 	return recalled
 }
 
-func (e *Engine) switchRemote(from, to uint) {
+// switchRemote goes from a relay to another one, or to the music. false: nobody was there to take the order.
+func (e *Engine) switchRemote(from, to uint) bool {
 	if to != 0 {
-		_, _ = e.command(fmt.Sprintf("openregia.remote_%d_on", to))
+		if _, err := e.command(fmt.Sprintf("openregia.remote_%d_on", to)); err != nil {
+			return false
+		}
 	}
 	if from == 0 {
-		return
+		return true
 	}
 	// The AutoDJ was stopped halfway through an old track: it starts again from one chosen now.
 	e.locked(func() { e.recalc(true) })
@@ -172,4 +179,5 @@ func (e *Engine) switchRemote(from, to uint) {
 	_, _ = e.command("openregia.skip")
 	time.Sleep(300 * time.Millisecond)
 	_, _ = e.command(fmt.Sprintf("openregia.remote_%d_off", from))
+	return true
 }
