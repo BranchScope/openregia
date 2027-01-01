@@ -81,12 +81,14 @@ func Pages(ctx context.Context, format string, kbps int, pcm []byte) ([]Page, er
 		return nil, err
 	}
 	out := []Page{{}}
+	var chain opusChain
 	for r := bytes.NewReader(b); ; {
 		p, err := readPage(r)
 		if err != nil {
 			break
 		}
 		at := int64(binary.LittleEndian.Uint64(p[6:]))
+		p = chain.page(p)
 		if at == 0 && len(out) == 1 {
 			out[0].Data = append(out[0].Data, p...)
 			continue

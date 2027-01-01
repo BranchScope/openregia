@@ -13,7 +13,7 @@ type Levels = { left: number; right: number; loudness: number; full: number }
 
 const FORMATS: Record<string, string> = { mp3: 'MP3', aac: 'AAC', aacplus: 'AAC+', ogg: 'Ogg Vorbis', vorbis: 'Ogg Vorbis', opus: 'Opus', flac: 'FLAC', alac: 'ALAC', wav: 'WAV', wmav2: 'WMA' }
 const format = (f: string) => FORMATS[f] ?? f.toUpperCase()
-const kbps = (n: number) => `${int(n)} kbps`
+const kbps = (n: number) => `${int(n)} kbit/s`
 const flow = (n: number) => (n >= 1000 ? `${dec(n / 1000)} Mbps` : kbps(n))
 const khz = (n: number) => `${dec(n / 1000)} kHz`
 const db = (n: number) => `${n > 0 ? '+' : ''}${dec(n)} dB`

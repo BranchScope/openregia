@@ -173,7 +173,7 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
     quiet=[round(t,2) for t,hz,_ in p if not hz]; check("no silence",len(quiet)<=(7 if MODE!="twice" else 14),quiet[:20]); print("    silence:",quiet)
     near=lambda t: any(x-e.t0-6<t<x-e.t0+16 for x in (off,back)) or MODE=="twice" and e.t0+t<back+16 # where the sound changes hands
-    clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>.25 and not (kind=="opus" and near(t)) and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
+    clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>.25 and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
     order=[i for _,i,_,_ in s][1:]; check("no track twice in a row",all(a!=b for a,b in zip(order,order[1:])),order)
     if e.titles: print("   ",e.said); check("the titles go on",len(e.said)>=2 and all("Tone" in t for t in e.said if "=" in t and "''" not in t),e.said)
 for k,h in (("pieces",hls),("new pieces",lateh)):

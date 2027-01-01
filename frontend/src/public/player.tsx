@@ -231,7 +231,7 @@ const Select = ({ className, ...o }: ComponentProps<'select'>) => (
   </span>
 )
 const plainSelect = 'min-h-9 rounded-ctl border border-current bg-brand pl-2 font-semibold'
-const mountName = (m: NowPlaying['mounts'][number]) => (/kbps|flac/i.test(m.name) ? m.name : `${m.name}, ${m.format === 'flac' ? 'FLAC' : `${m.bitrate} kbps`}`)
+const mountName = (m: NowPlaying['mounts'][number]) => (/kbps|kbit|flac/i.test(m.name) ? m.name : `${m.name}, ${m.format === 'flac' ? 'FLAC' : `${m.bitrate} kbps`}`)
 /** The qualities on offer, the automatic one last. */
 export const qualities = (np: NowPlaying) => [...np.mounts.map((m) => ({ id: `${m.kind}-${m.id}`, name: mountName(m) })), ...(np.hls_url ? [{ id: 'hls', name: np.low_delay ? t('automatic_three_seconds_behind') : t('automatic_for_unstable_networks') }] : [])]
 export function Quality({ h, select = plainSelect }: { h: Hero; select?: string }) {

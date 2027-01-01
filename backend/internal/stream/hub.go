@@ -653,6 +653,7 @@ const maxHead = 8 << 20 // of an Ogg stream: covers can be in there
 // halfway through a track can decode right away (Vorbis, Opus and FLAC).
 func (m *Mount) readOgg(s *source, r io.Reader) error {
 	var head, pages []byte
+	var chain opusChain
 	inHead := false
 	send := func() bool {
 		if len(pages) == 0 {
@@ -671,6 +672,7 @@ func (m *Mount) readOgg(s *source, r io.Reader) error {
 			}
 			return err
 		}
+		page = chain.page(page)
 		bos := page[5]&2 != 0
 		zero := true
 		for _, b := range page[6:14] {

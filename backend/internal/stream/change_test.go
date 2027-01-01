@@ -2,6 +2,8 @@ package stream
 
 import (
 	"bytes"
+	"encoding/hex"
+	"slices"
 	"testing"
 	"time"
 )
@@ -92,5 +94,46 @@ func TestStandInYields(t *testing.T) {
 	<-done
 	if m.standin != nil {
 		t.Fatal("it is still there")
+	}
+}
+
+// Who comes back does not hear the silence that Liquidsoap had encoded before its turn.
+func TestSilenceBeforeComingBack(t *testing.T) {
+	frame := func(head string, size int, id byte) []byte {
+		b, err := hex.DecodeString(head)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b = append(b, make([]byte, size-len(b))...)
+		b[size-1] = id
+		return b
+	}
+	quiet := "fffbe264000ff00000690000000800000d20000001000001a400000020000034800000044c414d45"
+	sound := "fffbe2640008f2cd0b456bdfd92000000d200000010bf42b0b2fffa4800000348000000400000392"
+	leaning := "fffbe0644a800db78bc4867fa00000000d20c0000019cd83135df7800800003483800004300a7fcf"
+	for _, x := range []struct {
+		name   string
+		frames [][]byte
+		first  byte
+	}{
+		{"mp3", [][]byte{frame(quiet, 1045, 1), frame(quiet, 1045, 2), frame(quiet, 1045, 3), frame(sound, 1045, 4), frame(quiet, 1045, 5), frame(sound, 1045, 6), frame(sound, 1045, 7)}, 4},
+		{"mp3 that leans on the frame before", [][]byte{frame(quiet, 1045, 1), frame(quiet, 1045, 2), frame(quiet, 1045, 3), frame(leaning, 1044, 4), frame(sound, 1045, 5), frame(sound, 1045, 6)}, 3},
+		{"no silence", [][]byte{frame(sound, 1045, 1), frame(sound, 1045, 2), frame(sound, 1045, 3), frame(sound, 1045, 4), frame(sound, 1045, 5)}, 1},
+		{"aac", [][]byte{frame("fff1508022e2742111450014500146ff810a5a5a5a5a5a5a", 279, 1), frame("fff1508022e2742111450014500146ff810a5a5a5a5a5a5a", 279, 2), frame("fff1508022e2742121450014500146ff810a5a5a5a5a5a5a", 279, 3),
+			frame("fff150802d4248214c368007fffffffe4887b79a89bd4d90", 362, 4), frame("fff15080188274217a0fffffe0000455ad8847091ef409ec", 196, 5)}, 4},
+		{"aac+", [][]byte{frame("fff15c8022e2742111450014500146ddf2415d0800000000", 279, 1), frame("fff15c8022e2742111450014500146ddf2415d0800000000", 279, 2), frame("fff15c8022c27421214500145001469d2170000000000000", 278, 3),
+			frame("fff15c8022e274214dd88000001ffffffbf07c1f5f34d95e", 279, 4), frame("fff15c8022e274214dd88000001ffffffbf07c1f5f34d95e", 279, 5)}, 4},
+	} {
+		all := append([]byte("the end of a frame"), bytes.Join(x.frames, nil)...)
+		for _, step := range []int{100, 700, 1500, len(all)} {
+			var got []byte
+			send := fromFrame(func(b []byte, _ string) bool { got = append(got, b...); return true })
+			for b := range slices.Chunk(all, step) {
+				send(slices.Clone(b), "")
+			}
+			if want := bytes.Join(x.frames[x.first-1:], nil); !bytes.Equal(got, want) {
+				t.Errorf("%s, %d bytes at a time: %d bytes instead of %d", x.name, step, len(got), len(want))
+			}
+		}
 	}
 }

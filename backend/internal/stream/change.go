@@ -1,6 +1,7 @@
 package stream
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -363,22 +364,87 @@ func (h *Hub) Adopt(m *Mount, g Guest, l carry.Listener, conn net.Conn, at Retur
 	h.flow(gone, m, v, at.Most, lazy, true, nil)
 }
 
-// fromFrame leaves out what comes before the first whole frame.
+// fromFrame leaves out what comes before the first whole frame, and the silence that the encoder had before the station came back.
 func fromFrame(send func([]byte, string) bool) func([]byte, string) bool {
+	const most = 20 // frames of silence: from half a second to one
 	var first []byte
-	found := false
+	found, done, quiet := false, false, 0
 	return func(b []byte, title string) bool {
-		if found {
+		if done {
 			return send(b, title)
 		}
 		first = append(first, b...)
-		at, sure := syncPoint(first)
-		if !sure && len(first) < 16<<10 {
-			return true
+		if !found {
+			at, sure := syncPoint(first)
+			if !sure && len(first) < 16<<10 {
+				return true
+			}
+			first, found = first[at:], true
 		}
-		b, first, found = first[at:], nil, true
+		at, last := 0, 0
+		for quiet < most {
+			n := frameSize(first[at:])
+			if n == 0 || n > len(first)-at {
+				first = first[last:]
+				return true
+			}
+			if n < 0 || !mute(first[at:at+n]) {
+				break
+			}
+			last, at, quiet = at, at+n, quiet+1
+		}
+		if leans(first[at:]) { // on the bytes of the one before
+			at = last
+		}
+		b, first, done = first[at:], nil, true
 		return send(b, title)
 	}
+}
+
+// mute tells whether a frame is digital silence, as Liquidsoap's encoders write it.
+func mute(f []byte) bool {
+	if f[1]&6 == 0 { // AAC
+		if f[1]&1 == 0 {
+			f = f[2:]
+		}
+		return len(f) > 15 && f[7] == 0x21 && f[8]&15 == 1 && bytes.Equal(f[9:15], []byte{0x45, 0x00, 0x14, 0x50, 0x01, 0x46})
+	}
+	info, at, each, parts := f[4:], 20, 59, 4 // in bits
+	mono := f[3]>>6 == 3
+	if f[1]&1 == 0 {
+		info = f[6:]
+	}
+	if full := f[1]>>3&3 == 3; full && mono {
+		at, parts = 18, 2
+	} else if !full {
+		at, each, parts = 10, 63, 2
+		if mono {
+			at, parts = 9, 1
+		}
+	}
+	if len(info)*8 < at+each*parts {
+		return false
+	}
+	for i := range parts { // how long the sound of each part is
+		for k := range 12 {
+			if x := at + i*each + k; info[x/8]>>(7-x%8)&1 != 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// leans tells whether an MP3 frame has a piece of its sound in the ones before.
+func leans(f []byte) bool {
+	if len(f) < 8 || f[1]&6 == 0 {
+		return false
+	}
+	info := f[4:]
+	if f[1]&1 == 0 {
+		info = f[6:]
+	}
+	return info[0] != 0 || f[1]>>3&3 == 3 && info[1]&0x80 != 0
 }
 
 // StandIn plays in the place of a station that is not ready yet, and gives way at a moment that is right for both.

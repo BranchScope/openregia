@@ -1504,7 +1504,6 @@
     "the_first_page_is_ready_when_the_month_is_over": "La prima pagina è pronta quando finisce questo mese.",
     "n_addresses": {
       "one": "{n} indirizzo email",
-      "many": "{n} indirizzi email",
       "other": "{n} indirizzi email"
     },
     "month_on_station": "{month} su {station}",
@@ -1515,7 +1514,6 @@
     "how_long_a_listen_lasts": "Quanto dura un ascolto",
     "n_listens_on_average": {
       "one": "Un solo ascolto",
-      "many": "In media, su {n} ascolti",
       "other": "In media, su {n} ascolti"
     },
     "most_people_together": "Più persone insieme",
@@ -1538,7 +1536,6 @@
     "new_this_month": "Le novità del mese",
     "n_people_at_most": {
       "one": "al massimo {n} persona",
-      "many": "al massimo {n} persone",
       "other": "al massimo {n} persone"
     },
     "podcast_lowercase": "una puntata di",
@@ -1747,7 +1744,7 @@
     "ran": "ha eseguito",
     "empty": "vuoto",
     "yes_lowercase": "sì",
-    "who_changed_what_and_when": "Chi ha cambiato cosa, e quando.",
+    "who_changed_what_and_when": "Chi ha cambiato che cosa, e quando. Quello che può ancora tornare indietro ha un pulsante.",
     "person_object_or_type": "Persona, oggetto o tipo",
     "no_activity": "Nessuna attività",
     "from_show_to_show2": "da {show} a {show2}",
@@ -1883,7 +1880,7 @@
     "how_the_station_sounds_in_which": "Come suona la stazione, in quali qualità e a quali indirizzi.",
     "mp3_works_everywhere": "MP3: funziona ovunque",
     "aac_sounds_better_at_the_same": "AAC: suona meglio a parità di banda",
-    "aac_plus_for_slow_connections_up": "AAC+: per connessioni lente (fino a 64 kbps)",
+    "aac_plus_for_slow_connections_up": "AAC+: per connessioni lente (fino a 64 kbit/s)",
     "opus_the_best_at_low_bitrates": "Opus: il migliore a basso bitrate, non per tutte le app",
     "flac_lossless_uses_a_lot": "FLAC: senza perdita, molta banda",
     "best_sound": "Suono migliore",
@@ -1914,7 +1911,7 @@
     "automatic_quality_is_off": "Qualità automatica spenta",
     "ready_made_sets": "Set già pronti",
     "one_click_sets_the_main_address": "Un clic imposta l'indirizzo principale e i livelli della qualità automatica.",
-    "main_address_at_main_kbps_automatic": "Indirizzo principale a {main} kbps, automatica da {low} a {high} kbps.",
+    "main_address_at_main_kbps_automatic": "Indirizzo principale a {main} kbit/s, automatica da {low} a {high} kbit/s.",
     "with_100_listeners_the_server_sends": "Con 100 ascoltatori il server invia fino a {n} Mbit/s.",
     "in_use": "In uso",
     "with_its_own_address": "Con un indirizzo proprio",
@@ -2053,7 +2050,7 @@
     "when_to_notify": "Quando avvisare",
     "alexa_intro": "Chi ascolta dice «Alexa, apri» e il nome della tua radio, e parte la diretta. La skill la pubblichi tu, gratis, con il tuo account Amazon: Amazon la esamina e la approva prima che qualcuno possa trovarla.",
     "alexa_wants_https": "Amazon chiama solo un dominio con HTTPS. <a>Imposta il dominio</a>, poi torna qui.",
-    "alexa_wants_mp3": "Un Echo non può suonare nessuno stream di questa stazione: serve MP3 o AAC, fino a 384 kbps. <a>Aggiungine uno</a>.",
+    "alexa_wants_mp3": "Un Echo non può suonare nessuno stream di questa stazione: serve MP3 o AAC, fino a 384 kbit/s. <a>Aggiungine uno</a>.",
     "alexa_step_name": "1. Che cosa si dice",
     "alexa_step_name_intro": "Almeno due parole, senza numeri né simboli. Scrivilo come si pronuncia. Per cambiarlo dopo bisogna chiedere ad Amazon una nuova approvazione.",
     "alexa_language": "Lingua in cui si parla ad Alexa",
@@ -4457,8 +4454,6 @@
     "name_has_taken_its_place": "C'è già un altro «{name}»: cambiagli nome o spostalo, poi riprova.",
     "name_is_no_longer_in_the_bin": "«{name}» non è più nel cestino.",
     "put_a_change_back": "Riporta indietro una modifica",
-    "who_changed_what_and_when": "Chi ha cambiato che cosa, e quando. Quello che può ancora tornare indietro ha un pulsante.",
-    "the_statistics_do_not_come_back": "Per qualche giorno la puoi rimettere, ma senza le statistiche e l'elenco di quello che ha trasmesso.",
     "put_it_back": "Rimetti com'era",
     "log_of_the_audio_engine": "Motore audio",
     "a_different_ad_for_some_areas": "Una pubblicità diversa per alcune zone",
