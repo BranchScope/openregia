@@ -138,6 +138,8 @@ type App struct {
 	weathers  weathers
 	lyrics    lyricsDesk
 	moments   Moments
+	apart     apart
+	trying    atomic.Pointer[TrialWork] // the trial of the backups
 	lines     lines
 	quick     quick
 	leaving   leaving
@@ -344,6 +346,7 @@ func (a *App) Start() {
 		a.Engine(id)
 	}
 	a.callBack()
+	a.tidyTrial()
 	a.Jobs.Start()
 	go a.runFinder()
 	go a.runHelper()
@@ -476,6 +479,7 @@ type Settings struct {
 	BackupContinuousDays    int    `json:"backup_continuous_days"`    // how far back one can go
 	BackupContinuousID      string `json:"backup_continuous_id"`
 	BackupLastError         string `json:"backup_last_error"`
+	BackupTest              bool   `json:"backup_test"` // opens the last one, once a week: see trial.go
 
 	Secret string `json:"secret,omitempty"` // salt for the IP hashes
 }
@@ -498,7 +502,7 @@ func (a *App) StunServer() string {
 
 func defaultSettings() *Settings {
 	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, CacheGB: 5,
-		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, Secret: Token(24)}
+		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, BackupTest: true, Secret: Token(24)}
 }
 
 // SetupCodeOK checks the code needed to use a server that has no administrator yet.

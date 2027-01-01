@@ -38,6 +38,25 @@ Se il server non parte, o preferisci il terminale:
 ./openregia.sh restore "2026-12-31 09:42"
 ```
 
+## Si apre davvero?
+
+_Dalla versione 1.11.0._ Un backup che nessuno ha mai aperto potrebbe rivelarsi rovinato proprio il giorno in cui serve. Una volta alla settimana, subito dopo un backup, OpenRegia prende l'ultimo **da dove è stato mandato** e lo ripristina in un database a parte, che poi cancella. La radio non viene toccata.
+
+Controlla che il file sia intero, che ogni parte del database torni con tutte le sue righe, che ci siano le immagini e che chiavi e password si aprano. Se il backup contiene la musica, controlla che i file ci siano, con la dimensione giusta. Se il backup continuo è acceso, controlla anche che si applichino gli ultimi cambiamenti, fino all'ultimo minuto mandato.
+
+- Il risultato è in **Sistema > Backup > Prova dei backup**, insieme agli ultimi dieci. **Provalo adesso** ne fa una subito.
+- Se qualcosa non va, dice cosa fare. L'avviso è anche in **Sistema > Stato del server**, nel check-up e sul [telecomando di Telegram](remote-control.md), se lo usi.
+- All'inizio è accesa. Per spegnerla: **Prova l'ultimo backup ogni settimana**. Senza backup non c'è niente da provare, e non fa niente.
+
+Lavora con calma, lascia il processore a tutto il resto e non parte mai durante una diretta: se ne comincia una, si ferma. Sul nostro computer un database da 1,3 GB ha richiesto circa un minuto con due core del processore e due minuti con uno, e il suono non ha avuto pause più lunghe del solito. A una radio piccola bastano pochi secondi.
+
+Da sapere:
+
+- Serve spazio libero: il doppio del database, più 1 GB. Se non basta, lo dice e non comincia.
+- Scarica il backup dall'archivio. Se l'archivio fa pagare quello che scarichi, tienilo presente. Sopra i 5 GB la prova settimanale non legge la musica: **Provalo adesso** sì.
+- Non può provare il tuo [codice di recupero](encryption.md#la-prima-cosa-da-fare): ce l'hai solo tu. Controlla di sapere dov'è.
+- Se usi un PostgreSQL tuo, il suo utente deve poter creare database e ruoli. Quello installato con OpenRegia può già.
+
 ## Su un altro server
 
 Se il server è perso, installa OpenRegia su uno nuovo, aggiungi lo stesso archivio di tipo **Backup** e apri **Scegli il momento**: sotto **Momenti di** c'è anche **Un altro server**. Chiede il [codice di recupero](encryption.md#la-prima-cosa-da-fare), o la password dei backup, del server che non c'è più. È quel codice ad aprire chiavi e password, quindi fallo prima che ti serva.

@@ -283,6 +283,9 @@ func (a *App) checkServer(ctx context.Context) []Check {
 		return []Check{{Level: "ok", Title: i18n.Note("keys_and_passwords_are_sealed")}}
 	}
 	copies := func() []Check {
+		if w := a.TrialTrouble(); w != nil {
+			return []Check{{"error", w.Text, w.Advice, "/system/backups", i18n.Note("backups")}}
+		}
 		l := a.Backups()
 		last := ""
 		if len(l) > 0 {

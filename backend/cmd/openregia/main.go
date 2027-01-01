@@ -93,6 +93,10 @@ func main() {
 			break
 		}
 		err = decrypt(os.Args[2], os.Args[3])
+	case "test-backup": // OpenRegia starts it by itself: see core/trial.go
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+		err = core.TryBackup(ctx, os.Stdin, os.Stdout)
+		stop()
 	default:
 		fmt.Printf(usage, core.Version)
 	}
@@ -267,6 +271,7 @@ func serve() error {
 		again = true
 	}
 	slog.Info("shutting down")
+	app.StopTests()
 	lctx, left := context.WithTimeout(context.Background(), 60*time.Second)
 	app.Leave(lctx) // while it is still on air
 	left()

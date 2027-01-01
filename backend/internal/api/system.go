@@ -102,8 +102,12 @@ func systemStatus(c *Ctx) error {
 	du, _ := disk.Usage(c.App.Cfg.DataDir)
 	la, _ := load.Avg()
 	in, out := network.speed()
+	warnings := c.App.Warnings()
+	if w := c.App.TrialTrouble(); w != nil {
+		warnings = append(warnings, *w)
+	}
 	res := map[string]any{"version": core.Version, "go": runtime.Version(), "started_at": c.App.Started, "cpus": runtime.NumCPU(), "net_in": in, "net_out": out, "analysis_pending": c.App.Jobs.Pending(),
-		"work": c.App.Work(), "warnings": c.App.Warnings()}
+		"work": c.App.Work(), "warnings": warnings}
 	if len(pc) > 0 {
 		res["cpu"] = pc[0]
 	}

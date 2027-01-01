@@ -8,7 +8,7 @@ import (
 func TestOnlySQL(t *testing.T) {
 	long := strings.Repeat("x", 1<<17) + "\\unrestrict stays: it is in the middle of a line"
 	var b strings.Builder
-	if err := onlySQL(&b, strings.NewReader("-- dump\n\\restrict abc\nSELECT 1;\n"+long+"\n\\unrestrict abc\n\\! touch /tmp/no\nlast")); err != nil {
+	if err := onlySQL(&b, strings.NewReader("-- dump\n\\restrict abc\nSELECT 1;\n"+long+"\n\\unrestrict abc\n\\! touch /tmp/no\nlast"), nil); err != nil {
 		t.Fatal(err)
 	}
 	first, rest, _ := strings.Cut(b.String(), "\n")
