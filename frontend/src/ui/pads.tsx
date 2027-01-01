@@ -213,7 +213,7 @@ function PadButton({ p, m, letter, onDown, onUp }: { p: Pad; m: Table | null; le
       className={cx('relative min-h-20 w-full touch-manipulation overflow-hidden rounded-panel p-3 text-left transition select-none active:scale-[.97]', on && 'ring-3 ring-ink ring-offset-2 ring-offset-surface')}
     >
       <span className="line-clamp-2 text-sm leading-tight font-bold break-words">{p.label || p.title}</span>
-      <span className="mt-1 flex items-center gap-1.5 text-note opacity-80">
+      <span className="mt-1 flex items-center gap-1.5 text-note">
         {letter && <kbd className="rounded-[4px] border border-current/40 px-1.5 font-semibold uppercase max-sm:hidden">{letter}</kbd>}
         <span className="num">{clock(p.length)}</span>
         {p.mode === 'loop' && <Repeat className="size-3.5" aria-label={t('it_repeats')} />}
