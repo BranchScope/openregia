@@ -137,6 +137,7 @@ type appState struct {
 	posters  posters
 	kick     kickKey
 	clips    clips
+	plays    plays // of the podcasts
 	find     finder
 	patient  *http.Client // for answers that take their time
 	far      *http.Client // for the addresses people write in the settings
@@ -428,6 +429,7 @@ func (a *App) Start() {
 
 func (a *App) Stop() {
 	a.stop()
+	a.SavePlays()
 	if d := a.doors.Load(); d != nil { // who comes in from now on waits for the next one
 		d.Close()
 	}

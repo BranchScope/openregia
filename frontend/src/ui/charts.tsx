@@ -6,7 +6,7 @@ import { useScale } from '@/lib/size'
 import { Button, Table, cx } from '.'
 
 /** Charts are drawn in their own units, k pixels each, so they grow together with the text around them. */
-function useWidth() {
+export function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(0)
   const k = useScale()
@@ -21,7 +21,7 @@ function useWidth() {
 }
 
 /** Round ticks for the value axis. People are counted in whole numbers, hours are not. */
-function ticks(max: number, whole = true): number[] {
+export function ticks(max: number, whole = true): number[] {
   if (max <= 0) return [0, 1]
   const raw = max / 4
   const mag = 10 ** Math.floor(Math.log10(raw))
@@ -32,7 +32,7 @@ function ticks(max: number, whole = true): number[] {
 }
 
 /** Shared cursor: the same point can be reached with the mouse, a finger or the arrow keys. */
-function useCursor(n: number) {
+export function useCursor(n: number) {
   const [at, setAt] = useState<number | null>(null)
   const put = (i: number) => setAt(Math.max(0, Math.min(n - 1, i)))
   return {
@@ -48,7 +48,7 @@ function useCursor(n: number) {
   }
 }
 
-const Grid = ({ ys, y, x1, x2, unit }: { ys: number[]; y: (v: number) => number; x1: number; x2: number; unit?: string }) => (
+export const Grid = ({ ys, y, x1, x2, unit }: { ys: number[]; y: (v: number) => number; x1: number; x2: number; unit?: string }) => (
   <>
     {ys.map((v) => (
       <g key={v}>
@@ -159,7 +159,7 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = t(
 }
 
 /** Column rounded only at the top: the base stays flat on the axis. */
-const column = (x: number, y: number, w: number, h: number, r = Math.min(4, w / 2, h)) => `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`
+export const column = (x: number, y: number, w: number, h: number, r = Math.min(4, w / 2, h)) => `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`
 
 export interface Layer {
   key: string
@@ -344,7 +344,7 @@ export function Spark({ values, className }: { values: number[]; className?: str
   )
 }
 
-const Tip = ({ x, w, children }: { x: number; w: number; children: ReactNode }) => (
+export const Tip = ({ x, w, children }: { x: number; w: number; children: ReactNode }) => (
   <div className="pointer-events-none absolute top-1 z-10 grid w-max max-w-64 rounded-ctl border border-line bg-surface px-3 py-2 text-note leading-snug shadow-lg" style={x > w / 2 ? { right: w - x + 12 } : { left: x + 12 }}>
     {children}
   </div>

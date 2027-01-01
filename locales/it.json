@@ -2624,7 +2624,32 @@
     "listened_n_times": {
       "one": "sentito {n} volta",
       "other": "sentito {n} volte"
-    }
+    },
+    "your_public_page": "La tua pagina pubblica",
+    "no_podcast_listens_yet": "Ancora nessun ascolto",
+    "no_podcast_listens_yet_why": "Appena qualcuno ascolta un episodio, sulla tua pagina o in un'app di podcast, lo vedi qui: per episodio, paese e app.",
+    "period_podcasts_had_n_listens": "{period}: {listens} dei tuoi podcast.",
+    "all_the_podcasts": "Tutti i podcast",
+    "n_requests_for_the_files": {
+      "one": "{n} richiesta dei file",
+      "other": "{n} richieste dei file"
+    },
+    "a_listen_is_a_person_who": "Un ascolto è una persona che ha preso almeno un minuto di un episodio, una volta al giorno. I contatori più semplici mostrano le richieste, e danno un numero più alto: qui erano {asks}.",
+    "n_were_robots": "{n} le hanno fatte dei robot.",
+    "n_people_took_less_than_a_minute": {
+      "one": "{n} persona ha preso meno di un minuto, e non è contata.",
+      "other": "{n} persone hanno preso meno di un minuto, e non sono contate."
+    },
+    "listens_day_by_day": "Ascolti, giorno per giorno",
+    "counted_since_date": "Contati dal {date}",
+    "listens_lowercase": "ascolti",
+    "requests_for_the_file": "Richieste del file",
+    "since_it_came_out": "Da quando è uscito",
+    "heard_on_your_page": "Sentito sulla tua pagina",
+    "not_known": "Non si sa",
+    "minute_by_minute": "Minuto per minuto",
+    "apps": "App",
+    "podcasts_are_counted_by_the_rules": "Contati con le regole dello IAB, quelle che usano gli inserzionisti (Podcast Measurement Technical Guidelines 2.2): almeno un minuto di audio, la stessa persona una volta al giorno, fuori i robot conosciuti, insieme i pezzi di un file. OpenRegia le segue, ma non ha un certificato. I nomi delle app sono quelli che dichiarano loro."
   },
   "system": {
     "asking_lets_encrypt_for_the_certificate": "Sto chiedendo il certificato a Let's Encrypt: di solito basta mezzo minuto.",
@@ -4358,7 +4383,9 @@
     "keep_the_score_from_a_phone": "Tenere il punteggio dal telefono",
     "phones_used_as_cameras_websocket": "Telefoni usati come telecamere in una diretta (WebSocket)",
     "phones_used_as_cameras_with_dj": "Telefoni usati come telecamere, per un DJ senza account (WebSocket)",
-    "be_a_camera_of_a_live_show": "Fai da telecamera in una diretta, con il link di chi conduce (WebSocket)"
+    "be_a_camera_of_a_live_show": "Fai da telecamera in una diretta, con il link di chi conduce (WebSocket)",
+    "podcasts_counted_by_the_rules_of_advertisers": "Ascolti dei podcast per episodio, paese e app, con le regole degli inserzionisti (format=csv)",
+    "which_seconds_of_an_episode_were_heard": "Quali secondi di un episodio sono usciti dalle casse sulla pagina pubblica"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",

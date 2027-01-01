@@ -2624,7 +2624,32 @@
     "listened_n_times": {
       "one": "heard {n} time",
       "other": "heard {n} times"
-    }
+    },
+    "your_public_page": "Your public page",
+    "no_podcast_listens_yet": "No listens yet",
+    "no_podcast_listens_yet_why": "As soon as somebody listens to an episode, on your page or in a podcast app, you see it here: by episode, country and app.",
+    "period_podcasts_had_n_listens": "{period}: {listens} of your podcasts.",
+    "all_the_podcasts": "All the podcasts",
+    "n_requests_for_the_files": {
+      "one": "{n} request for the files",
+      "other": "{n} requests for the files"
+    },
+    "a_listen_is_a_person_who": "A listen is a person who took at least one minute of an episode, once a day. Simpler counters show the requests instead, and get a higher number: here they were {asks}.",
+    "n_were_robots": "Robots made {n} of them.",
+    "n_people_took_less_than_a_minute": {
+      "one": "{n} person took less than a minute, and is not counted.",
+      "other": "{n} people took less than a minute, and are not counted."
+    },
+    "listens_day_by_day": "Listens, day by day",
+    "counted_since_date": "Counted since {date}",
+    "listens_lowercase": "listens",
+    "requests_for_the_file": "Requests for the file",
+    "since_it_came_out": "Since it came out",
+    "heard_on_your_page": "Heard on your page",
+    "not_known": "Not known",
+    "minute_by_minute": "Minute by minute",
+    "apps": "Apps",
+    "podcasts_are_counted_by_the_rules": "Counted by the rules of the IAB, which advertisers use (Podcast Measurement Technical Guidelines 2.2): at least one minute of sound, the same person once a day, known robots left out, the pieces of a file put together. OpenRegia follows them, but has no certificate. The names of the apps are those they give themselves."
   },
   "system": {
     "asking_lets_encrypt_for_the_certificate": "Asking Let's Encrypt for the certificate: it usually takes half a minute.",
@@ -4358,7 +4383,9 @@
     "keep_the_score_from_a_phone": "Keep the score from a phone",
     "phones_used_as_cameras_websocket": "Phones used as cameras in a live show (WebSocket)",
     "phones_used_as_cameras_with_dj": "Phones used as cameras, for a DJ without an account (WebSocket)",
-    "be_a_camera_of_a_live_show": "Be a camera of a live show, with the link of its host (WebSocket)"
+    "be_a_camera_of_a_live_show": "Be a camera of a live show, with the link of its host (WebSocket)",
+    "podcasts_counted_by_the_rules_of_advertisers": "Listens of the podcasts by episode, country and app, by the rules of advertisers (format=csv)",
+    "which_seconds_of_an_episode_were_heard": "Which seconds of an episode came out of the speakers on the public page"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

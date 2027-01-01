@@ -56,3 +56,25 @@ Da sapere:
 - Uno sponsor non vede i luoghi con meno di tre persone.
 - Chi segue da un'altra piattaforma conta nelle ore, non fra le persone diverse.
 - In una radio molto grande, con centinaia di migliaia di ascolti al mese, la prima apertura di un mese può richiedere un minuto.
+
+## Podcast, contati bene
+
+**Statistiche > Podcast**, dalla versione 1.16.0, dice quante persone hanno ascoltato davvero i tuoi episodi: per giorno, episodio, app, paese e dispositivo. Scegli il periodo in alto e, se ne hai più di uno, il podcast. **CSV** scarica la tabella degli episodi.
+
+Un **ascolto** è una persona che ha preso almeno un minuto dell'audio di un episodio. La stessa persona conta una volta al giorno per ogni episodio. Sono le regole che usano gli inserzionisti (IAB Podcast Measurement Technical Guidelines 2.2), quindi è il numero da dare a uno sponsor:
+
+- Un'app che prende un episodio in cento pezzi è un ascolto solo. I pezzi vengono messi insieme, e un secondo preso due volte conta una volta.
+- Il titolo e la copertina all'inizio del file non sono audio, e non contano per il minuto.
+- I robot che dicono chi sono, i motori di ricerca e i programmi che guardano soltanto se il file c'è restano fuori. Anche un Apple Watch che ricopia quello che ha già il telefono.
+- Di un episodio più corto di un minuto serve tutto il file.
+
+Accanto ci sono le **richieste del file**: ogni volta che un programma l'ha chiesto, robot e pezzi compresi. Molti contatori semplici mostrano quel numero, che è sempre più alto. Se vieni da uno di quelli, i tuoi ascoltatori non sono calati: è un altro modo di contare.
+
+Da sapere:
+
+- Una persona è un indirizzo internet insieme a un'app. Due persone con la stessa app dietro lo stesso Wi-Fi sono una, e chi passa da casa alla strada diventa due. È così per chiunque conti i podcast.
+- Prendere non è ascoltare: molte app scaricano episodi che nessuno apre. Solo la tua pagina pubblica sa che cosa è uscito dalle casse, e lo trovi in **Sentito sulla tua pagina**.
+- Le piattaforme che copiano gli episodi e li danno dai loro server, come fa YouTube, ti mostrano lì i loro numeri. OpenRegia non li può vedere.
+- OpenRegia segue le regole, ma non ha un certificato, e non usa gli elenchi a pagamento degli indirizzi dei data center.
+- Il conto parte dal giorno in cui aggiorni alla 1.16.0. Contano anche gli ascolti di chi lavora alla radio sulla pagina pubblica, non quelli dal pannello.
+- Gli indirizzi non vengono mai scritti: solo un'impronta, diversa ogni giorno, che se ne va insieme agli ascolti dopo il tempo scelto in **Sistema > Impostazioni**. Quanti erano resta.

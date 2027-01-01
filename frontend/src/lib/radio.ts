@@ -4,6 +4,7 @@ import { Cast } from './cast'
 import type { Sent } from './cast'
 import { Chase } from './chase'
 import { Feed, canFeed } from './feed'
+import { heard } from './heard'
 import type { Chapter } from './types'
 
 interface Track {
@@ -109,6 +110,7 @@ class RadioPlayer {
       }
     })
     e.addEventListener('loadedmetadata', () => this.s.file && this.s.time && (e.currentTime = this.s.time)) // it dropped: from where it was
+    e.addEventListener('timeupdate', () => this.s.file && !e.paused && heard(this.s.file.url, e.currentTime))
     e.addEventListener('timeupdate', () => this.s.file && Date.now() > this.quiet && this.set({ time: e.currentTime, length: Number.isFinite(e.duration) ? e.duration : 0 }))
     addEventListener('online', () => this.want && this.s.state === 'retry' && this.connect())
     setInterval(() => this.watch(), 1000)

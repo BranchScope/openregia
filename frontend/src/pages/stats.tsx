@@ -16,6 +16,7 @@ import type { Period, PeriodWords } from '@/ui/period'
 import { AdviceView } from './advice'
 import { HeartsView } from './hearts'
 import { MonthView } from './month'
+import { PodcastNumbers } from './podcast-numbers'
 
 interface Count {
   name: string
@@ -139,8 +140,8 @@ interface View {
 const HOUR = 3600
 /** Hours listened: everyone's time added up. Below one hour we say minutes. */
 const hours = (sec: number) => (sec < HOUR ? t('number_min', { number: dec(sec / 60, 0) }) : t('number_hours', { number: dec(sec / HOUR, sec < 100 * HOUR ? 1 : 0) }))
-const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), app: t('app'), bot: t('automatic_program') }
-const unknown = (x: string) => x || t('unknown')
+export const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), app: t('app'), bot: t('automatic_program') }
+export const unknown = (x: string) => x || t('unknown')
 
 function useReport<T>(what: string, p: Period, extra: Record<string, unknown> = {}) {
   const s = useStation()
@@ -173,7 +174,7 @@ export function StatsPage() {
       }
     >
       <div className="grid gap-4">
-        {view !== 'advice' && view !== 'month' && picker}
+        {!['advice', 'month', 'forecast', 'moments', 'experiments'].includes(view) && picker}
         <Tabs
           items={[
             { to: to(''), label: t('trends'), end: true },
@@ -183,26 +184,27 @@ export function StatsPage() {
             { to: to('playlists'), label: t('playlists') },
             { to: to('audience'), label: t('audience') },
             { to: to('platforms'), label: t('platforms') },
+            { to: to('podcasts'), label: t('podcasts') },
             { to: to('advice'), label: t('advice') },
             { to: to('month'), label: t('month') },
           ]}
         />
       </div>
-      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'hearts' ? <HeartsView p={p} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'month' ? <MonthView /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
+      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'hearts' ? <HeartsView p={p} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'month' ? <MonthView /> : view === 'podcasts' ? <PodcastNumbers p={p} words={words} /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
     </Page>
   )
 }
 
 /** Loading, error, and a veil over old data while the new data arrives. */
-function Body<T>({ q, children }: { q: { data?: T; error: unknown; refetch: () => void; isPlaceholderData: boolean }; children: (d: T) => ReactNode }) {
+export function Body<T>({ q, children }: { q: { data?: T; error: unknown; refetch: () => void; isPlaceholderData: boolean }; children: (d: T) => ReactNode }) {
   if (q.error) return <ErrorBox error={q.error} retry={q.refetch} />
   if (!q.data) return <Loading rows={10} />
   return <div className={cx('grid gap-5 transition-opacity', q.isPlaceholderData && 'opacity-60')}>{children(q.data)}</div>
 }
 
-const Lead = ({ children }: { children: ReactNode }) => <p className="wide max-w-[46ch] text-xl leading-snug font-semibold text-balance sm:text-[1.4375rem]">{children}</p>
+export const Lead = ({ children }: { children: ReactNode }) => <p className="wide max-w-[46ch] text-xl leading-snug font-semibold text-balance sm:text-[1.4375rem]">{children}</p>
 
-function Change({ now, before, className }: { now: number; before: number; className?: string }) {
+export function Change({ now, before, className }: { now: number; before: number; className?: string }) {
   if (!before) return null
   const d = (now / before - 1) * 100
   const flat = Math.abs(d) < 1

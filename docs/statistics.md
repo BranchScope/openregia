@@ -56,3 +56,25 @@ What to know:
 - A sponsor doesn't see places with fewer than three people.
 - Who follows on another platform counts in the hours, not among the different people.
 - On a very large station, with hundreds of thousands of listens a month, the first opening of a month can take a minute.
+
+## Podcasts, counted properly
+
+**Statistics > Podcasts**, from version 1.16.0, says how many people really listened to your episodes: by day, episode, app, country and device. Choose the period above and, if you have several, the podcast. **CSV** downloads the table of the episodes.
+
+A **listen** is one person who took at least one minute of the sound of an episode. The same person counts once a day for each episode. These are the rules that advertisers use (IAB Podcast Measurement Technical Guidelines 2.2), so it is the number to give to a sponsor:
+
+- An app that takes an episode in a hundred pieces is one listen. The pieces are put together, and a second taken twice counts once.
+- The title and the cover at the beginning of a file are not sound, and do not count towards the minute.
+- Robots that say who they are, search engines and programs that only look whether the file is there stay out. So does an Apple Watch that copies what the phone already has.
+- Of an episode shorter than a minute the whole file is needed.
+
+Next to it there are the **requests for the file**: every time a program asked for it, robots and pieces included. Many simple counters show that number, and it is always higher. If you come from one of them, your listeners did not go down: it is another way of counting.
+
+What to know:
+
+- A person is an internet address together with an app. Two people with the same app behind the same Wi-Fi are one, and somebody who goes from home to the street is two. It is so for everybody who counts podcasts.
+- Taking is not hearing: many apps download an episode that nobody opens. Only your public page knows what came out of the speakers, and it is in **Heard on your page**.
+- Platforms that copy the episodes and give them from their own servers, as YouTube does, show their numbers to you there. OpenRegia cannot see them.
+- OpenRegia follows the rules, but has no certificate, and it does not use the paid lists of addresses of data centers.
+- The count starts from the day you update to 1.16.0. Listens of your own team on the public page count too; those from the control panel do not.
+- Addresses are never written down: only a fingerprint, another one each day, which goes away with the listens after the time you chose under **System > Settings**. How many they were stays.

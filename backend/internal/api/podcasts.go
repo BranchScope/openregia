@@ -413,7 +413,10 @@ func episodeFile(c *Ctx) error {
 	if core.Published(e) {
 		cache = "public, max-age=3600"
 	}
-	return serveEpisode(c, p, e, cache, p.AllowDownload && c.Q("download") == "1")
+	if !core.Published(e) { // somebody of the station is trying it
+		return serveEpisode(c, p, e, cache, false)
+	}
+	return countEpisode(c, p, e, func() error { return serveEpisode(c, p, e, cache, p.AllowDownload && c.Q("download") == "1") })
 }
 
 func serveEpisode(c *Ctx, p *model.Podcast, e *model.Episode, cache string, download bool) error {

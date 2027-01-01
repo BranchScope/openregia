@@ -83,6 +83,7 @@ func (a *App) runScheduler() {
 			a.cleanQuizzes()
 			a.oldAir(time.Now())
 			a.tendEvents()
+			a.tendPlays()
 			a.tendBin()
 			a.tendChanges()
 			a.tendLocal()

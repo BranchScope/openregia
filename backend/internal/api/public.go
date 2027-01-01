@@ -102,6 +102,7 @@ func (s *Server) publicRoutes() {
 	pub("GET", "/podcasts/{id}", "podcast_with_its_episodes", true, podcastPage)
 	pub("GET", "/podcasts/{id}/art.jpg", "podcast_cover", true, podcastCover)
 	pub("GET", "/podcasts/{id}/episodes/{episode}/{file}", "audio_or_cover_of_an_episode", true, episodeFile)
+	pub("POST", "/podcasts/{id}/episodes/{episode}/heard", "which_seconds_of_an_episode_were_heard", true, heardEpisode)
 }
 
 func publicStations(c *Ctx) error {
