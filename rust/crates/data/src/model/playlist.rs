@@ -147,6 +147,9 @@ pub struct ScheduleItem {
     #[col(json)]
     pub days: Vec<i64>,
     pub loop_once: bool,
+    /// It is the time of an event, and goes with it.
+    #[serde(skip)]
+    pub event_id: Option<i64>,
 }
 
 /// An advertiser: its recordings play a number of times a day, spread over the hours it chose.

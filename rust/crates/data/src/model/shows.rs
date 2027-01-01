@@ -52,6 +52,9 @@ pub struct PushSub {
     pub auth: String,
     #[col(json)]
     pub shows: Vec<i64>,
+    /// The ones to be reminded of.
+    #[col(json)]
+    pub events: Vec<i64>,
     pub locale: String,
     pub created_at: Time,
 }
@@ -173,8 +176,24 @@ pub struct Episode {
     pub media_id: Option<i64>,
     #[serde(rename = "art_updated_at")]
     pub art_at: i64,
+    #[col(json)]
+    pub chapters: Vec<Chapter>,
+    /// The recording its sound was made from.
+    #[serde(skip)]
+    pub recording_id: Option<i64>,
+    /// Without these pieces.
+    #[serde(skip)]
+    #[col(json)]
+    pub cuts: Vec<Cut>,
     #[col(none)]
     pub is_published: bool,
+}
+
+/// A part of an episode: from a second on, until the next one.
+#[shape]
+pub struct Chapter {
+    pub at: f64,
+    pub title: String,
 }
 
 /// A show written down before it starts: what comes after what, for how long, and the words to read.

@@ -2,6 +2,7 @@
 
 mod air;
 mod app;
+mod audience;
 mod books;
 mod extensions;
 mod games;
@@ -14,11 +15,13 @@ mod playlist;
 mod shows;
 mod station;
 mod streams;
+mod team;
 mod tv;
 mod video;
 
 pub use air::*;
 pub use app::*;
+pub use audience::*;
 pub use books::*;
 pub use extensions::*;
 pub use games::*;
@@ -31,6 +34,7 @@ pub use playlist::*;
 pub use shows::*;
 pub use station::*;
 pub use streams::*;
+pub use team::*;
 pub use tv::*;
 pub use video::*;
 
@@ -60,6 +64,7 @@ pub fn tables() -> Vec<(&'static str, &'static [Column])> {
         SongVote Campaign Announcement StudioMessage Pad Shift DjChat Automation Alarm
         Listener Analytics Webhook LiveVideo ViewerSample ChartWeek GivenShow TakenShow Quiz QuizAnswer BotAccount BotCall SftpUser
         Podcast Episode Show Clip PushSub TelegramChat Vital MusicSource Fetch Extension ExtensionProgram ExtensionNote
+        HeartList Heart RoomPerson RoomMessage Event EventGoing BoardItem Practice GuestConsent SponsorDoor SponsorAsk
         TvChannel TvVideo TvList TvAiring StationApp MonthPost MonthSponsor MonthPage MonthSent
         Jingle Audition AuditionVote
     ]

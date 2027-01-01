@@ -86,6 +86,15 @@ async fn places(tx: &Tx, old: &Media, m: &Media, gone: &[i64], stations: &[i64],
     tx.run(&sql, &[keep, &gone, &stations, &songs, song, &m.title, &m.artist]).await?;
     let sql = format!("DELETE FROM song_votes v WHERE station_id = ANY($3) AND song_id = ANY($4) AND {voted} AND {alone}");
     tx.run(&sql, &[keep, &gone, &stations, &songs, song]).await?;
+    // The hearts do the same: a track is in a list once.
+    let kept = "EXISTS (SELECT 1 FROM hearts k WHERE k.list_id = v.list_id AND k.song_id = $5)";
+    let sql = format!(
+        "UPDATE hearts v SET song_id = $5, title = $6, artist = $7 WHERE station_id = ANY($3) AND song_id = ANY($4) AND {alone} AND NOT {kept}
+        AND v.song_id = (SELECT max(w.song_id) FROM hearts w WHERE w.list_id = v.list_id AND w.song_id = ANY($4))"
+    );
+    tx.run(&sql, &[keep, &gone, &stations, &songs, song, &m.title, &m.artist]).await?;
+    let sql = format!("DELETE FROM hearts v WHERE station_id = ANY($3) AND song_id = ANY($4) AND {kept} AND {alone}");
+    tx.run(&sql, &[keep, &gone, &stations, &songs, song]).await?;
     Ok(())
 }
 

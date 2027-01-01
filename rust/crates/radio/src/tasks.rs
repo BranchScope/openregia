@@ -92,6 +92,7 @@ fn tasks() -> Vec<Task> {
         task(60, 35, "second copies", |a| async move { Ok(a.mirror_all().await) }),
         task(10, 6, "shows over a shaky line", |a| async move { Ok(a.clean_lines().await) }),
         task(60, 23, "the listening test", |a| async move { a.tend_auditions().await }),
+        task(60, 29, "the lists of tracks nobody opens any more", |a| async move { a.tend_hearts().await }),
         task(60, 2, "updates", |a| async move { Ok(a.look_for_updates().await) }),
         task(60, 5, "cleanup", |a| async move { a.clean_up().await }),
         task(60, 5, "old quizzes", |a| async move { a.clean_quizzes().await }),

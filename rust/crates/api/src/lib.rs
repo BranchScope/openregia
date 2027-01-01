@@ -25,6 +25,7 @@ mod find;
 mod games;
 mod gate;
 mod guests;
+mod hearts;
 mod images;
 mod integrations;
 mod jingles;
@@ -310,6 +311,7 @@ impl Server {
             details::routes,
             auditions::routes,
             ear::routes,
+            hearts::routes,
             jingles::routes,
             programming::routes,
             singing::routes,

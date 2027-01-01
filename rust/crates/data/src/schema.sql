@@ -212,6 +212,9 @@ CREATE TABLE episodes (
     explicit boolean,
     publish_at timestamp with time zone,
     created_at timestamp with time zone,
+    chapters jsonb,
+    recording_id bigint,
+    cuts jsonb,
     media_path text,
     media_name text,
     mime text,
@@ -584,6 +587,148 @@ CREATE TABLE audition_votes (
     created_at timestamp with time zone,
     PRIMARY KEY (audition_id, ip_hash)
 );
+CREATE TABLE board_items (
+    id bigserial,
+    station_id bigint,
+    kind text,
+    text text,
+    day text,
+    user_id bigint,
+    streamer_id bigint,
+    media_id bigint,
+    episode_id bigint,
+    by_id bigint,
+    by_name text,
+    done_at timestamp with time zone,
+    done_by text,
+    reminded text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE event_goings (
+    event_id bigint NOT NULL,
+    key_hash text NOT NULL,
+    created_at timestamp with time zone,
+    PRIMARY KEY (event_id, key_hash)
+);
+CREATE TABLE events (
+    id bigserial,
+    station_id bigint NOT NULL,
+    title text,
+    text text,
+    starts_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    place text,
+    address text,
+    tickets text,
+    on_air boolean,
+    streamer_id bigint,
+    counted boolean,
+    remind bigint,
+    canceled boolean,
+    is_enabled boolean,
+    art_at bigint,
+    created_at timestamp with time zone,
+    reminded_at timestamp with time zone,
+    went bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE guest_consents (
+    id bigserial,
+    station_id bigint,
+    created_at timestamp with time zone,
+    answered_at timestamp with time zone,
+    name text,
+    way text,
+    lang text,
+    text text,
+    asked jsonb,
+    agreed jsonb,
+    withdrawn jsonb,
+    sessions jsonb,
+    code text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE heart_lists (
+    id bigserial,
+    station_id bigint,
+    key_hash text,
+    created_at timestamp with time zone,
+    opened_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE hearts (
+    list_id bigint NOT NULL,
+    song_id text NOT NULL,
+    station_id bigint,
+    title text NOT NULL,
+    artist text NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    PRIMARY KEY (list_id, song_id)
+);
+CREATE TABLE practices (
+    id bigserial,
+    station_id bigint,
+    user_id bigint,
+    name text,
+    state text,
+    length numeric,
+    tracks jsonb,
+    report jsonb,
+    note text,
+    note_by text,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE room_messages (
+    id bigserial,
+    station_id bigint NOT NULL,
+    person_id bigint,
+    nick text,
+    text text,
+    shown_at timestamp with time zone,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE room_people (
+    id bigserial,
+    station_id bigint NOT NULL,
+    plain text NOT NULL,
+    nick text NOT NULL,
+    key_hash text NOT NULL,
+    net text,
+    muted_until timestamp with time zone,
+    banned_until timestamp with time zone,
+    seen_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE sponsor_asks (
+    id bigserial,
+    campaign_id bigint,
+    station_id bigint,
+    state text,
+    name text,
+    length numeric,
+    instead boolean,
+    plan jsonb,
+    note text,
+    answer text,
+    answered_at timestamp with time zone,
+    answered_by text,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE sponsor_doors (
+    id bigserial,
+    campaign_id bigint,
+    station_id bigint,
+    mail text,
+    locale text,
+    key text,
+    hash text,
+    seen_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
 CREATE TABLE month_pages (
     id bigserial,
     station_id bigint,
@@ -766,6 +911,7 @@ CREATE TABLE push_subs (
     key text,
     auth text,
     shows jsonb,
+    events jsonb,
     locale text,
     created_at timestamp with time zone,
     PRIMARY KEY (id)
@@ -891,6 +1037,7 @@ CREATE TABLE schedule_items (
     end_date text,
     days jsonb,
     loop_once boolean,
+    event_id bigint,
     PRIMARY KEY (id)
 );
 CREATE TABLE sessions (
@@ -1033,6 +1180,7 @@ CREATE TABLE stations (
     back_minutes bigint,
     enable_hls boolean,
     enable_votes boolean,
+    enable_hearts boolean,
     dedications boolean,
     hide_days boolean,
     enable_messages boolean,
@@ -1062,6 +1210,9 @@ CREATE TABLE stations (
     audition jsonb,
     rotation jsonb,
     energy jsonb,
+    room jsonb,
+    words jsonb,
+    consent jsonb,
     PRIMARY KEY (id)
 );
 CREATE TABLE storage_locations (
@@ -1313,6 +1464,34 @@ CREATE INDEX idx_jingles_station_id ON jingles (station_id);
 CREATE INDEX idx_jingles_media_id ON jingles (media_id);
 CREATE INDEX idx_auditions_station_id ON auditions (station_id);
 CREATE INDEX idx_auditions_media_id ON auditions (media_id);
+CREATE INDEX idx_episodes_recording_id ON episodes (recording_id);
+CREATE INDEX idx_schedule_items_event_id ON schedule_items (event_id);
+CREATE INDEX idx_board_items_episode_id ON board_items (episode_id);
+CREATE INDEX idx_board_items_media_id ON board_items (media_id);
+CREATE INDEX idx_board_items_station_id ON board_items (station_id);
+CREATE INDEX idx_board_items_streamer_id ON board_items (streamer_id);
+CREATE INDEX idx_board_items_user_id ON board_items (user_id);
+CREATE INDEX idx_events_station_id ON events (station_id);
+CREATE INDEX idx_guest_consents_code ON guest_consents (code);
+CREATE INDEX idx_guest_consents_station_id ON guest_consents (station_id);
+CREATE INDEX idx_heart ON hearts (station_id, song_id);
+CREATE UNIQUE INDEX idx_heart_lists_key_hash ON heart_lists (key_hash);
+CREATE INDEX idx_heart_lists_opened_at ON heart_lists (opened_at);
+CREATE INDEX idx_heart_lists_station_id ON heart_lists (station_id);
+CREATE INDEX idx_practices_created_at ON practices (created_at);
+CREATE INDEX idx_practices_state ON practices (state);
+CREATE INDEX idx_practices_station_id ON practices (station_id);
+CREATE INDEX idx_practices_user_id ON practices (user_id);
+CREATE INDEX idx_room_messages_person_id ON room_messages (person_id);
+CREATE INDEX idx_room_messages_station_id ON room_messages (station_id);
+CREATE UNIQUE INDEX idx_room_people_key_hash ON room_people (key_hash);
+CREATE INDEX idx_room_people_seen_at ON room_people (seen_at);
+CREATE INDEX idx_sponsor_asks_campaign_id ON sponsor_asks (campaign_id);
+CREATE INDEX idx_sponsor_asks_station_id ON sponsor_asks (station_id);
+CREATE UNIQUE INDEX idx_sponsor_doors_campaign_id ON sponsor_doors (campaign_id);
+CREATE INDEX idx_sponsor_doors_hash ON sponsor_doors (hash);
+CREATE INDEX idx_sponsor_doors_station_id ON sponsor_doors (station_id);
+CREATE UNIQUE INDEX room_name ON room_people (station_id, plain);
 CREATE UNIQUE INDEX idx_month_page ON month_pages (station_id, campaign_id, month);
 CREATE INDEX idx_month_posts_hash ON month_posts (hash);
 CREATE UNIQUE INDEX idx_month_posts_station_id ON month_posts (station_id);
@@ -1459,6 +1638,17 @@ ALTER TABLE passages ADD CONSTRAINT fk_passages_to FOREIGN KEY (to_id) REFERENCE
 ALTER TABLE jingles ADD CONSTRAINT fk_jingles_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE SET NULL;
 ALTER TABLE auditions ADD CONSTRAINT fk_auditions_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
 ALTER TABLE audition_votes ADD CONSTRAINT fk_audition_votes_audition FOREIGN KEY (audition_id) REFERENCES auditions(id) ON DELETE CASCADE;
+ALTER TABLE board_items ADD CONSTRAINT fk_board_items_episode FOREIGN KEY (episode_id) REFERENCES episodes(id) ON DELETE CASCADE;
+ALTER TABLE board_items ADD CONSTRAINT fk_board_items_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE board_items ADD CONSTRAINT fk_board_items_streamer FOREIGN KEY (streamer_id) REFERENCES streamers(id) ON DELETE SET NULL;
+ALTER TABLE board_items ADD CONSTRAINT fk_board_items_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE event_goings ADD CONSTRAINT fk_event_goings_event FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE;
+ALTER TABLE hearts ADD CONSTRAINT fk_hearts_list FOREIGN KEY (list_id) REFERENCES heart_lists(id) ON DELETE CASCADE;
+ALTER TABLE room_messages ADD CONSTRAINT fk_room_messages_person FOREIGN KEY (person_id) REFERENCES room_people(id) ON DELETE CASCADE;
+ALTER TABLE room_messages ADD CONSTRAINT fk_room_messages_station FOREIGN KEY (station_id) REFERENCES stations(id) ON DELETE CASCADE;
+ALTER TABLE room_people ADD CONSTRAINT fk_room_people_station FOREIGN KEY (station_id) REFERENCES stations(id) ON DELETE CASCADE;
+ALTER TABLE sponsor_asks ADD CONSTRAINT fk_sponsor_asks_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE;
+ALTER TABLE sponsor_doors ADD CONSTRAINT fk_sponsor_doors_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE;
 ALTER TABLE month_sponsors ADD CONSTRAINT fk_month_sponsors_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE;
 ALTER TABLE api_keys ADD CONSTRAINT fk_api_keys_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE episodes ADD CONSTRAINT fk_episodes_podcast FOREIGN KEY (podcast_id) REFERENCES podcasts(id) ON DELETE CASCADE;

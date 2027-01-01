@@ -225,6 +225,15 @@ impl App {
 
 /// What belongs to a station and goes away with it.
 const OF_A_STATION: &[&str] = &[
+    "board_items",
+    "guest_consents",
+    "practices",
+    "sponsor_asks",
+    "sponsor_doors",
+    "heart_lists",
+    "room_messages",
+    "room_people",
+    "events",
     "month_posts",
     "month_sponsors",
     "month_pages",

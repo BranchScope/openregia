@@ -32,6 +32,8 @@ pub struct Station {
     pub back_minutes: i64,
     pub enable_hls: bool,
     pub enable_votes: bool,
+    /// Listeners keep the tracks they like in a list of their own.
+    pub enable_hearts: bool,
     /// The words of those who request a track, once approved, are for everybody.
     pub dedications: bool,
     /// No page with what went on air day by day.
@@ -69,6 +71,15 @@ pub struct Station {
     #[serde(skip)]
     #[col(json)]
     pub energy: EnergyCurve,
+    #[serde(skip)]
+    #[col(json)]
+    pub room: RoomConfig,
+    #[serde(skip)]
+    #[col(json)]
+    pub words: WordsHunt,
+    #[serde(skip)]
+    #[col(json)]
+    pub consent: Consent,
     #[col(json)]
     pub pronunciations: Vec<Pronunciation>,
     /// What it may take, decided by whoever manages the stations.
@@ -101,6 +112,9 @@ pub struct Station {
     pub needs_restart: bool,
     #[col(none)]
     pub is_running: bool,
+    /// There may be answers of the guests to look at.
+    #[col(none)]
+    pub asks_guests: bool,
 }
 
 /// The skill of a station, which its owner publishes with their own account at Amazon.

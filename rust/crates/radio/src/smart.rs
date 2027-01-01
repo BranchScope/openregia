@@ -33,6 +33,7 @@ fn field(name: &str) -> Option<(&'static str, Kind)> {
         "played" => ("coalesce(extract(epoch FROM now() - h.last) / 86400, 100000)", Number),
         "plays" => (PLAYS, Number),
         "likes" => (LIKES, Number),
+        "hearts" => (HEARTS, Number),
         "has_video" => ("m.has_video", Bool),
         _ => return None,
     })
@@ -40,12 +41,14 @@ fn field(name: &str) -> Option<(&'static str, Kind)> {
 
 const PLAYS: &str = "coalesce(h.month, 0)";
 const LIKES: &str = "coalesce(v.n, 0)";
+const HEARTS: &str = "coalesce(kept.n, 0)";
 
 fn sort(name: &str) -> Option<String> {
     Some(match name {
         "newest" => "m.uploaded_at DESC".into(),
         "oldest" => "m.uploaded_at".into(),
         "liked" => format!("{LIKES} DESC"),
+        "loved" => format!("{HEARTS} DESC"),
         "most_played" => format!("{PLAYS} DESC"),
         "least_played" => PLAYS.into(),
         _ => return None,
@@ -127,6 +130,9 @@ fn question(r: &SmartRules) -> (String, Vec<String>) {
     }
     if look.contains("v.") {
         sql += " LEFT JOIN (SELECT song_id, sum(value) AS n FROM song_votes WHERE station_id = $1 GROUP BY song_id) v ON v.song_id = m.song_id";
+    }
+    if look.contains("kept.") {
+        sql += " LEFT JOIN (SELECT song_id, count(*) AS n FROM hearts WHERE station_id = $1 GROUP BY song_id) kept ON kept.song_id = m.song_id";
     }
     sql += " WHERE $1::bigint = $1 AND m.storage_id = $2 AND m.length > 0 AND m.path NOT LIKE 'Voice clips/%' AND m.path NOT LIKE 'Voci/%'
 		AND NOT EXISTS (SELECT 1 FROM playlist_media j JOIN playlists jp ON jp.id = j.playlist_id WHERE j.media_id = m.id AND jp.station_id = $1 AND jp.is_jingle)

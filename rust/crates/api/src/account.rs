@@ -34,12 +34,12 @@ async fn me(c: Ctx) -> Answer {
     let u = c.me();
     let mut stations = vec![];
     for s in c.app.db.all::<Station>("ORDER BY name", &[]).await? {
-        if !can_station(u, s.id, "view") {
+        let may: Vec<&str> = STATION_ACTIONS.iter().map(|a| a.0).filter(|a| can_station(u, s.id, a)).collect();
+        if may.is_empty() {
             continue;
         }
-        let may: Vec<&str> = STATION_ACTIONS.iter().map(|a| a.0).filter(|a| can_station(u, s.id, a)).collect();
         stations.push(
-            json!({"id": s.id, "uuid": s.uuid, "name": s.name, "short_name": s.short_name, "is_enabled": s.is_enabled, "accent": s.branding.accent, "permissions": may}),
+            json!({"id": s.id, "uuid": s.uuid, "name": s.name, "short_name": s.short_name, "is_enabled": s.is_enabled, "accent": s.branding.accent, "room": s.room.enabled, "permissions": may}),
         );
     }
     let global: Vec<&str> = GLOBAL_ACTIONS.iter().map(|a| a.0).filter(|a| can_global(u, a)).collect();
@@ -135,7 +135,7 @@ fn base32(b: &[u8]) -> String {
 }
 
 /// Draws a text for the camera of a phone, with squares of `side` points.
-fn draw(text: &str, side: u32) -> Option<String> {
+pub(crate) fn draw(text: &str, side: u32) -> Option<String> {
     let q = qrcodegen::QrCode::encode_text(text, qrcodegen::QrCodeEcc::Medium).ok()?;
     let edge = q.size() as u32 + 4; // two squares of white around it
     let img = image::GrayImage::from_fn(edge * side, edge * side, |x, y| {

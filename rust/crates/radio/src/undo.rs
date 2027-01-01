@@ -21,11 +21,13 @@ pub(crate) const DAYS: i64 = 30;
 
 /// What people set up. For each table, the columns that the program writes by itself: they are not put back. Not here: what happened
 /// (who listened, what was played), what is happening (the queue), and what lets people in.
-const TABLES: [(&str, &[&str]); 55] = [
+const TABLES: [(&str, &[&str]); 57] = [
     ("alarms", &[]),
     ("announcements", &[]),
     ("auditions", &["yes", "no"]),
     ("automations", &["last_run", "last_error"]),
+    ("board_items", &["reminded"]),
+    ("events", &["reminded_at", "went"]),
     ("bot_accounts", &["session", "open"]),
     ("bot_calls", &["asked"]),
     ("campaigns", &[]),
@@ -94,7 +96,7 @@ const LINKED: [(&str, &[(&str, &str)]); 6] = [
 ];
 
 /// Tables whose rows need another one to be there first.
-const BELONGS: [&str; 13] = [
+const BELONGS: [&str; 14] = [
     "media_xrays",
     "media_details",
     "playlist_media",
@@ -108,6 +110,7 @@ const BELONGS: [&str; 13] = [
     "auditions",
     "given_shows",
     "episodes",
+    "board_items",
 ];
 
 /// What a track says of itself in the file too.

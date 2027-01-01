@@ -24,7 +24,7 @@ pub const GLOBAL_ACTIONS: [(&str, &str); 7] = [
 ];
 
 /// Permissions of a station.
-pub const STATION_ACTIONS: [(&str, &str); 13] = [
+pub const STATION_ACTIONS: [(&str, &str); 15] = [
     ("view", "see_the_station"),
     ("reports", "see_reports"),
     ("logs", "see_logs"),
@@ -38,6 +38,8 @@ pub const STATION_ACTIONS: [(&str, &str); 13] = [
     ("webhooks", "manage_integrations"),
     ("podcasts", "manage_podcasts"),
     ("studio", "use_the_studio_live"),
+    ("practice", "practice_in_the_studio_nobody_hears"), // who uses the studio, or manages the DJs, can too
+    ("room", "keep_order_in_the_room"),
 ];
 
 /// Random letters: `n` bytes of them.
@@ -124,7 +126,10 @@ pub fn can_global(u: &User, action: &str) -> bool {
 }
 
 pub fn can_station(u: &User, station: i64, action: &str) -> bool {
-    let may = |l: &[String]| holds(l, action) || action == "view" && !l.is_empty();
+    // Who only keeps order in the room sees nothing else.
+    let may = |l: &[String]| {
+        holds(l, action) || action == "view" && l.iter().any(|a| a != "room") || action == "practice" && l.iter().any(|a| a == "studio" || a == "streamers")
+    };
     lets(u, |l| (l.stations.is_empty() || l.stations.contains(&station)) && may(&l.actions))
         && (given(u, "stations") || u.roles.iter().flat_map(|r| &r.permissions).any(|p| p.station_id == station && may(&p.actions)))
 }
