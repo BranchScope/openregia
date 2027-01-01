@@ -125,7 +125,7 @@ type Engine struct {
 	// The sounds set by ear: see ownsound.go.
 	owns  atomic.Pointer[map[string]*stream.Own] // by address
 	earMu sync.Mutex
-	tuned map[string]string // what Liquidsoap was told last. nil: it is off
+	told  map[string]string // what Liquidsoap heard last. nil: it is off
 
 	quit chan struct{}
 	once sync.Once
@@ -210,7 +210,7 @@ func (e *Engine) Reload() {
 	e.syncHLS(&st)
 	e.syncPast(&st, mounts)
 	if e.Running() {
-		go e.safely(e.tune)
+		go e.safely(e.tellEars)
 	}
 	e.app.syncRelayMounts(&st, mounts)
 }
@@ -373,7 +373,7 @@ func (e *Engine) spawn() error { // with pmu held
 		return err
 	}
 	e.cmd, e.runHash, e.startedAt, e.exited = cmd, hashOf(s), time.Now(), make(chan struct{})
-	e.tuned = ears
+	e.told = ears
 	e.on.Store(true)
 	e.mu.Lock()
 	e.schedKey, e.remoteOn = "", 0
@@ -548,7 +548,7 @@ func (e *Engine) loop() {
 			}
 			if e.Running() {
 				e.safely(e.tick)
-				e.safely(e.tune)
+				e.safely(e.tellEars)
 				e.safely(e.share)
 				e.safely(e.poll)
 			}

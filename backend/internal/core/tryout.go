@@ -228,7 +228,7 @@ func (x *Tryout) track(m *model.Media) (string, error) {
 	x.names[m.ID] = m
 	x.mu.Unlock()
 	in, out := cues(m, x.set)
-	return x.e.goingOn(&model.QueueItem{ID: m.ID, Title: m.Title, Artist: m.Artist, Album: m.Album}, span{in, out, file, m}, in+(out-in)/3), nil
+	return x.e.goingOn(&model.QueueItem{ID: m.ID, Title: m.Title, Artist: m.Artist, Album: m.Album}, span{in: in, out: out, file: file, media: m}, in+(out-in)/3), nil
 }
 
 // Change sets what one hears after.

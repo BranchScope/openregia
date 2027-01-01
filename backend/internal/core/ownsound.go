@@ -61,19 +61,19 @@ func (e *Engine) ears() map[string]string {
 	return out
 }
 
-// tune gives Liquidsoap the numbers that have changed: they are heard at once, and it does not have to start again.
-func (e *Engine) tune() {
+// tellEars gives Liquidsoap the numbers that have changed: they are heard at once, and it does not have to start again.
+func (e *Engine) tellEars() {
 	e.earMu.Lock()
 	defer e.earMu.Unlock()
 	changed := false
 	for id, c := range e.ears() {
-		if e.tuned == nil || e.tuned[id] == c { // it is not on yet, or knows
+		if e.told == nil || e.told[id] == c { // it is not on yet, or knows
 			continue
 		}
 		if s, err := e.command(c); err != nil { // in a moment
 			return
 		} else if strings.Contains(s, "OK") || strings.Contains(s, "NO") { // it does not have this sound yet: it will when it starts again
-			e.tuned[id], changed = c, true
+			e.told[id], changed = c, true
 		}
 	}
 	if changed { // the ads for each area are made in advance, with these numbers
