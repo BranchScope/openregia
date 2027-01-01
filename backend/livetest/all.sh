@@ -42,7 +42,7 @@ one() { # one test, with what it needs around it
     t11) # backup and restore: in between, the server must be off, as the README says
       a=$(try t11.py before); echo "$a"; f=$(echo "$a" | sed -n 's/^FILE //p'); docker stop -t 20 "$N-app" >/dev/null
       docker run --rm --network "openregia-test$L" -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' -v openregia-ci-bin:/app -v "$N-data:/var/openregia" --entrypoint /app/openregia openregia-base restore "/var/openregia/backups/$f" || echo "--- 0 ok, 1 failed"
-      fresh; try t11.py after ;;
+      docker start "$N-app" >/dev/null; healthy; sleep 3; try t11.py after ;; # the same box: it remembers how things were
     t17) # music on another server, which goes down and comes back
       try t17.py move; docker stop -t 2 "$N-sftp" >/dev/null; try t17.py down; docker start "$N-sftp" >/dev/null; sleep 25; try t17.py up ;;
     t72) # an update while people listen: when the test says so, the program is replaced
