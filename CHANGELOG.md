@@ -2,6 +2,22 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.9
+
+**The panel keeps your place**
+
+From here on the fixes are about what was hard to use. We went through the panel like somebody who opens it for the first time, from a phone and from a computer.
+
+- ↩️ Going back, a page is where you left it. A page opened from the menu starts from its top
+- ✍️ Esc on a form with something written in it asks before throwing it away
+- ⌨️ **Ctrl+Z** undoes what you just did, like the Undo button, which also stays on the screen longer
+- 💾 The forms of a quiz, of the chart and of a gift close once saved. They stayed open as if nothing had happened, and whoever pressed Save again had two
+- 👆 Small boxes and the menu button have room for a finger
+- 🌍 "On air 1 times" is gone: plurals, dates and sentences are written the way each language does
+- ♿ The focus goes where you expect after every window, and comes back to the button that opened it
+
+There is nothing to turn on.
+
 ## 1.11.8
 
 **Large stations open in a moment**

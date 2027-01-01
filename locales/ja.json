@@ -1500,7 +1500,7 @@
     "n_people_at_most": {
       "other": "最大{n}人"
     },
-    "an_episode_of_podcast": "<b>{name}</b>({podcast}のエピソード)",
+    "an_episode_of_podcast": "<b>{name}</b>（{podcast}のエピソード）",
     "to_try_in_month": "{month}に試すこと",
     "how_the_month_is_counted": "聴取時間は、ほかのプラットフォームで視聴している人も含めた全員の合計です。長さの違う月は1日あたりで比べます。自動で聴くプログラムは数えません。",
     "how_the_month_is_counted_without_people": "残っているのは1分ごとの接続人数だけです。誰がどこから聴いたかはわかりません。",
