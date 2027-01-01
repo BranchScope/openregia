@@ -21,8 +21,8 @@ type dirView struct {
 func cleanDir(p string) string {
 	var out []string
 	for _, s := range strings.Split(storage.Clean(p), "/") {
-		if s = core.SafeName(s); s != "" {
-			out = append(out, s)
+		if strings.TrimSpace(s) != "" {
+			out = append(out, core.SafeName(s))
 		}
 	}
 	return strings.Join(out, "/")
