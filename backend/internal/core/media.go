@@ -339,7 +339,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 			m.Custom[f.ShortName] = v
 		}
 	}
-	if m.Size != info.Size || m.Length != pr.Duration {
+	if m.Size != info.Size || m.Length != pr.Duration || m.Mtime != info.Mtime { // today's news are as long as yesterday's
 		m.Analyzed, m.Measured, m.BPM, m.Key, m.Beats = false, false, 0, "", model.MediaBeats{}
 		os.Remove(a.waveformPath(&m))
 		a.forgetSound(&m)
