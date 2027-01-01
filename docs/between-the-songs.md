@@ -61,7 +61,7 @@ From version 1.10.0, **Voice** has two groups: **Natural** and **Simple**. The n
 - **How it reads**: calmly, normally or with energy.
 - **Give emphasis**: select some words in the text and press the button, or write a star on each side: `Tonight, *for the first time*, live from the square`.
 - **Read them in**: for words of another language in a text of yours. They end up as `[it: Buon anno]`, with the two letters of the language.
-- **Teach it how to say a word**: when a voice gets a name wrong, write the name and how it sounds. It applies to every voice of the station, and **Hear** plays it right away. People still read the real name.
+- **Teach it how to say a word**: when a voice gets a name wrong, write the name and how it sounds. It applies to every voice of the station, and **Hear how it sounds** plays it right away. People still read the real name.
 
 What they ask of the server: about 1 GB of memory while they read, given back after two minutes of silence, and one or two processor cores for less time than the sentence lasts. With little memory OpenRegia says so and starts with a simple voice.
 
