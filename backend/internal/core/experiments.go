@@ -130,11 +130,12 @@ func (a *App) StartExperiment(st *model.Station, x *model.Experiment) error {
 	if err := a.DB.Model(x).Select("Swap").Updates(&model.Experiment{Swap: *w}).Error; err != nil {
 		return err
 	}
-	return e.setSwap(w)
+	return a.setSwap(e, w)
 }
 
-func (e *Engine) setSwap(x *model.Swap) error {
-	if err := e.app.DB.Model(&model.Station{ID: e.id}).Select("Swap").Updates(&model.Station{Swap: x}).Error; err != nil {
+// setSwap writes with the program that was asked, so that it can be undone with the rest.
+func (a *App) setSwap(e *Engine, x *model.Swap) error {
+	if err := a.DB.Model(&model.Station{ID: e.id}).Select("Swap").Updates(&model.Station{Swap: x}).Error; err != nil {
 		return err
 	}
 	e.Reload()
@@ -146,7 +147,7 @@ func (e *Engine) setSwap(x *model.Swap) error {
 func (a *App) EndExperiment(x *model.Experiment, state string) error {
 	e := a.Engine(x.StationID)
 	if w := e.swap(); w != nil && w.ID == x.ID {
-		if err := e.setSwap(nil); err != nil {
+		if err := a.setSwap(e, nil); err != nil {
 			return err
 		}
 	}
@@ -169,7 +170,7 @@ func (a *App) tendExperiments() {
 			continue
 		}
 		if x.ID == 0 || x.State != "running" { // deleted, or its beginning was undone
-			_ = e.setSwap(nil)
+			_ = a.setSwap(e, nil)
 			continue
 		}
 		if err := e.Measure(&x); err != nil {

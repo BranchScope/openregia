@@ -6,6 +6,7 @@ start=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=40))
 at=lambda m: (start+datetime.timedelta(minutes=m)).isoformat(); wide=f"station_id={sid} AND started_at BETWEEN '{at(-60)}' AND '{at(200)}'"
 def clean():
     for t in ("listeners","song_histories","live_sessions"): db(f"DELETE FROM {t} WHERE {wide}")
+    db("DELETE FROM listeners WHERE hash LIKE 't157-%'"); db("DELETE FROM song_histories WHERE song_id LIKE 't157%'") # of a run that was interrupted
 clean(); n=0
 def person(a,b,device="desktop",hash=None):
     global n; n+=1; db(f"INSERT INTO listeners (station_id,mount,kind,ip,hash,user_agent,client,os,device,country,region,city,started_at,ended_at,bytes) VALUES ({sid},'/live.mp3','','','{hash or 't157-'+str(n)}','','','','{device}','','','','{at(a)}','{at(b)}',0)")

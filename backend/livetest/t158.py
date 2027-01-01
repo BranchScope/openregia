@@ -44,6 +44,11 @@ all_=list(range(168)); K=c.post(S+"/clocks",{"name":"Old clock","hours":all_,"sl
 g=c.get(E+"/things"); check("what there is to compare",len(g["clock"])==2 and {x["name"] for x in g["playlist"]}>={"First","Second"} and {x["name"] for x in g["jingle"]}=={"Jingle old","Jingle new"},g)
 x=start("clock",K,N); move(x,2,False); jj=lambda n: [i for i in plays(n) if i["kind"]=="jingle" and any("minute 30" in y or "30" in y for y in i["log"])]; check("the new clock has its moment at half past, on its days only",len(jj(1))>=1 and not jj(2),(jj(1)[:1],jj(2)[:1])); c.delete(f"{S}/clocks/{N}"); check("without the new one the old one goes on",len(plays(1))>5); c.delete(f"{E}/{x['id']}"); check("deleted while it runs: it ends",db(f"SELECT swap FROM stations WHERE id={sid}")[0][0] in (None,"null") and len(c.get(E)["rows"])==2)
 c.post(S+"/clocks",{"name":"Later","hours":[],"slots":[]})
+print("== undo")
+swap=lambda: db(f"SELECT swap FROM stations WHERE id={sid}")[0][0] not in (None,"null")
+def undo(op): a=next(x for x in c.get(S+"/activity?limit=20")["rows"] if x["operation"]==op and x["target"]=="Trial playlist" and not x["undone_at"]); c.post(f"/api/changes/{a['change']}/undo",{}); return c.status
+n=len(c.get(E)["rows"]); x=start("playlist",A,B); check("the beginning can be undone",undo("create")==200 and not swap() and len(c.get(E)["rows"])==n)
+x=start("playlist",A,B); c.post(f"{E}/{x['id']}/stop"); off=swap(); check("the end too: it goes on",not off and undo("update")==200 and swap() and c.get(E)["rows"][0]["state"]=="running"); c.delete(f"{E}/{x['id']}"); off=swap(); check("and the deletion",not off and undo("delete")==200 and swap() and c.get(E)["rows"][0]["state"]=="running"); c.delete(f"{E}/{x['id']}"); check("deleted for good",not swap())
 print("== the answer")
 def people(first,stay): # from ten to midday: who leaves, day after day
     db(f"DELETE FROM listeners WHERE station_id={sid}"); v=[]
