@@ -158,7 +158,7 @@ async fn clip(c: &Ctx, tmp: &std::path::Path, out: &std::path::Path) -> Answer {
         title = c.t("voice_clip_date", &[("date", Time::now().at(&c.zone()).strftime("%Y-%m-%d %H.%M").to_string())]);
     }
     files::convert(tmp, out, "mp3", 192).await.map_err(|_| bad("the_recording_cant_be_read"))?;
-    let to = free_name(&c.storage().await?, &store::clean(&format!("{VOICES}/{}.mp3", safe_name(&title)))).await;
+    let to = free_name(&c.storage().await?, &store::clean(&format!("{VOICES}/{}.mp3", safe_name(&title)))).await?;
     let mut m = app.store_upload(c.st.media_storage_id, &to, out).await?;
     let who = &c.me().name;
     (m.title, m.artist) = (title, if who.is_empty() { c.st.name.clone() } else { who.clone() });

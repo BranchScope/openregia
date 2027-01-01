@@ -53,6 +53,10 @@ impl Driver for Trial {
         self.near.put(p, file).await
     }
 
+    async fn take(&self, p: &str, file: &Path) -> Result<()> {
+        self.near.take(p, file).await
+    }
+
     async fn delete(&self, p: &str) -> Result<()> {
         self.mine(p).await?;
         self.near.delete(p).await

@@ -1,6 +1,7 @@
 //! The certificate of the domain: asked for as soon as there is one, without waiting for the first visit. nginx sits in front and reads
 //! the finished files; this server uses the same ones on its own ports.
 
+use crate::vitals::Warning;
 use crate::{App, Noted, Result, other};
 use arc_swap::ArcSwap;
 use base::{Time, note};
@@ -17,7 +18,7 @@ use url::Url;
 
 pub const PROBE: &str = "/.well-known/acme-challenge/openregia";
 const CHALLENGE: &str = "/.well-known/acme-challenge/";
-const RENEW: f64 = 30.0 * 86400.0; // before it expires
+const RENEW: f64 = 30.0 * 86400.0; // before it expires, at most
 
 /// How the certificate is doing.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
@@ -25,6 +26,34 @@ pub struct Cert {
     pub domain: String,
     pub expires: Option<Time>,
     pub error: String,
+    /// It should have been renewed by now: why it was not.
+    pub late: String,
+    /// It was good until then.
+    #[serde(skip)]
+    ended: Option<Time>,
+}
+
+/// From when to when a certificate is good.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Life {
+    from: Time,
+    pub until: Time,
+}
+
+impl Life {
+    fn left(&self, now: Time) -> f64 {
+        self.until.since(now)
+    }
+
+    /// It is renewed when a third of its life is left, a month at most.
+    fn renews(&self) -> f64 {
+        (self.until.since(self.from) / 3.0).min(RENEW)
+    }
+
+    /// Halfway through the time there is to renew it something is wrong, and there is still time.
+    fn late(&self, now: Time) -> bool {
+        self.left(now) < self.renews() / 2.0
+    }
 }
 
 pub struct Https {
@@ -140,12 +169,12 @@ impl App {
     }
 
     /// Reads the certificate kept on the disk: the key, then the chain, in one file.
-    async fn use_cert(&self, domain: &str) -> Result<Time> {
+    async fn use_cert(&self, domain: &str) -> Result<Life> {
         let pem = tokio::fs::read(self.cert_file(domain)).await?;
         let key = PrivateKeyDer::from_pem_slice(&pem).map_err(other)?;
         let chain: Vec<_> = CertificateDer::pem_slice_iter(&pem).collect::<Result<_, _>>().map_err(other)?;
         let first = chain.first().ok_or_else(|| other("no certificate"))?;
-        let until = expiry(first).ok_or_else(|| other("a certificate that cannot be read"))?;
+        let life = life(first).ok_or_else(|| other("a certificate that cannot be read"))?;
         let key = rustls::crypto::aws_lc_rs::sign::any_supported_type(&key).map_err(other)?;
         let (new, main) = (Arc::new(CertifiedKey::new(chain, key)), self.settings().https_domain == domain);
         self.https.key.0.rcu(|all| {
@@ -153,7 +182,7 @@ impl App {
             all.insert(if main { 0 } else { all.len() }, (domain.to_string(), new.clone()));
             all
         });
-        Ok(until)
+        Ok(life)
     }
 
     pub(crate) async fn keep_certificate(self: Arc<Self>) {
@@ -195,19 +224,24 @@ impl App {
     async fn obtain(&self, t: &mut Try) -> Cert {
         let now = Time::now();
         t.next = now.plus(60.0);
-        let fail = |e: String| Cert { domain: t.domain.clone(), error: e, ..Default::default() };
-        let have = self.use_cert(&t.domain).await.ok().filter(|u| *u > now);
-        if let Some(until) = have.filter(|u| u.since(now) > RENEW) {
+        let saved = self.use_cert(&t.domain).await.ok();
+        let (have, ended) = match saved {
+            Some(l) if l.until > now => (Some(l), None),
+            l => (None, l.map(|l| l.until)),
+        };
+        let domain = t.domain.clone();
+        let fail = |e: String| Cert { domain: domain.clone(), error: e, ended, ..Default::default() };
+        let good = |l: Life| Cert { domain: domain.clone(), expires: Some(l.until), ..Default::default() };
+        if let Some(l) = have.filter(|l| l.left(now) > l.renews()) {
             t.next = now.plus(3600.0);
-            return Cert { domain: t.domain.clone(), expires: Some(until), ..Default::default() };
+            return good(l);
         }
         if self.is_bag() {
             // The main server renews it, and a copy takes it along.
-            return have
-                .map_or_else(|| fail(note("the_main_server_has_no_certificate", &[])), |u| Cert { domain: t.domain.clone(), expires: Some(u), ..Default::default() });
+            return have.map_or_else(|| fail(note("the_main_server_has_no_certificate", &[])), good);
         }
         if have.is_none() {
-            // Never had one: first see where the domain leads.
+            // Never had one, or it has expired: first see where the domain leads.
             if tokio::net::lookup_host((&*t.domain, 80)).await.is_err() {
                 t.here = false;
                 return fail(note("the_domain_doesnt_exist_yet", &[]));
@@ -218,25 +252,31 @@ impl App {
             }
             t.here = here;
         }
-        let still = || have.map(|u| Cert { domain: t.domain.clone(), expires: Some(u), ..Default::default() });
         if now < t.ask {
-            return still().or_else(|| self.cert_of(&t.domain).map(|c| (*c).clone())).unwrap_or_else(|| Cert { domain: t.domain.clone(), ..Default::default() });
+            let was = self.cert_of(&t.domain).map(|c| (*c).clone()).filter(|c| have.is_none() || !c.late.is_empty());
+            return was.or_else(|| have.map(good)).unwrap_or_else(|| Cert { ended, ..fail(String::new()) });
         }
         match self.ask_certificate(&t.domain).await {
-            Ok(until) => {
+            Ok(l) => {
                 (t.fails, t.next) = (0, now.plus(3600.0));
-                Cert { domain: t.domain.clone(), expires: Some(until), ..Default::default() }
+                good(l)
             }
             Err(e) => {
                 tracing::debug!(err = %e, "acme");
-                if let Some(c) = still() {
+                if let Some(l) = have {
                     t.ask = now.plus(3600.0); // the old one is still good
+                    let mut c = good(l);
+                    if l.late(now) {
+                        c.late = match self.points_here(&t.domain).await {
+                            true => note("the_domain_leads_here_but_lets", &[("domain", &t.domain)]),
+                            false => note("the_domain_doesnt_lead", &[]),
+                        };
+                    }
                     return c;
                 }
                 // Those who insist are blocked: after each error the wait gets longer, up to two hours.
                 t.ask = now.plus((600.0 * (1 << t.fails.min(4)) as f64).min(7200.0));
                 t.fails += 1;
-                let fail = |e: String| Cert { domain: t.domain.clone(), error: e, ..Default::default() };
                 if e.to_string().contains("rateLimited") {
                     t.ask = now.plus(7200.0);
                     return fail(note("lets_encrypt_has_received_too_many", &[]));
@@ -246,6 +286,22 @@ impl App {
                 }
                 fail(note("the_domain_leads_here_but_lets", &[("domain", &t.domain)]))
             }
+        }
+    }
+
+    /// For who looks after the server: without a certificate nobody can listen over HTTPS any more.
+    pub(crate) fn cert_trouble(&self) -> Option<Warning> {
+        let c = self.cert().filter(|_| !self.passive())?;
+        let day = |t: Time| t.utc().strftime("%Y-%m-%d").to_string();
+        let warn = |id: &str, when: Time, why: &String| Warning {
+            id: "certificate",
+            text: note(id, &[("domain", &c.domain), ("date", &day(when)), ("error", why)]),
+            advice: note("port_80_has_to_reach_this_server", &[]),
+        };
+        match (c.expires, c.ended) {
+            (Some(t), _) if !c.late.is_empty() => Some(warn("the_certificate_expires_and_is_not_renewed", t, &c.late)),
+            (_, Some(t)) if !c.error.is_empty() => Some(warn("the_certificate_has_expired", t, &c.error)),
+            _ => None,
         }
     }
 
@@ -271,7 +327,7 @@ impl App {
         Ok(a)
     }
 
-    async fn ask_certificate(&self, domain: &str) -> Result<Time> {
+    async fn ask_certificate(&self, domain: &str) -> Result<Life> {
         let account = self.acme().await?;
         let mut order = account.new_order(&NewOrder::new(&[Identifier::Dns(domain.into())])).await.map_err(other)?;
         let mut tokens = vec![];
@@ -318,8 +374,8 @@ async fn write_private(to: &std::path::Path, b: &[u8]) -> Result<()> {
     Ok(tokio::fs::rename(&tmp, to).await?)
 }
 
-/// When a certificate stops being good: the second of the two dates written in it.
-pub(crate) fn expiry(cert: &[u8]) -> Option<Time> {
+/// From when to when a certificate is good: the two dates written in it.
+pub(crate) fn life(cert: &[u8]) -> Option<Life> {
     // SEQUENCE { SEQUENCE { [0] version?, serial, algorithm, issuer, SEQUENCE { from, until }, ...
     fn next(b: &[u8]) -> Option<(u8, &[u8], &[u8])> {
         let (kind, mut long, mut at) = (*b.first()?, *b.get(1)? as usize, 2);
@@ -338,12 +394,16 @@ pub(crate) fn expiry(cert: &[u8]) -> Option<Time> {
     for _ in 0..2 {
         rest = next(rest)?.2;
     }
-    let (kind, until, _) = next(next(next(rest)?.1)?.2)?;
-    let s = std::str::from_utf8(until).ok()?;
-    let s = if kind == 0x17 { format!("{}{s}", if s < "50" { "20" } else { "19" }) } else { s.to_string() };
-    let n = |r: std::ops::Range<usize>| s.get(r)?.parse::<i8>().ok();
-    let day = jiff::civil::date(s.get(..4)?.parse().ok()?, n(4..6)?, n(6..8)?).at(n(8..10)?, n(10..12)?, n(12..14)?, 0);
-    Some(Time::from(&day.in_tz("UTC").ok()?))
+    let dates = next(rest)?.1;
+    let moment = |b: &[u8]| {
+        let (kind, s, _) = next(b)?;
+        let s = std::str::from_utf8(s).ok()?;
+        let s = if kind == 0x17 { format!("{}{s}", if s < "50" { "20" } else { "19" }) } else { s.to_string() };
+        let n = |r: std::ops::Range<usize>| s.get(r)?.parse::<i8>().ok();
+        let day = jiff::civil::date(s.get(..4)?.parse().ok()?, n(4..6)?, n(6..8)?).at(n(8..10)?, n(10..12)?, n(12..14)?, 0);
+        Some(Time::from(&day.in_tz("UTC").ok()?))
+    };
+    Some(Life { from: moment(dates)?, until: moment(next(dates)?.2)? })
 }
 
 #[cfg(test)]
@@ -368,7 +428,14 @@ mod tests {
     fn the_end_of_a_certificate() {
         let k = rcgen::KeyPair::generate().unwrap();
         let mut p = rcgen::CertificateParams::new(vec!["radio.example".into()]).unwrap();
-        p.not_after = rcgen::date_time_ymd(2031, 5, 17);
-        assert_eq!(expiry(p.self_signed(&k).unwrap().der()).unwrap().utc().strftime("%Y-%m-%d").to_string(), "2031-05-17");
+        (p.not_before, p.not_after) = (rcgen::date_time_ymd(2031, 2, 16), rcgen::date_time_ymd(2031, 5, 17));
+        let l = life(p.self_signed(&k).unwrap().der()).unwrap();
+        assert_eq!([l.from, l.until].map(|t| t.utc().strftime("%Y-%m-%d").to_string()), ["2031-02-16", "2031-05-17"]);
+        let days = |n: f64| l.until.plus(-n * 86400.0);
+        assert!(l.left(days(29.0)) < l.renews() && l.left(days(31.0)) > l.renews());
+        assert!(!l.late(days(16.0)) && l.late(days(14.0)) && l.late(days(-1.0)));
+        // One that lasts six days.
+        let l = Life { from: days(6.0), ..l };
+        assert!(l.left(days(3.0)) > l.renews() && l.left(days(1.9)) < l.renews() && !l.late(days(1.1)) && l.late(days(0.9)));
     }
 }

@@ -189,6 +189,10 @@ async fn free(c: &Ctx, id: i64) -> Result<(), Fault> {
     if c.app.db.count::<StorageLocation>("WHERE mirror_id = $1 OR move_to = $1 OR id = $1 AND move_to > 0", &[&id]).await? > 0 {
         return Err(bad("another_storage_is_using"));
     }
+    let s = c.app.settings();
+    if s.backup_enabled && s.backup_storage_id == id || s.backup_continuous && s.backup_continuous_storage == id {
+        return Err(bad("the_backups_go_to_this_storage"));
+    }
     Ok(())
 }
 
@@ -282,8 +286,9 @@ async fn delete(c: Ctx) -> Answer {
             d.delete(&f.path).await?;
         }
     }
-    c.app.db.run("DELETE FROM media WHERE storage_id = $1", &[&id]).await?;
+    c.app.forget_tracks(id).await?;
     c.app.db.delete::<StorageLocation>(id).await?;
+    c.app.store.forget(id);
     c.audit("delete", "storage", id, "", Map::new()).await;
     c.ok()
 }

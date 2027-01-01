@@ -9,7 +9,7 @@ use rusty_s3::{Bucket, Credentials, Method, S3Action, UrlStyle};
 use std::collections::HashSet;
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
-use tokio::sync::OnceCell;
+use tokio::sync::{Notify, OnceCell};
 use tokio_util::io::{ReaderStream, StreamReader};
 use url::Url;
 
@@ -20,6 +20,10 @@ const PIECE: u64 = 64 << 20;
 const MAX_COPY: i64 = 5 << 30;
 /// For the next bytes of a file.
 const PATIENCE: Duration = Duration::from_secs(30);
+/// For the next bytes to leave, and for the answer once they have all left.
+const PATIENCE_UP: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 120 });
+/// For the storage to copy an object, or to put one together.
+const PATIENCE_COPY: Duration = Duration::from_secs(1800);
 
 /// What goes up with a request.
 #[derive(Clone, Copy)]
@@ -31,14 +35,16 @@ enum Body<'a> {
 }
 
 impl Body<'_> {
-    async fn open(self) -> Result<reqwest::Body> {
+    /// `beat` is told every time something leaves.
+    async fn open(self, beat: &Arc<Notify>) -> Result<reqwest::Body> {
         Ok(match self {
             Body::Empty => "".into(),
             Body::Text(s) => s.to_string().into(),
             Body::Piece(file, from, size) => {
                 let mut f = tokio::fs::File::open(file).await?;
                 f.seek(std::io::SeekFrom::Start(from)).await?;
-                reqwest::Body::wrap_stream(ReaderStream::with_capacity(f.take(size), 64 << 10))
+                let beat = beat.clone();
+                reqwest::Body::wrap_stream(ReaderStream::with_capacity(f.take(size), 64 << 10).inspect(move |_| beat.notify_one()))
             }
         })
     }
@@ -53,6 +59,8 @@ enum From<'a> {
 
 pub struct S3 {
     http: Client,
+    /// For what takes its time before the answer: the other one would give up after half a minute, even while a file is going up.
+    slow: Client,
     endpoint: Url,
     style: UrlStyle,
     name: String,
@@ -124,14 +132,10 @@ impl S3 {
         let host = endpoint.host_str().unwrap_or_default();
         let simple = l.s3_bucket.len() >= 3 && l.s3_bucket.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
         let known = ["amazonaws.com", "amazonaws.com.cn", "storage.googleapis.com", "aliyuncs.com"].iter().any(|h| host.ends_with(h));
-        let http = Client::builder()
-            .connect_timeout(Duration::from_secs(8))
-            .read_timeout(Duration::from_secs(30))
-            .tcp_keepalive(Duration::from_secs(30))
-            .build()
-            .map_err(failed)?;
+        let client = || Client::builder().connect_timeout(Duration::from_secs(8)).tcp_keepalive(Duration::from_secs(30));
         Ok(S3 {
-            http,
+            http: client().read_timeout(PATIENCE).build().map_err(failed)?,
+            slow: client().build().map_err(failed)?,
             style: if known && simple && !l.s3_path_style { UrlStyle::VirtualHost } else { UrlStyle::Path },
             region: if l.s3_region.is_empty() { region_in(host).unwrap_or_default().to_string() } else { l.s3_region.clone() },
             endpoint,
@@ -186,16 +190,31 @@ impl S3 {
             Method::Put => reqwest::Method::PUT,
             Method::Delete => reqwest::Method::DELETE,
         };
-        let mut n = 0;
+        let (mut n, beat) = (0, Arc::new(Notify::new()));
+        let slow = m == reqwest::Method::PUT || m == reqwest::Method::POST;
         loop {
-            let mut r = self.http.request(m.clone(), url.clone());
+            let mut r = if slow { &self.slow } else { &self.http }.request(m.clone(), url.clone());
             for (k, v) in headers {
                 r = r.header(*k, v);
             }
-            if m == reqwest::Method::PUT || m == reqwest::Method::POST {
-                r = r.body(body.open().await?);
+            if slow {
+                r = r.body(body.open(&beat).await?);
             }
-            let r = r.send().await;
+            let sent = r.send();
+            tokio::pin!(sent);
+            let patience = match body {
+                _ if !slow => Duration::MAX,
+                Body::Piece(..) => PATIENCE_UP,
+                _ => PATIENCE_COPY,
+            };
+            let r = loop {
+                tokio::select! {
+                    r = &mut sent => break r,
+                    left = tokio::time::timeout(patience, beat.notified()) => if left.is_err() {
+                        return Err(Fail::Down(String::new())); // the connection is open, and nothing goes through it
+                    },
+                }
+            };
             n += 1;
             let again = match &r {
                 Ok(r) => r.status().is_server_error() || r.status() == StatusCode::TOO_MANY_REQUESTS,
@@ -305,6 +324,14 @@ impl S3 {
             let _ = self.ask(Method::Delete, b.abort_multipart_upload(Some(&self.keys), key, &id).sign(VALID)).await;
         }
         done
+    }
+
+    async fn there(&self, p: &str) -> Result<bool> {
+        match self.stat(p).await {
+            Ok(_) => Ok(true),
+            Err(Fail::Missing) => Ok(false),
+            Err(e) => Err(e),
+        }
     }
 
     async fn copy(&self, from: &str, size: i64, to: &str) -> Result<()> {
@@ -417,7 +444,7 @@ impl Far for S3 {
     async fn rename(&self, from: &str, to: &str) -> Result<()> {
         self.lock.check()?;
         let i = self.stat(from).await?;
-        if self.stat(to).await.is_ok() {
+        if self.there(to).await? {
             return Err(taken(to));
         }
         let (a, b) = (self.key(from), self.key(to));
@@ -476,5 +503,55 @@ mod tests {
     fn an_error_can_hide_in_a_good_answer() {
         assert!(said("<CopyObjectResult><ETag>x</ETag></CopyObjectResult>").is_ok());
         assert_eq!(said("<Error><Code>InternalError</Code><Message>Try again</Message></Error>"), Err(Fail::Other("Try again".into())));
+    }
+
+    /// A storage that reads what arrives a little at a time, and stops for good after so much.
+    async fn lazy(most: usize) -> StorageLocation {
+        use tokio::io::AsyncWriteExt;
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = l.local_addr().unwrap();
+        tokio::spawn(async move {
+            while let Ok((mut c, _)) = l.accept().await {
+                tokio::spawn(async move {
+                    let (mut b, mut got) = (vec![0; 1 << 20], 0);
+                    while got < most {
+                        let Ok(n) = c.read(&mut b).await else { return };
+                        got += n;
+                        if n == 0 {
+                            return;
+                        }
+                        if got > 8 << 20 {
+                            let _ = c.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n").await;
+                            return;
+                        }
+                        tokio::time::sleep(Duration::from_millis(400)).await;
+                    }
+                    std::future::pending::<()>().await;
+                });
+            }
+        });
+        StorageLocation {
+            s3_endpoint: format!("http://{at}"),
+            s3_region: "us-east-1".into(),
+            s3_bucket: "radio".into(),
+            s3_access_key: "a".into(),
+            s3_secret_key: "b".into(),
+            s3_path_style: true,
+            ..Default::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_slow_upload_goes_on_and_one_that_is_stuck_ends() {
+        let f = tempfile::NamedTempFile::new().unwrap();
+        f.as_file().set_len(8 << 20).unwrap();
+        let t = std::time::Instant::now();
+        let s = S3::new(&lazy(usize::MAX).await, Lock(false)).unwrap();
+        assert_eq!(s.put("a.mp3", f.path()).await, Ok(()));
+        assert!(t.elapsed() > PATIENCE_UP * 2, "{:?}", t.elapsed());
+        let s = S3::new(&lazy(1 << 20).await, Lock(false)).unwrap();
+        let t = std::time::Instant::now();
+        assert_eq!(s.put("a.mp3", f.path()).await, Err(Fail::Down(String::new())));
+        assert!(t.elapsed() < PATIENCE_UP * 4, "{:?}", t.elapsed());
     }
 }

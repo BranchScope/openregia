@@ -19,11 +19,12 @@ pub struct Cache {
     busy: Mutex<HashMap<String, Download>>,
     down: Mutex<Option<Instant>>,
     bad: AtomicBool,
+    tidy: Mutex<()>, // one at a time: two would throw away twice as much
 }
 
 impl Cache {
     pub fn new(folder: PathBuf, limit: Arc<AtomicU64>) -> Cache {
-        Cache { folder, limit, busy: Mutex::default(), down: Mutex::default(), bad: AtomicBool::new(false) }
+        Cache { folder, limit, busy: Mutex::default(), down: Mutex::default(), bad: AtomicBool::new(false), tidy: Mutex::default() }
     }
 
     /// The most recent copy already downloaded.
@@ -68,6 +69,7 @@ impl Cache {
 
     /// Deletes the copies that nobody has used for the longest time, when they take too much space.
     fn trim(&self, keep: &Path) {
+        let _one = self.tidy.lock().unwrap();
         let (mut all, mut total) = (vec![], 0);
         for e in std::fs::read_dir(&self.folder).into_iter().flatten().flatten() {
             let Ok(m) = e.metadata() else { continue };

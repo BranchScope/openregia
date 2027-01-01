@@ -501,6 +501,8 @@ impl App {
                 advice: note("the_files_are_safe_and_leave_by_themselves", &[]),
             });
         }
+        out.extend(self.backup_trouble());
+        out.extend(self.cert_trouble());
         out
     }
 

@@ -91,7 +91,7 @@ pub async fn new_folder(c: Ctx) -> Answer {
         return Err(bad("write_the_folder_name"));
     }
     let d = c.storage().await?;
-    if d.stat(&p).await.is_ok() {
+    if radio::media::has(&d, &p).await? {
         return Err(bad("a_folder_with_this_name_already"));
     }
     d.mkdir(&p).await?;

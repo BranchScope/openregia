@@ -318,6 +318,11 @@ impl App {
         disk(&self.cfg.data).map_or(1 << 62, |d| d.0)
     }
 
+    /// Whether so many bytes fit, leaving some for the database.
+    pub fn has_room(&self, n: u64) -> bool {
+        self.free_disk() >= n.saturating_add(crate::backup::ROOM)
+    }
+
     /// Makes room for a backup, has it tried, and cleans up.
     async fn try_one(&self, place: &Place, o: &Orders) -> (TrialPart, Result<()>) {
         let mut p = TrialPart { kind: o.kind.clone(), made: Time::now(), untried: true, ..Default::default() };

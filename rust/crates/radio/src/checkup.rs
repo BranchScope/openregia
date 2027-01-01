@@ -131,7 +131,7 @@ impl App {
             )];
         }
         let mut out = vec![Check::ok(note("address_leads_here", &[("address", &base)]))];
-        if let Some(end) = r.extensions().get::<reqwest::tls::TlsInfo>().and_then(|t| crate::https::expiry(t.peer_certificate()?)) {
+        if let Some(end) = r.extensions().get::<reqwest::tls::TlsInfo>().and_then(|t| crate::https::life(t.peer_certificate()?)).map(|l| l.until) {
             let title = note("certificate_valid_until", &[("date", &end.at(&jiff::tz::TimeZone::system()).strftime("%Y-%m-%d"))]);
             out.push(if -end.ago() < 10.0 * 86400.0 { Check::new("warning", title, String::new(), "/system", settings) } else { Check::ok(title) });
         } else if !secure {

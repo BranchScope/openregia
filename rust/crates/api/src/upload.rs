@@ -48,6 +48,18 @@ pub async fn part_of(c: &Ctx, who: &str, most: u64) -> Result<Option<PathBuf>, F
         }
         let _ = tokio::fs::remove_file(&p).await;
     }
+    if !c.app.has_room(total.saturating_sub(from)) {
+        // Found at once, not after an hour of upload, and the database needs room to write too.
+        let _ = tokio::fs::remove_file(&p).await;
+        // Otherwise the browser sees a connection that drops, and tries again.
+        let (mut body, mut n) = (c.take_body().unwrap_or_else(crate::empty), 0);
+        while n < 64 << 20
+            && let Some(Ok(part)) = body.frame().await
+        {
+            n += part.data_ref().map_or(0, |b| b.len());
+        }
+        return Err(bad("the_disk_is_full"));
+    }
     let mut f = tokio::fs::OpenOptions::new().create(true).append(true).open(&p).await?;
     let mut n = from;
     let mut body = c.take_body().unwrap_or_else(crate::empty);

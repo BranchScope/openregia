@@ -103,7 +103,10 @@ impl App {
     pub async fn telegram<T: DeserializeOwned>(&self, b: &Bot, method: &str, what: Value) -> Result<T> {
         self.may_leave()?;
         let r = self.http.patient.post(format!("{}/bot{}/{method}", api(), b.token)).timeout(Duration::from_secs(75)).json(&what).send();
-        let r = r.await.map_err(|e| Error::from(e.without_url()))?;
+        let r = r.await.map_err(|e| match Error::from(e.without_url()) {
+            e @ Error::Network(_) => e,
+            e => Error::Busy(e.to_string()),
+        })?;
         let code = r.status();
         let raw = crate::outside::body(r, 8 << 20).await?;
         let a = serde_json::from_slice(&raw).unwrap_or(Answer { ok: false, description: String::new(), result: Value::Null });
@@ -112,7 +115,10 @@ impl App {
             401 | 404 => Err(said!("the_bot_token_is_wrong")),
             409 => Err(other("another program reads the messages of this bot")),
             403 => Err(Error::Gone),
-            _ => Err(other(format!("Telegram: {}", either(&a.description, code.as_str())))),
+            n => {
+                let why = format!("Telegram: {}", either(&a.description, code.as_str()));
+                Err(if n == 429 || n >= 500 { Error::Busy(why) } else { other(why) })
+            }
         }
     }
 
@@ -157,15 +163,30 @@ impl App {
         r.map(|_| ())
     }
 
-    /// Writes to the people of a station who want to know, each in their own language. It returns at once.
+    /// Writes to the people of a station who want to know, each in their own language. It returns at once. A notice is written once: when the
+    /// line is down it must not get lost.
     pub(crate) async fn tell(&self, station: i64, action: &'static str, text: impl Fn(&str) -> String + Send + 'static) {
         if !self.has_telegram() {
             return;
         }
         let me = self.arc();
         tokio::spawn(async move {
-            for (c, lang) in me.chats_of(station, action).await.noted("the chats of the remote control").unwrap_or_default() {
-                let _ = me.write_to(&c, &text(&lang)).await;
+            let mut who = me.chats_of(station, action).await.noted("the chats of the remote control").unwrap_or_default();
+            for wait in [0, 15, 120] {
+                if who.is_empty() {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_secs(wait)).await;
+                let mut left = vec![];
+                for (c, lang) in who {
+                    if me.write_to(&c, &text(&lang)).await.is_err_and(|e| matches!(e, Error::Network(_) | Error::Busy(_))) {
+                        left.push((c, lang));
+                    }
+                }
+                who = left;
+            }
+            if !who.is_empty() {
+                tracing::warn!(people = who.len(), "a notice on Telegram did not get through");
             }
         });
     }

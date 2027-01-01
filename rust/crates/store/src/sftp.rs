@@ -337,8 +337,16 @@ impl Far for Sftp {
             tokio::io::copy_buf(&mut tokio::io::BufReader::with_capacity(256 << 10, &mut from), &mut f).await?;
             f.shutdown().await?;
             if !matches!(s.posix_rename(&new, &to).await, Ok(true)) {
-                let _ = s.remove_file(&to).await;
-                self.link.check(&s, s.rename(&new, &to).await).await?;
+                // Not every server can put a file in the place of another: the old one steps aside.
+                let was = format!("{new}-was");
+                let aside = s.rename(&to, &was).await.is_ok();
+                let put = s.rename(&new, &to).await;
+                if aside && put.is_ok() {
+                    let _ = s.remove_file(&was).await;
+                } else if aside {
+                    let _ = s.rename(&was, &to).await;
+                }
+                self.link.check(&s, put).await?;
             }
             Ok(())
         }
@@ -368,7 +376,7 @@ impl Far for Sftp {
         self.lock.check()?;
         let s = self.link.sftp().await?;
         let at = self.at(to);
-        if s.metadata(&at).await.is_ok() {
+        if self.link.check(&s, s.metadata(&at).await.map(|_| true)).await.or_else(|e| if e == Fail::Missing { Ok(false) } else { Err(e) })? {
             return Err(taken(to));
         }
         self.folders(&s, folder_of(&at)).await?;

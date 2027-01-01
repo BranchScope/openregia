@@ -55,6 +55,16 @@ pub struct MomentsState {
     /// Files that have not left yet.
     pub waiting: i64,
     pub error: String,
+    /// Since when something is wrong.
+    #[serde(skip)]
+    failing: Option<Time>,
+}
+
+impl MomentsState {
+    /// Somebody has to look at a storage that does not answer for so long.
+    pub(crate) fn stuck(&self) -> bool {
+        self.failing.is_some_and(|t| t.ago() > 3.0 * 3600.0)
+    }
 }
 
 /// How far the return to a moment has gone.
@@ -277,7 +287,9 @@ impl App {
         let mut st = MomentsState::default();
         if let Err(err) = done {
             st.error = err.pack();
-            if self.moments_state().is_none_or(|old| old.error != st.error) {
+            let old = self.moments_state();
+            st.failing = old.as_ref().and_then(|o| o.failing).or_else(|| Some(Time::now()));
+            if old.is_none_or(|o| o.error != st.error) {
                 tracing::warn!(%err, "the continuous backup is waiting");
             }
         }
@@ -658,10 +670,9 @@ impl App {
 
     /// Brings everything back to a moment, or only writes a backup of it. It works on its own: see `moments_work`.
     pub fn go_back(&self, w: Back, who: Option<User>) -> Result<()> {
-        if self.moments_work().is_some_and(|g| g.step == "reading" || g.step == "writing") {
+        if !claim(&self.moments.work) {
             refuse!("a_backup_is_already_running");
         }
-        self.going(MomentsWork { step: "reading", ..Default::default() });
         let me = self.arc();
         tokio::spawn(async move {
             match me.back(&w, who).await {
@@ -881,6 +892,17 @@ fn put_together(mut from: tokio::sync::mpsc::Receiver<Part>, keys: &Opener, vaul
         }
     }
     Err(other("the storage stopped giving the backup"))
+}
+
+/// Lets one return to a moment begin at a time. Once everything is back the program is about to start again: it is not the moment for
+/// another one.
+fn claim(work: &Mutex<Option<MomentsWork>>) -> bool {
+    let mut w = work.lock().unwrap();
+    if w.as_ref().is_some_and(|g| matches!(g.step, "reading" | "writing") || g.step == "done" && g.file.is_empty()) {
+        return false;
+    }
+    *w = Some(MomentsWork { step: "reading", ..Default::default() });
+    true
 }
 
 /// Brings everything back to a moment while the server is off. It looks in the storage of the continuous backup, or in any other for

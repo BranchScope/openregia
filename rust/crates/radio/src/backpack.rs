@@ -239,11 +239,11 @@ impl App {
                 let st = self.engine(x.station).st();
                 let d = self.driver(st.media_storage_id).await?;
                 let size = tokio::fs::metadata(&file.0).await?.len() as i64;
-                let there = d.stat(&to).await.ok();
+                let there = if crate::media::has(&d, &to).await? { Some(d.stat(&to).await?) } else { None };
                 if there.as_ref().is_some_and(|i| i.size == size) {
                     return Ok(()); // it arrived before the answer got lost
                 }
-                let to = if there.is_some() { crate::media::free_name(&d, &to).await } else { to };
+                let to = if there.is_some() { crate::media::free_name(&d, &to).await? } else { to };
                 d.put(&to, &file.0).await?;
                 let (me, id) = (self.arc(), st.media_storage_id);
                 tokio::spawn(async move { me.sync_storage(id, false).await.noted("the music of the backpack") });

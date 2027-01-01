@@ -97,6 +97,19 @@ impl Driver for Local {
         Ok(done?)
     }
 
+    async fn take(&self, p: &str, file: &Path) -> Result<()> {
+        let to = self.at(p);
+        fs::create_dir_all(to.parent().ok_or_else(not_a_path)?).await?;
+        #[cfg(unix)]
+        fs::set_permissions(file, std::os::unix::fs::PermissionsExt::from_mode(0o644)).await?;
+        if fs::rename(file, &to).await.is_ok() {
+            return Ok(());
+        }
+        self.put(p, file).await?; // on another disk
+        let _ = fs::remove_file(file).await;
+        Ok(())
+    }
+
     async fn delete(&self, p: &str) -> Result<()> {
         if clean(p).is_empty() {
             return Err(not_a_path());
@@ -118,7 +131,7 @@ impl Driver for Local {
             return Err(not_a_path());
         }
         let at = self.at(to);
-        if fs::metadata(&at).await.is_ok() {
+        if fs::try_exists(&at).await? {
             return Err(taken(to));
         }
         fs::create_dir_all(at.parent().ok_or_else(not_a_path)?).await?;

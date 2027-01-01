@@ -319,7 +319,7 @@ impl App {
         }
         let d = self.driver(st.media_storage_id).await?;
         let name = f.artists.first().map(|a| format!("{a} - {}", f.title)).unwrap_or(f.title.clone());
-        let to = free_name(&d, &store::clean(&format!("{}/{}.{}", f.folder, safe_name(clip(&name, 150)), end(&file)))).await;
+        let to = free_name(&d, &store::clean(&format!("{}/{}.{}", f.folder, safe_name(clip(&name, 150)), end(&file)))).await?;
         let mut m = self.store_upload(st.media_storage_id, &to, &file).await?;
         if m.art_at == 0 && !f.cover.is_empty() {
             self.cover_from(&mut m, &f.cover).await;

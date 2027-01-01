@@ -72,6 +72,8 @@ pub struct Clients {
     pub patient: reqwest::Client,
     /// For the addresses that people write. No limit of time.
     pub(crate) far: reqwest::Client,
+    /// The same, for a message that has to arrive whole.
+    hook: reqwest::Client,
     /// The same, which stays where it is when it is sent elsewhere.
     still: reqwest::Client,
     /// The same, for an address of this computer that is open to everybody.
@@ -93,19 +95,26 @@ impl Clients {
         };
         let doors = open_doors(cfg);
         // A redirect goes only where a person could have sent us.
-        let follow = reqwest::redirect::Policy::custom(move |a| {
-            if a.previous().len() > 9 {
-                return a.error("too many redirects");
-            }
-            match literal(a.url()) {
-                Some(ip) if !allowed(&doors, ip, port_of(a.url())) => a.error(base::err("this_address_leads_inside_the_server", &[])),
-                _ => a.follow(),
-            }
-        });
+        let follow = |whole: bool| {
+            reqwest::redirect::Policy::custom(move |a| {
+                if a.previous().len() > 9 {
+                    return a.error("too many redirects");
+                }
+                if whole && moved(a.status().as_u16(), &a.previous()[0], a.url()) {
+                    let address = format!("{}://{}", a.url().scheme(), a.url().authority());
+                    return a.error(base::err("the_address_has_moved_to", &[("address", &address)]));
+                }
+                match literal(a.url()) {
+                    Some(ip) if !allowed(&doors, ip, port_of(a.url())) => a.error(base::err("this_address_leads_inside_the_server", &[])),
+                    _ => a.follow(),
+                }
+            })
+        };
         Ok(Clients {
             near: base()?.timeout(Duration::from_secs(20)).build()?,
             patient: base()?.build()?,
-            far: base()?.dns_resolver(Arc::new(Careful)).redirect(follow).build()?,
+            far: base()?.dns_resolver(Arc::new(Careful)).redirect(follow(false)).build()?,
+            hook: base()?.dns_resolver(Arc::new(Careful)).redirect(follow(true)).build()?,
             still: base()?.dns_resolver(Arc::new(Careful)).redirect(reqwest::redirect::Policy::none()).build()?,
             here: base()?.redirect(reqwest::redirect::Policy::none()).build()?,
             doors,
@@ -115,6 +124,11 @@ impl Clients {
     /// Asks an address that people wrote. The check is on the address in use, not on the one written.
     pub async fn far(&self, method: reqwest::Method, address: &str) -> Result<reqwest::RequestBuilder> {
         self.ask(&self.far, method, address)
+    }
+
+    /// The same, for what an integration says.
+    pub(crate) fn hook(&self, method: reqwest::Method, address: &str) -> Result<reqwest::RequestBuilder> {
+        self.ask(if method == reqwest::Method::POST { &self.hook } else { &self.far }, method, address)
     }
 
     /// The same, without going where the answer sends.
@@ -133,6 +147,13 @@ impl Clients {
         let here = self.doors.contains(&port) && u.host_str().is_some_and(|h| matches!(h, "localhost" | "[::1]") || h.starts_with("127."));
         Ok(if here { &self.here } else { with }.request(method, u))
     }
+}
+
+/// Whether an address only sends to its twin, almost always from http to https: a message that follows it arrives empty. The services that
+/// take the message and then show another page are fine.
+fn moved(code: u16, from: &Url, to: &Url) -> bool {
+    let place = |u: &Url| format!("{}{}", u.host_str().unwrap_or_default().trim_start_matches("www."), u.path().trim_end_matches('/'));
+    (301..=303).contains(&code) && place(from) == place(to)
 }
 
 /// The address, when it is written as a number.
@@ -292,6 +313,19 @@ mod tests {
         }
         assert!(allowed(&[8000], "127.0.0.1".parse().unwrap(), 8000) && !allowed(&[8000], "127.0.0.1".parse().unwrap(), 6010));
         assert!(!allowed(&[80], "169.254.169.254".parse().unwrap(), 80));
+    }
+
+    #[test]
+    fn a_message_that_would_get_lost() {
+        for (code, from, to, lost) in [
+            (301, "http://a.example/hook", "https://a.example/hook", true),
+            (302, "http://a.example/hook", "https://www.a.example/hook/", true),
+            (308, "http://a.example/hook", "https://a.example/hook", false),
+            (302, "https://a.example/hook", "https://a.example/thanks", false),
+            (303, "https://a.example/hook", "https://b.example/hook", false),
+        ] {
+            assert_eq!(moved(code, &from.parse().unwrap(), &to.parse().unwrap()), lost, "{code} {from} {to}");
+        }
     }
 
     #[tokio::test]

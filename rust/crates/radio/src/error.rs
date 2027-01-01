@@ -19,6 +19,8 @@ pub enum Error {
     Taken,
     Store(Fail),
     Network(Network),
+    /// It may go away by itself: the service is busy, or the line is not good.
+    Busy(String),
     /// The database turned a value down: too big a number, letters that do not exist, something that is not there.
     Refused(String),
     Other(String),
@@ -123,7 +125,7 @@ impl fmt::Display for Error {
             Error::Taken => write!(f, "duplicated key not allowed"),
             Error::Store(e) => write!(f, "{}", e.say("en")),
             Error::Network(_) => write!(f, "{}", self.say("en")),
-            Error::Refused(s) | Error::Other(s) => write!(f, "{s}"),
+            Error::Refused(s) | Error::Busy(s) | Error::Other(s) => write!(f, "{s}"),
         }
     }
 }

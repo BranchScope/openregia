@@ -251,6 +251,15 @@ impl App {
         self.smart_later();
     }
 
+    /// Takes the tracks of a storage out of the library, with what was kept for them.
+    pub async fn forget_tracks(&self, storage: i64) -> Result<()> {
+        let ids: Vec<i64> = self.db.list("SELECT id FROM media WHERE storage_id = $1", &[&storage]).await?;
+        for some in ids.chunks(1000) {
+            self.remove_media(some).await?;
+        }
+        Ok(())
+    }
+
     pub(crate) async fn remove_media(&self, ids: &[i64]) -> Result<()> {
         let gone: Vec<String> = self.db.list("DELETE FROM media WHERE id = ANY($1) RETURNING unique_id", &[&ids]).await?;
         for u in gone {
@@ -522,10 +531,10 @@ impl App {
             refuse!("you_cant_move_a_folder_into");
         }
         let d = self.driver(storage).await?;
-        if d.stat(&from).await.is_err() {
+        if !has(&d, &from).await? {
             refuse!("the_file_or_folder_no_longer");
         }
-        if lower(&from) != lower(&to) && d.stat(&to).await.is_ok() {
+        if has(&d, &to).await? && lower(&from) != lower(&to) {
             refuse!("an_item_called_name_already_exists", "name" = base_name(&to));
         }
         let motion = self.motion.of(storage);
@@ -689,15 +698,21 @@ async fn lost(d: &Drive, l: impl Iterator<Item = Place>) -> (Vec<i64>, bool) {
     (gone, true)
 }
 
-/// A name that nobody has taken: "track.mp3", then "track (2).mp3".
-pub async fn free_name(d: &Drive, p: &str) -> String {
+/// Whether something is there. When the storage does not say, it is an error: see `Driver::has`.
+pub async fn has(d: &Drive, p: &str) -> Result<bool> {
+    d.has(p).await.map_err(|e| said!("the_storage_cant_be_reached_error", "error" = Error::from(e).pack()))
+}
+
+/// A name that nobody has taken: "track.mp3", then "track (2).mp3". Writing where the storage does not say whether there is something could
+/// take away a file that nobody meant to touch.
+pub async fn free_name(d: &Drive, p: &str) -> Result<String> {
     let e = ext(p);
     let (base, mut now) = (p.strip_suffix(e).unwrap_or(p), p.to_string());
     for i in 2.. {
-        if d.stat(&now).await.is_err() {
+        if !has(d, &now).await? {
             break;
         }
         now = format!("{base} ({i}){e}");
     }
-    now
+    Ok(now)
 }

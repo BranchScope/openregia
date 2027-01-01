@@ -11,6 +11,8 @@ use serde::Deserialize;
 use serde_json::json;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::{BufRead, BufReader};
+use std::path::Path;
 use store::{Drive, clean};
 
 /// By name.
@@ -181,11 +183,8 @@ async fn send(c: Ctx) -> Answer {
         // Two files with the same name that arrive together: the second looks for a free one when the first is in its place.
         let _mine = saving(c.st.media_storage_id, &to).lock().await;
         // The same name but a different file: both are kept, nothing is silently replaced.
-        if let Ok(old) = d.stat(&to).await
-            && c.q("overwrite") != "1"
-            && tokio::fs::metadata(&tmp).await.is_ok_and(|m| m.len() as i64 != old.size)
-        {
-            to = free_name(&d, &to).await;
+        if c.q("overwrite") != "1" && !same_file(&d, &to, &tmp).await {
+            to = free_name(&d, &to).await?;
         }
         let m = c.app.store_upload(c.st.media_storage_id, &to, &tmp).await?;
         let id = c.q_int("playlist", 0, 1 << 30);
@@ -202,6 +201,39 @@ async fn send(c: Ctx) -> Answer {
     .await;
     let _ = tokio::fs::remove_file(&tmp).await;
     done
+}
+
+/// Whether a storage already has this very file under that name. The same length is not enough: a spot made again in the same program often
+/// has exactly the one of before.
+async fn same_file(d: &Drive, p: &str, file: &Path) -> bool {
+    let same = async {
+        let old = d.stat(p).await.ok().filter(|o| !o.dir)?;
+        let new = tokio::fs::metadata(file).await.ok()?;
+        if new.len() as i64 != old.size {
+            return None;
+        }
+        let (a, b) = (d.local(p).await.ok()?, file.to_path_buf());
+        tokio::task::spawn_blocking(move || alike(&a, &b)).await.ok()?.ok()
+    };
+    same.await.unwrap_or(false)
+}
+
+/// Whether two files of the same length have the same content.
+fn alike(a: &Path, b: &Path) -> std::io::Result<bool> {
+    let open = |p: &Path| std::fs::File::open(p).map(|f| BufReader::with_capacity(1 << 16, f));
+    let (mut a, mut b) = (open(a)?, open(b)?);
+    loop {
+        let (x, y) = (a.fill_buf()?, b.fill_buf()?);
+        let n = x.len().min(y.len());
+        if x[..n] != y[..n] || x.is_empty() != y.is_empty() {
+            return Ok(false);
+        }
+        if n == 0 {
+            return Ok(true);
+        }
+        a.consume(n);
+        b.consume(n);
+    }
 }
 
 async fn rename(c: Ctx) -> Answer {

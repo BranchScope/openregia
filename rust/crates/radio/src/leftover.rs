@@ -136,7 +136,8 @@ impl App {
 
     async fn put_away(&self, x: &Leftover, file: &Path) -> Result<()> {
         let size = tokio::fs::metadata(file).await?.len() as i64;
-        self.driver(self.engine(x.station).st().recordings_storage_id).await?.put(&x.to, file).await?;
+        let d = self.driver(self.engine(x.station).st().recordings_storage_id).await?;
+        d.put(&x.to, file).await?;
         let (path, bytes) = match x.kind {
             Kind::Recording => ("recording_path", "recording_size"),
             Kind::Video => ("video_path", "video_size"),
@@ -144,7 +145,10 @@ impl App {
         };
         let was = |r: &Row| r.get::<_, String>(0);
         let sql = format!("UPDATE live_sessions n SET {path} = $2, {bytes} = $3 FROM live_sessions o WHERE n.id = $1 AND o.id = n.id RETURNING o.recording_path");
-        let first = self.db.rows(&sql, &[&x.session, &x.to, &size]).await?.first().map(was).ok_or(crate::Error::Missing)?.is_empty();
+        let Some(first) = self.db.rows(&sql, &[&x.session, &x.to, &size]).await?.first().map(was) else {
+            return Ok(d.delete(&x.to).await?); // somebody has deleted the show while this was going up
+        };
+        let first = first.is_empty();
         self.bus.tell(x.station, "live", &(), false);
         if let Some(l) = self.db.get::<LiveSession>(x.session).await? {
             let waits = self.clean_arrived(&l, x.kind, first).await.noted("a recording was not cleaned").unwrap_or_default();

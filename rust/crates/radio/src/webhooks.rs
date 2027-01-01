@@ -5,14 +5,16 @@ use crate::{App, Result, hash_token, refuse, said};
 use base::i18n;
 use base::note;
 use data::{Show, Time, Webhook};
+use futures_util::{StreamExt, TryStreamExt};
 use regex::Regex;
 use reqwest::Method;
 use reqwest::multipart::{Form, Part};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
-use std::sync::{Arc, LazyLock};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -251,6 +253,8 @@ struct Call<'a> {
     c: &'a BTreeMap<String, String>,
     trigger: &'a str,
     np: &'a NowPlaying,
+    /// The other side may have what was sent, whatever went wrong: a second attempt could make two of it.
+    arrived: AtomicBool,
 }
 
 impl Call<'_> {
@@ -273,7 +277,7 @@ impl Call<'_> {
     }
 
     async fn ask(&self, method: Method, address: &str, body: Sent, auth: Option<String>) -> Result<Vec<u8>> {
-        let mut r = self.app.far(method, address).await?.timeout(Duration::from_secs(15));
+        let mut r = self.app.http.hook(method, address)?.timeout(WAIT);
         if let Some(a) = auth {
             r = r.header("Authorization", a);
         }
@@ -284,7 +288,11 @@ impl Call<'_> {
             Sent::Text(s) => r.header("Content-Type", "text/plain; charset=utf-8").body(s),
             Sent::Raw(b, kind) => r.header("Content-Type", kind).body(b),
         };
-        let r = r.send().await?;
+        let r = r.send().await.inspect_err(|e| {
+            if e.is_timeout() && !e.is_connect() {
+                self.arrived.store(true, Ordering::Relaxed);
+            }
+        })?;
         let code = r.status();
         let b = crate::outside::body(r, 1 << 20).await.unwrap_or_default();
         if code.as_u16() >= 300 {
@@ -315,7 +323,16 @@ impl Call<'_> {
                 let auth = (!self.g("username").is_empty()).then(|| format!("Basic {}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, who)));
                 self.post(self.g("url"), json!({"event": self.trigger, "data": self.np}), auth).await
             }
-            "email" => self.app.send_mail(&self.g("to").split(',').collect::<Vec<_>>(), &self.text("subject"), &self.text("message")).await,
+            "email" => {
+                let to: Vec<_> = self.g("to").split(',').collect();
+                match self.app.mail(&to, &self.text("subject"), &self.text("message"), "").await? {
+                    Some(refused) => {
+                        self.arrived.store(true, Ordering::Relaxed);
+                        Err(refused)
+                    }
+                    None => Ok(()),
+                }
+            }
             "telegram" => {
                 let bot = format!("{}/bot{}", crate::telegram::api(), self.g("token"));
                 if let Some(p) = self.picture() {
@@ -379,12 +396,13 @@ impl Call<'_> {
             // No IP address leaves.
             "ga4" => {
                 let u = with("https://www.google-analytics.com/mp/collect", &[("measurement_id", self.g("measurement_id")), ("api_secret", self.g("api_secret"))]);
-                for l in self.app.hub.clients(self.np.station.id) {
+                let u = &u;
+                several(self.app.hub.clients(self.np.station.id), |l| async move {
                     let id = &hash_token(&format!("{}{}", l.hash, self.app.settings().secret))[..20];
                     let what = json!({"station": self.np.station.short_name, "engagement_time_msec": 60000, "session_id": id});
-                    self.post(&u, json!({"client_id": id, "events": [{"name": "listening", "params": what}]}), None).await?;
-                }
-                Ok(())
+                    self.post(u, json!({"client_id": id, "events": [{"name": "listening", "params": what}]}), None).await
+                })
+                .await
             }
             "matomo" => {
                 let mut all = vec![];
@@ -394,18 +412,77 @@ impl Call<'_> {
                     let q = [("idsite", self.g("site_id")), ("rec", "1"), ("_id", id), ("action_name", &what), ("url", &at), ("ua", &l.agent), ("ping", "1")];
                     all.push(with("", &q));
                 }
-                if all.is_empty() {
-                    return Ok(());
+                // It writes them down one by one, and would not answer in time.
+                for some in all.chunks(200) {
+                    let mut body = json!({"requests": some});
+                    if !self.g("token").is_empty() {
+                        body["token_auth"] = self.g("token").into();
+                    }
+                    self.post(&format!("{}/matomo.php", self.g("url").trim_end_matches('/')), body, None).await?;
                 }
-                let mut body = json!({"requests": all});
-                if !self.g("token").is_empty() {
-                    body["token_auth"] = self.g("token").into();
-                }
-                self.post(&format!("{}/matomo.php", self.g("url").trim_end_matches('/')), body, None).await
+                Ok(())
             }
             _ => Err(said!("unknown_type_of_integration")),
         }
     }
+}
+
+/// How long an answer is waited for.
+const WAIT: Duration = Duration::from_secs(15);
+/// How many messages of an integration leave together: a service that answers slowly, when a thousand listeners come at once, would have a
+/// thousand connections.
+const TOGETHER: usize = 8;
+/// How many wait for their turn, at most.
+const WAITING: usize = 2000;
+
+/// Keeps what each integration has to say from piling up.
+#[derive(Default)]
+pub(crate) struct Turns(Mutex<HashMap<i64, Places>>);
+
+struct Places {
+    free: Arc<tokio::sync::Semaphore>,
+    all: usize,
+}
+
+pub(crate) struct Turn<'a> {
+    turns: &'a Turns,
+    hook: i64,
+    _place: Option<tokio::sync::OwnedSemaphorePermit>,
+}
+
+impl Turns {
+    /// Waits for a place. What is sent every minute does not wait: if the last time is not over yet, the next one will do.
+    pub(crate) async fn take(&self, hook: i64, regular: bool) -> Option<Turn<'_>> {
+        let free = {
+            let mut all = self.0.lock().unwrap();
+            let p = all.entry(hook).or_insert_with(|| Places { free: Arc::new(tokio::sync::Semaphore::new(TOGETHER)), all: 0 });
+            if regular && p.all > 0 || p.all >= WAITING {
+                return None;
+            }
+            p.all += 1;
+            p.free.clone()
+        };
+        let mut turn = Turn { turns: self, hook, _place: None };
+        turn._place = free.acquire_owned().await.ok();
+        Some(turn)
+    }
+}
+
+impl Drop for Turn<'_> {
+    fn drop(&mut self) {
+        let mut all = self.turns.0.lock().unwrap();
+        if let Some(p) = all.get_mut(&self.hook) {
+            p.all -= 1;
+            if p.all == 0 {
+                all.remove(&self.hook);
+            }
+        }
+    }
+}
+
+/// Sends one thing for each listener, a few at a time, and stops at the first that goes wrong.
+async fn several<T, F: Future<Output = Result<()>>>(l: impl IntoIterator<Item = T>, send: impl FnMut(T) -> F) -> Result<()> {
+    futures_util::stream::iter(l).map(send).buffer_unordered(10).try_collect().await
 }
 
 /// An address with its questions.
@@ -438,6 +515,9 @@ impl App {
             };
             let (me, trigger) = (self.arc(), trigger.to_string());
             tokio::spawn(async move {
+                let Some(_turn) = me.turns.take(h.id, trigger == "periodic").await else {
+                    return tracing::warn!(name = h.name, kind = h.r#type, event = trigger, "an integration does not keep up: something was not sent");
+                };
                 if let Err(err) = me.send_hook(&h, t, &trigger, &np).await {
                     tracing::warn!(name = h.name, kind = h.r#type, %err, "integration failed");
                 }
@@ -450,9 +530,9 @@ impl App {
         if let Some(f) = t.fields.iter().find(|f| f.required && h.config.get(f.key).is_none_or(|v| v.is_empty())) {
             refuse!("the_field_name_is_missing", "name" = f.label);
         }
-        let call = Call { app: self, c: &h.config, trigger, np };
+        let call = Call { app: self, c: &h.config, trigger, np, arrived: AtomicBool::new(false) };
         let mut done = call.send(t.r#type).await;
-        if done.is_err() {
+        if done.is_err() && trigger != "periodic" && !call.arrived.load(Ordering::Relaxed) {
             // A second attempt gets over a bad moment.
             tokio::time::sleep(Duration::from_secs(3)).await;
             done = call.send(t.r#type).await;
@@ -482,6 +562,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::AtomicUsize;
 
     #[test]
     fn texts_with_what_is_on_air() {
@@ -493,6 +574,44 @@ mod tests {
             "One {{now.artist}} / Two / Radio / {{what}} / ."
         );
         assert_ne!(render("en", "{{event}}", "silence", &np), "silence");
+    }
+
+    #[tokio::test]
+    async fn one_round_for_each_minute_and_a_few_messages_at_a_time() {
+        let (t, most, now) = (Turns::default(), AtomicUsize::new(0), AtomicUsize::new(0));
+        let one = async || {
+            let Some(_turn) = t.take(7, false).await else { return false };
+            most.fetch_max(now.fetch_add(1, Ordering::Relaxed) + 1, Ordering::Relaxed);
+            tokio::time::sleep(Duration::from_millis(1)).await;
+            now.fetch_sub(1, Ordering::Relaxed);
+            true
+        };
+        let sent = futures_util::future::join_all((0..3000).map(|_| one())).await;
+        assert_eq!((sent.iter().filter(|s| **s).count(), most.load(Ordering::Relaxed)), (WAITING, TOGETHER));
+        assert!(t.0.lock().unwrap().is_empty());
+        let first = t.take(7, true).await;
+        assert!(t.take(7, true).await.is_none(), "two rounds of the same minute together");
+        assert!(t.take(8, true).await.is_some(), "another one has nothing to do with it");
+        drop(first);
+        assert!(t.take(7, true).await.is_some(), "the next minute");
+    }
+
+    #[tokio::test]
+    async fn a_round_is_over_within_the_minute() {
+        let began = std::time::Instant::now();
+        several(0..300, |_| async {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            Ok(())
+        })
+        .await
+        .unwrap();
+        assert!(began.elapsed() < Duration::from_millis(1500), "{:?}", began.elapsed());
+        let n = AtomicUsize::new(0);
+        let no = several(0..300, |_| async {
+            n.fetch_add(1, Ordering::Relaxed);
+            Err(crate::other("no"))
+        });
+        assert!(no.await.is_err() && n.load(Ordering::Relaxed) <= 10, "it insisted {} times", n.load(Ordering::Relaxed));
     }
 
     #[test]

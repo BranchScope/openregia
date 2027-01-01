@@ -191,7 +191,8 @@ pub struct App {
     smart_soon: AtomicU64,
     smarts: tokio::sync::Mutex<()>,
     pub started: Time,
-    on: AtomicBool,    // the stations are being looked after
+    on: AtomicBool, // the stations are being looked after
+    turns: webhooks::Turns,
     going: AtomicBool, // the program is about to end: what a show leaves behind is for the next one
     settings: ArcSwap<Settings>,
     writing: tokio::sync::Mutex<()>, // the settings, one change at a time
@@ -306,6 +307,7 @@ impl App {
             smarts: Default::default(),
             started: Time::now(),
             on: Default::default(),
+            turns: Default::default(),
             going: Default::default(),
             settings: ArcSwap::default(),
             writing: Default::default(),
@@ -465,6 +467,7 @@ impl App {
 
     /// Starts everything.
     pub async fn start(&self) -> Result<()> {
+        let _ = tokio::fs::remove_file(self.path("restore.sql")).await; // before 1.11.7 a restore that was stopped halfway left it here
         rescue::empty(&self.path("tmp"));
         self.load_extensions().await?;
         let ids: Vec<i64> = self.db.list("SELECT id FROM stations ORDER BY id", &[]).await?;

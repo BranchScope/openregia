@@ -98,10 +98,24 @@ pub trait Driver: Send + Sync {
     /// The direct content of a folder.
     async fn list(&self, p: &str) -> Result<Vec<Info>>;
     async fn stat(&self, p: &str) -> Result<Info>;
+    /// Whether something is there. An error means that the storage did not say: it is not the same as no.
+    async fn has(&self, p: &str) -> Result<bool> {
+        match self.stat(p).await {
+            Ok(_) => Ok(true),
+            Err(Fail::Missing) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
     /// Reads from a byte on: all the rest, or only some.
     async fn open(&self, p: &str, from: u64, size: Option<u64>) -> Result<Reader>;
     /// Whoever reads sees either the old file or the new one, never half of it.
     async fn put(&self, p: &str, file: &Path) -> Result<()>;
+    /// The same for a file that nobody needs any more: on the same disk it only changes place.
+    async fn take(&self, p: &str, file: &Path) -> Result<()> {
+        self.put(p, file).await?;
+        let _ = tokio::fs::remove_file(file).await;
+        Ok(())
+    }
     /// A file, or a folder with everything in it.
     async fn delete(&self, p: &str) -> Result<()>;
     async fn rename(&self, from: &str, to: &str) -> Result<()>;
@@ -225,6 +239,12 @@ impl Stores {
         let d = self.build(l)?;
         all.insert(l.id, (key, d.clone()));
         Ok(d)
+    }
+
+    /// For a storage that is not there any more. Its connection closes when nobody uses it.
+    pub fn forget(&self, id: i64) {
+        self.drivers.lock().unwrap().remove(&id);
+        self.mirrors.lock().unwrap().remove(&id);
     }
 
     /// The same storage with its second copy: always the same object as long as neither changes.

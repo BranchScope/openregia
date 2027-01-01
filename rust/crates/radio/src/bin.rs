@@ -121,7 +121,7 @@ impl App {
             if d.stat(&b.bin).await.is_err() {
                 refuse!("name_is_no_longer_in_the_bin", "name" = base_name(&b.path));
             }
-            if d.stat(&b.path).await.is_ok() {
+            if crate::media::has(&d, &b.path).await? {
                 refuse!("name_has_taken_its_place", "name" = base_name(&b.path));
             }
             d.rename(&b.bin, &b.path).await?;

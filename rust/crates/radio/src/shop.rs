@@ -138,7 +138,7 @@ impl App {
         {
             return Ok(m);
         }
-        let to = crate::media::free_name(&self.driver(storage).await?, &to).await;
+        let to = crate::media::free_name(&self.driver(storage).await?, &to).await?;
         self.store_upload(storage, &to, &f.0).await
     }
 }

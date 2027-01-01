@@ -1,6 +1,9 @@
 //! The backups: an archive with the database, the pictures and, on request, all the music.
 
-use crate::{App, Config, Error, Noted, Result, VERSION, hash_token, other, refuse, said, token};
+use crate::trial::gb;
+use crate::vitals::Warning;
+use crate::{App, Config, Error, Noted, Result, Settings, VERSION, hash_token, other, refuse, said, token};
+use base::note;
 use data::{STORE_BACKUP, StorageLocation, Time};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
@@ -29,6 +32,8 @@ pub struct BackupFile {
 const MADE_BY: &str = "OPENREGIA.version";
 const PREFIX: &str = "openregia-";
 const END: &str = ".tar.gz";
+/// Free disk that stays free.
+pub(crate) const ROOM: u64 = 200 << 20;
 /// The folders of our own data that a backup holds.
 const FOLDERS: [&str; 3] = ["art", "branding", "keys"];
 /// The continuous backup, in its storage.
@@ -154,6 +159,16 @@ pub(crate) fn add_folder(a: &mut Archive, from: &Path, name: &str) -> std::io::R
     Ok(())
 }
 
+/// How much the files of a folder weigh.
+fn weight(folder: &Path) -> u64 {
+    let one = |e: std::fs::DirEntry| match e.file_type() {
+        Ok(t) if t.is_dir() => weight(&e.path()),
+        Ok(t) if t.is_file() => e.metadata().map_or(0, |m| m.len()),
+        _ => 0,
+    };
+    std::fs::read_dir(folder).into_iter().flatten().flatten().map(one).sum()
+}
+
 /// Copies the database into a file.
 pub(crate) async fn dump(cfg: &Config, to: &Path) -> Result<()> {
     let mut f = secret_file(to)?;
@@ -181,7 +196,7 @@ impl App {
         };
         let to = self.driver(storage).await?;
         let (name, tmp) = self.archive(media, self.settings().backup_encrypt).await?;
-        let sent = to.put(&name, &tmp).await;
+        let sent = to.take(&name, &tmp).await; // on the same disk a copy would need as much room again
         let _ = tokio::fs::remove_file(&tmp).await;
         sent?;
         Ok(name)
@@ -205,18 +220,37 @@ impl App {
         Ok(name)
     }
 
+    /// The storages that a whole backup takes with it.
+    async fn on_this_disk(&self) -> Result<Vec<(PathBuf, String)>> {
+        let l = self.db.all::<StorageLocation>("WHERE adapter = 'local' AND type <> $1 ORDER BY id", &[&STORE_BACKUP]).await?;
+        let inside = |l: StorageLocation| Path::new(&l.path).strip_prefix(&self.cfg.data).ok().map(|r| (l.path.clone().into(), r.to_string_lossy().into_owned()));
+        Ok(l.into_iter().filter_map(inside).collect())
+    }
+
+    /// Refuses a backup that would not fit. It is made on this disk, and the database is there in plain text too, for a while: a disk that
+    /// gets full stops the database, and the station with it.
+    async fn room_for(&self, media: bool, folders: &[(PathBuf, String)]) -> Result<()> {
+        let sql = "SELECT coalesce(sum(pg_table_size(oid)), 0)::bigint FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace";
+        let mut need = self.db.value::<i64>(sql, &[]).await? as u64;
+        if media {
+            let all: Vec<PathBuf> = folders.iter().map(|f| f.0.clone()).collect();
+            need += tokio::task::spawn_blocking(move || all.iter().map(|f| weight(f)).sum::<u64>()).await.map_err(other)?;
+        }
+        if !self.has_room(need) {
+            refuse!("making_a_backup_needs_n_gb", "need" = gb(need + ROOM), "free" = gb(self.free_disk()));
+        }
+        Ok(())
+    }
+
     /// The secrets in the database are always sealed; `encrypt` closes the whole file too, and then its name ends with .age.
     pub(crate) async fn archive(&self, media: bool, encrypt: bool) -> Result<(String, PathBuf)> {
         let ways = if encrypt { Some(self.ways().await) } else { None };
         let mut folders: Vec<(PathBuf, String)> = FOLDERS.iter().map(|d| (self.path(d), d.to_string())).collect();
         if media {
-            for l in self.db.all::<StorageLocation>("WHERE adapter = 'local' AND type <> $1 ORDER BY id", &[&STORE_BACKUP]).await? {
-                if let Ok(rel) = Path::new(&l.path).strip_prefix(&self.cfg.data) {
-                    folders.push((l.path.clone().into(), rel.to_string_lossy().into_owned()));
-                }
-            }
+            folders.extend(self.on_this_disk().await?);
             folders.push((self.path("tv"), "tv".into()));
         }
+        self.room_for(media, &folders).await?;
         let (sql, tmp) = (self.tmp(".sql"), self.tmp(END));
         let made = async {
             dump(&self.cfg, &sql).await?;
@@ -267,16 +301,14 @@ impl App {
         Ok(out)
     }
 
-    /// Every minute: makes the one of the day when its time comes. If the server was off at that time, as soon as possible.
+    /// Every minute: makes the one of the day when its time comes.
     pub(crate) async fn scheduled_backup(&self) -> Result<()> {
         let s = self.settings();
-        if !s.backup_enabled || self.started.ago() < 120.0 {
+        if self.started.ago() < 120.0 {
             return Ok(());
         }
         let now = Time::now();
-        let zone = jiff::tz::TimeZone::system();
-        let due = base::schedule::moment(now.at(&zone).date(), s.backup_time, &zone);
-        if now < due || s.backup_last.is_some_and(|t| t >= due) {
+        if !due(&s, now, &jiff::tz::TimeZone::system()) {
             return Ok(());
         }
         let made = self.backup(s.backup_storage_id, s.backup_media).await;
@@ -298,6 +330,32 @@ impl App {
             }
         }
         Ok(())
+    }
+}
+
+/// Whether the backup of today is still to be made. If the server was off at the planned time, it is made as soon as possible. If it failed
+/// it is tried again every hour, for a while: a storage that is down for ten minutes is not worth a day.
+fn due(s: &Settings, now: Time, zone: &jiff::tz::TimeZone) -> bool {
+    let due = base::schedule::moment(now.at(zone).date(), s.backup_time, zone);
+    if !s.backup_enabled || now < due {
+        return false;
+    }
+    match s.backup_last {
+        Some(last) if last >= due => !s.backup_last_error.is_empty() && now.since(last) >= 3600.0 && now.since(due) < 5.0 * 3600.0,
+        _ => true,
+    }
+}
+
+impl App {
+    /// For who looks after the server, until a backup goes well.
+    pub(crate) fn backup_trouble(&self) -> Option<Warning> {
+        let s = self.settings();
+        let warn = |id, text: &str, e: &String| Some(Warning { id, text: note(text, &[("error", e)]), advice: note("check_the_storage_and_make_one_by_hand", &[]) });
+        if s.backup_enabled && !s.backup_last_error.is_empty() {
+            return warn("backup", "the_last_automatic_backup_failed_error", &s.backup_last_error);
+        }
+        let m = self.moments_state().filter(|m| s.backup_continuous && m.stuck())?;
+        warn("moments", "the_continuous_backup_is_stuck", &m.error)
     }
 }
 
@@ -432,6 +490,8 @@ pub fn restore(cfg: &Config, file: &Path, who: &mut Asker) -> Result<()> {
     if std::fs::metadata(file)?.len() < 4 << 30 {
         check(cfg, file, who)?; // with all the music it would take too long
     }
+    let tmp = cfg.data.join("tmp"); // emptied at every start: a restore that is stopped halfway leaves nothing behind
+    std::fs::create_dir_all(&tmp)?;
     let mut tar = tar::Archive::new(GzDecoder::new(open_backup(cfg, file, who)?));
     let (mut done, mut changes) = (false, None);
     for f in tar.entries().map_err(|_| said!("the_file_isnt_an_openregia_backup"))? {
@@ -443,7 +503,7 @@ pub fn restore(cfg: &Config, file: &Path, who: &mut Asker) -> Result<()> {
         match name.to_str() {
             // What came after the copy: see `moments`.
             Some("changes.jsonl") => {
-                let p = Gone(cfg.data.join("restore.jsonl"));
+                let p = Gone(tmp.join("restore.jsonl"));
                 std::io::copy(&mut f, &mut secret_file(&p.0)?)?;
                 changes = Some(p);
             }
@@ -452,7 +512,7 @@ pub fn restore(cfg: &Config, file: &Path, who: &mut Asker) -> Result<()> {
                 if let Some(v) = by.filter(|v| crate::newer(v, VERSION)) {
                     refuse!("this_backup_is_of_a_newer_version", "version" = v, "here" = VERSION); // nothing has been touched yet: the database comes first
                 }
-                let p = Gone(cfg.data.join("restore.sql"));
+                let p = Gone(tmp.join("restore.sql"));
                 only_sql(secret_file(&p.0)?, &mut f, |_| {})?;
                 let out = Command::new("psql")
                     .args(["-v", "ON_ERROR_STOP=1", "--single-transaction", "-q", "-f"])
@@ -489,6 +549,26 @@ pub fn restore(cfg: &Config, file: &Path, who: &mut Asker) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn when_the_backup_is_due() {
+        let zone = jiff::tz::TimeZone::UTC;
+        let at = |day: i8, h: i8, m: i8| Time::from(&jiff::civil::date(2026, 12, day).at(h, m, 0, 0).in_tz("UTC").unwrap());
+        for (now, last, error, yes) in [
+            (at(5, 2, 59), Some(at(4, 3, 0)), "", false),
+            (at(5, 3, 0), Some(at(4, 3, 0)), "", true),
+            (at(5, 3, 1), Some(at(5, 3, 0)), "", false),
+            (at(5, 21, 0), Some(at(4, 3, 0)), "", true), // the server was off
+            (at(5, 21, 0), None, "", true),
+            (at(5, 3, 30), Some(at(5, 3, 0)), "down", false),
+            (at(5, 4, 0), Some(at(5, 3, 0)), "down", true),
+            (at(5, 9, 0), Some(at(5, 7, 30)), "down", false), // in the morning somebody looks at it
+        ] {
+            let s = Settings { backup_enabled: true, backup_time: 300, backup_last: last, backup_last_error: error.into(), ..Default::default() };
+            assert_eq!(due(&s, now, &zone), yes, "{now} {last:?} {error}");
+            assert!(!due(&Settings { backup_enabled: false, ..s }, now, &zone));
+        }
+    }
 
     #[test]
     fn names_and_places() {
