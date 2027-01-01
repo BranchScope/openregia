@@ -151,6 +151,7 @@ func deleteUser(c *Ctx) error {
 	if err := c.DB.Select("Roles").Delete(u).Error; err != nil {
 		return err
 	}
+	c.App.DropPractices("user_id = ?", u.ID)
 	offAir(c)
 	c.Audit("delete", "user", u.ID, u.Email, nil)
 	return c.OK()

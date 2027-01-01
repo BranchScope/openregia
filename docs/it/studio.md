@@ -37,6 +37,28 @@ Quante volte ci prende il suono: l'abbiamo misurato su 600 canzoni fatte da un p
 
 Ascolta un brano alla volta, con la priorità più bassa, e aspetta quando il processore è occupato. Lo stesso punto può usarlo lo [speaker automatico](between-the-songs.md#speaker-automatico).
 
+## Lo studio di prova
+
+Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.
+
+1. Metti dei brani sui deck e premi **Inizia la prova**. Fai la tua diretta come se fosse vera, per due ore al massimo. Resta su quella pagina fino alla fine: se la lasci, la prova si perde.
+2. Premi **Finisci e riascolta**. La registrazione va al server, che la misura con la priorità più bassa.
+3. Il resoconto si apre da solo. Riascolti la prova sopra un disegno della tua voce e della musica, con un puntino dove c'è qualcosa da risentire. Premi un orario e parte da lì.
+
+Cosa cerca il resoconto:
+
+- **Hai parlato sopra il canto**: da quale secondo, e per quanto. Gli serve il punto in cui comincia il canto, quindi dice quanti brani non ce l'avevano. Dove il canto si interrompe a metà canzone non lo sa nessuno: lì giudichi tu. Gli ultimi 30 secondi di un brano non contano, perché sono fatti per parlarci sopra.
+- **La tua voce era troppo bassa**, o **troppo forte**, e di quanti dB. Tra −27 e −12 dB va bene.
+- **La musica copriva la tua voce**: era meno di 4 dB sotto.
+- **Non si sentiva niente**: più di due secondi e mezzo di silenzio tra il primo suono e l'ultimo.
+- **Ti sei fermato appena prima del canto**: meno di tre secondi prima. Questo è un complimento.
+
+**Chi può fare pratica.** Chi usa lo Studio può già. Per chi non deve ancora andare in diretta, crea in **Utenti e ruoli** un ruolo con il solo permesso **Fare pratica nello studio, dove nessuno ti sente**: vede la radio e lo studio di prova, e ogni porta che manda in onda resta chiusa. Serve un account: i DJ che entrano dalla pagina dello studio, con un nome utente tutto loro, per ora non hanno le prove.
+
+**Chi la sente.** Chi l'ha fatta, e chi può **Gestire i DJ**: trova le prove di tutti nella stessa pagina e può lasciare una nota sotto ognuna. Nessun altro, nemmeno chi gestisce la musica. Di una prova il server tiene la registrazione, il nome di chi l'ha fatta, i brani e il resoconto, per 30 giorni; ogni persona può tenerne 30. Eliminarla, o eliminare l'account di quella persona, elimina la registrazione per sempre. I backup non contengono le registrazioni.
+
+Se sei in onda in un'altra finestra dello stesso browser, la prova non comincia. Se vai in onda mentre fai la prova, si ferma.
+
 ## Messaggi vocali degli ascoltatori
 
 Dalla pagina pubblica si può lasciare un messaggio fino a un minuto, accanto a quelli scritti. Si accende in **Impostazioni > Cosa possono fare gli ascoltatori**: **Scrivere allo studio**, poi **Anche messaggi vocali**. All'inizio è spento.

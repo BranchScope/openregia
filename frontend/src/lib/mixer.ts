@@ -90,7 +90,7 @@ const PATIENCE = 120_000 // how long a dropped live show tries to come back
 const SHORT = 60 // seconds: up to here a jingle waits in memory, and starts the moment the button is pressed
 
 export const mixerSupported = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
-const mime = () => ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
+export const mime = () => ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
 
 /** The seconds of reserve that this device was given. Phones have some from the start: their line is the one that drops. */
 export function lineHeld() {
@@ -100,6 +100,10 @@ export function lineHeld() {
 
 /** The desk open in this page, for what is outside of it. */
 export const desk: { mixer: Mixer | null } = { mixer: null }
+
+/** Here the windows of this browser say that one of them is on air: nobody practices beside their own live show. */
+const windows = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('openregia-air')
+if (windows) windows.onmessage = (e) => e.data === 'who' && desk.mixer?.onAir && windows.postMessage('me')
 
 export class Mixer implements Table {
   ctx = new AudioContext({ latencyHint: 'interactive' })
@@ -114,6 +118,8 @@ export class Mixer implements Table {
   talk = false
   vol: Record<Channel, number> = { mic: 1, a: 1, b: 1 }
   onchange = () => {}
+  /** The desk of the practice studio: whatever asks for it, it does not go on air. */
+  practice = false
   readonly deck: Record<Side, DeckState> = { a: { list: [], cur: null, auto: true }, b: { list: [], cur: null, auto: true } }
 
   private bus = this.ctx.createGain() // everything that goes on air
@@ -206,6 +212,12 @@ export class Mixer implements Table {
   /** Everything that goes on air. */
   get air() {
     return this.dest.stream
+  }
+  /** The voice of the host as it is in there, without the rest. */
+  spoken(): MediaStream {
+    const to = new MediaStreamAudioDestinationNode(this.ctx, { channelCount: 1 })
+    this.gains.mic.connect(to)
+    return to.stream
   }
   /** Whether somebody is talking to the listeners. */
   voices() {
@@ -565,6 +577,7 @@ export class Mixer implements Table {
     this.say({ type: 'after', after: on ? 'resume' : 'next' })
   }
   async live(url: string, user = '', password = '') {
+    if (this.practice) return
     await this.ctx.resume()
     this.since = this.lost = 0
     this.said = { artist: '', title: this.named }
@@ -787,6 +800,7 @@ export class Mixer implements Table {
   private set(s: MixState, error = '') {
     this.state = s
     this.error = error
+    if (s === 'live') windows?.postMessage('me')
     this.onchange()
   }
   close() {

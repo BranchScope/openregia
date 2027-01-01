@@ -61,6 +61,7 @@ func (a *App) runScheduler() {
 		{10, 8, guard("doubles", a.resumeDoubles)},
 		{10, 9, guard("x-rays", a.resumeXrays)},
 		{10, 4, guard("missing details", a.resumeDetails)},
+		{10, 7, guard("practices", a.measurePractices)},
 		{10, 9, guard("where the singing starts", a.resumeSinging)},
 		{60, 2, guard("updates", a.checkUpdates)},
 		{5, 1, guard("page of the month", a.PostMonths)},
@@ -81,6 +82,7 @@ func (a *App) runScheduler() {
 		go a.resumeXrays()
 		go a.resumeDetails()
 		go a.resumeSinging()
+		go a.measurePractices()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer minute.Stop()
@@ -190,6 +192,7 @@ func (a *App) cleanup() {
 	a.DB.Where("moment < ?", now.AddDate(-2, 0, 0)).Delete(&model.ViewerSample{})
 	a.cleanMessages(now.AddDate(0, 0, -30))
 	a.tendAuditions()
+	a.tendPractices()
 	a.DB.Where("until < ?", now.AddDate(0, -2, 0)).Delete(&model.Shift{})
 	a.DB.Where("created_at < ?", now.AddDate(0, -12, 0)).Delete(&model.AuditLog{})
 	for _, e := range a.Engines() {

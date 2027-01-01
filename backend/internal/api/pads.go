@@ -66,7 +66,7 @@ func padSign(st *model.Station, id uint, until string) string {
 func (s *Server) padRoutes() {
 	register(s, pads)
 	s.handle("PUT", station+"/pads/order", "station:studio", "reorder_the_buttons", orderPads)
-	s.handle("GET", station+"/studio/pads", "station:studio", "jingles_ready_to_play", func(c *Ctx) error { return c.JSON(c.padViews(false)) })
+	s.handle("GET", station+"/studio/pads", "station:practice", "jingles_ready_to_play", func(c *Ctx) error { return c.JSON(c.padViews(false)) })
 	s.handle("POST", "/api/public/{station}/studio/pads", "public", "jingles_ready_to_play_with_dj", s.djPads)
 	s.handle("GET", "/api/public/{station}/studio/pads/{id}/{until}/{sign}", "public", "sound_of_a_jingle_button", padAudio)
 }

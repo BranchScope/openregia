@@ -137,6 +137,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	for i := range messages {
 		a.DropMessage(&messages[i])
 	}
+	a.DropPractices("station_id = ?", id)
 	a.DB.Model(&model.TelegramChat{}).Where("station_id = ?", id).Update("station_id", 0)
 	a.DB.Model(&model.Podcast{}).Where("station_id = ?", id).Pluck("id", &pods)
 	if len(pods) > 0 {

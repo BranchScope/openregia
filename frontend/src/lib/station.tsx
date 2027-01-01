@@ -63,6 +63,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
         clips: () => again('clips'),
         automations: () => again('automations'),
         rundown: () => again('rundowns'),
+        practice: () => again('practices'),
         gifts: () => again('goals', 'gifts'),
         shifts: () => again('shifts', 'calendar'),
       },

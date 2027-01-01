@@ -37,6 +37,28 @@ How often the sound is right: we measured it on 600 songs made by a program, 516
 
 It listens to one track at a time, with the lowest priority, and waits while the processor is busy. The [automatic host](between-the-songs.md#automatic-host) can use the same point.
 
+## The practice studio
+
+From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.
+
+1. Put some tracks on the decks and press **Start the practice**. Do your show as if it were real, for two hours at most. Stay on that page until the end: leaving it throws the practice away.
+2. Press **Finish and listen**. The recording goes to the server, which measures it at the lowest priority.
+3. The report opens by itself. You hear the practice again over a picture of your voice and of the music, with a dot wherever something is worth hearing. Press a time and it plays from there.
+
+What the report looks for:
+
+- **You talked over the singing**: from which second, and for how long. It needs the point where the singing starts, so it says how many tracks did not have one. Nobody knows where the singing stops for a while in the middle of a song: there you have to judge. The last 30 seconds of a track are not counted, because they are there to be talked over.
+- **Your voice was too low**, or **too loud**, and by how many dB. Between −27 and −12 dB it is fine.
+- **The music covered your voice**: it was less than 4 dB under it.
+- **Nothing was heard**: more than two and a half seconds of silence between the first sound and the last.
+- **You stopped right before the singing**: less than three seconds before. That one is a compliment.
+
+**Who can practice.** Whoever uses the Studio already can. For somebody who must not go live yet, make a role under **Users and roles** with only **Practice in the studio, where nobody hears you**: they see the station and the practice studio, and every door that leads on air stays closed to them. It takes an account: the DJs who come in from the page of the studio, with a user name of their own, have no practice yet.
+
+**Who hears it.** Who made it, and who can **Manage DJs**: they find everybody's practices on the same page and can leave a note under each one. Nobody else, not even who manages the music. Of a practice the server keeps the recording, the name of who made it, the tracks and the report, for 30 days; each person can keep 30. Deleting it, or deleting the account of that person, deletes the recording for good. Backups do not contain the recordings.
+
+If you are on air in another window of the same browser, the practice does not start. If you go on air while you practice, it stops.
+
 ## Voice messages from listeners
 
 People can leave a message of up to a minute from the public page, next to the written ones. Turn it on under **Settings > What listeners can do**: **Write to the studio**, then **Voice messages too**. It is off to begin with.
