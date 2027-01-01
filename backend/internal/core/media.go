@@ -362,7 +362,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	m.Year = Clip(m.Year, 4)
 	m.Label, m.Composer = firstTag(t, "publisher", "label", "organization", "tpub"), firstTag(t, "composer", "tcom")
 	for k, v := range t {
-		if strings.HasPrefix(k, "lyrics") || k == "unsyncedlyrics" || k == "uslt" {
+		if audio.IsWords(k) {
 			m.Lyrics = Clean(v)
 		}
 	}
@@ -587,7 +587,7 @@ func (a *App) StoreUpload(storageID uint, dst, tmp string) (*model.Media, error)
 	return m, err
 }
 
-// SaveTags writes the details edited in the management area back to the file.
+// SaveTags writes the details edited in the management area back to the file. With the cover, also when it has just been taken away.
 func (a *App) SaveTags(m *model.Media, withArt bool) error {
 	if m.HasVideo { // rewriting a video would be slow, and its picture is not a cover
 		return nil
@@ -607,19 +607,17 @@ func (a *App) SaveTags(m *model.Media, withArt bool) error {
 	if len(m.Artists) > 1 || len(withGuests(SplitArtists(m.Artist), m.Title)) != len(m.Artists) { // also a single one, when it looks like there are more
 		tags["ARTISTS"] = strings.Join(m.Artists, ";")
 	}
-	if m.ISRC != "" {
+	tags["lyrics"] = m.Lyrics
+	if strings.ToLower(path.Ext(m.Path)) == ".mp3" {
 		tags["TSRC"] = m.ISRC
-		if ext := strings.ToLower(path.Ext(m.Path)); ext != ".mp3" {
-			delete(tags, "TSRC")
-			tags["ISRC"] = m.ISRC
-		}
-	}
-	if m.Lyrics != "" {
-		tags["lyrics"] = m.Lyrics
+	} else {
+		tags["ISRC"] = m.ISRC
 	}
 	art := ""
 	if withArt && m.ArtAt > 0 {
 		art = a.MediaArt(m)
+	} else if withArt {
+		art = audio.NoCover
 	}
 	if err := audio.WriteTags(src, tmp, tags, art); err != nil {
 		return err

@@ -2,7 +2,6 @@ package api
 
 import (
 	"cmp"
-	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -263,7 +262,7 @@ func removeBrandImage(c *Ctx) error {
 	if _, ok := brandFiles[k]; !ok {
 		return errNotFound
 	}
-	os.Remove(c.brandPath(k))
+	c.App.DiscardLocal(c.brandPath(k))
 	return c.setBrand(k, "")
 }
 
@@ -341,6 +340,7 @@ func (c *Ctx) setBrand(kind, v string) error {
 	if err := c.DB.Model(st).Select("Branding").Updates(st).Error; err != nil {
 		return err
 	}
+	c.newPicture("station", st.ID, st.Name, v != "")
 	c.App.Engine(st.ID).Reload()
 	return c.JSON(st.Branding)
 }

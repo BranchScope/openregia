@@ -172,8 +172,9 @@ function Cover({ m, again }: { m: Media; again: () => void }) {
                 variant="danger"
                 icon={<Trash2 className="size-4" />}
                 onClick={async () => {
-                  await api.del(`${s.base}/media/${m.id}/art`)
+                  const r: any = await api.del(`${s.base}/media/${m.id}/art`)
                   setAt(0)
+                  if (r.warning) toast(r.warning, 'error')
                   again()
                 }}
               >

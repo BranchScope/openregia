@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"math"
-	"os"
 	"path"
 	"slices"
 	"strings"
@@ -240,6 +239,7 @@ func uploadCover(c *Ctx) error {
 	}
 	m.ArtAt = time.Now().Unix()
 	c.DB.Model(m).Update("art_at", m.ArtAt)
+	c.newPicture("track", m.ID, cmp.Or(m.Title, m.Path), true)
 	return c.JSON(map[string]any{"art_updated_at": m.ArtAt, "warning": c.writeTags(m, true)})
 }
 
@@ -248,9 +248,18 @@ func removeCover(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	os.Remove(c.App.MediaArt(m))
-	c.DB.Model(m).Update("art_at", 0)
-	return c.OK()
+	c.App.DiscardLocal(c.App.MediaArt(m)) // an undo finds it again
+	m.ArtAt = 0
+	if err := c.DB.Model(m).Update("art_at", 0).Error; err != nil {
+		return err
+	}
+	c.newPicture("track", m.ID, cmp.Or(m.Title, m.Path), false)
+	return c.JSON(map[string]any{"ok": true, "warning": c.writeTags(m, true)})
+}
+
+// newPicture puts a cover, a photo or a logo in the activity, where it can be taken back.
+func (c *Ctx) newPicture(class string, id uint, name string, there bool) {
+	c.Audit("update", class, id, name, map[string]any{"cover": there})
 }
 
 func waveform(c *Ctx) error {

@@ -129,6 +129,7 @@ func uploadPodcastArt(c *Ctx, p *model.Podcast) error {
 		return err
 	}
 	c.DB.Model(p).Update("art_at", time.Now().Unix())
+	c.newPicture("podcast", p.ID, p.Title, true)
 	return c.OK()
 }
 
@@ -217,7 +218,7 @@ func uploadEpisodeArt(c *Ctx, p *model.Podcast) error {
 		return err
 	}
 	c.DB.Model(e).Update("art_at", time.Now().Unix())
-	c.Audit("edit", "episode", e.ID, e.Title, nil)
+	c.newPicture("episode", e.ID, e.Title, true)
 	return c.OK()
 }
 

@@ -106,6 +106,7 @@ func uploadStreamerArt(c *Ctx) error {
 		return err
 	}
 	c.DB.Model(d).Update("art_at", time.Now().Unix())
+	c.newPicture("dj", d.ID, d.Name(), true)
 	return c.OK()
 }
 

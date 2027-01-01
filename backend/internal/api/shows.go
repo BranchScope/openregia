@@ -136,6 +136,7 @@ func uploadShowArt(c *Ctx) error {
 		return err
 	}
 	c.DB.Model(m).Update("art_at", time.Now().Unix())
+	c.newPicture("show", m.ID, m.Name, true)
 	return c.OK()
 }
 
