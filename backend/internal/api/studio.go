@@ -369,7 +369,9 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 	defer cancel()
 	if !hi.Late {
 		go func() { // it goes on after this connection: the next one finds it on air
+			mine := false // the connections after the first one find it on air, and come back from here at once
 			_ = l.Air(func(x *core.Live) {
+				mine = true
 				s.rooms.onAir(d.ID)
 				after := "resume"
 				if !x.Resumes() {
@@ -377,7 +379,9 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 				}
 				_ = tell(ctx, ws, map[string]string{"type": "ready", "after": after})
 			})
-			s.rooms.offAir(d.ID)
+			if mine {
+				s.rooms.offAir(d.ID)
+			}
 		}()
 	}
 	go func() {
