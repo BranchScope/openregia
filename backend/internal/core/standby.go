@@ -549,8 +549,11 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 
 // restoreLive replaces the database while the server is running. No station is on air here.
 func (a *App) restoreLive(file string) error {
-	var sessions []model.Session // whoever is looking at this server stays signed in
-	a.DB.Find(&sessions)
+	var sessions []struct { // whoever is looking at this server stays signed in
+		model.Session
+		Email string
+	}
+	a.DB.Raw("SELECT s.*, u.email FROM sessions s JOIN users u ON u.id = s.user_id").Scan(&sessions)
 	db, err := a.DB.DB()
 	if err != nil {
 		return err
@@ -560,8 +563,10 @@ func (a *App) restoreLive(file string) error {
 	}
 	db.SetMaxIdleConns(0) // open connections remember the old tables
 	db.SetMaxIdleConns(10)
-	for _, s := range sessions {
-		a.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&s)
+	for _, s := range sessions { // the same number can be another person over there
+		if a.DB.Model(&model.User{}).Select("id").Where("email = ?", s.Email).Scan(&s.UserID).RowsAffected == 1 {
+			a.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&s.Session)
+		}
 	}
 	if err := a.loadSettings(); err != nil {
 		return err
