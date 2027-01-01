@@ -157,6 +157,7 @@ type appState struct {
 	lines     lines
 	quick     quick
 	leaving   leaving
+	cut       []cutFile
 	doors     atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
 	stored    map[string]*comeback        // what people are hearing since OpenRegia left
 	Started   time.Time
@@ -326,7 +327,7 @@ func (a *App) seed() error {
 		a.DB.Create(&model.StorageLocation{Type: model.StoreBackup, Name: i18n.Note("local_backups"), Adapter: "local", Path: a.Path("backups")})
 	}
 	a.closeOpen()
-	os.RemoveAll(a.Path("tmp"))
+	a.emptyTmp()
 	return os.MkdirAll(a.Path("tmp"), 0o755)
 }
 

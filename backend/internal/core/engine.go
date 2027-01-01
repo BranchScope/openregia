@@ -96,6 +96,7 @@ type Engine struct {
 	videoOff  time.Time     // last moment the station was running
 	probed    probed
 	show      *filming     // the video of the live show in progress, when it is kept
+	keeping   sync.Mutex   // one video of a show at a time goes to the storage
 	watchers  atomic.Int64 // people whose device draws the video: see Watch
 	wholes    atomic.Int64 // those among them who cannot show a camera
 	watchedAt atomic.Int64 // when the last one left, in milliseconds

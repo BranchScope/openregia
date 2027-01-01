@@ -566,7 +566,7 @@ func (r *rooms) onAir(dj uint) {
 		if x.dj != dj || x.hall == nil || x.tape != nil || l == nil || l.StreamerID != dj || !e.Station().Broadcast.RecordVoices {
 			continue
 		}
-		if dir, err := os.MkdirTemp(r.app.Path("tmp"), "voices-"); err == nil {
+		if dir, err := os.MkdirTemp(r.app.Path("tmp"), "voices-"+itoa(l.SessionID)+"-"); err == nil {
 			x.tape = x.hall.Record(dir, l.Started, l.SessionID)
 		}
 	}
@@ -579,7 +579,10 @@ func (r *rooms) offAir(dj uint) {
 		if x.dj == dj && x.tape != nil {
 			t, h, e := x.tape, x.hall, r.app.Engine(x.station)
 			x.tape = nil
-			go func() { e.KeepVoices(t.Session, t.Dir, h.Stop(t)) }()
+			go func() {
+				h.Stop(t)
+				e.KeepVoices(t.Session)
+			}()
 		}
 	}
 }

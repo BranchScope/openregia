@@ -597,15 +597,14 @@ func (l *Line) finish() error {
 	if now.Session == 0 || a.DB.First(&sess, now.Session).Error != nil {
 		return nil
 	}
-	st := l.e.Station()
-	go l.e.safely(func() { l.e.keepShow(&sess, l.dj, st) }) // if the show ended during a break, nobody else did it
+	go l.e.safely(func() { l.e.keepShow(&sess, l.dj) }) // if the show ended during a break, nobody else did it
 	if !now.Keep || now.Saved >= now.Have {
 		return nil
 	}
 	if now.Saved > 0 && sess.RecordingPath == "" && !a.waits(sess.ID, "recording") { // somebody has deleted it in the meantime
 		return nil
 	}
-	out := a.Path("tmp", "rec-"+Token(8)+".mp3")
+	out := a.Path("tmp", "line-"+Token(8)+".mp3")
 	ctx, cancel := context.WithTimeout(a.ctx, 2*time.Hour)
 	defer cancel()
 	enc := exec.CommandContext(ctx, "nice", "-n", "10", "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-f", "mp3", "-y", out)

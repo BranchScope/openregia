@@ -3,9 +3,10 @@ package rtc
 import (
 	"bufio"
 	"encoding/binary"
+	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,7 +33,6 @@ type Voice struct {
 }
 
 type voice struct {
-	name  string
 	path  string
 	do    chan *rtp.Packet
 	done  chan struct{}
@@ -47,8 +47,8 @@ func (h *Hall) Record(dir string, begun time.Time, session uint) *Tape {
 	return t
 }
 
-// Stop ends the recording and says which files there are.
-func (h *Hall) Stop(t *Tape) (out []Voice) {
+// Stop ends the recording.
+func (h *Hall) Stop(t *Tape) {
 	h.tape.CompareAndSwap(t, nil)
 	t.mu.Lock()
 	t.over = true
@@ -57,7 +57,16 @@ func (h *Hall) Stop(t *Tape) (out []Voice) {
 	for _, v := range list {
 		close(v.do)
 		<-v.done
-		out = append(out, Voice{v.name, v.path})
+	}
+}
+
+// Found are the voices in the folder of a tape, even if nobody had the time to stop it.
+func Found(dir string) (out []Voice) {
+	l, _ := os.ReadDir(dir)
+	for _, f := range l {
+		if _, name, ok := strings.Cut(strings.TrimSuffix(f.Name(), filepath.Ext(f.Name())), " "); ok {
+			out = append(out, Voice{name, filepath.Join(dir, f.Name())})
+		}
 	}
 	return out
 }
@@ -87,7 +96,13 @@ func (t *Tape) put(o *source, p *rtp.Packet, mime string, rate uint32) {
 }
 
 func (t *Tape) open(n int, name, mime string, rate uint32) *voice {
-	v := &voice{name: name, do: make(chan *rtp.Packet, 500), done: make(chan struct{}), path: filepath.Join(t.Dir, strconv.Itoa(n))}
+	safe := strings.Map(func(r rune) rune {
+		if r < 32 || r == '/' || r == '\\' {
+			return '_'
+		}
+		return r
+	}, name[:min(len(name), 200)])
+	v := &voice{do: make(chan *rtp.Packet, 500), done: make(chan struct{}), path: filepath.Join(t.Dir, fmt.Sprintf("%02d %s", n, safe))}
 	var err error
 	if mime == "audio/opus" {
 		v.path += ".ogg"
@@ -224,7 +239,7 @@ func (v *voice) phone(alaw bool) error {
 		return binary.LittleEndian.AppendUint32(b, n)
 	}
 	w := bufio.NewWriterSize(f, 16<<10)
-	_, _ = w.Write(head(0))
+	_, _ = w.Write(head(1 << 30)) // if nobody comes to write the true length, who reads it goes on to the end
 	n := uint32(0)
 	hush := make([]byte, 160)
 	for i := range hush {

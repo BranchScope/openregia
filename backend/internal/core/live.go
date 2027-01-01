@@ -272,7 +272,7 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 	l.SessionID = sess.ID
 	var rec *recorder
 	if l.Recording && line == nil {
-		if f, err := os.CreateTemp(e.app.Path("tmp"), "rec-*."+liveExt(ctype)); err != nil {
+		if f, err := os.CreateTemp(e.app.Path("tmp"), fmt.Sprintf("rec-%d-*.%s", sess.ID, liveExt(ctype))); err != nil {
 			slog.Error("recording not started", "err", err)
 			l.Recording = false
 		} else {
@@ -282,8 +282,8 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 	e.logf("Live: %s connected (%s)", l.Name, client)
 	e.SetLiveTitle(l, "")
 	go e.app.Fire(e.id, "live_connect", nil)
+	go e.safely(func() { e.filmShow(sess) })
 	if !goesOn {
-		go e.safely(func() { e.filmShow(sess) })
 		go e.alertLive(s.ID)
 	}
 	if ready != nil {
@@ -357,7 +357,7 @@ loop:
 	now := time.Now()
 	e.app.DB.Model(sess).Update("ended_at", now)
 	if line == nil || line.over() {
-		go e.safely(func() { e.keepShow(sess, s, st) })
+		go e.safely(func() { e.keepShow(sess, s) })
 	}
 	e.logf("Live: %s %s", l.Name, reason)
 	e.app.Bus.Publish(e.id, "live", nil, false)

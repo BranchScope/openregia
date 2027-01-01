@@ -2,10 +2,12 @@ package core
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -32,14 +34,17 @@ const roomLeft = 3 << 30 // bytes: below this the music needs the disk more
 // filmShow starts keeping the video of a live show, when the station wants it.
 func (e *Engine) filmShow(sess *model.LiveSession) {
 	st := e.Station()
-	if !st.Video.KeepShows {
+	e.vmu.Lock()
+	going := e.show != nil && e.show.sess.ID == sess.ID // the line of the DJ has dropped, and is back
+	e.vmu.Unlock()
+	if !st.Video.KeepShows || going {
 		return
 	}
 	if d, err := disk.Usage(e.app.Cfg.DataDir); err == nil && d.Free < roomLeft {
 		slog.Warn("video of the show not kept: the disk is almost full", "station", e.id)
 		return
 	}
-	f := &filming{sess: sess, file: e.app.Path("tmp", "show-"+utoa(sess.ID)+"-"+Token(4)+".mkv")}
+	f := &filming{sess: sess, file: e.app.Path("tmp", fmt.Sprintf("show-%d-%d.mkv", sess.ID, time.Now().UnixNano()))}
 	e.vmu.Lock()
 	f.quality = lightQuality(st.Video.ShowQuality, e.pace(showVideo, st.Video.ShowFrames))
 	var best video.Quality
@@ -56,39 +61,67 @@ func (e *Engine) filmShow(sess *model.LiveSession) {
 	e.SyncVideo()
 }
 
-// keepShow closes the video of a show and puts it in the storage. The pictures are some seconds behind the sound.
-func (e *Engine) keepShow(sess *model.LiveSession, s *model.Streamer, st model.Station) {
+// keepShow closes the video of a show and puts it in the storage. The pictures are some seconds behind the sound. If the program
+// ended and began again during the show, there is a file for each time.
+func (e *Engine) keepShow(sess *model.LiveSession, s *model.Streamer) {
+	if e.app.ctx.Err() != nil { // the same
+		return
+	}
 	e.vmu.Lock()
 	f := e.show
-	mine := f != nil && f.sess.ID == sess.ID && !f.closing
+	mine := f != nil && f.sess.ID == sess.ID
+	if mine && f.closing {
+		e.vmu.Unlock()
+		return
+	}
 	if mine {
 		f.closing = true
 	}
 	e.vmu.Unlock()
-	if !mine {
+	if mine {
+		time.Sleep(9 * time.Second)
+	}
+	e.keeping.Lock()
+	defer e.keeping.Unlock()
+	if mine {
+		e.vmu.Lock()
+		if e.show == f {
+			e.show = nil
+		}
+		e.vmu.Unlock()
+		v := e.video.Load()
+		e.SyncVideo()
+		if v != nil {
+			v.Wait(showVideo)
+		}
+	}
+	name := "show-" + utoa(sess.ID)
+	files, _ := filepath.Glob(e.app.Path("tmp", name+"-*.mkv"))
+	var size int64
+	list := "ffconcat version 1.0\n"
+	for _, p := range files {
+		if fi, err := os.Stat(p); err == nil {
+			size += fi.Size()
+		}
+		list += "file 'file:" + strings.ReplaceAll(filepath.ToSlash(p), "'", `'\''`) + "'\n"
+	}
+	out := e.app.Path("tmp", name+".mp4")
+	defer func() {
+		os.Remove(out)
+		if e.app.ctx.Err() == nil { // otherwise rescue does it, at the next start
+			for _, p := range files {
+				os.Remove(p)
+			}
+		}
+	}()
+	if size < 1<<20 || sess.EndedAt == nil && time.Since(sess.StartedAt) < 20*time.Second {
 		return
 	}
-	time.Sleep(9 * time.Second)
-	e.vmu.Lock()
-	if e.show == f {
-		e.show = nil
-	}
-	e.vmu.Unlock()
-	v := e.video.Load()
-	e.SyncVideo()
-	if v != nil {
-		v.Wait(showVideo)
-	}
-	defer os.Remove(f.file)
-	if fi, err := os.Stat(f.file); err != nil || fi.Size() < 1<<20 || sess.EndedAt == nil && time.Since(sess.StartedAt) < 20*time.Second {
-		return
-	}
-	out := strings.TrimSuffix(f.file, ".mkv") + ".mp4"
-	defer os.Remove(out)
 	ctx, cancel := context.WithTimeout(e.app.ctx, time.Hour)
 	defer cancel()
-	b, err := exec.CommandContext(ctx, "nice", "-n", "15", "ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file", "-i", f.file, "-c", "copy", "-movflags", "+faststart", out).CombinedOutput()
-	if err != nil {
+	c := exec.CommandContext(ctx, "nice", "-n", "15", "ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file,pipe", "-f", "concat", "-safe", "0", "-i", "pipe:0", "-c", "copy", "-movflags", "+faststart", out)
+	c.Stdin = strings.NewReader(list)
+	if b, err := c.CombinedOutput(); err != nil {
 		slog.Error("video of the show not finished", "station", e.id, "error", err, "said", short(string(b), 300))
 		return
 	}
