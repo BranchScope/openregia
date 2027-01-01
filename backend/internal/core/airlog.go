@@ -540,6 +540,13 @@ func (e *Engine) AirCut(ctx context.Context, from, to time.Time, w io.Writer) er
 	if len(parts) == 0 {
 		return errNoAir
 	}
+	files := make([]string, len(parts)) // all of them first: silence in place of a file that cannot be read would pass for the record
+	for i := range parts {
+		var err error
+		if files[i], err = e.app.AirFile(&parts[i]); err != nil {
+			return i18n.Err("the_storage_cant_be_reached_error", "error", Explain(err))
+		}
+	}
 	in, out, err := stream.Encode(audio.Behind(ctx), "mp3", 128)
 	if err != nil {
 		return err
@@ -561,11 +568,10 @@ func (e *Engine) AirCut(ctx context.Context, from, to time.Time, w io.Writer) er
 			if end.After(to) || p.Open {
 				end = to
 			}
-			file, err := e.app.AirFile(p)
-			if err != nil || !end.After(at) {
+			if !end.After(at) {
 				continue
 			}
-			n, err := audio.Play(audio.Behind(ctx), file, at.Sub(p.Begins).Seconds(), end.Sub(at).Seconds(), in)
+			n, err := audio.Play(audio.Behind(ctx), files[i], at.Sub(p.Begins).Seconds(), end.Sub(at).Seconds(), in)
 			if at = at.Add(lasts(n / 4)); err != nil {
 				return
 			}
