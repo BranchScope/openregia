@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/url"
@@ -237,7 +238,12 @@ func addSongs(c *Ctx, p *model.Playlist) error {
 		return bad("this_playlist_has_no_tracks")
 	}
 	var ids []uint
-	c.DB.Model(&model.Media{}).Where("storage_id = ? AND id IN ?", c.Station.MediaStorageID, in.IDs).Pluck("id", &ids)
+	core.Each(in.IDs, func(part []uint) *gorm.DB {
+		var ok []uint
+		q := c.DB.Model(&model.Media{}).Where("storage_id = ? AND id IN ?", c.Station.MediaStorageID, part).Pluck("id", &ok)
+		ids = append(ids, ok...)
+		return q
+	})
 	n := c.App.AddToPlaylist(p.ID, ids, false)
 	playlistsChanged(c)
 	return c.JSON(map[string]int64{"added": n})
@@ -252,11 +258,14 @@ func removeSongs(c *Ctx, p *model.Playlist) error {
 		return err
 	}
 	then := jingleSongs(c, p)
-	q := c.DB.Where("playlist_id = ?", p.ID)
-	if !in.All {
-		q = q.Where("id IN ?", in.IDs)
+	var n int64
+	if in.All {
+		n = c.DB.Where("playlist_id = ?", p.ID).Delete(&model.PlaylistMedia{}).RowsAffected
+	} else {
+		n = core.Each(in.IDs, func(part []uint) *gorm.DB {
+			return c.DB.Where("playlist_id = ? AND id IN ?", p.ID, part).Delete(&model.PlaylistMedia{})
+		})
 	}
-	n := q.Delete(&model.PlaylistMedia{}).RowsAffected
 	then()
 	playlistsChanged(c)
 	return c.JSON(map[string]int64{"removed": n})
@@ -267,15 +276,9 @@ func orderSongs(c *Ctx, p *model.Playlist) error {
 	if err := c.Bind(&ids); err != nil {
 		return err
 	}
-	err := c.DB.Transaction(func(tx *gorm.DB) error {
-		for i, id := range ids {
-			if err := tx.Model(&model.PlaylistMedia{}).Where("playlist_id = ? AND id = ?", p.ID, id).Update("position", i+1).Error; err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
+	list, _ := json.Marshal(append([]uint{}, ids...))
+	if err := c.DB.Exec(`UPDATE playlist_media pm SET position = x.n FROM jsonb_array_elements_text(?::jsonb) WITH ORDINALITY AS x(id, n)
+		WHERE pm.playlist_id = ? AND pm.id = x.id::bigint AND pm.position <> x.n`, string(list), p.ID).Error; err != nil {
 		return err
 	}
 	playlistsChanged(c)
@@ -326,7 +329,7 @@ func unlinkFolder(c *Ctx, p *model.Playlist) error {
 	}
 	if len(del) > 0 {
 		then := jingleSongs(c, p)
-		c.DB.Where("id IN ?", del).Delete(&model.PlaylistMedia{})
+		core.Each(del, func(part []uint) *gorm.DB { return c.DB.Where("id IN ?", part).Delete(&model.PlaylistMedia{}) })
 		then()
 	}
 	playlistsChanged(c)
