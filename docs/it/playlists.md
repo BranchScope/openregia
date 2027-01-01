@@ -115,7 +115,7 @@ Non cambia niente finché non accetti, e si riempiono solo le caselle vuote: que
 
 ## Portarle da un altro programma
 
-Se arrivi da un altro programma per la radio, le playlist non vanno rifatte. **Programmazione > Playlist**, pulsante **Da un altro programma**.
+_Dalla versione 1.14.0._ Se arrivi da un altro programma per la radio, le playlist non vanno rifatte. **Programmazione > Playlist**, pulsante **Da un altro programma**.
 
 1. Prima carica la musica, nelle stesse cartelle che aveva. Questi file dicono solo dove stava: OpenRegia ritrova ogni brano dal nome e dalla cartella, o da artista e titolo.
 2. Scegli i file del programma, tutti insieme.

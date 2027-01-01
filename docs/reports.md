@@ -32,7 +32,7 @@ Everything that went on air during the period, with the time it really played: a
 
 From version 1.14.0 the station can keep what it sends out, day and night: for a listener who complains, a sponsor who wants to hear their ad, a live show somebody forgot to record. It is in **Audience > 24-hour recording**, and it is off until you turn it on.
 
-1. Turn on **Record everything that goes on air**, and choose the format, the quality, for how many days to keep it and in which storage. Before you save, the page says how much room it takes and how much there is. At 48 kbps it is about half a gigabyte a day.
+1. Turn on **Record everything that goes on air**, and choose the format, the quality, for how many days to keep it and in which storage. Before you save, the page says how much room it takes and how much there is. At 48 kbit/s it is about half a gigabyte a day.
 2. To find a moment pick the day, then click a point of the bar or write the time and press **Listen from here**. It goes on by itself from one hour to the next.
 3. To take a piece away write also the time in **To** and press **Download the piece**. It is an MP3, up to three hours long.
 

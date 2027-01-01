@@ -38,7 +38,7 @@ You write the message. These words are replaced with what is happening:
 
 ## An eye from outside
 
-When your server is off, it cannot write to you. Something on another line can. It listens to your station as a listener would, and writes to you on Telegram or by email when the sound is gone, and again when it is back.
+_From version 1.14.0._ When your server is off, it cannot write to you. Something on another line can. It listens to your station as a listener would, and writes to you on Telegram or by email when the sound is gone, and again when it is back.
 
 It is under **Integrations > Notifications**, in the box **An eye from outside**. There are two kinds.
 

@@ -153,7 +153,7 @@ Quello che abbiamo misurato, con Chromium:
 
 | | HTTP/2 | HTTP/3 |
 |---|---|---|
-| L'indirizzo di chi ascolta cambia, e nessuno lo dice: secondi senza suono | 25 o più | 0 |
+| L'indirizzo di chi ascolta cambia, e nessuno lo dice: secondi senza suono | circa 20 | 0 |
 | La pagina si apre, su una buona linea (40 ms andata e ritorno) | 0,44 s | 0,40 s |
 | Lo stesso, 80 ms andata e ritorno e l'1% dei pacchetti perso | 0,88 s | 0,85 s |
 | Lo stesso, con il 3% perso | 1,1 s | da 1,1 a 1,7 s |

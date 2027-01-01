@@ -60,6 +60,15 @@ This page compares OpenRegia 1.13.0 with AzuraCast 0.24.5, both as they were in 
 | [Chapters of a podcast](shows.md#chapters-of-an-episode) | By hand, or proposed from the words | No |
 | [Consent of the guests](shows.md#what-may-be-done-with-the-recording) | Asked before they come in, and kept in writing | No |
 | [A page for each sponsor](between-the-songs.md#a-page-of-their-own) | They send the ad and read their results | No |
+| [Listen together](listeners.md#listen-together) | Several devices play the same instant, without an echo | No |
+| [Stations that sleep](sound.md#a-station-that-sleeps) | They turn off when nobody listens, and wake up in less than a second | No |
+| [A recording of everything that goes on air](reports.md#a-recording-of-everything-that-goes-on-air) | Private, to go back to any minute | No |
+| [Test channel](clock.md#the-test-channel) | A hidden address to hear what is not on air yet | No |
+| [Updates by itself, at night](upkeep.md#by-itself-at-night) | In the hour with the fewest listeners, and back if a station is not heard | No |
+| [HTTP/3](upkeep.md#whoever-changes-network-goes-on-listening) | Who goes from Wi-Fi to 5G does not hear a gap | No |
+| [An eye from outside](notifications.md#an-eye-from-outside) | A computer on another line tells you when the server is gone | No |
+| [The settings in a file](backups.md#the-settings-in-a-file) | One text that people can read, to compare or copy to another station | No |
+| [Which sites can have your station](listeners.md#on-the-sites-of-others) | You choose, and on the others people hear an invitation to yours | No |
 | ["What song was that?"](listeners.md#what-song-was-that) | A page for each day, that you can search | The last tracks |
 | [Speakers and TVs](speakers.md) | Chromecast and AirPlay from the public page, and a skill for Alexa | No |
 | [Going back](listeners.md#going-back) while listening | Yes, if the station turns it on | No |

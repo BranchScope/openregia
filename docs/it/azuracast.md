@@ -60,6 +60,15 @@ Questa pagina confronta OpenRegia 1.13.0 con AzuraCast 0.24.5, com'erano a genna
 | [Capitoli di un podcast](shows.md#i-capitoli-di-una-puntata) | A mano, o proposti dalle parole | No |
 | [Consenso degli ospiti](shows.md#cosa-si-può-fare-della-registrazione) | Chiesto prima che entrino, e resta scritto | No |
 | [Una pagina per ogni sponsor](between-the-songs.md#una-pagina-tutta-loro) | Mandano la pubblicità e leggono i loro risultati | No |
+| [Ascoltate insieme](listeners.md#ascoltate-insieme) | Più dispositivi suonano lo stesso istante, senza eco | No |
+| [Stazioni che dormono](sound.md#una-stazione-che-dorme) | Si spengono quando non ascolta nessuno, e si svegliano in meno di un secondo | No |
+| [Una registrazione di tutto quello che va in onda](reports.md#una-registrazione-di-tutto-quello-che-va-in-onda) | Privata, per tornare a qualsiasi minuto | No |
+| [Canale di prova](clock.md#il-canale-di-prova) | Un indirizzo nascosto per ascoltare quello che non è ancora in onda | No |
+| [Si aggiorna da solo, di notte](upkeep.md#da-solo-di-notte) | Nell'ora con meno ascoltatori, e torna indietro se una stazione non si sente | No |
+| [HTTP/3](upkeep.md#chi-cambia-rete-continua-ad-ascoltare) | Chi passa dal Wi-Fi al 5G non sente un buco | No |
+| [Un occhio da fuori](notifications.md#un-occhio-da-fuori) | Un computer su un'altra linea ti avvisa quando il server sparisce | No |
+| [Le impostazioni in un file](backups.md#le-impostazioni-in-un-file) | Un testo che si legge, da confrontare o copiare su un'altra stazione | No |
+| [Quali siti possono avere la tua stazione](listeners.md#sui-siti-degli-altri) | Lo scegli tu, e sugli altri si sente un invito a venire sul tuo | No |
 | [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
 | [Casse e TV](speakers.md) | Chromecast e AirPlay dalla pagina pubblica, e una skill per Alexa | No |
 | [Tornare indietro](listeners.md#tornare-indietro) mentre si ascolta | Sì, se la stazione lo accende | No |

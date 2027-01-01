@@ -63,12 +63,12 @@ If the server is lost, install OpenRegia on a new one, add the same storage of t
 
 ## The settings in a file
 
-A backup is for putting back everything. To look at the settings, compare them or copy them, each station can write them all in one text that people can read: streams, playlists with their hours, DJs, clocks, announcements, shows, sponsors, automations, the look of the page, the sound.
+_From version 1.14.0._ A backup is for putting back everything. To look at the settings, compare them or copy them, each station can write them all in one text that people can read: streams, playlists with their hours, DJs, clocks, announcements, shows, sponsors, automations, the look of the page, the sound.
 
 **Station > Settings**, button **In a file**:
 
 - **Download the settings** gives you `your-station.yaml`. The order is always the same, so two files of two days only differ where something changed.
-- **Choose the file** compares a file with the station as it is now, and shows one by one what would change. Nothing is touched until you press **Put the changes in place**. Everything arrives as one change: **Undo** puts it all back.
+- **Choose the file** compares a file with the station as it is now, and shows one by one what would change. Nothing is touched until you press the button **Put 3 changes in place**. Everything arrives as one change: **Undo** puts it all back.
 - **Or from another station of yours** does the same without downloading anything.
 
 You can also write in the file by hand, or keep only a piece of it. This is a whole file:

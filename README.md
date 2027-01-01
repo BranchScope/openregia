@@ -109,6 +109,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **Listeners**: a public page with player, [song requests](docs/listeners.md#song-requests) that wait for your yes, votes, [a choice of the next track](docs/between-the-songs.md#listeners-choose-the-next-track), an [alarm clock](docs/shows.md#alarm-clock), messages to the studio, a list of tracks to play again (off until you turn it on), podcasts with RSS, and players to embed in your site.
 - **[Speakers, TVs and Alexa](docs/speakers.md)**: from your page to a Chromecast or to an AirPlay speaker, and a skill of your own, so people can ask Alexa for your station by name.
 - **[Quizzes, dedications and a weekly chart](docs/listeners.md)**: questions with a prize, answered from the page or in the comments of your lives; a few words with a request, shown to everybody after your yes; and the tracks people liked most, broadcast as a show if you want. A [listening test](docs/listeners.md#listening-test) asks what they think of a track before it joins the rotation. Whoever heard a song yesterday around three finds out what it was.
+- **[Listen together](docs/listeners.md#listen-together)**: several devices play the same instant, without an echo, in the same house or far apart.
 - **[Hearts and a chat](docs/listeners.md#my-tracks)**: people keep the tracks they like without signing up, and talk to each other in [a room next to the player](docs/listeners.md#the-listeners-room), where every message waits for your yes.
 - **[Goals and thanks](docs/goals.md)**: what you need money for, how far you are, and a thank-you by name to who gives on Ko-fi, PayPal, Stripe or Buy Me a Coffee. The money never passes from here.
 - **[Shows in common](docs/shows.md#shows-in-common-with-other-radios)**: two stations with OpenRegia broadcast the same show. At the right time yours moves over to the other, then goes back to its music without a hole.
@@ -119,7 +120,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **Statistics**: which songs and playlists people really listen to, when they tune in, what makes them leave, [what to change](docs/statistics.md), where they are and on which device, and how many follow you on Telegram, YouTube, Twitch and Kick. Every chart has its table of numbers, and the rankings download as CSV.
 - **[The month on one page](docs/statistics.md#the-month-on-one-page)**: listeners, tracks, best moments and what to try next, for you and for your sponsors, sent by itself if you want.
 - **Your stations together**: pick a main one for the front page, and let each station recommend the others, at the times and in the form you choose.
-- **[Reports for collecting societies](docs/reports.md)**, with the missing composers and codes looked up for you.
+- **[Reports for collecting societies](docs/reports.md)**, with the missing composers and codes looked up for you, and [a recording of everything that goes on air](docs/reports.md#a-recording-of-everything-that-goes-on-air) if you want one.
 - **Light and dark, big or small**: every page follows your system or the theme you pick, and the control panel grows with your screen or to the size you like.
 
 ![Six themes for the public page: Classic, Tuning dial, Poster, Cassette, Sky and Album cover](docs/img/themes.webp)
@@ -136,11 +137,12 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **[Standby server](docs/standby-server.md)**: a second machine copies everything and goes on air by itself if the first one stops, domain included.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC and HLS, crossfades, sound processing, relays to other servers.
 - Users and roles, two-factor authentication, passkeys, API keys, audit log, and [a board](docs/studio.md#the-teams-board) for what the team has to do.
-- **[Notifications](docs/notifications.md)** on your phone, by email, on Telegram, Discord, Slack, Mastodon, Bluesky, or to any address of yours: a new track, a DJ going live, a silence that lasts too long.
+- **[Notifications](docs/notifications.md)** on your phone, by email, on Telegram, Discord, Slack, Mastodon, Bluesky, or to any address of yours: a new track, a DJ going live, a silence that lasts too long. And [an eye from outside](docs/notifications.md#an-eye-from-outside) tells you when the whole server is gone.
 - **[Automations](docs/automations.md)**: when something happens, do something. When a recording is ready, publish it and tell the team; at eleven at night, change playlist.
 - **[Check-up and updates](docs/upkeep.md)**: one button tries everything and says what to fix, another moves to the new version and goes back by itself if it does not start. [Who is listening does not notice](docs/upkeep.md#who-is-listening-does-not-notice): the music goes on.
+- **[Stations that sleep](docs/sound.md#a-station-that-sleeps)** while nobody listens, and wake up in less than a second for the first who arrives.
 - **[How many listeners it can take](docs/upkeep.md#how-many-listeners-it-can-take)**: the server tries with pretend ones, and tells you what gives in first.
-- **[Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here)** with its backup file: stations, music, playlists, schedule and DJs.
+- **[Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here)** with its backup file: stations, music, playlists, schedule and DJs. And [playlists and times from Mixxx, RadioBOSS and SAM Broadcaster](docs/playlists.md#bringing-them-from-another-program).
 - **[Encrypted keys and passwords](docs/encryption.md)**, in the database and in the backups, with a recovery code that opens them again if the server gets lost. Every version is signed, and an update refuses one that is not.
 - **[Undo](docs/undo.md)** for every change, also the day after: who changed what, how it was, and a button that puts it back.
 - **[Backups](docs/backups.md)** every day or at every change, on the server or elsewhere, encrypted if you like: you can go back to how it was yesterday at 9:42. Once a week the last one is [opened for real](docs/backups.md#does-it-really-open), to be sure that it works.

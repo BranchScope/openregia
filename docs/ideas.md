@@ -1,14 +1,14 @@
-# Ideas for version 1.14.0: under the hood
+# Ideas for version 1.15.0: the live show
 
-Ideas, not promises: none of this exists yet. It is the next version: [1.13.0](../CHANGELOG.md#1130) is out with all nine of its ideas. Then come [1.15.0](ideas-1.15.md) and [1.16.0](ideas-1.16.md).
+Ideas, not promises: none of this exists yet. It is the next version: [1.14.0](../CHANGELOG.md#1140) is out with all ten of its ideas. Then come [1.16.0](ideas-1.16.md) and [1.17.0](ideas-1.17.md).
 
-1. 🛏️ **Stations that sleep**: a station nobody listens to turns off completely, and starts again when somebody arrives, at the right point of the schedule. With ten stations on one server it makes a difference. The first to come in waits a couple of seconds (an estimate).
-2. 🧪 **Test channel**: a hidden address where you hear a new sound, a playlist or a time slot before putting it on air. Meanwhile the station goes on as usual.
-3. 👁️ **An eye from outside**: your PC, or another OpenRegia, listens to the station from another line. If the sound is gone it tells you on Telegram, even when the server is completely off.
-4. 🗄️ **A record of everything that goes on air**: day and night, for the months the law of your country asks for. Pick a minute and listen to it again. At 48 kbit/s it takes about half a GB a day.
-5. 🌙 **It updates itself at night**: it picks the moment with the fewest listeners. Then it checks that the sound is there, and if something is wrong it goes back to the previous version by itself.
-6. 🚀 **HTTP/3**: the page opens sooner on mobile networks, and automatic listening does not stop going from Wi-Fi to 5G.
-7. 🕰️ **Everybody at the same instant**: the phone in the kitchen, the computer in the living room and the TV in the bedroom play together, without an echo. It works between friends far apart too, with a link.
-8. 📄 **The station in a file**: every setting in a text you can read. Compare it with yesterday's, copy it to another station or keep it in Git. Keys and passwords never end up in it.
-9. 🛡️ **Nobody takes your stream without asking**: choose which sites can put your station in their pages. On the others people hear an invitation to come to yours.
-10. 🚚 **Coming from other programs**: playlists, schedules, jingles and cue points from Mixxx, RadioBOSS and SAM Broadcaster. From AzuraCast you already can.
+1. 🎛️ **A full mixer in the Studio**: bass, mids, treble and a filter for every channel, and a track in your headphones while another is on air. Your browser does it: the server does not notice.
+2. 🔁 **Hot cues and loops**: mark the chorus and go back to it with a key, repeat four bars, bring two tracks to the same beat. With a MIDI controller too.
+3. 🎙️ **A show recorded in pieces**: you only record when you talk, from the phone too. OpenRegia puts the tracks in between and fades them under your voice. An hour of show takes ten minutes to prepare (an estimate).
+4. 🚨 **The key that saves you**: the live show goes out a few seconds late. If a swear word or a phone number slips out, a key removes it and nobody hears it.
+5. ⏪ **Play that again**: the last thirty seconds are always ready. One key, and the goal, the laugh or the joke is back on air.
+6. 🎥 **The camera follows who talks**: several phones connected as cameras, and the video goes by itself to whoever is speaking. Or you choose.
+7. 🎚️ **Microphones that balance themselves**: with four guests together, whoever is silent goes down and whoever talks stays clear, without the noise of every room adding up.
+8. ⚽ **Live sports**: score, clock and scorers, in the video and on the page. A friend can update them from the phone, at the side of the field.
+9. 📶 **Two networks at once**: the phone that is live uses Wi-Fi and 5G at the same time. If one drops, the other goes on and nobody hears anything. Where the phone allows it.
+10. 🌐 **The show in two languages**: an interpreter listens to you and talks on a second channel. Listeners choose the language on the page.

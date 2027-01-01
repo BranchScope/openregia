@@ -109,6 +109,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **Pubblico**: pagina della stazione con player, [richieste dei brani](docs/it/listeners.md#richieste-dei-brani) che aspettano il tuo sì, voti, [scelta del prossimo brano](docs/it/between-the-songs.md#il-pubblico-sceglie-il-prossimo-brano), [sveglia](docs/it/shows.md#sveglia), messaggi allo studio, un elenco di brani da riascoltare (spento finché non lo attivi), podcast con RSS e player da incorporare nel tuo sito.
 - **[Casse, TV e Alexa](docs/it/speakers.md)**: dalla tua pagina a un Chromecast o a una cassa AirPlay, e una skill tutta tua, così la gente chiede la tua radio ad Alexa per nome.
 - **[Quiz, dediche e classifica della settimana](docs/it/listeners.md)**: domande con un premio, a cui si risponde dalla pagina o nei commenti delle tue dirette; due parole insieme a una richiesta, che tutti leggono dopo il tuo sì; e i brani più amati, mandati in onda come un programma se vuoi. Una [prova d'ascolto](docs/it/listeners.md#prova-dascolto) chiede che cosa pensano di un brano prima che entri in rotazione. Chi ha sentito una canzone ieri verso le tre scopre qual era.
+- **[Ascoltate insieme](docs/it/listeners.md#ascoltate-insieme)**: più dispositivi suonano lo stesso istante, senza eco, nella stessa casa o lontani.
 - **[Cuori e una chat](docs/it/listeners.md#i-miei-brani)**: le persone tengono i brani che amano senza iscriversi, e si parlano in [una stanza accanto al player](docs/it/listeners.md#la-stanza-degli-ascoltatori), dove ogni messaggio aspetta il tuo sì.
 - **[Obiettivi e grazie](docs/it/goals.md)**: per cosa ti servono i soldi, a che punto sei, e un grazie per nome a chi dona su Ko-fi, PayPal, Stripe o Buy Me a Coffee. I soldi non passano mai da qui.
 - **[Programmi in comune](docs/it/shows.md#programmi-in-comune-con-altre-radio)**: due radio con OpenRegia trasmettono lo stesso programma. All'ora giusta la tua passa sull'altra, poi torna alla sua musica senza buchi.
@@ -119,7 +120,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, [che cosa cambiare](docs/it/statistics.md), da dove e con quale dispositivo, e quanti ti seguono su Telegram, YouTube, Twitch e Kick. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
 - **[Il mese in una pagina](docs/it/statistics.md#il-mese-in-una-pagina)**: ascoltatori, brani, momenti migliori e che cosa provare il mese dopo, per te e per i tuoi sponsor. Se vuoi si manda da sola.
 - **Le tue stazioni insieme**: scegli la principale per la prima pagina e lascia che ogni stazione consigli le altre, agli orari e nella forma che vuoi.
-- **[Borderò per le società dei diritti](docs/it/reports.md)**, con compositori e codici mancanti cercati per te.
+- **[Borderò per le società dei diritti](docs/it/reports.md)**, con compositori e codici mancanti cercati per te, e [una registrazione di tutto quello che va in onda](docs/it/reports.md#una-registrazione-di-tutto-quello-che-va-in-onda), se la vuoi.
 - **Chiaro e scuro, grande o piccolo**: ogni pagina segue il sistema o il tema che scegli, e il gestionale cresce con lo schermo o fino alla dimensione che preferisci.
 
 ![Sei temi per la pagina pubblica: Classico, Sintonia, Locandina, Cassetta, Cielo e Copertina](docs/img/it/themes.webp)
@@ -136,11 +137,12 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **[Server di riserva](docs/it/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC e HLS, dissolvenze, elaborazione del suono, rilanci su altri server.
 - Utenti e ruoli, verifica in due passaggi, passkey, chiavi API, registro delle attività, e [una bacheca](docs/it/studio.md#la-bacheca-della-squadra) per le cose che la squadra deve fare.
-- **[Notifiche](docs/it/notifications.md)** sul telefono, per email, su Telegram, Discord, Slack, Mastodon, Bluesky o a un tuo indirizzo: un nuovo brano, un DJ che va in diretta, un silenzio che dura troppo.
+- **[Notifiche](docs/it/notifications.md)** sul telefono, per email, su Telegram, Discord, Slack, Mastodon, Bluesky o a un tuo indirizzo: un nuovo brano, un DJ che va in diretta, un silenzio che dura troppo. E [un occhio da fuori](docs/it/notifications.md#un-occhio-da-fuori) ti avvisa quando sparisce tutto il server.
 - **[Automazioni](docs/it/automations.md)**: quando succede una cosa, fanne un'altra. Quando una registrazione è pronta, pubblicala e avvisa la squadra; alle undici di sera, cambia playlist.
 - **[Check-up e aggiornamenti](docs/it/upkeep.md)**: un pulsante prova tutto e dice che cosa sistemare, un altro passa alla versione nuova e torna indietro da solo se non parte. [Chi ascolta non se ne accorge](docs/it/upkeep.md#chi-ascolta-non-se-ne-accorge): la musica continua.
+- **[Stazioni che dormono](docs/it/sound.md#una-stazione-che-dorme)** quando non ascolta nessuno, e si svegliano in meno di un secondo per il primo che arriva.
 - **[Quanti ascoltatori regge](docs/it/upkeep.md#quanti-ascoltatori-regge)**: il server prova con ascoltatori finti e ti dice che cosa cede per primo.
-- **[Trasloco da AzuraCast](docs/it/azuracast.md#portare-qui-le-tue-stazioni)** con il suo file di backup: stazioni, musica, playlist, palinsesto e DJ.
+- **[Trasloco da AzuraCast](docs/it/azuracast.md#portare-qui-le-tue-stazioni)** con il suo file di backup: stazioni, musica, playlist, palinsesto e DJ. E [playlist e orari da Mixxx, RadioBOSS e SAM Broadcaster](docs/it/playlists.md#portarle-da-un-altro-programma).
 - **[Chiavi e password cifrate](docs/it/encryption.md)**, nel database e nei backup, con un codice di recupero che le riapre se il server va perso. Ogni versione è firmata, e un aggiornamento rifiuta quella che non lo è.
 - **[Annulla](docs/it/undo.md)** per ogni modifica, anche il giorno dopo: chi ha cambiato che cosa, com'era, e un pulsante che lo rimette.
 - **[Backup](docs/it/backups.md)** ogni giorno o a ogni cambiamento, sul server o altrove, cifrati se vuoi: puoi tornare a com'era ieri alle 9:42. Una volta a settimana l'ultimo viene [aperto davvero](docs/it/backups.md#si-apre-davvero), per essere sicuri che funzioni.

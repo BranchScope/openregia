@@ -153,7 +153,7 @@ What we measured, with Chromium:
 
 | | HTTP/2 | HTTP/3 |
 |---|---|---|
-| The address of the listener changes, and nobody says so: seconds without sound | 25 or more | 0 |
+| The address of the listener changes, and nobody says so: seconds without sound | about 20 | 0 |
 | The page opens, on a good line (40 ms there and back) | 0.44 s | 0.40 s |
 | The same, 80 ms there and back and 1% of the packets lost | 0.88 s | 0.85 s |
 | The same, with 3% lost | 1.1 s | 1.1 to 1.7 s |

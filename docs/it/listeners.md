@@ -156,13 +156,13 @@ Quando si chiude, chi ha vinto compare nella pagina e nel video. Se non si fa vi
 
 ## Sui siti degli altri
 
-Una stazione si può mettere in qualsiasi pagina: con il player che trovi in **Stazione > Pagina pubblica**, sotto **Sul tuo sito**, o con l'indirizzo del flusso. Spesso è proprio quello che vuoi. Se invece qualcuno riempie il suo sito con la tua stazione, puoi scegliere chi può farlo.
+_Dalla versione 1.14.0._ Una stazione si può mettere in qualsiasi pagina: con il player che trovi in **Stazione > Pagina pubblica**, sotto **Sul tuo sito**, o con l'indirizzo del flusso. Spesso è proprio quello che vuoi. Se invece qualcuno riempie il suo sito con la tua stazione, puoi scegliere chi può farlo.
 
 In **Stazione > Impostazioni**, sotto **Sui siti degli altri**, accendi **Solo sui siti che scelgo**:
 
 - **Siti che possono**, uno per riga. `example.com` comprende `www.example.com` e tutto quello che c'è sotto. Questo server e il sito scritto nelle impostazioni della stazione possono sempre.
 - **Anche i siti che elencano le radio** lascia funzionare TuneIn, Radio Garden e gli altri elenchi più conosciuti. È acceso fin dall'inizio.
-- **Che cosa si sente sugli altri**: un testo letto da una voce sintetica, o una registrazione della tua libreria. Si ripete in continuazione, e al posto del tuo player c'è un link alla tua pagina. Ti costa poco: 32 kbps, mentre un ascoltatore di solito ne prende 128 o più, per non più di 10 minuti, a 200 persone alla volta.
+- **Che cosa si sente sugli altri**: un testo letto da una voce sintetica, o una registrazione della tua libreria. Si ripete in continuazione, e al posto del tuo player c'è un link alla tua pagina. Ti costa poco: 32 kbit/s, mentre un ascoltatore di solito ne prende 128 o più, per non più di 10 minuti, a 200 persone alla volta.
 - **Siti dove si è sentito l'invito** mostra quali erano, dall'ultimo avvio. Se uno è un amico, premi **Fai entrare** e salva.
 
 App, radio, altoparlanti, automobili, Chromecast e programmi come VLC continuano come prima. Lo stesso vale per le altre radio che ti ritrasmettono.

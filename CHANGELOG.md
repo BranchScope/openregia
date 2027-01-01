@@ -2,6 +2,30 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.14.0
+
+**The engine room: who takes care of the server, and the sound that arrives everywhere**
+
+All ten ideas planned for this version are here. Nothing changes by itself: what is new is off, or is a button.
+
+**The sound, everywhere at once**
+
+- 🎧 [Listen together](docs/listeners.md#listen-together): phone, computer and TV in the same house play the same instant, without an echo. Two friends far apart can do it too, with a link, a QR code or a code of six characters. Turn it on in **Settings > What listeners can do**
+- 📶 [Whoever changes network goes on listening](docs/upkeep.md#whoever-changes-network-goes-on-listening): with HTTP/3 a phone that goes from Wi-Fi to 5G keeps its connection. In our trials the silence went from about 20 seconds to none. In **System > Settings**, and it needs UDP port 443 open
+- 🎙️ [The test channel](docs/clock.md#the-test-channel): a hidden address where you hear a playlist, another time of the schedule or another sound before it goes on air, on the phone and in the car too. In **Programming > Schedule > Test channel**
+
+**A server that looks after itself**
+
+- 😴 [A station that nobody listens to can sleep](docs/sound.md#a-station-that-sleeps). Ten stations awake took about 750 MB of memory, ten asleep almost nothing, and the first who arrives hears them in less than a second. In **Audio > Quality and addresses > When nobody listens**
+- 🌙 [Updates by itself, at night](docs/upkeep.md#by-itself-at-night): in the hour with the fewest listeners, with a backup first. If a station is not heard any more, it goes back to the version and the data of before. In **System > Updates > By itself, at night**
+- 👂 [An eye from outside](docs/notifications.md#an-eye-from-outside): a computer on another line, or a friend who has OpenRegia, listens to your radio and writes to you when it is gone. It works with your server off too. In **Integrations > Notifications**
+
+**Your radio, in your hands**
+
+- 📼 [A recording of everything that goes on air](docs/reports.md#a-recording-of-everything-that-goes-on-air), to go back to any minute and download it. It is private, and takes about half a gigabyte a day. In **Audience > 24-hour recording**
+- 📄 [The settings in a file](docs/backups.md#the-settings-in-a-file) that you can read: compare it with yesterday's, copy it to another station, keep it in Git. Passwords and keys are never in it. In **Station > Settings > In a file**
+- 🔗 [On the sites of others](docs/listeners.md#on-the-sites-of-others): choose which sites can have your station in their pages. On the others people hear an invitation to come to yours. In **Station > Settings**
+- 📦 [From Mixxx, RadioBOSS and SAM Broadcaster](docs/playlists.md#bringing-them-from-another-program): playlists, times, jingles and cue points come over, and you choose which ones after seeing them. In **Programming > Playlists > From another program**
 ## 1.13.4
 
 **The music always comes back, and the voices read numbers better**

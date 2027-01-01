@@ -63,12 +63,12 @@ Se il server è perso, installa OpenRegia su uno nuovo, aggiungi lo stesso archi
 
 ## Le impostazioni in un file
 
-Un backup serve a rimettere a posto tutto. Per guardare le impostazioni, confrontarle o copiarle, ogni stazione può scriverle tutte in un testo che si legge: flussi, playlist con i loro orari, DJ, orologi, annunci, programmi, sponsor, automazioni, l'aspetto della pagina, il suono.
+_Dalla versione 1.14.0._ Un backup serve a rimettere a posto tutto. Per guardare le impostazioni, confrontarle o copiarle, ogni stazione può scriverle tutte in un testo che si legge: flussi, playlist con i loro orari, DJ, orologi, annunci, programmi, sponsor, automazioni, l'aspetto della pagina, il suono.
 
 **Stazione > Impostazioni**, pulsante **In un file**:
 
 - **Scarica le impostazioni** ti dà `la-tua-stazione.yaml`. L'ordine è sempre lo stesso, quindi due file di due giorni sono diversi solo dove è cambiato qualcosa.
-- **Scegli il file** confronta un file con la stazione com'è adesso, e mostra una per una le cose che cambierebbero. Finché non premi **Applica** non tocca niente. Arriva tutto come un'unica modifica: **Annulla** rimette tutto com'era.
+- **Scegli il file** confronta un file con la stazione com'è adesso, e mostra una per una le cose che cambierebbero. Finché non premi il pulsante **Applica 3 modifiche** non tocca niente. Arriva tutto come un'unica modifica: **Annulla** rimette tutto com'era.
 - **Oppure da un'altra tua stazione** fa lo stesso senza scaricare niente.
 
 Nel file puoi anche scrivere a mano, o tenerne solo un pezzo. Questo è un file intero:

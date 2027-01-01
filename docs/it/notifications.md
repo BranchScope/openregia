@@ -38,7 +38,7 @@ Il messaggio lo scrivi tu. Queste parole vengono sostituite con quello che sta s
 
 ## Un occhio da fuori
 
-Quando il server è spento, non può scriverti. Qualcosa su un'altra linea sì. Ascolta la stazione come farebbe un ascoltatore, e ti scrive su Telegram o per email quando il suono sparisce, e di nuovo quando torna.
+_Dalla versione 1.14.0._ Quando il server è spento, non può scriverti. Qualcosa su un'altra linea sì. Ascolta la stazione come farebbe un ascoltatore, e ti scrive su Telegram o per email quando il suono sparisce, e di nuovo quando torna.
 
 È in **Integrazioni > Notifiche**, nel riquadro **Un occhio da fuori**. Ce ne sono di due tipi.
 

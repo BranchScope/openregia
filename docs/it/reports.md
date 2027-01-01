@@ -32,7 +32,7 @@ Tutto quello che è andato in onda nel periodo, con il tempo effettivo: un brano
 
 Dalla versione 1.14.0 la stazione può conservare quello che trasmette, giorno e notte: per un ascoltatore che si lamenta, uno sponsor che vuole sentire il suo passaggio, una diretta che qualcuno si è dimenticato di registrare. È in **Pubblico > Registrazione 24 ore**, ed è spenta finché non la accendi.
 
-1. Accendi **Registra tutto quello che va in onda** e scegli il formato, la qualità, per quanti giorni tenerla e in quale archivio. Prima che tu salvi, la pagina dice quanto spazio occupa e quanto ce n'è. A 48 kbps è circa mezzo gigabyte al giorno.
+1. Accendi **Registra tutto quello che va in onda** e scegli il formato, la qualità, per quanti giorni tenerla e in quale archivio. Prima che tu salvi, la pagina dice quanto spazio occupa e quanto ce n'è. A 48 kbit/s è circa mezzo gigabyte al giorno.
 2. Per trovare un momento scegli il giorno, poi tocca un punto della barra, oppure scrivi l'ora e premi **Ascolta da qui**. Da un'ora all'altra va avanti da sola.
 3. Per portare via un pezzo scrivi anche l'ora in **Alle** e premi **Scarica il pezzo**. È un MP3, di al massimo tre ore.
 

@@ -1,6 +1,6 @@
 # Idee per la versione 1.18.0: produrre
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.14.0](ideas.md) alla [1.17.0](ideas-1.17.md). Poi viene la [1.19.0](ideas-1.19.md).
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.15.0](ideas.md) alla [1.17.0](ideas-1.17.md). Poi viene la [1.19.0](ideas-1.19.md).
 
 1. 🎚️ **Banco di montaggio**: voce, musica ed effetti su più tracce, nel browser. Tagli, sposti, sfumi, e il pezzo finito va in libreria o in una puntata. Niente programmi da installare.
 2. 🎹 **Tappeti musicali**: la base sotto la tua voce dura esattamente quanto parli. Quando finisci chiude con il suo colpo finale, non a metà.

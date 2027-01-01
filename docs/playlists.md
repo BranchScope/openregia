@@ -115,7 +115,7 @@ Nothing changes until you accept, and only the empty boxes are filled: what you 
 
 ## Bringing them from another program
 
-If you come from another program for the radio, your playlists do not have to be made again. **Programming > Playlists**, button **From another program**.
+_From version 1.14.0._ If you come from another program for the radio, your playlists do not have to be made again. **Programming > Playlists**, button **From another program**.
 
 1. Upload your music first, in the same folders it had. These files only say where the music was: OpenRegia finds each track by its name and its folder, or by artist and title.
 2. Choose the files of the program, all together.
