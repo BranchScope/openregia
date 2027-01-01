@@ -10,7 +10,7 @@ The pages, the addresses, the music and the settings are the ones you know. What
 
 - 🦀 The server, the sound, the live video and the small programs next to them are one program now, in place of a server in Go and of Liquidsoap. FFmpeg still reads the files and makes the videos
 - 🎚️ **A sound engine of our own.** Crossfades, cue points and jingles are exact to the single sample, and a changed setting is heard without starting the station again. "A restart is needed" is gone
-- 🎛️ The "soft", "radio" and "voice" [processing](docs/sound.md#from-the-file-to-the-listener) do what they say: in 1.x the first two never adjusted the volume, and the third could leave the station silent
+- 🎛️ The "soft", "radio" and "voice" [processing](docs/sound.md#from-the-file-to-the-listener) do what they say: in 1.x the first two never adjusted the volume, and up to 1.13.1 the third could leave the station silent
 - 🧱 **Every station is a process of its own.** If the control panel stops, or starts again for an update, the stations play on. A fault in one does not reach the others
 - 👥 **[A station for somebody else](docs/hosting.md)**: give it to whoever you like, with limits on space, listeners, quality, bandwidth, memory and processors, and with a domain of its own
 - 🔑 **[Sign in with Google, Keycloak or Authentik](docs/accounts.md#sign-in-with-google-keycloak-or-authentik)**, next to the password
@@ -25,6 +25,16 @@ The pages, the addresses, the music and the settings are the ones you know. What
 - 🔎 Programs that use the API find the same answers: we asked 1.13.0 and 2.0.0 more than a thousand questions, on copies of the same radio
 
 **Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.
+
+## 1.13.2
+
+**Settings tried at random, until nothing stays silent**
+
+- 🎙️ The sound for speech is heard. With **Speech** in **Station > Audio**, the station went on air silent: the filter that takes away the rumble broke after a few seconds
+- 🎚️ An Ogg address at 32 kbps, or an MP3 with a bitrate that does not exist, no longer stops the station. Now each format takes the closest bitrate it can have, and the page shows only those. The form is in **Station > Audio**
+- 👂 With the sound set by ear you can hear how two tracks go one into the other, in **Programming > Schedule > Transitions**. Before, it answered that the transition could not be prepared
+- 🔕 The sound set by ear works also with the alarm for silence turned off. Before, the changes were refused with an error hard to understand
+- 🎲 We started hundreds of stations with settings and programming chosen at random, listened to every address and measured the sound: that is how we found these, and at the end none was silent
 
 ## 1.13.1
 

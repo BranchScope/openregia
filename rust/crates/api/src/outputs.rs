@@ -124,7 +124,7 @@ impl Resource for Mount {
             return Err(bad("invalid_audio_setting"));
         }
         m.ear.kept();
-        m.bitrate = m.bitrate.clamp(16, 320);
+        m.bitrate = base::bitrate::closest(&m.format, m.bitrate);
         c.allowed(m.id == 0, if m.format == "flac" { i64::MAX } else { m.bitrate }).await?;
         for u in [&m.relay_url, &m.custom_url].into_iter().filter(|u| !u.is_empty()) {
             valid_url(u)?;
@@ -285,7 +285,7 @@ impl Resource for Relay {
             let host = if host.contains(':') { format!("[{host}]") } else { host.into() };
             c.app.check_address(&format!("icecast://{host}:{}", r.source_port)).await?;
         }
-        r.bitrate = r.bitrate.clamp(16, 320);
+        r.bitrate = base::bitrate::closest(&r.format, r.bitrate);
         Ok(())
     }
 

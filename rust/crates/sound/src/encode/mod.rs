@@ -79,11 +79,13 @@ pub trait Encoder: Send {
 
 /// An encoder with the settings of a station. Programs that it starts end with the thread that calls this.
 pub fn encoder(codec: Codec, kbps: u32) -> Result<Box<dyn Encoder>, String> {
+    // A database can still have a bitrate from before they were looked at.
+    let near = |format| base::bitrate::closest(format, kbps as i64) as u32;
     Ok(match codec {
-        Codec::Mp3 => Box::new(Mp3::new(kbps)?),
+        Codec::Mp3 => Box::new(Mp3::new(near("mp3"))?),
         Codec::Aac => Box::new(Aac::new(kbps, false)?),
-        Codec::AacPlus => Box::new(Aac::new(kbps.min(128), true)?),
-        Codec::Ogg => Box::new(Vorbis::new(kbps)?),
+        Codec::AacPlus => Box::new(Aac::new(near("aacplus"), true)?),
+        Codec::Ogg => Box::new(Vorbis::new(near("ogg"))?),
         Codec::Opus => Box::new(Opus::new(kbps)?),
         Codec::Flac => Box::new(Flac::new()?),
     })

@@ -1,7 +1,6 @@
 package core
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"log/slog"
@@ -362,7 +361,7 @@ func (e *Engine) Hear(ctx context.Context, h JointAsk) (string, error) {
 		said, err = cmd.CombinedOutput()
 	}
 	if err != nil {
-		slog.Warn("a joint could not be made", "station", e.id, "err", err, "said", string(bytes.TrimSpace(said[max(0, len(said)-500):])))
+		slog.Warn("a joint could not be made", "station", e.id, "err", err, "said", complaint(said))
 		return "", i18n.Err("this_joint_could_not_be_made")
 	}
 	if err := os.Rename(mp3, file); err != nil {

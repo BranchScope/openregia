@@ -5,8 +5,10 @@ import (
 	"io"
 	"os/exec"
 	"strconv"
+	"strings"
 
 	"openregia/internal/audio"
+	"openregia/internal/model"
 )
 
 // encoding is the program behind an address that somebody listens to.
@@ -23,12 +25,13 @@ func (e *encoding) Close() error {
 // Encode starts a program that makes the same sound Liquidsoap would: same libraries, same settings (see liq.encoder).
 func Encode(ctx context.Context, format string, kbps int) (io.WriteCloser, io.ReadCloser, error) {
 	rate := strconv.Itoa(masterRate)
+	kbps = model.Bitrate(strings.TrimSuffix(format, " alone"), kbps)
 	var cmd *exec.Cmd
 	switch format {
 	case "aac":
 		cmd = audio.Command(ctx, audio.AAC, rate, strconv.Itoa(kbps))
 	case "aacplus":
-		cmd = audio.Command(ctx, audio.AAC, rate, strconv.Itoa(min(kbps, 128)), rate, "plus")
+		cmd = audio.Command(ctx, audio.AAC, rate, strconv.Itoa(kbps), rate, "plus")
 	default:
 		effort := "2"
 		if kbps >= 256 {

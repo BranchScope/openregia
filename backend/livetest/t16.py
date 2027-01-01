@@ -57,4 +57,10 @@ c.post(D+"/restart"); end=time.time()+40
 while time.time()<end and "just-added" not in str(c.get("/api/public/demo/nowplaying")["listen_url"]): time.sleep(1)
 check("once applied it is the main one","just-added" in c.get("/api/public/demo/nowplaying")["listen_url"])
 c.delete(f"{D}/mounts/{m['id']}"); old=next(x for x in c.get(D+"/mounts")); c.put(f"{D}/mounts/{old['id']}",{**old,"is_default":True}); c.post(D+"/restart"); time.sleep(12)
+# A bitrate that the format cannot have would stop the program that makes the whole station: it becomes the closest one.
+made=[c.post(D+"/mounts",{"name":f"t16-{f}-{k}","format":f,"bitrate":k,"is_visible":False}) for f,k in (("ogg",32),("mp3",100),("mp3",16),("aacplus",320))]
+check("a bitrate that does not exist becomes the closest",[m["bitrate"] for m in made]==[48,96,32,128],[m.get("bitrate") for m in made])
+c.post(D+"/restart"); time.sleep(12); v=c.get(D+"/overview")["status"]; check("and the station goes on air with all of them",v["running"] and not v["restarts"],v)
+for m in made: c.delete(f"{D}/mounts/{m['id']}")
+c.post(D+"/restart"); time.sleep(8)
 done()

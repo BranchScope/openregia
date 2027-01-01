@@ -47,7 +47,7 @@ var mounts = resource[model.Mount]{
 			return bad("invalid_audio_setting")
 		}
 		m.Ear.Kept()
-		m.Bitrate = int(clamp(float64(m.Bitrate), 16, 320))
+		m.Bitrate = model.Bitrate(m.Format, m.Bitrate)
 		for _, u := range []string{m.RelayURL, m.CustomURL} {
 			if u != "" {
 				if err := validURL(u); err != nil {
@@ -242,7 +242,7 @@ var relays = resource[model.Relay]{
 				return err
 			}
 		}
-		r.Bitrate = int(clamp(float64(r.Bitrate), 16, 320))
+		r.Bitrate = model.Bitrate(r.Format, r.Bitrate)
 		return nil
 	},
 	show: func(c *Ctx, l []*model.Relay) { // passwords never go back to the browser

@@ -690,7 +690,7 @@ impl<'a> Mover<'a> {
                 is_default: m.yes("is_default"),
                 is_visible: m.yes("is_visible_on_public_pages"),
                 format: form.into(),
-                bitrate: m.num("autodj_bitrate").clamp(32, 320),
+                bitrate: base::bitrate::closest(form, m.num("autodj_bitrate")),
                 relay_url: app.moved_address(m.text("relay_url")).await,
                 custom_url: app.moved_address(m.text("custom_listen_url")).await,
                 max_listener_hours: m.num("max_listener_duration") / 3600,
