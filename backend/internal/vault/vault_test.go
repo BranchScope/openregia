@@ -35,7 +35,11 @@ func TestSeal(t *testing.T) {
 		t.Fatal("a secret moved to another place must not open")
 	}
 	b := []byte(s)
-	b[len(b)-5] ^= 1
+	if i := len(b) - 5; b[i] == 'B' { // another letter of base64: with any other sign it would be a text, not a changed secret
+		b[i] = 'C'
+	} else {
+		b[i] = 'B'
+	}
 	if _, err := v.Open("live_videos.key", string(b)); err == nil {
 		t.Fatal("a changed secret must not open")
 	}
