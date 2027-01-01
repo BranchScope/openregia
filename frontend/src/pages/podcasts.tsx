@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { locale, plural, t } from '@/lib/i18n'
+import { inside, locale, plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { clock, dateTime, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
@@ -263,7 +263,7 @@ export function PodcastPage() {
             <CopyText text={`${location.origin}/${short}/podcast/${id}/feed`} label={t('copy_the_feed_address')} />
             {can && !!lacks.length && (
               <p className="text-note text-muted">
-                {t('the_apps_also_want_what', { what: listed(lacks.map((x) => x.toLowerCase())) })}{' '}
+                {t('the_apps_also_want_what', { what: listed(lacks.map(inside)) })}{' '}
                 <button className="font-semibold text-ink underline underline-offset-4" onClick={() => setModal('edit')}>
                   {t('add_them')}
                 </button>

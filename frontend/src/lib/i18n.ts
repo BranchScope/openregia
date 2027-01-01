@@ -117,3 +117,6 @@ export function rich(id: TextId, parts: Record<string, ReactNode | ((inner: stri
   }
   return createElement(Fragment, null, ...out, s.slice(at))
 }
+
+/** A text that begins with a capital letter, in the middle of a sentence. In German nouns keep it, and so do initials. */
+export const inside = (x: string) => (locale.startsWith('de') || x.charAt(1) !== x.charAt(1).toLowerCase() ? x : x.charAt(0).toLocaleLowerCase(locale) + x.slice(1))

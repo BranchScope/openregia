@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, LayoutGrid, MoreVertical, Pencil, Plus, Trash2, Video } from 'lucide-react'
 import { useState } from 'react'
-import { plural, rich, t } from '@/lib/i18n'
+import { inside, plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago, dec, int, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
@@ -77,7 +77,7 @@ export function Lives() {
                   {platform(l.platform)?.name !== l.name && <p className="text-note text-muted">{platform(l.platform)?.name}</p>}
                 </td>
                 <td className="text-muted max-md:hidden">
-                  {sharing(l)?.quality ?? l.quality}p, {l.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}
+                  {sharing(l)?.quality ?? l.quality}p, {inside(l.shape === 'vertical' ? t('vertical') : t('horizontal'))}
                   {l.codec && `, ${codecs[l.codec]}`}
                   {sharing(l) && <p className="text-note">{t('shared_video')}</p>}
                 </td>
@@ -149,7 +149,7 @@ export function Lives() {
                   <p key={x.shape + x.codec} className="text-sm">
                     {t('names_get_the_same_video', {
                       names: listed(x.lives.map((id) => list.find((l) => l.id === id)?.name ?? '')),
-                      quality: `${x.quality}p, ${x.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}, ${x.codec ? codecs[x.codec] + ', ' : ''}${dec((x.video + x.audio) / 1000)} Mbit/s`,
+                      quality: `${x.quality}p, ${inside(x.shape === 'vertical' ? t('vertical') : t('horizontal'))}, ${x.codec ? codecs[x.codec] + ', ' : ''}${dec((x.video + x.audio) / 1000)} Mbit/s`,
                     })}
                   </p>
                 ))

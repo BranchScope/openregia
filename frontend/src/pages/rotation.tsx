@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Flame, Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { plural, t } from '@/lib/i18n'
+import { inside, plural, t } from '@/lib/i18n'
 import { useLeave } from '@/lib/leave'
 import { api } from '@/lib/api'
 import { dayShort, dec, int } from '@/lib/format'
@@ -27,7 +27,7 @@ export function Measuring({ m }: { m: Measured }) {
 }
 
 const nameOf = (l: RotationGroup[], i: number) => l[i]?.name || (i >= l.length ? t('rotation_classics') : i ? t('rotation_less_often') : t('rotation_new'))
-const inWords = (r: Rotation) => [...r.groups.map((g) => `${plural(g.weeks, 'for_n_weeks')} ${plural(g.per_day, 'n_times_a_day').toLowerCase()}`), t('rotation_classics').toLowerCase()].join(' → ')
+const inWords = (r: Rotation) => [...r.groups.map((g) => `${plural(g.weeks, 'for_n_weeks')} ${inside(plural(g.per_day, 'n_times_a_day'))}`), inside(t('rotation_classics'))].join(' → ')
 
 export function RotationPage() {
   const s = useStation()

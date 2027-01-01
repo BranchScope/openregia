@@ -3,7 +3,7 @@ import { AudioWaveform, Check, Play, ScanSearch, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import { clock, int, listed, span } from '@/lib/format'
-import { plural, t } from '@/lib/i18n'
+import { inside, plural, t } from '@/lib/i18n'
 import { preview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { Media } from '@/lib/types'
@@ -126,7 +126,7 @@ export function ReplaceFile({ m, xray, onDone }: { m: Media; xray: Ray | null; o
       const found = same ? null : await api.post<Rayed>(`${s.base}/media/${fresh.id}/xray`).catch(() => null)
       const doubts = [
         !same && long > 0 && Math.abs(fresh.length - long) > Math.max(5, long * 0.03) && t('the_new_copy_lasts_differently', { new: clock(fresh.length), old: clock(long) }),
-        !!found?.xray?.faults?.length && t('the_new_copy_has_faults_too', { what: listed(found.xray.faults.map((f) => FAULTS[f.kind].toLowerCase())) }),
+        !!found?.xray?.faults?.length && t('the_new_copy_has_faults_too', { what: listed(found.xray.faults.map((f) => inside(FAULTS[f.kind]))) }),
       ].filter(Boolean)
       if (doubts.length && !(await confirm({ title: t('replace_the_file'), body: doubts.join(' '), action: t('use_it_anyway') }))) {
         await api.post(s.base + '/media/batch', { do: 'delete', ids: [fresh.id] })

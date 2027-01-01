@@ -3,7 +3,7 @@ import { Undo2 } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { api, qs } from '@/lib/api'
 import { date, dateTime, hour } from '@/lib/format'
-import { rich, t } from '@/lib/i18n'
+import { inside, rich, t } from '@/lib/i18n'
 import { putBack } from '@/lib/undo'
 import { Button, Empty, Loading, Page, Pager, Panel, SearchInput, confirm } from '@/ui'
 
@@ -64,7 +64,7 @@ export function Activity({ base, tz }: { base: string; tz?: string }) {
                       who: a.user_name || t('system'),
                       what: (
                         <>
-                          {a.class.charAt(1) === a.class.charAt(1).toUpperCase() ? a.class : a.class.charAt(0).toLowerCase() + a.class.slice(1)} <strong className="font-semibold">{a.target}</strong>
+                          {inside(a.class)} <strong className="font-semibold">{a.target}</strong>
                         </>
                       ),
                     })}

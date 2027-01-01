@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Ban, Link2, Mic, MicOff, Phone, PhoneOff, Radio, Re
 import type { Camera } from '@/lib/camera'
 import { useEffect, useReducer } from 'react'
 import type { ReactNode } from 'react'
-import { t } from '@/lib/i18n'
+import { inside, t } from '@/lib/i18n'
 import { describe, obey } from '@/lib/beside'
 import type { Beside } from '@/lib/beside'
 import { Room, guestsSupported } from '@/lib/guests'
@@ -119,7 +119,7 @@ export function Guests({ url, link, creds, mixer, m, live, far, golive, room, be
         <>
         {phone && !far && (
           <Button small icon={<Phone className="size-4" />} onClick={phone}>
-            {t('phone_line')} ({t('beta').toLowerCase()})
+            {t('phone_line')} ({inside(t('beta'))})
           </Button>
         )}
         {on ? (

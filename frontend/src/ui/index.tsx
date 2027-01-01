@@ -218,7 +218,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   return (
     <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-ctl bg-sunken p-1">
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('min-h-8 rounded-[4px] px-3 text-note font-semibold whitespace-nowrap transition', value === o.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.14)]' : 'text-muted hover:text-ink')}>
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('min-h-8 rounded-[4px] text-note font-semibold whitespace-nowrap', options.length > 6 ? 'px-2 sm:px-3' : 'px-3', ' transition', value === o.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.14)]' : 'text-muted hover:text-ink')}>
           {o.label}
         </button>
       ))}
