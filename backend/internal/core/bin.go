@@ -205,6 +205,22 @@ func (a *App) EmptyBin(storageID uint, before time.Time) (n int) {
 func (a *App) tendBin() {
 	days := a.Settings().BinDays
 	a.EmptyBin(0, time.Now().AddDate(0, 0, -days))
+	if time.Now().Hour() == 4 { // what nobody remembers any more, after going back to a backup
+		var ids []uint
+		a.DB.Model(&model.StorageLocation{}).Where("type <> ?", model.StoreBackup).Pluck("id", &ids)
+		for _, id := range ids {
+			d, err := a.Driver(id)
+			if err != nil {
+				continue
+			}
+			l, _ := d.List(storage.BinDir)
+			for _, i := range l {
+				if n, err := strconv.ParseInt(path.Base(i.Path), 10, 64); err == nil && time.UnixMicro(n).Before(time.Now().AddDate(0, 0, -max(days, changesDays))) {
+					_ = d.Delete(i.Path)
+				}
+			}
+		}
+	}
 	var fs syscall.Statfs_t
 	if syscall.Statfs(a.Cfg.DataDir, &fs) != nil {
 		return

@@ -115,7 +115,7 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 	defer os.Remove(sql)
 	ctx, cancel := context.WithTimeout(a.ctx, time.Hour)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "nice", "-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "-f", sql)
+	cmd := exec.CommandContext(ctx, "nice", "-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exclude-table-data=public.openregia_undo", "-f", sql)
 	cmd.Env = env
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", "", i18n.Err("copying_the_database_failed_error", "error", strings.TrimSpace(string(out)))
@@ -335,7 +335,8 @@ func checkBackup(cfg Config, file string, who *Asker) error {
 func onlySQL(to io.Writer, from io.Reader) error {
 	w, r := bufio.NewWriter(to), bufio.NewReaderSize(from, 1<<16)
 	fmt.Fprintf(w, "\\restrict %s\n", HashToken(Token(24)))
-	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;") // of the continuous backup: it would stay on the tables this backup does not know
+	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;")                                              // of the continuous backup: it would stay on the tables this backup does not know
+	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_remember() CASCADE; DROP TABLE IF EXISTS public.openregia_undo;") // how things were has nothing to do with what comes now
 	for begins := true; ; {
 		b, err := r.ReadSlice('\n')
 		if !(begins && (bytes.HasPrefix(b, []byte("\\restrict ")) || bytes.HasPrefix(b, []byte("\\unrestrict ")))) {

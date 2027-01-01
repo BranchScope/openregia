@@ -399,6 +399,10 @@ func (a *App) ChangeKey() (string, error) {
 		if err := a.saveKeyInfos(tx, append(l, n)); err != nil {
 			return err
 		}
+		// How things were is sealed with the key of before.
+		if err := tx.Exec(`DELETE FROM openregia_undo WHERE tbl NOT LIKE '@%'`).Error; err != nil {
+			return err
+		}
 		return a.sealAll(tx)
 	})
 	return code, err

@@ -12,7 +12,7 @@ func TestOnlySQL(t *testing.T) {
 		t.Fatal(err)
 	}
 	first, rest, _ := strings.Cut(b.String(), "\n")
-	rest, ok := strings.CutPrefix(rest, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;\n")
+	rest, ok := strings.CutPrefix(rest, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;\nDROP FUNCTION IF EXISTS public.openregia_remember() CASCADE; DROP TABLE IF EXISTS public.openregia_undo;\n")
 	if !ok {
 		t.Error("the changes of the continuous backup are not taken away")
 	}
