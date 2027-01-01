@@ -78,3 +78,23 @@ Se i DJ hanno degli orari in **DJ e registrazioni**, OpenRegia sa quando tocca a
 - **Abbonati al calendario** mette i turni nel calendario del telefono o del computer, dove seguono ogni cambiamento. L'indirizzo funziona senza password, quindi meglio non darlo in giro. Una nuova password lo cambia.
 
 Chi gestisce la stazione vede i turni di tutti in **DJ e registrazioni > Prossimi turni**, e può dare a chi vuole quello che nessuno ha preso.
+
+## La bacheca della squadra
+
+In **La bacheca della squadra**, subito sotto **Panoramica**, chi lavora in stazione si scrive le cose invece di perderle in una chat. Ce ne sono di tre tipi:
+
+- **Una cosa da fare**, per qualcuno o per nessuno in particolare, con un giorno se c'è.
+- **Per il prossimo turno**: quello che deve sapere chi viene dopo. Si vede anche accanto al mixer in **Dirette > Studio**, dove **Lascia detto** scrive a chi arriva dopo di te.
+- **Una nota**, che resta finché qualcuno non la cancella. Se riguarda un brano si vede dove c'è il brano: in **Programmazione > Musica** (un foglietto giallo accanto al titolo, e il testo nella finestra del brano) e sul piatto dello Studio quando lo carichi. Le note su un episodio si scrivono nella finestra dell'episodio, in **Programmazione > Podcast**.
+
+Chiunque può entrare nella stazione legge la bacheca, ci scrive e spunta quello che è fatto. Modificare o cancellare può farlo solo chi ha scritto, o chi ha il permesso per il profilo della stazione. Il numero accanto al menu conta quello che aspetta te.
+
+**Chi deve fare qualcosa riceve un messaggio**, una volta sola, e un promemoria alle 9 di mattina del giorno che hai scelto:
+
+- su Telegram, se l'ha collegato nel proprio account (vedi [Telecomando su Telegram](remote-control.md)), altrimenti per email, se il server può mandarle
+- i DJ senza account solo su Telegram, se l'hanno collegato con **Ricordamelo su Telegram**. Trovano la bacheca nella loro pagina, `tuo-dominio/stazione/dj`, in **I miei turni**: quello che è stato lasciato per il loro turno, e **Lascia detto**
+- quello che è per il prossimo turno e per nessuno in particolare arriva al DJ del turno successivo, se i DJ hanno degli orari. Senza orari non parte nessun messaggio, e la cosa aspetta in bacheca
+
+Mentre scegli una persona, la finestra dice come le arriva il messaggio. Se niente può raggiungerla, dice anche quello.
+
+Quello che è fatto resta in **Fatto** (si vedono gli ultimi 50) finché qualcuno non lo cancella. La nota su un brano o un episodio se ne va insieme a lui, e torna se annulli. È una bacheca, non un programma per gestire progetti: niente passaggi, niente file, niente commenti, e al massimo 500 cose aperte.

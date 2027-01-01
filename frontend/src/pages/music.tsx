@@ -10,6 +10,7 @@ import { useStation } from '@/lib/station'
 import type { Browse, Folder as Dir, Media, Playlist } from '@/lib/types'
 import { AUDIO, filesFromDrop, uploadFiles } from '@/lib/upload'
 import { Album, Art, Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, SearchInput, Select, Tag, Textarea, btn, confirm, cx, toast, useAction, useForm } from '@/ui'
+import { NoteMark } from '@/ui/board'
 import { MediaEditor, mediaArt } from '@/ui/media-editor'
 import { usePlaylists } from '@/ui/tape'
 import { mediaTitle } from '@/ui/song-picker'
@@ -438,6 +439,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                     {flat && m.path.includes('/') && <span className="narrow"> · {m.path.slice(0, m.path.lastIndexOf('/'))}</span>}
                   </span>
                   <Album name={m.album} className="mt-0.5 xl:hidden" />
+                  <NoteMark about={{ media_id: m.id }} />
                   {!!m.faults?.length && (
                     <span className="mt-1 flex flex-wrap gap-1">
                       {m.faults.map((f) => (

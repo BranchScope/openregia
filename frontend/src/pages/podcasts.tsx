@@ -9,6 +9,7 @@ import { useStation } from '@/lib/station'
 import type { Episode, Podcast } from '@/lib/types'
 import { uploadFiles } from '@/lib/upload'
 import { Art, Button, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Notice, Page, Panel, Select, Switch, Table, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { BoardNotes, NoteMark } from '@/ui/board'
 import { usePlaylists } from '@/ui/tape'
 import { SongPicker } from '@/ui/song-picker'
 import { AUDIO } from './music'
@@ -299,6 +300,7 @@ export function PodcastPage() {
                       {e.number > 0 && t('episode_n', { n: e.number })}
                     </span>
                   )}
+                  <NoteMark about={{ episode_id: e.id }} />
                 </td>
                 <td className="num whitespace-nowrap text-muted max-md:hidden">{dateTime(e.publish_at ?? e.created_at)}</td>
                 <td className="num">{e.length ? clock(e.length) : '–'}</td>
@@ -392,6 +394,7 @@ function EpisodeForm({ pod, e, onClose, again }: { pod: number; e: Partial<Episo
         {pic ? pic.name : t('episode_image_optional')}
       </FilePick>
       <Switch {...f.flag('explicit')} label={t('explicit_content')} />
+      {e.id && <BoardNotes about={{ episode_id: e.id }} />}
     </FormDialog>
   )
 }

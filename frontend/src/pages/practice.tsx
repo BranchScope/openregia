@@ -14,6 +14,7 @@ import { useNow, useStation } from '@/lib/station'
 import type { Media, RunUp } from '@/lib/types'
 import { uploadFile } from '@/lib/upload'
 import { Button, Empty, ErrorBox, Field, IconButton, Loading, Meter as Progress, Notice, Page, Panel, Table, Tag, Textarea, confirm, toast, useAction } from '@/ui'
+import { useTrackNotes } from '@/ui/board'
 import { Console, Meter } from '@/ui/console'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 
@@ -52,9 +53,10 @@ const wrong = (p: Practice) => p.report?.points.filter((x) => x.kind !== 'just')
 /** The desk of the Studio, where nobody hears you. */
 export function PracticePage() {
   const s = useStation()
+  const noteOf = useTrackNotes()
   const load = async (m: Media) => {
     const known = await api.get<RunUp>(`${s.base}/media/${m.id}/singing`).catch(() => null)
-    return { id: String(m.id), title: mediaTitle(m), artist: m.artist, src: `/api${s.base}/media/${m.id}/audio`, length: m.length, sings: known?.at ?? undefined }
+    return { id: String(m.id), title: mediaTitle(m), artist: m.artist, src: `/api${s.base}/media/${m.id}/audio`, length: m.length, sings: known?.at ?? undefined, note: noteOf(m.id) }
   }
   return (
     <Page wide title={t('practice_studio')} intro={t('practice_studio_intro')}>

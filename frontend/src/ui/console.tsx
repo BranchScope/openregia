@@ -345,6 +345,7 @@ function Deck({ k, name, mixer, m, library, now, near }: { k: 'a' | 'b'; name: s
           <p className="truncate font-bold">{cur?.title ?? t('no_track')}</p>
           <p className="truncate text-sm text-muted">{cur ? cur.artist || t('unknown_artist') : t('add_tracks_from_your_music')}</p>
         </div>
+        {cur?.note && <p className="border-l-4 border-amber bg-amber-soft px-3 py-2 text-sm leading-snug whitespace-pre-line">{cur.note}</p>}
         {cur?.sings != null && cur.sings >= 0 && <Countdown sings={cur.sings} playing={playing} at={() => m?.at(k) ?? 0} />}
         <input type="range" aria-label={t('position_in_name', { name })} disabled={!cur} min={0} max={len || 1} step={0.1} value={at} onChange={(e) => m?.seek(k, Number(e.target.value))} className="w-full accent-(--c-brand)" />
         <div className="flex items-center gap-2">

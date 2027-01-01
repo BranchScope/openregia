@@ -62,6 +62,7 @@ func (a *App) runScheduler() {
 		{10, 9, guard("x-rays", a.resumeXrays)},
 		{10, 4, guard("missing details", a.resumeDetails)},
 		{10, 7, guard("practices", a.measurePractices)},
+		{10, 3, guard("board", a.remindBoard)},
 		{10, 9, guard("where the singing starts", a.resumeSinging)},
 		{60, 2, guard("updates", a.checkUpdates)},
 		{5, 1, guard("page of the month", a.PostMonths)},

@@ -8,6 +8,6 @@ func All() []any {
 		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
 		&Media{}, &TrackLyrics{}, &MediaSound{}, &MediaPair{}, &MediaSinging{}, &MediaXray{}, &MediaDetail{}, &MediaEnergy{}, &RotationDate{}, &Passage{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
 		&Clock{}, &Rundown{}, &Goal{}, &Gift{}, &GiftDoor{}, &Computer{}, &Streamer{}, &Feed{}, &PhoneLine{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &PastCredit{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{}, &Practice{}, &Pad{}, &Jingle{}, &Audition{}, &AuditionVote{}, &Shift{}, &DJChat{}, &Automation{}, &Alarm{},
-		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &ChartWeek{}, &GivenShow{}, &TakenShow{}, &Quiz{}, &QuizAnswer{}, &MonthPost{}, &MonthSponsor{}, &MonthPage{}, &MonthSent{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &Clip{}, &PushSub{}, &TelegramChat{}, &Vital{}, &MusicSource{}, &Fetch{},
+		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &ChartWeek{}, &GivenShow{}, &TakenShow{}, &Quiz{}, &QuizAnswer{}, &MonthPost{}, &MonthSponsor{}, &MonthPage{}, &MonthSent{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &BoardItem{}, &Show{}, &Clip{}, &PushSub{}, &TelegramChat{}, &Vital{}, &MusicSource{}, &Fetch{},
 	}
 }

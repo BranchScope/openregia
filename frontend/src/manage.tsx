@@ -46,6 +46,7 @@ const PlaylistPage = page(playlists, 'PlaylistPage')
 const CalendarPage = page(() => import('./pages/calendar'), 'CalendarPage')
 const DjsPage = page(() => import('./pages/djs'), 'DjsPage')
 const StudioPage = page(() => import('./pages/studio'), 'StudioPage')
+const BoardPage = page(() => import('./pages/board'), 'BoardPage')
 const PracticePage = page(() => import('./pages/practice'), 'PracticePage')
 const PracticeReportPage = page(() => import('./pages/practice'), 'PracticeReportPage')
 const InboxPage = page(() => import('./pages/inbox'), 'InboxPage')
@@ -237,6 +238,7 @@ export function Manage() {
           <Route path="rundowns" element={<RundownsPage />} />
           <Route path="rundowns/:id" element={<RundownPage />} />
           <Route path="studio" element={<StudioPage />} />
+          <Route path="board" element={<BoardPage />} />
           <Route path="practice" element={<PracticePage />} />
           <Route path="practice/:practice" element={<PracticeReportPage />} />
           <Route path="djs" element={<DjsPage />} />

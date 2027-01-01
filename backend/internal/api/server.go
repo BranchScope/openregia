@@ -283,6 +283,7 @@ func New(app *core.App) *Server {
 	s.studioRoutes()
 	s.padRoutes()
 	s.practiceRoutes()
+	s.boardRoutes()
 	s.shiftRoutes()
 	s.automationRoutes()
 	s.alarmRoutes()

@@ -18,6 +18,7 @@ export interface DeckTrack {
   src: string
   length?: number
   sings?: number // the second at which the singing starts, when it is known
+  note?: string // what the team wrote about it
 }
 export type Channel = 'mic' | 'a' | 'b'
 export type Side = 'a' | 'b'

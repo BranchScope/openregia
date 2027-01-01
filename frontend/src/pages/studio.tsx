@@ -10,6 +10,7 @@ import { preview, usePreview } from '@/lib/player'
 import { useMessages, useStation } from '@/lib/station'
 import type { Media, RunUp, Station, StudioMessage } from '@/lib/types'
 import { Button, Empty, IconButton, LinkButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
+import { Handover, useTrackNotes } from '@/ui/board'
 import { Console } from '@/ui/console'
 import { FeedDialog } from '@/ui/feed'
 import { PhoneDialog } from '@/ui/phone'
@@ -27,9 +28,10 @@ export function StudioPage() {
   const [voice, setVoice] = useState(false)
   const [obs, setObs] = useState(false)
   const [phone, setPhone] = useState(false)
+  const noteOf = useTrackNotes()
   const load = async (m: Media) => {
     const known = await api.get<RunUp>(`${s.base}/media/${m.id}/singing`).catch(() => null)
-    return { id: String(m.id), title: mediaTitle(m), artist: m.artist, src: `/api${s.base}/media/${m.id}/audio`, length: m.length, sings: known?.at ?? undefined }
+    return { id: String(m.id), title: mediaTitle(m), artist: m.artist, src: `/api${s.base}/media/${m.id}/audio`, length: m.length, sings: known?.at ?? undefined, note: noteOf(m.id) }
   }
   return (
     <Page
@@ -68,6 +70,7 @@ export function StudioPage() {
           )}
         />
         <div className="grid content-start gap-5">
+          <Handover />
           <RundownPanel />
           <LiveChat />
           <StudioQuizzes />

@@ -43,6 +43,20 @@ func (s *Server) shiftRoutes() {
 	}
 	does("ask", "look_for_somebody_who_takes_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error { return c.App.AskSwap(d, in.Start, in.Note) })
 	does("take", "take_a_shift_or_keep_ones_own", func(c *Ctx, d *model.Streamer, in shiftAsk) error { return c.App.TakeShift(d, in.ID) })
+	does("done", "a_dj_says_that_something_is_done", func(c *Ctx, d *model.Streamer, in shiftAsk) error {
+		var x model.BoardItem
+		if c.DB.Where("station_id = ? AND (kind = 'shift' OR streamer_id = ?)", c.Station.ID, d.ID).First(&x, in.ID).Error != nil {
+			return errNotFound
+		}
+		return c.tickBoard(&x, true, cmp.Or(d.DisplayName, d.Username))
+	})
+	does("hand", "a_dj_leaves_something_for_the_next_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error {
+		x := &model.BoardItem{StationID: c.Station.ID, Kind: "shift", Text: core.Clean(in.Note), ByName: cmp.Or(d.DisplayName, d.Username), CreatedAt: time.Now()}
+		if err := c.checkBoard(x); err != nil {
+			return err
+		}
+		return s.addBoard(c, x, "board:dj"+itoa(d.ID))
+	})
 	does("remind", "when_to_be_reminded_of_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error {
 		if in.Minutes < 0 { // no more messages
 			return c.DB.Where("streamer_id = ?", d.ID).Delete(&model.DJChat{}).Error
@@ -85,7 +99,7 @@ func viewShifts(c *Ctx, d *model.Streamer) error {
 	}
 	var chats int64
 	c.DB.Model(&model.DJChat{}).Where("streamer_id = ?", d.ID).Count(&chats)
-	return c.JSON(map[string]any{"name": cmp.Or(d.DisplayName, d.Username), "turns": c.App.Turns(c.Station.ID, d.ID, now, now.AddDate(0, 0, 28)), "open": open,
+	return c.JSON(map[string]any{"name": cmp.Or(d.DisplayName, d.Username), "turns": c.App.Turns(c.Station.ID, d.ID, now, now.AddDate(0, 0, 28)), "open": open, "board": c.boardItems("kind = 'shift' OR streamer_id = ?", d.ID),
 		"calendar": "/api/public/" + c.Station.ShortName + "/shifts/" + itoa(d.ID) + "/" + c.App.ShiftsKey(d) + ".ics", "bot": c.App.TelegramBot().Name, "connected": chats > 0, "remind_minutes": d.RemindMinutes, "timezone": c.Station.Timezone})
 }
 

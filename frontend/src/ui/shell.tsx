@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Download, Ear, Megaphone,
-  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, MicOff, Music, Palette, Pause, Play, Podcast,
+  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, MicOff, Music, Palette, Pause, Pin, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -18,6 +18,7 @@ import { clearUploads, useUploads } from '@/lib/upload'
 import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
+import { useForMe } from './board'
 import { Tape } from './tape'
 import { TransmissionDialog } from './transmission'
 
@@ -406,7 +407,12 @@ export function StationShell() {
       <ToContent />
       <Rail open={open} close={() => setOpen(false)}>
         <StationSwitch />
-        <Nav items={[{ to: s.link(), label: t('overview'), icon: <Gauge />, end: true }]} />
+        <Nav
+          items={[
+            { to: s.link(), label: t('overview'), icon: <Gauge />, end: true },
+            { to: s.link('board'), label: t('the_teams_board'), icon: <Pin />, badge: useForMe().length },
+          ]}
+        />
         <Nav
           title={t('programming')}
           items={[
