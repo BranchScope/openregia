@@ -358,7 +358,7 @@ function Report({ x, onClose }: { x: Campaign; onClose: () => void }) {
             <Input type="date" required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
           </Field>
         </div>
-        {q.error ? (
+        {q.error && !q.data ? (
           <ErrorBox error={q.error} />
         ) : !q.data ? (
           <Loading />

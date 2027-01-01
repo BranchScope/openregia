@@ -121,7 +121,7 @@ function Choose({ stores, onClose, begun }: { stores: StorageLocation[]; onClose
       )}
       {q.isLoading ? (
         <Loading rows={2} />
-      ) : q.error ? (
+      ) : q.error && !q.data ? (
         <Notice tone="lamp">{(q.error as Error).message}</Notice>
       ) : !line || !last ? (
         <Notice>{t('no_moments_here_yet')}</Notice>

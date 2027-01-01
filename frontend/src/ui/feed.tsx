@@ -46,7 +46,7 @@ export function FeedDialog({ id, load, change, onClose }: { id: string; load: ()
   const host = `${location.hostname}:${f?.port}`
   return (
     <Dialog open title={t('come_in_from_obs')} onClose={onClose}>
-      {q.error ? (
+      {q.error && !f ? (
         <Notice tone="lamp">{q.error.message}</Notice>
       ) : !f ? (
         <Loading />

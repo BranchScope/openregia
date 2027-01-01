@@ -43,7 +43,7 @@ export function CleanDialog({ rec, title, onClose }: { rec: number; title: strin
           <p className="font-semibold">{title}</p>
           <p className="text-muted">{t('clean_up_intro')}</p>
         </div>
-        {q.error ? (
+        {q.error && !d ? (
           <ErrorBox error={q.error} />
         ) : !d ? (
           <Loading />
