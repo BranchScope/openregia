@@ -36,3 +36,59 @@ At the top, **What to look at** lists what is better fixed first:
 - a sponsor that would not get all its plays.
 
 It is worked out by the same program that chooses the music for real, on a copy of its notes: nothing changes on air, and no track is used up. It stays an example, because playlists in random order, requests, votes and live shows can change it. The hours and the order of the clock stay as you see them.
+
+## The rotation of a big station
+
+_From version 1.12.0._ **Programming > Schedule > Rotation.** New music plays often, then less and less, then it becomes a classic. It is how the big stations make a song known, and here it goes on by itself.
+
+1. Choose how much new music you want: **A little new music**, **Like a big station** or **Hits, over and over**. Under each one you read for how many weeks and how many times a day.
+2. Look at **The tracks you already have**. If you have just filled the library, leave **They are all classics**: new music is what you add from today on. Otherwise they count from the day they arrived, and a track whose year is older than last year starts as a classic.
+3. Press **Save**.
+
+From then on a new track starts in the first group, moves on when its weeks are over, and after the last group it is a classic. The classics play in the time that is left, which is at least a quarter of the day.
+
+- **Change the groups, the weeks and the plays a day** has the numbers: up to six groups, each with its name.
+- **New music, track by track** says in which group each track is, until when, and how many times it played in the last 24 hours. There you move a track by hand. **Move a track** brings an old one back among the new, or makes a new one a classic.
+- While the rotation is on, the AutoDJ never plays the same artist twice in a row, nor two tracks that are too much alike in speed, key and energy, as long as something else can play: with a single artist there is no choice. A listener's request, the clock, or a track you put in the queue by hand can also do it.
+- It works on the playlists of tracks that play in general or at certain hours. Jingles, playlists in order and those that play every few tracks go on as always. So do the clock, the sponsors, the requests, and the weights among your playlists. Votes count only among the classics.
+- If you ask for more plays than a day can hold, the page tells you by how much each track slows down.
+- With few artists the new tracks play a little less than asked, because they wait for theirs to have rested. In a trial with 30 tracks and eight artists, a new track that had to play five times a day played four and a half times on average, and between three and six.
+
+Turn it off with **No rotation**: every track goes back to playing as often as its playlist says.
+
+## The energy of the day
+
+_From version 1.12.0._ **Programming > Schedule > Energy of the day.** Draw how calm or how charged each hour should be: quiet in the morning, loud on Saturday night. The music follows.
+
+1. Choose a day and draw on the curve with a finger or the mouse. With the keyboard, left and right choose the hour, up and down change it. There is a week already drawn to start from, and **The same every day** copies the day you are looking at.
+2. Turn on **The music follows the curve** and press **Save**.
+
+The server then listens to the tracks of your playlists, once each, when it has time to spare: about a second per track on a normal computer, and it stops to wait while somebody is live. The page says how many are left. Until a track is measured, it counts as one in the middle.
+
+- The numbers compare your tracks with each other: 0 is the calmest you have, 100 the most charged. **What calm and charged mean, with your music** lets you hear some of each.
+- The server looks at how much happens every second, how bright the sound is and how little it rests. The volume of the file doesn't count. It is not the taste of a person: a song that is moving but quiet is calm for it.
+- The curve chooses among the tracks that can play at that moment. Playlists, the clock, the rotation and the limits on repeats come first, so with little music it can only get close.
+- The short lines on the curve are the tracks that really played on that day of the week, the last time. Touch an hour to read which ones.
+
+It was tried on sounds made for the tests, from a lullaby to a dance floor, and not on a library of real music. If a track seems out of place to you, the samples on the page are the quickest way to see how yours was understood.
+
+## The transitions, heard in advance
+
+_From version 1.12.0._ **Programming > Schedule > Transitions.** Hear how the tracks of tomorrow go one into the other, in a few minutes, and fix the ones you don't like.
+
+1. The page opens with an hour of tomorrow morning. Choose another day, another hour or a longer time if you like.
+2. Press **Listen to them all**. For each pair you hear the last eight seconds of one track and the first eight of the next, with the crossfade and the sound of your station. Each one takes a second or two to prepare, and the next is prepared while you listen.
+3. If you don't like one, press **Fix it**. Choose how long the two play together, where the first ends and where the second starts. **Listen to how it sounds** lets you hear it before you save.
+
+When you save, choose how far it holds:
+
+- **Only when these two meet**: every time the second one follows the first. It is in the list **The transitions you fixed**, and you can go back to automatic whenever you like.
+- **Every time, for both tracks**: the first always ends like that, and the second always starts there. It changes the two tracks, as their window in **Music** does, and it takes the permission on the music. It isn't offered for two tracks mixed on the beat.
+
+**Good to know**
+
+- It is a forecast, like the dress rehearsal. A request, a live show or the luck of the draw can change who meets whom. What you fix holds whenever those two meet, tomorrow or in a month.
+- The list shows each pair once, at most sixty, with how many times they meet. Jingles are left out, unless you turn them on.
+- With the smart crossfade, two tracks that are both very loud play one after the other: you hear it in the preview too.
+- While OpenRegia updates itself the tracks play one after the other, without a crossfade: then what you fixed only says where the first ends and where the second starts.
+- Nothing is prepared until you press a button, and one at a time. What was prepared is deleted after a day.

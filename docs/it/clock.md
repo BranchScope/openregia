@@ -36,3 +36,59 @@ In alto, **Cosa controllare** elenca quello che è meglio sistemare prima:
 - uno sponsor che non avrebbe tutti i suoi passaggi.
 
 La calcola lo stesso programma che sceglie la musica per davvero, su una copia dei suoi appunti: in onda non cambia niente e nessun brano viene consumato. Resta un esempio, perché playlist casuali, richieste, voti e dirette possono cambiarlo. Gli orari e l'ordine dell'orologio restano come li vedi.
+
+## La rotazione di una grande radio
+
+_Dalla versione 1.12.0._ **Programmazione > Palinsesto > Rotazione.** Le novità passano spesso, poi sempre meno, poi diventano classici. È così che le grandi radio fanno conoscere una canzone, e qui va avanti da sola.
+
+1. Scegli quanta musica nuova vuoi: **Un po' di novità**, **Come una grande radio** o **Successi a ripetizione**. Sotto ognuna leggi per quante settimane e quante volte al giorno.
+2. Guarda **I brani che hai già**. Se hai appena riempito la libreria, lascia **Sono tutti classici**: le novità sono i brani che aggiungi da oggi in poi. Altrimenti contano dal giorno in cui sono arrivati, e un brano con un anno più vecchio dell'anno scorso parte come classico.
+3. Premi **Salva**.
+
+Da quel momento un brano nuovo parte dal primo gruppo, va avanti quando finiscono le sue settimane, e dopo l'ultimo gruppo è un classico. I classici passano nel tempo che resta, che è almeno un quarto della giornata.
+
+- In **Cambia i gruppi, le settimane e i passaggi al giorno** ci sono i numeri: fino a sei gruppi, ognuno con il suo nome.
+- **Le novità, brano per brano** dice in quale gruppo è ogni brano, fino a quando, e quante volte è passato nelle ultime 24 ore. Lì sposti un brano a mano. **Sposta un brano** riporta un brano vecchio tra le novità, o rende un classico un brano nuovo.
+- Con la rotazione accesa, l'AutoDJ non mette mai lo stesso artista due volte di fila, né due brani troppo simili per velocità, tonalità ed energia, finché c'è altro da mettere: con un artista solo non c'è scelta. Possono farlo anche la richiesta di un ascoltatore, l'orologio, o un brano che metti in coda a mano.
+- Lavora sulle playlist di brani che suonano in generale o a certe ore. I jingle, le playlist in ordine e quelle che suonano ogni tot brani vanno avanti come sempre. Anche l'orologio, gli sponsor, le richieste e i pesi tra le tue playlist. I voti contano solo tra i classici.
+- Se chiedi più passaggi di quanti ne stanno in una giornata, la pagina ti dice di quanto rallenta ogni brano.
+- Con pochi artisti le novità passano un po' meno di quanto chiedi, perché aspettano che il loro si sia riposato. In una prova con 30 brani e otto artisti, una novità che doveva passare cinque volte al giorno è passata in media quattro volte e mezzo, e tra tre e sei.
+
+Si spegne con **Nessuna rotazione**: ogni brano torna a passare quanto dice la sua playlist.
+
+## L'energia della giornata
+
+_Dalla versione 1.12.0._ **Programmazione > Palinsesto > Energia della giornata.** Disegna quanto dev'essere calma o carica ogni ora: piano al mattino, forte il sabato sera. La musica la segue.
+
+1. Scegli un giorno e disegna sulla curva con il dito o con il mouse. Con la tastiera, destra e sinistra scelgono l'ora, su e giù la cambiano. C'è una settimana già disegnata da cui partire, e **Uguale tutti i giorni** copia il giorno che stai guardando.
+2. Accendi **La musica segue la curva** e premi **Salva**.
+
+Il server allora ascolta i brani delle tue playlist, una volta ciascuno, quando ha tempo libero: circa un secondo a brano su un computer normale, e si ferma ad aspettare mentre qualcuno è in diretta. La pagina dice quanti ne mancano. Finché un brano non è misurato, conta come uno nel mezzo.
+
+- I numeri confrontano i tuoi brani tra loro: 0 è il più calmo che hai, 100 il più carico. In **Cosa vuol dire calmo e carico, con la tua musica** ne ascolti qualcuno di ogni tipo.
+- Il server guarda quante cose succedono ogni secondo, quanto è brillante il suono e quanto poco riposa. Il volume del file non conta. Non è il gusto di una persona: una canzone commovente ma sommessa per lui è calma.
+- La curva sceglie tra i brani che possono passare in quel momento. Le playlist, l'orologio, la rotazione e i limiti sulle ripetizioni vengono prima, quindi con poca musica può solo avvicinarsi.
+- Le lineette sulla curva sono i brani passati davvero in quel giorno della settimana, l'ultima volta. Tocca un'ora per leggere quali.
+
+È stata provata su suoni fatti apposta, da una ninna nanna a una pista da ballo, e non su una libreria di musica vera. Se un brano ti sembra fuori posto, gli esempi nella pagina sono il modo più rapido per vedere come sono stati capiti i tuoi.
+
+## I passaggi, ascoltati prima
+
+_Dalla versione 1.12.0._ **Programmazione > Palinsesto > Passaggi.** Ascolta come si uniscono i brani di domani, in pochi minuti, e sistema i passaggi che non ti piacciono.
+
+1. La pagina si apre con un'ora di domani mattina. Se vuoi scegli un altro giorno, un'altra ora o un tempo più lungo.
+2. Premi **Ascoltali tutti**. Di ogni coppia senti gli ultimi otto secondi di un brano e i primi otto del successivo, con la dissolvenza e il suono della tua radio. Per prepararne uno ci vogliono un secondo o due, e il prossimo si prepara mentre ascolti.
+3. Se uno non ti piace, premi **Sistema**. Scegli per quanto i due suonano insieme, dove finisce il primo e dove comincia il secondo. Con **Ascolta come viene** lo senti prima di salvare.
+
+Quando salvi, scegli fin dove vale:
+
+- **Solo quando questi due si incontrano**: ogni volta che il secondo segue il primo. Lo trovi nell'elenco **I passaggi che hai sistemato**, e puoi tornare all'automatico quando vuoi.
+- **Sempre, per tutti e due i brani**: il primo finisce sempre così, e il secondo comincia sempre lì. Cambia i due brani, come fa la loro finestra in **Musica**, e serve il permesso sulla musica. Non c'è per due brani mixati a tempo.
+
+**Buono a sapersi**
+
+- È una previsione, come la prova generale. Una richiesta, una diretta o il caso possono cambiare gli incontri. Quello che sistemi vale ogni volta che quei due si incontrano, domani o tra un mese.
+- L'elenco mostra ogni coppia una volta sola, al massimo sessanta, con quante volte si incontrano. I jingle restano fuori, se non li accendi.
+- Con la dissolvenza intelligente, due brani tutti e due molto forti suonano uno dopo l'altro: lo senti anche nell'anteprima.
+- Mentre OpenRegia si aggiorna i brani passano uno dopo l'altro, senza dissolvenza: allora quello che hai sistemato dice solo dove finisce il primo e dove comincia il secondo.
+- Non si prepara niente finché non premi un pulsante, e uno alla volta. Quello che è stato preparato si cancella dopo un giorno.
