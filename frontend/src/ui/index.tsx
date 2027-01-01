@@ -602,7 +602,7 @@ export function Menu({ label, icon, items, button }: { label: string; icon?: Rea
               </button>
             ))}
           </div>,
-          (ref.current?.closest('dialog') as Element) ?? document.body,
+          (ref.current?.closest('dialog, main') as Element) ?? document.body,
         )}
     </>
   )

@@ -721,12 +721,13 @@
     "only_in_a_period": "Solo in un periodo dell'anno",
     "see_it_track_by_track": "Guarda brano per brano",
     "in_the_empty_hours": "Nelle ore vuote suonano: {names}.",
-    "schedule_something_from_to": "Programma qualcosa, {time}",
     "change_it": "Cambialo",
     "see_n_more": {
       "one": "Vedi un'altra",
       "other": "Vedi altre {n}"
-    }
+    },
+    "all_day_long": "Tutto il giorno",
+    "schedule_something_here": "Programma qualcosa qui"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogni DJ ha le sue credenziali. Quando si collega, la programmazione lascia il posto alla diretta e poi riprende da sola.",

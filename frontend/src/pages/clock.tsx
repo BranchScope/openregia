@@ -97,12 +97,12 @@ function Week({ mine, others, color, onChange, disabled }: { mine: number[]; oth
     if (h) put(Number(h))
   }
   const cols = useNarrow() ? 12 : 24 // on a phone a day takes two lines, or the hours are too thin for a finger
-  const grid = cols === 12 ? 'grid grid-cols-[2.6rem_repeat(12,minmax(0,1fr))] gap-px' : 'grid grid-cols-[2.6rem_repeat(24,minmax(0,1fr))] gap-px'
+  const grid = cols === 12 ? 'grid grid-cols-[2.2rem_repeat(12,minmax(0,1fr))] gap-px' : 'grid grid-cols-[2.6rem_repeat(24,minmax(0,1fr))] gap-px'
   const [at, setAt] = useState(mine[0] ?? 0) // one stop for the keyboard: the arrows go from there
   const box = useRef<HTMLDivElement>(null)
   const arrows: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -24, ArrowDown: 24 }
   return (
-    <div ref={box} className="grid gap-px select-none" onPointerMove={under} onPointerUp={() => (paint.current = null)} onPointerLeave={() => (paint.current = null)}>
+    <div ref={box} className={cx('grid gap-px select-none', cols === 12 && '-mx-3')} onPointerMove={under} onPointerUp={() => (paint.current = null)} onPointerLeave={() => (paint.current = null)}>
       <div className={cx(grid, 'text-center text-[0.65rem] text-muted')}>
         <span />
         {Array.from({ length: cols }, (_, h) => (

@@ -46,7 +46,7 @@ export const hourSec = (x: T, tz?: string) => new Date(x).toLocaleTimeString(loc
 /** Hours after midnight, with decimals: 14.5 → 2:30 PM or 14:30. */
 export const timeOfDay = (h: number) => hour(Date.UTC(2024, 0, 1, 0, Math.round(h * 60)), 'UTC')
 /** 7:00 – 10:00 AM or 07:00–10:00. Across midnight it is two separate times, or the browser would add the dates. */
-export const hourRange = (a: T, b: T, tz?: string) => (date(a, { timeZone: tz }) === date(b, { timeZone: tz }) ? new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: tz }).formatRange(new Date(a), new Date(b)) : `${hour(a, tz)}–${hour(b, tz)}`)
+export const hourRange = (a: T, b: T, tz?: string) => (date(a, { timeZone: tz }) === date(b, { timeZone: tz }) ? new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: tz }).formatRange(new Date(a), new Date(b)) : `${hour(a, tz)}${h12 ? '\u2009–\u2009' : '–'}${hour(b, tz)}`)
 /** The same with hours after midnight, decimals included. */
 export const timeRange = (a: number, b: number) => hourRange(Date.UTC(2024, 0, 1, 0, Math.round(a * 60)), Date.UTC(2024, 0, 1, 0, Math.round(b * 60)), 'UTC')
 /** The shortest way to say it, for tight spaces: 7 – 10 AM or 7–10. */

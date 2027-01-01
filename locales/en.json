@@ -721,12 +721,13 @@
     "only_in_a_period": "Only in a period of the year",
     "see_it_track_by_track": "See it track by track",
     "in_the_empty_hours": "In the empty hours these play: {names}.",
-    "schedule_something_from_to": "Schedule something, {time}",
     "change_it": "Change it",
     "see_n_more": {
       "one": "See {n} more",
       "other": "See {n} more"
-    }
+    },
+    "all_day_long": "All day",
+    "schedule_something_here": "Schedule something here"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Each DJ has their own credentials. When they connect, the regular programming gives way to the live show, then resumes automatically.",

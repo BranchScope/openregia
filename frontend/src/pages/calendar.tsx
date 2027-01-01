@@ -21,6 +21,11 @@ function local(time: string | number, tz?: string) {
 const monday = (d: Date) => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() + 6) % 7))
 const dateOf = (iso: string) => new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))
 const atMin = (m: number) => Math.floor(m / 60) * 100 + (m % 60)
+/** What to propose in an empty stretch: its first two hours, or the evening if the whole day is empty. */
+const twoHours = (from: number, to: number) => {
+  const at = to - from === 1440 ? 1200 : from
+  return { start_time: atMin(at), end_time: atMin(Math.min(at + 120, to)) % 2400 }
+}
 
 interface Box {
   it: CalItem
@@ -78,7 +83,7 @@ function Day({ boxes, free, now, open, add }: { boxes: Box[]; free: string; now:
   return (
     <ul>
       {rows.map(({ from, to, it }, i) => {
-        const time = from === to ? timeOfDay(from / 60) : timeRange(from / 60, to / 60)
+        const time = from === to ? timeOfDay(from / 60) : to - from === 1440 ? t('all_day_long') : timeRange(from / 60, to / 60)
         const inside = now >= from && now < to
         const what = (
           <>
@@ -92,14 +97,19 @@ function Day({ boxes, free, now, open, add }: { boxes: Box[]; free: string; now:
               </span>
             </span>
             {inside && <Tag tone="brand">{t('now')}</Tag>}
-            {!it && add && <Plus className="size-4 shrink-0 text-muted" />}
+            {!it && add && (
+              <>
+                <Plus className="size-4 shrink-0 text-muted" />
+                <span className="sr-only">{t('schedule_something_here')}</span>
+              </>
+            )}
           </>
         )
         const look = 'flex w-full items-center gap-3 px-4 py-2.5 text-left'
         return (
           <li key={i} className="border-b border-line/60 last:border-0">
             {it || add ? (
-              <button type="button" className={cx(look, 'hover:bg-brand-soft/50')} onClick={() => (it ? open(it) : add!(from, to))} aria-label={it ? undefined : t('schedule_something_from_to', { time })}>
+              <button type="button" className={cx(look, 'hover:bg-brand-soft/50')} onClick={() => (it ? open(it) : add!(from, to))}>
                 {what}
               </button>
             ) : (
@@ -210,7 +220,7 @@ export function CalendarPage() {
           </div>
         )}
         {narrow ? (
-          <Day boxes={cols[day]} free={named(rest)} now={chosen === today.day ? today.min : -1} open={open} add={can ? (from, to) => setAdd(newSlot({ start_time: atMin(from), end_time: atMin(to) % 2400, days: [day + 1] })) : undefined} />
+          <Day boxes={cols[day]} free={named(rest)} now={chosen === today.day ? today.min : -1} open={open} add={can ? (from, to) => setAdd(newSlot({ ...twoHours(from, to), days: [day + 1] })) : undefined} />
         ) : (
           <div className="grid grid-cols-[3.2rem_repeat(7,minmax(0,1fr))]">
             <div className="sticky top-14 z-10 border-b border-line bg-surface" />
@@ -290,10 +300,11 @@ export function CalendarPage() {
 function AddSlot({ slot, pls, onClose }: { slot: Slot; pls: Playlist[]; onClose: () => void }) {
   const s = useStation()
   const qc = useQueryClient()
+  const nav = useNavigate()
   const [v, setV] = useState([slot])
   const [id, setId] = useState(0)
   const [create, setCreate] = useState(false)
-  if (create) return <PlaylistForm p={{ schedule: v }} onClose={onClose} />
+  if (create) return <PlaylistForm p={{ schedule: v }} onClose={onClose} onSaved={(id) => void nav(s.link(`playlists/${id}`))} /> // empty for now: there is the button to fill it
   const cur = pls.find((p) => p.id === id)
   return (
     <FormDialog
