@@ -7,7 +7,7 @@ import { api, here } from '@/lib/api'
 import { clock, date, hourRange, timeRange } from '@/lib/format'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
-import type { NowPlaying } from '@/lib/types'
+import type { Chapter, NowPlaying } from '@/lib/types'
 import { AlertButton } from '@/public/alerts'
 import { FileButton, History, Requests, nextTime, useWeek } from '@/public/blocks'
 import type { Pod, ShowView } from '@/public/blocks'
@@ -41,6 +41,25 @@ interface Ep {
   number: number
   audio: string
   art: string
+  chapters: Chapter[]
+}
+const track = (pod: Pod, e: Ep) => ({ url: here(e.audio), title: e.title, artist: pod.title, art: e.art, chapters: e.chapters })
+/** The chapters of an episode: each one plays from there. */
+function Chapters({ pod, e }: { pod: Pod; e: Ep }) {
+  const [r, p] = useRadio()
+  const now = r.file?.url === here(e.audio) ? e.chapters.findLast((c) => c.at <= r.time + 0.5) : null
+  return (
+    <ol aria-label={t('chapters')} className="mt-3 grid justify-items-start">
+      {e.chapters.map((c) => (
+        <li key={c.at}>
+          <button aria-current={c === now || undefined} className={cx('grid min-h-9 grid-cols-[3.5rem_minmax(0,1fr)] items-baseline gap-2 py-1.5 text-left text-sm hover:underline hover:underline-offset-4', c === now && 'font-bold')} onClick={() => p.playFile(track(pod, e), c.at)}>
+            <span className="num text-muted">{clock(c.at)}</span>
+            <span className="wrap-anywhere">{c.title}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
 }
 function Episodes({ pod, list }: { pod: Pod; list: Ep[] }) {
   const [r, p] = useRadio()
@@ -48,13 +67,14 @@ function Episodes({ pod, list }: { pod: Pod; list: Ep[] }) {
     <ol className="grid">
       {list.map((e) => (
         <li key={e.id} className="flex items-start gap-4 border-t border-line py-5">
-          <FileButton playing={r.file?.url === here(e.audio) && r.state === 'on'} label={e.title} onClick={() => p.playFile({ url: here(e.audio), title: e.title, artist: pod.title, art: e.art })} />
+          <FileButton playing={r.file?.url === here(e.audio) && r.state === 'on'} label={e.title} onClick={() => p.playFile(track(pod, e))} />
           <div className="min-w-0 flex-1">
             <h2 className="text-lg leading-snug font-bold">{e.title}</h2>
             <p className="text-sm text-muted">
               {date(e.date, { day: 'numeric', month: 'long', year: 'numeric' })}, {clock(e.length)}
             </p>
             {e.description && <p className="mt-2 max-w-[68ch] text-sm leading-relaxed whitespace-pre-line">{e.description}</p>}
+            {e.chapters.length > 0 && <Chapters pod={pod} e={e} />}
           </div>
           {pod.download && (
             <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" href={`${e.audio}?download=1`} aria-label={t('download_title', { title: e.title })}>

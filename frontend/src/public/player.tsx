@@ -362,7 +362,7 @@ export function Bar({ np, src }: { np?: NowPlaying; src?: Source }) {
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{f ? f.title : np?.now?.title || np?.station.name}</p>
-          <p className="truncate text-sm">{f ? f.artist : np?.now?.artist || (np && onAir(np))}</p>
+          <p className="truncate text-sm">{f ? [f.chapters?.findLast((c) => c.at <= r.time + 0.5)?.title, f.artist].filter(Boolean).join(' · ') : np?.now?.artist || (np && onAir(np))}</p>
         </div>
         {f ? (
           <>

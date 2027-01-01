@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, MessageSquareQuote, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
+import { ExternalLink, ListVideo, MessageSquareQuote, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { inside, locale, plural, t } from '@/lib/i18n'
@@ -317,7 +317,7 @@ export function PodcastPage() {
                       icon={<MoreVertical className="size-4" />}
                       items={[
                         { label: t('edit'), icon: <Pencil />, onClick: () => setModal({ e }) },
-                        { label: t('the_words_of_the_episode'), icon: <MessageSquareQuote />, onClick: () => nav(s.link(`podcasts/${id}/episodes/${e.id}`)) },
+                        { label: t('chapters_and_words'), icon: <ListVideo />, onClick: () => nav(s.link(`podcasts/${id}/episodes/${e.id}`)) },
                         {
                           label: t('delete'),
                           icon: <Trash2 />,

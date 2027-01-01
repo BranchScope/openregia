@@ -1014,6 +1014,11 @@ export interface Podcast {
   art_updated_at: number
   episodes: number
 }
+/** A part of an episode, from a second on. */
+export interface Chapter {
+  at: number
+  title: string
+}
 export interface Episode {
   id: number
   title: string
@@ -1031,6 +1036,7 @@ export interface Episode {
   length: number
   art_updated_at: number
   is_published: boolean
+  chapters: Chapter[] | null
 }
 export interface Listener {
   id: number

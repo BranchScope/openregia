@@ -49,9 +49,17 @@ type Episode struct {
 	MediaID     *uint      `gorm:"index" json:"media_id"` // episode taken from the library
 	ArtAt       int64      `json:"art_updated_at"`
 
+	Chapters []Chapter `gorm:"serializer:json;type:jsonb" json:"chapters"`
+
 	RecordingID *uint       `gorm:"index" json:"-"`                      // the recording its sound was made from
 	Cuts        []audio.Cut `gorm:"serializer:json;type:jsonb" json:"-"` // without these pieces
 
 	Podcast     *Podcast `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 	IsPublished bool     `gorm:"-" json:"is_published"`
+}
+
+// Chapter is a part of an episode: from a second on, until the next one.
+type Chapter struct {
+	At    float64 `json:"at"`
+	Title string  `json:"title"`
 }

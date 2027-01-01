@@ -35,11 +35,24 @@ The words come from the same system as the short videos, on your server. Songs a
 - In a question of four words or more only the rare ones count, because "when" and "about" are everywhere. If no place has all the words, some are left out. In both cases the page says which ones.
 - An episode made from a recording has the same words, without what you took out. If you delete the recording, the episode keeps them.
 
-A search finds only what has been written down. **The words to search in** says how many recordings and episodes have no words yet: **Write them all** does it in one go, one at a time, when nobody is live and the processor is free. You can stop it, and it goes on by itself after a restart. **Write the words of the new ones too** does the same after every show; it is off to begin with. The words of a single episode are in its menu, in **Podcasts**, under **The words of the episode**.
+A search finds only what has been written down. **The words to search in** says how many recordings and episodes have no words yet: **Write them all** does it in one go, one at a time, when nobody is live and the processor is free. You can stop it, and it goes on by itself after a restart. **Write the words of the new ones too** does the same after every show; it is off to begin with. The words of a single episode are in its menu, in **Podcasts**, under **Chapters and words**.
 
 What it cannot do: it knows the words, not their meaning. If you look for "concert" it doesn't find "gig". It also finds what the server understood, and a name can be written in another way: try with a piece of it, or with a word nearby. **More accurate** makes fewer mistakes than **Faster**, and takes about three times as long.
 
 The words stay on your server, in the folder of the program, and every backup has them. They go away with the recording or the episode.
+
+### Chapters of an episode
+
+From version 1.13.0, **Podcasts**, open the podcast, then **Chapters and words** in the menu of an episode. Chapters let people go straight to the part they care about. You can write them in two ways, also together:
+
+- **By hand**: play the episode, and where a new subject begins press **Add a chapter at…**, then write its title. You can correct the minute, and the chapters put themselves in order.
+- **From the words**: if the words of the episode have been written, **Propose them from the words** divides it where the subject changes, and suggests a title and a description too. **Fewer** and **More** try again. Nothing is published until you press **Save and publish**.
+
+The chapters come out on your public page, where each one is a button, in the player, which says which one you are in, and in the apps for podcasts. Those read them in one of three places, and OpenRegia fills all three: the feed (`podcast:chapters`), the MP3 itself, and, for the apps that know neither, a list of times at the end of the description. If you already wrote some times there, like 12:30, the list is not added. Only an MP3 can carry them inside: with the other formats they are in the feed and on the page. Your file on the server is never changed.
+
+If you take other pieces out of the recording and update the episode, the chapters move with their words.
+
+**How good is the proposal?** OpenRegia doesn't understand what is said, and doesn't ask anyone outside. It looks at which words come back: where they change, above all after a pause or a song, a chapter begins, and the words said there more than anywhere else become its title. We tried it on 219 pieces of our own guides, in English and in Italian, glued six at a time as if they were episodes, with one wrong word in every seven sentences. It found 94 to 97 changes of subject out of 100 within thirty seconds, and 87 to 91 of 100 that it proposed were right. Titles are the weak part: about one in three had a word of the real title, and the others say what is talked about in a clumsy way. Those are written texts, though, with clear subjects: in a chat among friends, which jumps back and forth, expect worse. It knows the common words of English, Italian, Spanish, French, German and Portuguese. In other languages the titles are poorer, and in Chinese and Japanese you get only the minutes.
 
 ### Short videos for social media
 

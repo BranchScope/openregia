@@ -35,11 +35,24 @@ Le parole vengono dallo stesso sistema dei video brevi, sul tuo server. Le canzo
 - In una domanda di quattro parole o più contano solo quelle rare, perché «quando» e «abbiamo» sono dappertutto. Se nessun punto ha tutte le parole, qualcuna viene lasciata fuori. In tutti e due i casi la pagina dice quali.
 - Una puntata nata da una registrazione ha le stesse parole, senza quello che hai tolto. Se cancelli la registrazione, la puntata le tiene.
 
-La ricerca trova solo quello che è già stato scritto. **Le parole in cui cercare** dice quante registrazioni e puntate non hanno ancora le parole: **Scrivile tutte** lo fa in un colpo solo, una alla volta, quando nessuno è in diretta e il processore è libero. Puoi fermarlo, e dopo un riavvio continua da solo. **Scrivi anche le parole di quelle nuove** fa lo stesso dopo ogni diretta; all'inizio è spento. Le parole di una sola puntata sono nel suo menu, in **Podcast**, alla voce **Le parole della puntata**.
+La ricerca trova solo quello che è già stato scritto. **Le parole in cui cercare** dice quante registrazioni e puntate non hanno ancora le parole: **Scrivile tutte** lo fa in un colpo solo, una alla volta, quando nessuno è in diretta e il processore è libero. Puoi fermarlo, e dopo un riavvio continua da solo. **Scrivi anche le parole di quelle nuove** fa lo stesso dopo ogni diretta; all'inizio è spento. Le parole di una sola puntata sono nel suo menu, in **Podcast**, alla voce **Capitoli e parole**.
 
 Cosa non sa fare: conosce le parole, non il loro significato. Se cerchi «concerto» non trova «esibizione». E trova quello che il server ha capito: un nome può essere scritto in un altro modo, quindi prova con un pezzo, o con una parola vicina. **Più preciso** sbaglia meno di **Più veloce**, e ci mette circa il triplo.
 
 Le parole restano sul tuo server, nella cartella del programma, e ogni backup le contiene. Se ne vanno insieme alla registrazione o alla puntata.
+
+### I capitoli di una puntata
+
+Dalla versione 1.13.0, **Podcast**, apri il podcast, poi **Capitoli e parole** nel menu di una puntata. Con i capitoli chi ascolta va dritto alla parte che gli interessa. Puoi scriverli in due modi, anche insieme:
+
+- **A mano**: ascolta la puntata, e dove comincia un argomento nuovo premi **Aggiungi un capitolo a…**, poi scrivi il titolo. Il minuto si può correggere, e i capitoli si mettono in ordine da soli.
+- **Dalle parole**: se le parole della puntata sono state scritte, **Proponili dalle parole** la divide dove cambia l'argomento, e suggerisce anche un titolo e una descrizione. **Meno** e **Di più** riprovano. Niente viene pubblicato finché non premi **Salva e pubblica**.
+
+I capitoli escono nella tua pagina pubblica, dove ognuno è un pulsante, nel lettore, che dice in quale ti trovi, e nelle app per i podcast. Le app li leggono in uno di tre posti, e OpenRegia li riempie tutti e tre: il feed (`podcast:chapters`), l'MP3 stesso e, per le app che non conoscono nessuno dei due, un elenco di minuti in fondo alla descrizione. Se lì hai già scritto dei minuti, come 12:30, l'elenco non viene aggiunto. Solo un MP3 può portarli dentro di sé: con gli altri formati stanno nel feed e nella pagina. Il file sul server non viene mai cambiato.
+
+Se togli altri pezzi dalla registrazione e aggiorni la puntata, i capitoli si spostano insieme alle loro parole.
+
+**Quanto è buona la proposta?** OpenRegia non capisce quello che si dice, e non lo chiede a nessuno fuori. Guarda quali parole ritornano: dove cambiano, soprattutto dopo una pausa o una canzone, comincia un capitolo, e le parole dette lì più che altrove diventano il titolo. L'abbiamo provata su 219 pezzi delle nostre guide, in inglese e in italiano, incollati a sei a sei come se fossero puntate, con una parola sbagliata ogni sette frasi. Ha trovato da 94 a 97 cambi di argomento su 100 entro trenta secondi, e da 87 a 91 su 100 di quelli proposti erano giusti. I titoli sono la parte debole: circa uno su tre aveva una parola del titolo vero, e gli altri dicono di cosa si parla in modo un po' goffo. Quelli però sono testi scritti, con argomenti netti: in una chiacchierata tra amici, che salta di qua e di là, aspettati di peggio. Conosce le parole comuni di inglese, italiano, spagnolo, francese, tedesco e portoghese. Nelle altre lingue i titoli sono più poveri, e in cinese e giapponese hai solo i minuti.
 
 ### Video brevi per i social
 
