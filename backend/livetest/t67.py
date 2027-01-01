@@ -25,7 +25,7 @@ def knock(url,body,head={},kind="application/json"):
     try: return urllib.request.urlopen(r,timeout=30).status
     except urllib.error.HTTPError as e: return e.code
 
-check("no goal: nothing on the page",c.get(P+"/goal") is None and not heard)
+check("no goal: nothing on the page",c.get(P+"/goal") is None and heard==[("goal",None)])
 c.post(S+"/gifts",{"name":"Anna","amount":500}); check("no goal: nothing to write a donation for",c.status==400)
 for bad,why in (({"title":""},"no title"),({"title":"A","currency":"euro"},"no such currency"),({"title":"A","target":-1},"a sum below zero"),({"title":"A","link":"javascript:alert(1)"},"a link that is not a page")):
     c.post(S+"/goals",{"currency":"EUR",**bad}); check("refused: "+why,c.status==400,str(c.status))
@@ -72,6 +72,16 @@ v=stage("comment"); check("and the thanks over it",v and "Try Me" in v["text"],s
 # ---- one at a time
 h=c.post(S+"/goals",{"title":"The rent","currency":"EUR"}); q=c.get(S+"/goals"); check("a new goal takes the place of the other",[x["is_enabled"] for x in sorted(q,key=lambda x:x["id"])]==[False,True])
 check("without a sum there is no bar",wait(lambda: (last("goal") or {}).get("title")=="The rent") and last("goal")["target"]==0)
+def first(want,t=4): # the first thing a device hears about it
+    try:
+        kind=""
+        for x in urllib.request.urlopen(WEB+P+"/stage?shape=wide",timeout=t):
+            x=x.decode().strip()
+            if x.startswith("event:"): kind=x[6:].strip()
+            elif x.startswith("data:") and kind==want: return x[5:].strip()
+            elif x.startswith("data:") and kind=="bars": return
+    except OSError: pass
+l=[first(x) for x in ("goal","poll")]; check("a device whose screen was off hears that the bar and the vote are over",l==["null","null"],str(l))
 c.put(S+"/goals/%d"%h["id"],{"page":False}); check("it leaves the page",wait(lambda: last("goal") is None) and c.get(P+"/goal") is None)
 c.post(S+"/gifts",{"name":"Cash","amount":2000,"shown":True}); check("one written by hand",c.get(S+"/gifts?goal=%d"%h["id"])[0]["service"]=="hand")
 n=c.post(S+"/gifts/services"); check("new addresses: the old ones close",knock(at["other"],'{"name":"X","amount":1,"currency":"EUR"}')==404 and knock(n["addresses"]["other"],'{"name":"X","amount":1,"currency":"EUR"}')==200 and n["set"]["kofi"])

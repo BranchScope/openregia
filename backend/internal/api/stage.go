@@ -98,9 +98,13 @@ func (s *Server) stage(c *Ctx) error {
 	}
 	var seen int64
 	var last video.Song
-	var shown *video.Comment
-	var poll string
-	var goal *video.Goal
+	// Also when there are none: a device that comes back, after its screen was off, may still be showing one that is over.
+	shown, goal, now := e.Comment(), e.GoalBar(time.Now()), e.Poll()
+	if !write("comment", shown) || !write("goal", goal) || !write("poll", now) {
+		return nil
+	}
+	b, _ := json.Marshal(now)
+	poll := string(b)
 	var filming *video.Camera
 	var known *model.Station
 	look := ""
@@ -139,7 +143,7 @@ func (s *Server) stage(c *Ctx) error {
 		}
 		if time.Since(vote) > 950*time.Millisecond {
 			vote = time.Now()
-			if b, _ := json.Marshal(e.Poll()); string(b) != poll && (poll != "" || string(b) != "null") {
+			if b, _ := json.Marshal(e.Poll()); string(b) != poll {
 				if poll = string(b); !write("poll", json.RawMessage(b)) {
 					return nil
 				}
