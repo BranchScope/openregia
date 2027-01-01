@@ -6,15 +6,13 @@ import (
 	"time"
 
 	"github.com/pion/rtp"
-	"github.com/pion/webrtc/v4/pkg/media/oggwriter"
 )
 
 // WebRTC writes the pieces that arrive this way. It is a rtc.Sink: sound and pictures come from two places at once.
 type WebRTC struct {
 	to    Feed
 	do    chan func()
-	ogg   *oggwriter.OggWriter
-	page  bytes.Buffer
+	sound bool
 	conf  []byte
 	begun bool
 	first time.Duration
@@ -49,16 +47,16 @@ func (w *WebRTC) at(t time.Duration) int64 {
 	return max(0, (t - w.first).Milliseconds())
 }
 
-func (w *WebRTC) Opus(at time.Duration, b []byte, p *rtp.Packet) {
+func (w *WebRTC) Opus(at time.Duration, b []byte, _ *rtp.Packet) {
 	w.put(func() {
-		if w.ogg == nil {
-			w.ogg, _ = oggwriter.NewWith(&w.page, 48000, 2)
-			w.to.Head(mkvHead(w.conf), "audio/ogg")
+		if !w.sound {
+			w.sound = true
+			w.to.Head(mkvHead(w.conf), "video/x-matroska")
+			w.to.Sound(mkvHead(nil)) // not Ogg: there a packet with one channel among those with two stops the decoder
 		}
-		_ = w.ogg.WriteRTP(p)
-		w.to.Sound(bytes.Clone(w.page.Bytes()))
-		w.page.Reset()
-		w.to.Piece(Piece{At: w.at(at), Data: mkvBlock(false, false, w.at(at), b)})
+		x := mkvBlock(false, false, w.at(at), b)
+		w.to.Sound(x)
+		w.to.Piece(Piece{At: w.at(at), Data: x})
 	})
 }
 
@@ -67,8 +65,8 @@ func (w *WebRTC) Picture(at time.Duration, b []byte) {
 		conf, key := look(b)
 		if conf != nil && !bytes.Equal(conf, w.conf) {
 			w.conf = conf
-			if w.ogg != nil {
-				w.to.Head(mkvHead(conf), "audio/ogg")
+			if w.sound {
+				w.to.Head(mkvHead(conf), "video/x-matroska")
 			}
 		}
 		if w.conf != nil {
