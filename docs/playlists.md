@@ -112,3 +112,31 @@ Nothing changes until you accept, and only the empty boxes are filled: what you 
 - The encyclopedia is written by people: it can be wrong, and knows little of small or local artists. A recording can have several ISRC codes: the first is proposed, so check it before a [report](reports.md) where it matters.
 - Covers are protected by copyright, like the music. The archive doesn't give a license for them.
 - With **Look for the details of the new tracks too**, tracks that arrive later are looked for as well. It is off to begin with.
+
+## Bringing them from another program
+
+If you come from another program for the radio, your playlists do not have to be made again. **Programming > Playlists**, button **From another program**.
+
+1. Upload your music first, in the same folders it had. These files only say where the music was: OpenRegia finds each track by its name and its folder, or by artist and title.
+2. Choose the files of the program, all together.
+3. Look at what was found: how many tracks are in your library and which ones are missing, each playlist with its times, what cannot come over.
+4. Leave the ticks on what you want and press **Bring it here**. It is one change, and **Undo** takes it all back.
+
+The playlists arrive turned off, so nothing goes on air before you have looked at it. If you prefer, tick **Turn on right away the ones that were on there**.
+
+| From | The files | What comes over |
+|---|---|---|
+| Mixxx | `mixxxdb.sqlite`. On Windows it is in `%LOCALAPPDATA%\Mixxx`, on Linux in `~/.mixxx`. Close Mixxx before you copy it | Playlists and crates. Where a track begins and ends, and where the next one comes in: from the intro and outro cues, or from the first and last sound that Mixxx found. Mixxx has no times |
+| RadioBOSS | The `.sdl` file of the scheduler and the `.m3u8` playlists it plays | Playlists, and the events that play a playlist or a file: at a time, or at some minutes of every hour, on their days. Cue points are not in these files |
+| SAM Broadcaster | The tables `songlist`, `category` and `categorylist`, as SQL from MySQL or Firebird, as CSV or as XML | Categories, jingles, where the singing starts and where the next track comes in |
+| Another one | `.m3u`, `.m3u8` or `.pls` playlists | Playlists |
+
+For AzuraCast there is a way that brings the music too: see [Moving your stations here](azuracast.md#moving-your-stations-here).
+
+What to know:
+
+- RadioBOSS and SAM do not publish how their files are made. We follow what people who read them have found out, and tried it on files made by us, not on those of a real station. If something does not look right, press **Undo** and tell us.
+- The events of RadioBOSS that are commands, such as changing the volume, and those that come back once a year stay out. An event at some minutes of the hour plays one track each time, not the whole list.
+- The times and the PAL scripts of SAM stay out, and so do its other points. The database of Firebird itself (`.fdb`) cannot be read: export it as SQL first.
+- Cue points are not put on a track that lasts two seconds more or less than the one there: it would be another version. Nor where you have already put some, unless you ask for it.
+- At most 500 files and 1 GB at a time. The server reads them, forgets them right away, and runs nothing of what is in them.

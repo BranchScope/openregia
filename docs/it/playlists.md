@@ -112,3 +112,31 @@ Non cambia niente finché non accetti, e si riempiono solo le caselle vuote: que
 - L'enciclopedia è scritta da persone: può sbagliare, e sa poco degli artisti piccoli o locali. Una registrazione può avere più codici ISRC: viene proposto il primo, quindi controllalo prima di un [borderò](reports.md) in cui conta.
 - Le copertine sono protette dal diritto d'autore, come la musica. L'archivio non dà una licenza per usarle.
 - Con **Cerca anche i dettagli dei brani nuovi** si cercano anche i brani che arrivano dopo. All'inizio è spento.
+
+## Portarle da un altro programma
+
+Se arrivi da un altro programma per la radio, le playlist non vanno rifatte. **Programmazione > Playlist**, pulsante **Da un altro programma**.
+
+1. Prima carica la musica, nelle stesse cartelle che aveva. Questi file dicono solo dove stava: OpenRegia ritrova ogni brano dal nome e dalla cartella, o da artista e titolo.
+2. Scegli i file del programma, tutti insieme.
+3. Guarda che cosa è stato trovato: quanti brani sono nella tua libreria e quali mancano, ogni playlist con i suoi orari, che cosa non può arrivare.
+4. Lascia la spunta su quello che vuoi e premi **Porta qui**. È un'unica modifica, e **Annulla** toglie tutto.
+
+Le playlist arrivano spente, così non va in onda niente prima che tu abbia guardato. Se preferisci, spunta **Accendi subito quelle che lì erano accese**.
+
+| Da | I file | Che cosa arriva |
+|---|---|---|
+| Mixxx | `mixxxdb.sqlite`. In Windows è in `%LOCALAPPDATA%\Mixxx`, in Linux in `~/.mixxx`. Chiudi Mixxx prima di copiarlo | Playlist e casse. Dove un brano comincia e finisce, e dove entra quello dopo: dai punti di intro e outro, o dal primo e dall'ultimo suono trovati da Mixxx. Mixxx non ha orari |
+| RadioBOSS | Il file `.sdl` del pianificatore e le playlist `.m3u8` che manda in onda | Playlist, e gli eventi che mandano in onda una playlist o un file: a un'ora, o in certi minuti di ogni ora, nei loro giorni. In questi file i punti di attacco non ci sono |
+| SAM Broadcaster | Le tabelle `songlist`, `category` e `categorylist`, in SQL da MySQL o Firebird, in CSV o in XML | Categorie, jingle, dove comincia il canto e dove entra il brano dopo |
+| Un altro | Playlist `.m3u`, `.m3u8` o `.pls` | Playlist |
+
+Per AzuraCast c'è una strada che porta anche la musica: vedi [Portare qui le tue stazioni](azuracast.md#portare-qui-le-tue-stazioni).
+
+Da sapere:
+
+- RadioBOSS e SAM non pubblicano come sono fatti i loro file. Seguiamo quello che ha scoperto chi li legge, e l'abbiamo provato su file fatti da noi, non su quelli di una stazione vera. Se qualcosa non torna, premi **Annulla** e faccelo sapere.
+- Gli eventi di RadioBOSS che sono comandi, come cambiare il volume, e quelli che tornano una volta l'anno restano fuori. Un evento in certi minuti dell'ora manda in onda un brano per volta, non tutta la lista.
+- Gli orari e gli script PAL di SAM restano fuori, e così gli altri suoi punti. Il database di Firebird vero e proprio (`.fdb`) non si può leggere: prima esportalo in SQL.
+- I punti di attacco non si mettono su un brano che dura due secondi in più o in meno di quello di là: sarebbe un'altra versione. E nemmeno dove ne hai già messi tu, a meno che tu non lo chieda.
+- Al massimo 500 file e 1 GB per volta. Il server li legge, li dimentica subito e non esegue niente di quello che c'è dentro.

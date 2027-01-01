@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -441,14 +440,7 @@ func importPlaylist(c *Ctx, p *model.Playlist) error {
 	if p.Source != model.SourceSongs {
 		return bad("this_playlist_has_no_tracks")
 	}
-	var ms []model.Media
-	c.DB.Select("id", "path", "song_id").Where("storage_id = ?", c.Station.MediaStorageID).Find(&ms)
-	byName, bySong := map[string][]model.Media{}, map[string]uint{}
-	for _, m := range ms {
-		k := strings.ToLower(path.Base(m.Path))
-		byName[k] = append(byName[k], m)
-		bySong[m.SongID] = m.ID
-	}
+	find := c.App.FindTrack(c.Station.MediaStorageID)
 	var ids []uint
 	missing := []string{}
 	title := ""
@@ -463,29 +455,12 @@ func importPlaylist(c *Ctx, p *model.Playlist) error {
 			continue
 		}
 		raw := strings.ReplaceAll(strings.TrimPrefix(l, "file://"), "\\", "/")
-		best, score, tie := uint(0), 0, false
-		cands := []string{raw} // the path may contain a real "%" or be encoded
-		if u, err := url.PathUnescape(raw); err == nil && u != raw {
-			cands = append(cands, u)
+		ar, ti, ok := strings.Cut(title, " - ")
+		if !ok {
+			ar, ti = "", title
 		}
-		for _, cand := range cands {
-			for _, m := range byName[strings.ToLower(path.Base(cand))] {
-				n := commonTail(cand, m.Path)
-				if n > score {
-					best, score, tie = m.ID, n, false
-				} else if n == score && m.ID != best {
-					tie = true
-				}
-			}
-		}
-		if best == 0 && title != "" {
-			ar, ti, ok := strings.Cut(title, " - ")
-			if !ok {
-				ar, ti = "", title
-			}
-			best = bySong[core.SongID(strings.TrimSpace(ar), strings.TrimSpace(ti))]
-		}
-		if best == 0 || tie {
+		best := find(raw, strings.TrimSpace(ar), strings.TrimSpace(ti))
+		if best == 0 {
 			missing = append(missing, l)
 		} else {
 			ids = append(ids, best)
@@ -495,13 +470,4 @@ func importPlaylist(c *Ctx, p *model.Playlist) error {
 	n := c.App.AddToPlaylist(p.ID, ids, false)
 	c.App.Engine(c.Station.ID).MarkDirty()
 	return c.JSON(map[string]any{"found": len(ids), "added": n, "missing": missing})
-}
-
-func commonTail(a, b string) int {
-	x, y := strings.Split(strings.ToLower(a), "/"), strings.Split(strings.ToLower(b), "/")
-	n := 0
-	for i, j := len(x)-1, len(y)-1; i >= 0 && j >= 0 && x[i] == y[j]; i, j = i-1, j-1 {
-		n++
-	}
-	return n
 }

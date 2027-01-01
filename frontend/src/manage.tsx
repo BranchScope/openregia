@@ -43,6 +43,7 @@ const SingingPage = page(() => import('./pages/singing'), 'SingingPage')
 const playlists = () => import('./pages/playlists')
 const PlaylistsPage = page(playlists, 'PlaylistsPage')
 const PlaylistPage = page(playlists, 'PlaylistPage')
+const ElsewherePage = page(() => import('./pages/elsewhere'), 'ElsewherePage')
 const CalendarPage = page(() => import('./pages/calendar'), 'CalendarPage')
 const DjsPage = page(() => import('./pages/djs'), 'DjsPage')
 const StudioPage = page(() => import('./pages/studio'), 'StudioPage')
@@ -239,6 +240,7 @@ export function Manage() {
           <Route path="music/missing" element={<MissingPage />} />
           <Route path="music/singing" element={<SingingPage />} />
           <Route path="playlists" element={<PlaylistsPage />} />
+          <Route path="playlists/from" element={<ElsewherePage />} />
           <Route path="playlists/:id" element={<PlaylistPage />} />
           <Route path="schedule" element={<CalendarPage />} />
           <Route path="schedule/clock" element={<ClocksPage />} />

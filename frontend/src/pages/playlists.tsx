@@ -75,9 +75,14 @@ export function PlaylistsPage() {
       intro={t('each_playlist_decides_what_plays')}
       actions={
         can && (
-          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
-            {t('new_playlist')}
-          </Button>
+          <>
+            <LinkButton to={s.link('playlists/from')} icon={<FileUp className="size-4" />}>
+              {t('from_another_program')}
+            </LinkButton>
+            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
+              {t('new_playlist')}
+            </Button>
+          </>
         )
       }
     >
