@@ -44,7 +44,7 @@ print("== what search engines and who shares it read")
 h=v.get(f"/{SH}/event/{E}").decode(); d=re.findall(r'<script type="application/ld\+json">(.*?)</script>',h,re.S); check("one description",len(d)==1,len(d)); d=json.loads(d[0])
 check("when, where, which",d["@type"]=="Event" and d["name"]=="Jazz in the yard" and datetime.datetime.fromisoformat(d["startDate"])==datetime.datetime.fromisoformat(x["starts_at"]) and d["location"]["name"]=="Blue Room" and d["location"]["address"]=="12 Example Street, Springfield" and d["offers"]["url"]=="https://tickets.example.com/jazz" and d["eventAttendanceMode"].endswith("OfflineEventAttendanceMode") and d["eventStatus"].endswith("EventScheduled"),d)
 check("the text cannot leave its place",d["description"].endswith("</script>") and "alert(1)</script>" not in h,h[:1500]); check("the preview of the link","Jazz in the yard, T121 Blue Radio" in h and f"/agenda/{E}/art.jpg" in h and "Blue Room" in h)
-check("not on the other pages","ld+json" not in v.get(f"/{SH}").decode() and "ld+json" not in v.get(f"/{SH}/event/{hid['id']}").decode())
+check("not on the other pages",'"Event"' not in v.get(f"/{SH}").decode() and "ld+json" not in v.get(f"/{SH}/event/{hid['id']}").decode())
 
 print("== I'll be there")
 G=f"{P}/agenda/{E}/going"

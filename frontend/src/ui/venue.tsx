@@ -104,10 +104,10 @@ export function VenueDesk({ now }: { now: VenueNow }) {
                 <Menu label={t('what_to_do_with_name', { name: x.name || t('somebody') })} icon={<MoreVertical className="size-5" />} items={[{ label: t('no_more_messages_from_this_phone'), icon: <MessageCircleOff />, danger: true, onClick: () => void pass(x, { quiet: true }) }]} />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="primary" className="min-h-11 whitespace-normal" icon={<Check className="size-5 shrink-0" />} busy={busy === `${x.id}true`} onClick={() => void pass(x, { yes: true })}>
+                <Button variant="primary" className="min-h-11 whitespace-normal px-2" icon={<Check className="size-5 shrink-0" />} busy={busy === `${x.id}true`} onClick={() => void pass(x, { yes: true })}>
                   {t('on_the_screen')}
                 </Button>
-                <Button className="min-h-11" icon={<X className="size-5" />} busy={busy === `${x.id}false`} onClick={() => void pass(x, {})}>
+                <Button className="min-h-11 whitespace-normal px-2" icon={<X className="size-5 shrink-0" />} busy={busy === `${x.id}false`} onClick={() => void pass(x, {})}>
                   {t('reject')}
                 </Button>
               </div>

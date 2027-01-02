@@ -202,7 +202,7 @@ const whenSaid = (x: Say) => {
   const days = x.days.length ? x.days : []
   if (x.at.length) return slotText({ days, start_time: x.at[0], end_time: x.at[0], start_date: '', end_date: '', loop_once: false } as never) + (x.at.length > 1 ? ', ' + x.at.slice(1).map(showHhmm).join(', ') : '')
   const often = t('every_n_minutes_said', { n: x.every })
-  return x.from === x.to && !days.length ? often : `${often}, ${slot(days, x.from === x.to ? 0 : x.from, x.from === x.to ? 2359 : x.to)}`
+  return x.from === x.to && !days.length ? often : `${often} · ${slot(days, x.from === x.to ? 0 : x.from, x.from === x.to ? 2359 : x.to)}`
 }
 
 function State({ p }: { p: Place }) {
