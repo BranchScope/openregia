@@ -234,33 +234,66 @@ func (e *Engine) Measure(x *model.Experiment) error {
 	return e.app.DB.Model(x).Select("Results").Updates(x).Error
 }
 
-// touched are the moments of a day when what is compared was on.
+// touched are the moments of a day when what is compared was on. What a special period took away was not.
 func (e *Engine) touched(w *model.Swap, day, next time.Time) (out []onAir, err error) {
 	switch w.Kind {
 	case model.SwapClock:
-		var c model.Clock
+		var clocks []*model.Clock
+		if err := e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&clocks).Error; err != nil {
+			return nil, err
+		}
+		for _, c := range clocks {
+			wearClock(c, e.Seasons())
+		}
 		id := w.A
 		if id == 0 {
 			id = w.B
 		}
-		if err := e.app.DB.Limit(1).Find(&c, id).Error; err != nil {
-			return nil, err
-		}
 		for t := day; t.Before(next); t = t.Add(time.Hour) {
-			if slices.Contains(c.Hours, (schedule.Weekday(t)-1)*24+t.Hour()) {
+			n, mine, other := (schedule.Weekday(t)-1)*24+t.Hour(), false, false
+			for _, c := range clocks {
+				if !slices.Contains(c.Hours, n) {
+					continue
+				}
+				on, special := c.IsOn(t)
+				mine, other = mine || c.ID == id && (on || c.Worn == nil || w.A == 0), other || special // one of a period comes before both
+			}
+			if mine && !other {
 				out = append(out, onAir{t, t.Add(time.Hour)})
 			}
 		}
 	case model.SwapPlaylist:
-		var times []model.ScheduleItem
-		if err := e.app.DB.Where("playlist_id = ?", w.A).Find(&times).Error; err != nil {
+		var p model.Playlist
+		if err := e.app.DB.Preload("Schedule").Limit(1).Find(&p, w.A).Error; err != nil {
 			return nil, err
 		}
-		if len(times) == 0 {
-			return []onAir{{day, next}}, nil
-		}
-		for _, s := range schedule.Between(times, day, next) {
-			out = append(out, onAir{s.Start, s.End})
+		p.IsEnabled = true // whoever turned it off did so after the day was over
+		wearPlaylist(&p, e.Seasons())
+		for from := day; from.Before(next); {
+			to := next
+			if p.Worn != nil {
+				for _, s := range p.Worn.Spans {
+					for _, t := range []time.Time{s.From, s.To} {
+						if t.After(from) && t.Before(to) {
+							to = t.In(day.Location())
+						}
+					}
+				}
+			}
+			if on, times := lookOf(&p, from); on && len(times) == 0 {
+				out = append(out, onAir{from, to})
+			} else if on {
+				for _, s := range schedule.Between(times, from, to) {
+					if s.Start.Before(from) {
+						s.Start = from
+					}
+					if s.End.After(to) {
+						s.End = to
+					}
+					out = append(out, onAir{s.Start, s.End})
+				}
+			}
+			from = to
 		}
 	default:
 		var at []time.Time
