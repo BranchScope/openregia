@@ -515,7 +515,7 @@ export function Shows({ short, tz, title, empty = null }: { short: string; tz: s
   )
 }
 
-export function Foot({ b, np, short, djs, home, synthetic, hearts, year, artists }: { b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean; hearts?: boolean; year?: number; artists?: boolean }) {
+export function Foot({ b, np, short, djs, home, synthetic, hearts, year, archive, artists }: { b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean; hearts?: boolean; year?: number; archive?: boolean; artists?: boolean }) {
   const link = 'inline-flex min-h-9 items-center font-semibold underline underline-offset-4'
   const wa = b.whatsapp.replace(/\D/g, '')
   const url = !b.notice && /^https?:\/\//.test(b.privacy.trim())
@@ -531,6 +531,11 @@ export function Foot({ b, np, short, djs, home, synthetic, hearts, year, artists
         {!!year && (
           <Link className={link} to={`/${short}/year/${year}`}>
             {t('the_story_of_year', { year })}
+          </Link>
+        )}
+        {archive && (
+          <Link className={link} to={`/${short}/archive`}>
+            {t('our_archive')}
           </Link>
         )}
         {artists && (

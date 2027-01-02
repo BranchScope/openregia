@@ -20,6 +20,8 @@ const MyTracks = later(() => import('./public/tracks'), 'MyTracks')
 const YearPage = later(() => import('./public/year'), 'YearPage')
 const EventPage = later(() => import('./public/event'), 'EventPage')
 const NoticePage = later(() => import('./public/notice'), 'NoticePage')
+const PublicArchive = later(() => import('./public/archive'), 'PublicArchive')
+const PublicArchivePiece = later(() => import('./public/archive'), 'PublicArchivePiece')
 const PublicTogether = later(() => import('./public/together'), 'PublicTogether')
 const LetterPage = later(() => import('./public/letter'), 'LetterPage')
 const ThanksPage = later(() => import('./public/thanks'), 'ThanksPage')
@@ -97,6 +99,8 @@ export function App() {
         <Route path="/:station/podcast/:id" element={<PublicPodcast />} />
         <Route path="/:station/show/:id" element={<PublicShow />} />
         <Route path="/:station/event/:id" element={<EventPage />} />
+        <Route path="/:station/archive" element={<PublicArchive />} />
+        <Route path="/:station/archive/:id" element={<PublicArchivePiece />} />
         <Route path="/:station/songs" element={<PublicDay />} />
         <Route path="/:station/my-tracks" element={<MyTracks />} />
         <Route path="/:station/year/:year" element={<YearPage />} />

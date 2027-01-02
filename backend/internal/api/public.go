@@ -74,6 +74,7 @@ func (s *Server) publicRoutes() {
 	s.publicHearts(pub)
 	s.publicRoom(pub)
 	s.eventPages(pub)
+	s.archivePages(pub)
 
 	pub("GET", "/goal", "what_the_station_needs_money_for", true, func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).PublicGoal()) })
 	pub("POST", "/gifts/{service}/{key}", "a_service_tells_about_a_gift", true, s.giftArrives)
@@ -129,7 +130,7 @@ func stationPage(a *core.App, st *model.Station) map[string]any {
 		a.DB.Model(&model.Media{}).Select("1").Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Limit(1).Scan(&od) // one is enough to show the list
 	}
 	return map[string]any{"standby": a.StandbyAddress(), "addresses": a.Addresses(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(a.Engine(st.ID).PageLook(st.Branding)), "together": st.EnableTogether && st.EnableHLS, "votes": st.EnableVotes, "hearts": st.EnableHearts, "room": st.Room.Enabled, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "auditions": a.Engine(st.ID).Auditions(), "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
-		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": n.Podcasts, "shows": n.Shows, "events": n.Events, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink, "gives": gives(a, st), "letter": a.BulletinOn(st.ID), "year": st.YearShown, "artists": st.Submit.On}
+		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": n.Podcasts, "shows": n.Shows, "events": n.Events, "archive": a.HasArchive(st), "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink, "gives": gives(a, st), "letter": a.BulletinOn(st.ID), "year": st.YearShown, "artists": st.Submit.On}
 }
 
 func recommendedStations(c *Ctx) error {

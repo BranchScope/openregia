@@ -1,6 +1,6 @@
 # Il passato della tua stazione
 
-Tre pagine guardano indietro: una trova ciò che merita di essere riascoltato, una ricorda chi c'era e di che cosa si è parlato, e una accoglie i nastri di tanto tempo fa. Sono nel menu sotto **Pubblico**. Le prime due ci sono dalla versione 1.18.0.
+Quattro pagine guardano indietro: una trova ciò che merita di essere riascoltato, una ricorda chi c'era e di che cosa si è parlato, una accoglie i nastri di tanto tempo fa, e una fa sentire a tutti i pezzi che scegli. Sono nel menu sotto **Pubblico**. Le prime due ci sono dalla versione 1.18.0.
 
 ## In questo giorno
 
@@ -88,3 +88,39 @@ La coda lavora su una registrazione alla volta, e solo quando nessuno è in dire
 - **Il fruscio sotto una musica forte** si toglie meno che sotto le voci, perché la musica resti intera.
 - **Le parole difficili da sentire restano difficili da scrivere.** I nomi sono spesso sbagliati: correggili nel pezzo.
 - Quello che è perso è perso: una parte che si è cancellata, o su cui si è registrato sopra, non torna.
+
+## Archivio aperto
+
+_Dalla versione 1.20.0._
+
+Il passato di una radio merita di essere ascoltato da tutti, non solo da chi lo conserva. **Pubblico > Archivio aperto** prepara una pagina sul tuo sito dove la gente trova i pezzi che scegli tu, anno per anno, con la storia di chi c'era, qualche immagine e una ricerca per parola. È spenta finché non la accendi.
+
+### Metterci un pezzo
+
+1. In **Memoria della stazione** apri il menu di una diretta, oppure in **Vecchie registrazioni** vai su un pezzo che hai confermato, e scegli **Metti nell’archivio aperto**. Può essere un pezzo di una vecchia registrazione, o una diretta che ha ancora la sua registrazione. Gli episodi di un podcast hanno già la loro pagina.
+2. Il server cerca la musica. Intanto scrivi titolo, giorno e storia, aggiungi chi c'era, e le immagini con due parole ciascuna. La prima immagine è anche quella del pezzo.
+3. In **Che cosa resta fuori** ascolta ogni parte trovata. Rimetti una parte con **Lascialo dentro**, e usa **Lascia fuori un’altra parte** per la musica non trovata, un numero di telefono o un nome.
+4. Premi **Fallo vedere a tutti**. Il server prepara una copia senza quelle parti: finché non è pronta, il pezzo non lo sente nessuno. **Ascoltalo come lo sentono tutti** fa sentire quella copia.
+
+Poi accendi **Tutti possono aprirla**. L'indirizzo è nella stessa pagina, e **Il nostro archivio** compare in fondo alla pagina della tua stazione.
+
+### Perché non c'è musica
+
+I permessi che una radio ha per trasmettere le canzoni di solito non bastano per lasciarle su un sito per anni. Perciò le parti con musica restano fuori, anche dove qualcuno ci parla sopra, e la pagina pubblica lo dice. Per una diretta OpenRegia ascolta la registrazione, e guarda anche i titoli che erano in onda.
+
+Lascia dentro solo quello che puoi pubblicare: musica tua, musica libera, o musica per cui hai un permesso. OpenRegia non può saperlo al posto tuo.
+
+### I nomi
+
+All'inizio un pezzo mostra solo i nomi dei tuoi DJ, e di chi ha detto sì alla [sua pagina sul tuo sito](#la-sua-pagina-sul-tuo-sito). Gli altri li aggiungi tu a mano, se sono d'accordo. Se un ospite di una diretta [ha detto di no](shows.md#cosa-si-può-fare-della-registrazione) alla pubblicazione, quella diretta non può andare nell'archivio aperto.
+
+### Quando qualcuno riconosce la sua voce
+
+Ogni pezzo ha una riga per chi riconosce la sua voce e la vuole togliere. Il messaggio arriva su Telegram a chi si occupa dei podcast, e aspetta in cima alla pagina. Con **Togli dall’archivio** nel messaggio, tutti smettono subito di sentire il pezzo; puoi farlo vedere di nuovo più avanti, per esempio dopo avere lasciato fuori la sua parte. Nomi, contatti e messaggi vengono cancellati 180 giorni dopo la risposta.
+
+### Da sapere
+
+- **Ascolta prima di pubblicare.** Una musica molto bassa sotto una voce viene spesso presa per solo parlato.
+- La ricerca per parola trova solo i pezzi le cui parole sono state scritte, e solo le parti che tutti possono ascoltare.
+- Se correggi l'inizio o la fine di un pezzo di una vecchia registrazione, le sue parti non sono più al posto giusto: premi **Cerca di nuovo la musica**. Finché non lo premi tutti sentono la copia di prima; da quel momento nessuno, finché non fai vedere di nuovo il pezzo.
+- Cancellare una registrazione non toglie quello che è nell'archivio. Togliere una puntata dalla memoria sì.

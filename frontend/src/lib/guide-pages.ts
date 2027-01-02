@@ -64,6 +64,8 @@ export const GUIDE: Record<string, string> = {
   '~/memory/people': 'memory#Memory of the station',
   '~/tapes': 'memory#Old recordings',
   '~/tapes/:id': 'memory#Old recordings',
+  '~/archive': 'memory#Open archive',
+  '~/archive/:id': 'memory#Open archive',
   '~/events': 'shows#Events',
   '~/podcasts': 'control-panel#Podcasts',
   '~/podcasts/:id': 'control-panel#Podcasts',

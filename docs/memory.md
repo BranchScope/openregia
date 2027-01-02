@@ -1,6 +1,6 @@
 # The past of your station
 
-Three pages look back: one finds what is worth playing again, one remembers who was there and what was talked about, and one takes in the tapes of long ago. They are in the menu under **Audience**. The first two are from version 1.18.0.
+Four pages look back: one finds what is worth playing again, one remembers who was there and what was talked about, one takes in the tapes of long ago, and one shows everybody the pieces you choose. They are in the menu under **Audience**. The first two are from version 1.18.0.
 
 ## On this day
 
@@ -88,3 +88,39 @@ The queue works on one recording at a time, and only when nobody is live and the
 - **The hiss under loud music** is taken away less than under the voices, so that the music stays whole.
 - **Words that are hard to hear stay hard to write down.** Names are often wrong: correct them in the piece.
 - What is lost is lost: a part that faded away, or was recorded over, does not come back.
+
+## Open archive
+
+_From version 1.20.0._
+
+The past of a radio is worth hearing for everybody, not only for who keeps it. **Audience > Open archive** prepares a page on your site where people find the pieces you choose, year by year, with the story of who was there, some pictures, and a search by word. It is off until you turn it on.
+
+### Put a piece in it
+
+1. In **Memory of the station** open the menu of a show, or in **Old recordings** go to a piece you confirmed, and choose **Put it in the open archive**. It can be a piece of an old recording, or a live show that still has its recording. The episodes of a podcast have their own page already.
+2. The server looks for the music. In the meantime write title, day and story, add who was there, and the pictures with a few words each. The first picture is also the one of the piece.
+3. In **What is left out** listen to each part that was found. Put back a part with **Leave it in**, and use **Leave out another part** for music that was not found, a phone number or a name.
+4. Press **Show it to everybody**. The server makes a copy without those parts: nobody hears the piece until it is ready. **Hear it as everybody does** plays that copy.
+
+Then turn on **Everybody can open it**. The address is on the same page, and **Our archive** appears at the bottom of the page of your station.
+
+### Why there is no music
+
+The permissions a radio has to play songs on air do not usually cover leaving them on a site for years. So the parts with music stay out, also where somebody talks over it, and the public page says so. For a live show OpenRegia listens to the recording, and also looks at the titles that were on air.
+
+Leave in only what you may publish: your own music, free music, or music you have a permission for. OpenRegia cannot know it for you.
+
+### The names
+
+At the beginning a piece shows only the names of your DJs, and of who said yes to [their page on your site](#their-page-on-your-site). You add the others by hand, if they agree. If a guest of a live show [said no](shows.md#what-may-be-done-with-the-recording) to publishing it, that show cannot go in the open archive.
+
+### When somebody recognizes their voice
+
+Each piece has a line for who recognizes their voice and wants it taken away. Their message arrives on Telegram to whoever looks after the podcasts, and waits at the top of the page. With **Take it out of the archive** in the message, everybody stops hearing the piece at once; you can show it again later, for example after leaving out their part. Names, contacts and messages are deleted 180 days after the answer.
+
+### What to know
+
+- **Listen before you publish.** Very quiet music under a voice is often taken for talk alone.
+- The search by word finds only the pieces whose words were written down, and only the parts that everybody can hear.
+- If you correct the beginning or the end of a piece of an old recording, its parts are not in the right place any more: press **Look for the music again**. Until you press it everybody hears the copy of before; then nobody does, until you show the piece again.
+- Deleting a recording does not take away what is in the archive. Taking a show out of the memory does.

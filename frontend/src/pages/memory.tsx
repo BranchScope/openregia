@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowLeft, AudioLines, Camera, CassetteTape, EyeOff, Globe, Mail, MoreVertical, Pencil, Podcast, Trash2, UserRound, Users } from 'lucide-react'
+import { Archive, ArrowLeft, AudioLines, Camera, CassetteTape, EyeOff, FolderOpen, Globe, Mail, MoreVertical, Pencil, Podcast, Trash2, UserRound, Users } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -9,6 +9,7 @@ import { date, dateTime, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import { pastDay } from '@/ui/past-day'
 import { Art, Button, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, SearchInput, Select, Tabs, Tag, Textarea, btn, confirm, useAction, useForm } from '@/ui'
+import { useOpenPiece } from './archive'
 
 interface Guest {
   id: number
@@ -36,6 +37,7 @@ interface Entry {
   tape: number
   start: number
   day: string
+  open: number
 }
 interface Person {
   id: number
@@ -114,6 +116,7 @@ function Shows({ person }: { person?: number }) {
 
 function Row({ m, hears }: { m: Entry; hears: boolean }) {
   const s = useStation()
+  const toArchive = useOpenPiece()
   const qc = useQueryClient()
   const { run } = useAction()
   const [edit, setEdit] = useState(false)
@@ -181,6 +184,7 @@ function Row({ m, hears }: { m: Entry; hears: boolean }) {
         icon={<MoreVertical className="size-4" />}
         items={[
           { label: t('correct'), icon: <Pencil />, onClick: () => setEdit(true) },
+          (m.open > 0 || (m.here && (m.piece > 0 || (m.session > 0 && s.can('streamers'))))) && { label: t(m.open ? 'open_it_in_the_open_archive' : 'put_it_in_the_open_archive'), icon: <FolderOpen />, onClick: () => void run('archive', () => toArchive(m.id, m.open)) },
           {
             label: t('take_it_out_of_the_memory'),
             icon: <EyeOff />,

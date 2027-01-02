@@ -109,6 +109,7 @@ func (a *App) runScheduler() {
 			a.tendReaders()
 			a.tidyPosters()
 			a.tidyPosts()
+			a.tendArchive()
 		})},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
@@ -167,6 +168,7 @@ func (a *App) autostart() {
 	}
 	go a.cleanRecordings()
 	go a.workTapes()
+	go a.workArchive()
 	var ids []uint // a standby server that takes over has not met them yet
 	a.DB.Model(&model.Station{}).Where("is_enabled").Order("id").Pluck("id", &ids)
 	for _, id := range ids {

@@ -173,6 +173,7 @@ type appState struct {
 	seeking    map[uint]*seek // and searches for the missing details
 	cleaning   cleaning
 	tapes      tapes
+	opened     archiveWork
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
 		mu sync.Mutex

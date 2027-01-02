@@ -23,6 +23,9 @@ func (s *Server) memoryRoutes() {
 		if err != nil {
 			return err
 		}
+		if err := c.App.DropArchiveOf(c.DB, c.Station.ID, m.ID); err != nil { // what the station forgets is not for everybody either
+			return err
+		}
 		if err := c.DB.Model(m).Update("hidden", true).Error; err != nil {
 			return err
 		}

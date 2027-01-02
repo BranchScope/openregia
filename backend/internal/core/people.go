@@ -82,6 +82,8 @@ var people = []Personal{
 	{Table: "memory_people", What: i18n.Key("people_memory"), Told: "guests", Find: []string{"name", "others"}, Words: []string{"notes", "bio"}, Show: []string{"created_at", "link"}},
 	{Table: "tapes", What: i18n.Key("people_tapes"), Told: "guests", Find: []string{"by_name"}, Words: []string{"name", "title"}, Show: []string{"created_at", "day"}, Set: "name = '', title = '', by_name = ''", Ask: i18n.Key("people_ask_tape")},
 	{Table: "archive_pieces", What: i18n.Key("people_pieces"), Told: "guests", Words: []string{"title", "story"}, Show: []string{"created_at", "day"}, Set: "title = '', story = ''"},
+	{Table: "archive_items", What: i18n.Key("people_archive"), Told: "archive", Find: []string{"people"}, Words: []string{"title", "story", "pictures"}, Show: []string{"created_at", "day", "public"}, Page: "archive"},
+	{Table: "archive_asks", What: i18n.Key("people_archive_asks"), Told: "archive", Find: []string{"name", "contact"}, Words: []string{"text"}, Show: []string{"created_at", "title", "done_at"}},
 	{Table: "memory_entries", What: i18n.Key("people_memory_shows"), Told: "guests", Words: []string{"title", "subjects", "summary"}, Show: []string{"at"}, Set: "title = '', subjects = '[]', summary = '', by_hand = true"},
 	{Table: "reels", What: i18n.Key("people_reels"), Told: "guests", Find: []string{"by"}, Show: []string{"created_at", "title"}, Page: "reels"},
 	{Table: "episodes", What: i18n.Key("people_episodes"), Told: "guests", Words: []string{"title", "description"}, Of: "t.podcast_id IN (SELECT id FROM podcasts WHERE station_id = @station)", Show: []string{"created_at"}, Page: "podcasts"},

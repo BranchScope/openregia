@@ -88,6 +88,15 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		if len(seg) > 1 && len(seg) < 4 && seg[1] == "archive" && st.Archive.On && st.EnablePublicPage {
+			id := 0
+			if len(seg) == 3 {
+				id, _ = strconv.Atoi(seg[2])
+			}
+			var words, photo string
+			name, words, photo = aboutPiece(s.app, st, uint(max(id, 0)))
+			desc, img = cmp.Or(words, desc), cmp.Or(photo, img)
+		}
 		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="%s">`,
 			html.EscapeString(name), html.EscapeString(desc), html.EscapeString(name), html.EscapeString(desc), html.EscapeString(img), html.EscapeString(manifest))
 		if about != nil {

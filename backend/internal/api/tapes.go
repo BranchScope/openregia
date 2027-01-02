@@ -193,7 +193,9 @@ type pieceView struct {
 	model.ArchivePiece
 	People   []core.MemoryGuest `json:"people"`
 	Subjects []string           `json:"subjects"`
-	Said     string             `json:"said"` // how it begins
+	Said     string             `json:"said"`  // how it begins
+	Entry    uint               `json:"entry"` // what the memory says of it
+	Open     uint               `json:"open"`  // and where it is in the open archive
 }
 
 // tape answers with all there is to know about one.
@@ -208,7 +210,7 @@ func (c *Ctx) tape(t *model.Tape) error {
 		out[i] = pieceView{ArchivePiece: l[i], People: []core.MemoryGuest{}, Subjects: []string{}, Said: words.Opening(l[i].Start, l[i].Until)}
 		if l[i].Confirmed {
 			if v := c.App.PieceMemory(&l[i]); v != nil {
-				out[i].People, out[i].Subjects = v.People, v.Subjects
+				out[i].People, out[i].Subjects, out[i].Entry, out[i].Open = v.People, v.Subjects, v.ID, v.Open
 			}
 		}
 	}

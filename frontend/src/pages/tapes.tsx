@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, CassetteTape, Check, Download, MoreVertical, Pause, Pencil, Play, Plus, RefreshCw, Scissors, Text, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, CassetteTape, Check, Download, FolderOpen, MoreVertical, Pause, Pencil, Play, Plus, RefreshCw, Scissors, Text, Trash2, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, qs } from '@/lib/api'
@@ -11,6 +11,7 @@ import { useStation } from '@/lib/station'
 import { AUDIO, uploadFiles } from '@/lib/upload'
 import { Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, Loading, Menu, Meter, Names, Notice, Page, Pager, Panel, SearchInput, Tag, Textarea, btn, confirm, cx, useAction, useForm } from '@/ui'
 import { PastDay, pastDay } from '@/ui/past-day'
+import { useOpenPiece } from './archive'
 
 interface Tape {
   id: number
@@ -46,6 +47,8 @@ interface Piece {
   people: { id: number; name: string }[]
   subjects: string[]
   said: string
+  entry: number
+  open: number
 }
 interface Room {
   free: number
@@ -232,6 +235,7 @@ export function TapePage() {
   const id = useParams().id!
   const qc = useQueryClient()
   const go = useNavigate()
+  const toArchive = useOpenPiece()
   const [sp] = useSearchParams()
   const { run, busy } = useAction()
   const [modal, setModal] = useState<'edit' | 'again' | null>(null)
@@ -379,6 +383,11 @@ export function TapePage() {
                           {within && (
                             <Button small icon={<Scissors className="size-4" />} busy={busy === 'split'} onClick={() => void run('split', () => api.post(`${s.base}/tape-pieces/${p.id}/split`, { at: mine }).then(keep))}>
                               {t('divide_it_here', { time: clock(mine) })}
+                            </Button>
+                          )}
+                          {p.confirmed && p.entry > 0 && (
+                            <Button small icon={<FolderOpen className="size-4" />} busy={busy === 'archive' + p.id} onClick={() => void run('archive' + p.id, () => toArchive(p.entry, p.open))}>
+                              {t(p.open ? 'open_it_in_the_open_archive' : 'put_it_in_the_open_archive')}
                             </Button>
                           )}
                           {q.data.words && (

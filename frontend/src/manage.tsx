@@ -116,6 +116,8 @@ const MemoryPage = page(() => import('./pages/memory'), 'MemoryPage')
 const PersonPage = page(() => import('./pages/memory'), 'PersonPage')
 const TapesPage = page(() => import('./pages/tapes'), 'TapesPage')
 const TapePage = page(() => import('./pages/tapes'), 'TapePage')
+const ArchivePage = page(() => import('./pages/archive'), 'ArchivePage')
+const ArchiveItemPage = page(() => import('./pages/archive'), 'ArchiveItemPage')
 const SourcesPage = page(() => import('./pages/sources'), 'SourcesPage')
 const StandbyPage = page(() => import('./pages/standby'), 'StandbyPage')
 const IntegrationsPage = page(() => import('./pages/integrations'), 'IntegrationsPage')
@@ -338,6 +340,8 @@ export function Manage() {
           <Route path="memory/*" element={<MemoryPage />} />
           <Route path="tapes" element={<TapesPage />} />
           <Route path="tapes/:id" element={<TapePage />} />
+          <Route path="archive" element={<ArchivePage />} />
+          <Route path="archive/:id" element={<ArchiveItemPage />} />
           <Route path="jingles" element={<JinglesPage />} />
           <Route path="beds" element={<BedsPage />} />
           <Route path="auditions" element={<AuditionsPage />} />

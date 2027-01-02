@@ -689,7 +689,7 @@ func (a *App) SavePiece(db *gorm.DB, p *model.ArchivePiece, people []MemoryGuest
 			return err
 		}
 		if !p.Confirmed {
-			return forgetPiece(tx, p)
+			return a.forgetPiece(tx, p)
 		}
 		var m model.MemoryEntry
 		tx.Where("station_id = ? AND piece_id = ?", p.StationID, p.ID).Limit(1).Find(&m)
@@ -734,17 +734,20 @@ func (a *App) subjectsAgain(tape uint) {
 // DropPiece takes a piece away, and what the memory said of it. The tape stays.
 func (a *App) DropPiece(db *gorm.DB, p *model.ArchivePiece) error {
 	return db.Transaction(func(tx *gorm.DB) error {
-		if err := forgetPiece(tx, p); err != nil {
+		if err := a.forgetPiece(tx, p); err != nil {
 			return err
 		}
 		return tx.Delete(p).Error
 	})
 }
 
-func forgetPiece(tx *gorm.DB, p *model.ArchivePiece) error {
+func (a *App) forgetPiece(tx *gorm.DB, p *model.ArchivePiece) error {
 	var m model.MemoryEntry
 	if r := tx.Where("station_id = ? AND piece_id = ?", p.StationID, p.ID).Limit(1).Find(&m); r.Error != nil || r.RowsAffected == 0 {
 		return r.Error
+	}
+	if err := a.DropArchiveOf(tx, p.StationID, m.ID); err != nil {
+		return err
 	}
 	if err := tx.Where("entry_id = ?", m.ID).Delete(&model.MemoryVisit{}).Error; err != nil {
 		return err

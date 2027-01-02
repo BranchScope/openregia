@@ -62,7 +62,26 @@ func TakeOut(ctx context.Context, src, dst string, cuts []Cut, progress func(flo
 	if err != nil {
 		return err
 	}
-	loud, err := loudAt(ctx, src, func(p float64) { progress(p * 0.2) })
+	return takeOut(ctx, src, dst, nil, f, f.Encoder(), cuts, progress)
+}
+
+// Extract writes a stretch of a recording for everybody, in MP3, without some pieces of it: their seconds are those of the stretch.
+func Extract(ctx context.Context, src, dst string, of Cut, cuts []Cut, progress func(float64)) error {
+	f, err := ProbeFormat(src)
+	if err != nil {
+		return err
+	}
+	kbps := 128
+	if f.Channels == 1 {
+		kbps = 80
+	}
+	codec, _, _ := Codec("mp3", kbps)
+	return takeOut(ctx, src, dst, []string{"-ss", strconv.FormatFloat(of[0], 'f', 3, 64), "-t", strconv.FormatFloat(of[1]-of[0], 'f', 3, 64)}, f, codec, cuts, progress)
+}
+
+// takeOut does it. of says to ffmpeg where to begin and where to end.
+func takeOut(ctx context.Context, src, dst string, of []string, f *Format, codec []string, cuts []Cut, progress func(float64)) error {
+	loud, err := loudAt(ctx, src, func(p float64) { progress(p * 0.2) }, of...)
 	if err != nil {
 		return err
 	}
@@ -80,12 +99,11 @@ func TakeOut(ctx context.Context, src, dst string, cuts []Cut, progress func(flo
 		return i18n.Err("nothing_would_be_left")
 	}
 	rate, ch := min(max(f.Rate, 8000), 48000), min(max(f.Channels, 1), 2)
-	in := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error"}, In(src), []string{"-vn", "-ar", strconv.Itoa(rate), "-ac", strconv.Itoa(ch), "-f", "s16le", "pipe:1"})...)
+	in := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error"}, of, In(src), []string{"-vn", "-ar", strconv.Itoa(rate), "-ac", strconv.Itoa(ch), "-f", "s16le", "pipe:1"})...)
 	r, err := in.StdoutPipe()
 	if err != nil {
 		return err
 	}
-	codec := f.Encoder()
 	out := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y", "-f", "s16le", "-ar", strconv.Itoa(rate), "-ac", strconv.Itoa(ch), "-i", "pipe:0"}, codec, []string{arg(dst)})...)
 	w, err := out.StdinPipe()
 	if err != nil {
@@ -127,13 +145,13 @@ func (f *Format) Ext() string { _, ext, _ := Codec(f.live(), 128); return ext }
 func (f *Format) kbps() int { return min(max(f.Kbps*5/4, 128), 320) }
 
 // loudAt measures how loud a file is, a hundred times a second.
-func loudAt(ctx context.Context, src string, progress func(float64)) ([]float32, error) {
+func loudAt(ctx context.Context, src string, progress func(float64), of ...string) ([]float32, error) {
 	const rate = 8000
 	total := 0.
 	if inf, err := Probe(src); err == nil {
 		total = inf.Duration
 	}
-	cmd := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error"}, In(src), []string{"-vn", "-ar", strconv.Itoa(rate), "-ac", "1", "-f", "s16le", "pipe:1"})...)
+	cmd := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error"}, of, In(src), []string{"-vn", "-ar", strconv.Itoa(rate), "-ac", "1", "-f", "s16le", "pipe:1"})...)
 	r, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err

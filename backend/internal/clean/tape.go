@@ -20,7 +20,7 @@ import (
 // Tape is a recording to mend. Files are on this disk.
 type Tape struct {
 	In      string   `json:"in"`
-	Out     string   `json:"out"`
+	Out     string   `json:"out"` // empty: nothing is written, only its parts are wanted
 	Dir     string   `json:"dir"`
 	Length  float64  `json:"length"`
 	Encoder []string `json:"encoder"`
@@ -88,6 +88,9 @@ func Mend(ctx context.Context, t Tape, said func(float64)) (r Mended, err error)
 		return r, err
 	}
 	l.decide(t.Leave)
+	if t.Out == "" { // only where the music is
+		return Mended{Faults: l.Faults, Parts: l.parts, Length: l.long()}, nil
+	}
 	if err := l.mend(ctx, t, func(p float64) { said(0.4 + p*0.45) }); err != nil {
 		return r, err
 	}

@@ -284,6 +284,7 @@ type MemoryView struct {
 	Tape      uint          `json:"tape"`      // it is a piece of this old tape
 	Start     float64       `json:"start"`     // and this is where
 	Day       string        `json:"day"`       // it can be only a year
+	Open      uint          `json:"open"`      // it is in the open archive: this is its number there
 }
 
 // MemoryOf lists the entries, the newest first: those with some words in them, or of a person.
@@ -343,8 +344,15 @@ func (a *App) memoryViews(l []model.MemoryEntry) []MemoryView {
 		Here       bool
 	}
 	a.DB.Raw(`SELECT p.id, p.tape_id, p.start, p.day, coalesce(t.clean_path, '') <> '' AS here FROM archive_pieces p JOIN tapes t ON t.id = p.tape_id WHERE p.id IN ?`, old).Scan(&ps)
+	var open []model.ArchiveItem
+	a.DB.Select("id", "entry_id").Where("entry_id IN ?", ids).Find(&open)
 	for i := range l {
 		v := MemoryView{MemoryEntry: l[i], People: people[l[i].ID], Here: here[l[i].SessionID]}
+		for _, x := range open {
+			if x.EntryID == v.ID {
+				v.Open = x.ID
+			}
+		}
 		if v.People == nil {
 			v.People = []MemoryGuest{}
 		}
