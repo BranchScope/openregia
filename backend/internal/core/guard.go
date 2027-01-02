@@ -70,6 +70,11 @@ func (x *Relief) opens() {
 // Relieve gets somebody ready, and when their turn comes it is their show. It blocks until it ends. waits is called when they are
 // ready, told when what they say begins to count, ready when they are on air.
 func (e *Engine) Relieve(s *model.Streamer, after string, late float64, r io.Reader, closeFn func(), waits, told func(), ready func(*Live) error) error {
+	r, leave, here := e.awaits(r, "audio/webm")
+	defer leave()
+	if !here {
+		return nil
+	}
 	if !e.Running() {
 		return i18n.Err("the_station_is_off")
 	}

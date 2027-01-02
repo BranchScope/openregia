@@ -275,17 +275,20 @@ func (e *Engine) comes() {
 
 func (e *Engine) between() bool {
 	on := e.Running()
-	switch {
-	case e.leaving():
+	if e.leaving() {
 		return false
-	case !on && (e.again.Load() || !e.app.begun.Load() && e.Current().IsEnabled):
+	}
+	if !on && e.again.Load() {
 		return true
 	}
 	e.pmu.Lock()
-	want, young := e.want, time.Since(e.startedAt) < engineComes
+	want, young, failed := e.want, time.Since(e.startedAt) < engineComes, e.failed
 	e.pmu.Unlock()
-	if !on || !young {
-		return !on && want
+	if !on {
+		return !failed && (want || !e.app.begun.Load() && e.Current().IsEnabled)
+	}
+	if !young {
+		return false
 	}
 	_, err := e.command("openregia.status")
 	return err != nil
@@ -296,7 +299,12 @@ func (e *Engine) between() bool {
 //
 // after is what follows: "resume", "next", or nothing to do as the station prefers.
 func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
-	e.comes()
+	r, leave, here := e.awaits(r, ctype)
+	defer leave()
+	if !here { // nobody is left to answer
+		closeFn()
+		return nil
+	}
 	if n := Lateness(e.Current(), 0); n > 0 && e.Running() {
 		return e.goLate(n, s, lateInput(ctype), client, after, r, closeFn, ready)
 	}
@@ -725,7 +733,11 @@ func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after str
 	ctx, cancel := context.WithCancel(ctx)
 	hang := func() { closeFn(); cancel() }
 	defer hang()
-	e.comes()
+	r, leave, here := e.awaits(r, "audio/webm")
+	defer leave()
+	if !here {
+		return nil
+	}
 	if n := Lateness(e.Current(), late); n > 0 && e.Running() {
 		return e.goLate(n, s, audio.Pipe(), i18n.Note("browser_studio"), after, r, closeFn, ready)
 	}

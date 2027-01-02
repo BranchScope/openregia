@@ -144,6 +144,102 @@ func TestShowWhileOpenRegiaLeaves(t *testing.T) {
 	}
 }
 
+// A program that waits for the station only a few seconds tries again and again: the attempts it has given up are not shows.
+func TestShowGivenUpWhileTheStationStarts(t *testing.T) {
+	a, e := trial(t)
+	dj := e.host(t)
+	e.harbor(t, nil)
+	e.on.Store(false)
+	e.again.Store(true)
+	type way func(r io.Reader, closes func(), ready func(*Live) error) error
+	for name, goes := range map[string]way{
+		"program": func(r io.Reader, closes func(), ready func(*Live) error) error {
+			return e.GoLive(dj, "audio/mpeg", "a program", "", r, closes, ready)
+		},
+		"browser": func(r io.Reader, closes func(), ready func(*Live) error) error {
+			return e.GoLiveBrowser(t.Context(), dj, "", 0, r, closes, ready)
+		},
+		"next": func(r io.Reader, closes func(), ready func(*Live) error) error {
+			return e.Relieve(dj, "", 0, r, closes, func() { t.Error("they are ready to take over, and they have left") }, func() {}, ready)
+		},
+	} {
+		in, out := io.Pipe()
+		over := make(chan error, 1)
+		go func() {
+			over <- goes(in, func() { in.Close() }, func(*Live) error { t.Error(name, "is on air, and has left"); return nil })
+		}()
+		select {
+		case err := <-over:
+			t.Fatal(name, " did not wait: ", err)
+		case <-time.After(300 * time.Millisecond):
+		}
+		go func() { _, _ = out.Write([]byte("sound")); out.Close() }()
+		select {
+		case err := <-over:
+			if err != nil {
+				t.Error(name, err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal(name, " has left, and its place is still taken")
+		}
+	}
+	var n int64
+	if a.DB.Model(&model.LiveSession{}).Count(&n); n != 0 {
+		t.Errorf("%d shows are in the list, and nobody was heard", n)
+	}
+}
+
+// What is said before the station is there arrives whole, if it cannot be understood from the middle. Otherwise it goes on from now.
+func TestAnteroom(t *testing.T) {
+	a, e := trial(t)
+	a.begun.Store(true)
+	for kind, want := range map[string]string{"audio/ogg": "before after", "audio/mpeg": "after"} {
+		e.again.Store(true)
+		in, out := io.Pipe()
+		go func() {
+			_, _ = out.Write([]byte("before "))
+			time.Sleep(300 * time.Millisecond)
+			e.again.Store(false)
+			time.Sleep(500 * time.Millisecond)
+			_, _ = out.Write([]byte("after"))
+			out.Close()
+		}()
+		r, leave, here := e.awaits(in, kind)
+		if b, err := io.ReadAll(r); !here || err != nil || string(b) != want {
+			t.Errorf("%s: %q %v %v", kind, b, here, err)
+		}
+		leave()
+	}
+}
+
+// Nobody waits for a station that could not start.
+func TestShowOfAStationThatCouldNotStart(t *testing.T) {
+	_, e := trial(t)
+	dj := e.host(t)
+	if err := os.MkdirAll(e.ConfigPath(), 0o755); err != nil { // its configuration cannot be written
+		t.Fatal(err)
+	}
+	e.pmu.Lock()
+	e.want = true
+	err := e.spawn()
+	e.pmu.Unlock()
+	if err == nil {
+		t.Fatal("it started")
+	}
+	over := make(chan error, 1)
+	go func() {
+		over <- e.GoLive(dj, "audio/mpeg", "a program", "", strings.NewReader(""), func() {}, nil)
+	}()
+	select {
+	case err := <-over:
+		if err == nil {
+			t.Error("the show had no answer")
+		}
+	case <-time.After(3 * time.Second):
+		t.Error("they are waiting for nothing")
+	}
+}
+
 // The page is opened again while the station starts: only the show of the new one goes on air.
 func TestPageOpenedAgainWhileTheStationStarts(t *testing.T) {
 	a, e := trial(t)
@@ -177,5 +273,54 @@ func TestPageOpenedAgainWhileTheStationStarts(t *testing.T) {
 	var n int64
 	if a.DB.Model(&model.LiveSession{}).Count(&n); n != 0 {
 		t.Error("it is in the list")
+	}
+}
+
+// A video program waits for the station too. If it gives up and tries again, only its last attempt counts.
+func TestFeedWhileTheStationStarts(t *testing.T) {
+	a, e := trial(t)
+	dj := e.host(t)
+	a.DB.Model(&model.Station{}).Where("id = ?", e.id).Update("enable_streamers", true)
+	e.Reload()
+	f, err := a.FeedOf(dj, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := e.Current().ShortName
+	e.again.Store(true)
+	open := func() chan error {
+		over := make(chan error, 1)
+		go func() {
+			_, end, err := a.OpenFeed(name, f.Key, "RTMP", "127.0.0.1:9", func() {})
+			if end != nil {
+				end()
+			}
+			over <- err
+		}()
+		time.Sleep(300 * time.Millisecond)
+		return over
+	}
+	first, second := open(), open()
+	select {
+	case err := <-first:
+		t.Fatal("it did not wait: ", err)
+	case err := <-second:
+		t.Fatal("it did not wait: ", err)
+	default:
+	}
+	e.on.Store(true)
+	e.again.Store(false)
+	for _, x := range []struct {
+		over chan error
+		good bool
+	}{{first, false}, {second, true}} {
+		select {
+		case err := <-x.over:
+			if (err == nil) != x.good {
+				t.Errorf("good %v: %v", x.good, err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("no answer")
+		}
 	}
 }
