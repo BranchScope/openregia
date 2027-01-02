@@ -109,9 +109,9 @@ func (e *Engine) shiftEnds(l *model.LiveSession) {
 	if d.id == 0 || l.EndedAt == nil {
 		return
 	}
-	var x model.ShiftLog
-	if e.app.DB.First(&x, d.id).Error != nil || !slices.Contains(x.Sessions, l.ID) {
-		d.id = 0
+	var x model.ShiftLog // not d.id: with a change of the guard who comes next is on air before the first one has gone
+	e.app.DB.Where("station_id = ? AND streamer_id = ?", e.id, l.StreamerID).Order("started_at DESC").Limit(1).Find(&x)
+	if !slices.Contains(x.Sessions, l.ID) {
 		return
 	}
 	x.EndedAt = l.EndedAt
