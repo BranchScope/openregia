@@ -357,7 +357,7 @@ func (t *taken) bring(c *Ctx, a *arrival, on bool) (func(), error) {
 				}
 			}
 		}
-		if err := w.parts(root, false); err != nil {
+		if err := w.parts(root, false, func(part) bool { return true }); err != nil {
 			return err
 		}
 		for _, p := range fileParts {
