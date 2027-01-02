@@ -296,9 +296,21 @@ func removeSongs(c *Ctx, p *model.Playlist) error {
 }
 
 func orderSongs(c *Ctx, p *model.Playlist) error {
-	var ids []uint
-	if err := c.Bind(&ids); err != nil {
+	b, err := readBody(c)
+	if err != nil {
 		return err
+	}
+	defer lockRow("playlists", p.ID)()
+	var ids []uint
+	if json.Unmarshal(b, &ids) != nil {
+		var one struct{ ID, After, Before uint } // one track moved: what the others do in the meantime stays
+		if json.Unmarshal(b, &one) != nil || one.ID == 0 {
+			return bad("invalid_data")
+		}
+		if err := c.DB.Model(&model.PlaylistMedia{}).Where("playlist_id = ?", p.ID).Order("position, id").Pluck("id", &ids).Error; err != nil {
+			return err
+		}
+		ids = moved(ids, one.ID, one.After, one.Before)
 	}
 	list, _ := json.Marshal(append([]uint{}, ids...))
 	if err := c.DB.Exec(`UPDATE playlist_media pm SET position = x.n FROM jsonb_array_elements_text(?::jsonb) WITH ORDINALITY AS x(id, n)

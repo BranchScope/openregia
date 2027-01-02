@@ -8,6 +8,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 COPY locales /src/locales
+COPY docs /src/docs
 RUN npm run build
 
 # 2. Server. What it takes from others is most of the work: it is compiled before our code, and again only when that list changes.

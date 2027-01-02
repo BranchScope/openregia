@@ -33,6 +33,8 @@ type Ctx struct {
 	code    int          // the status of the answer, when it is not the usual one
 	change  *core.Change // what they are doing, when it can be put back
 	about   string       // and the name of what they did it to
+	tab     string       // the page that listens: see samepage.go
+	quiet   bool         // what changes is told in another way to whoever has it open
 }
 
 type Handler func(c *Ctx) error

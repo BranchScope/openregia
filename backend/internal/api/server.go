@@ -37,6 +37,7 @@ type Server struct {
 	rooms  rooms
 	films  filmSets
 	roads  roads
+	here   hub
 	remote remote
 	asking sync.Mutex // one request of a track at a time: two that arrive together would both find that nobody has asked for it
 }
@@ -109,6 +110,7 @@ func (s *Server) handle(method, p, access, summary string, h Handler) {
 				if c.Station != nil {
 					st = c.Station.ID
 				}
+				s.tellChange(c, change)
 				s.app.Closed(change, c.User, i18n.Note(summary), st)
 			}()
 		}
@@ -296,6 +298,7 @@ func New(app *core.App) *Server {
 	s.rundownRoutes()
 	s.reportRoutes()
 	s.studioRoutes()
+	s.samePageRoutes()
 	s.roomRoutes()
 	s.padRoutes()
 	s.bedRoutes()

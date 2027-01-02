@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -67,6 +68,9 @@ func whereItIs(old *model.Rundown, items []model.RundownItem) int {
 		return max(min(old.Index, len(items)-1), 0)
 	}
 	now, best := old.Items[old.Index], -1
+	if i := slices.IndexFunc(items, func(x model.RundownItem) bool { return now.ID != "" && x.ID == now.ID }); i >= 0 {
+		return i
+	}
 	for i, x := range items {
 		if x.Kind == now.Kind && x.Title == now.Title && (best < 0 || max(i-old.Index, old.Index-i) < max(best-old.Index, old.Index-best)) {
 			best = i
@@ -92,6 +96,11 @@ func goRundown(c *Ctx, m *model.Rundown) error {
 		Index *int `json:"index"` // nil: the show is over
 	}
 	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	defer lockRow("rundowns", m.ID)()
+	c.quiet = true // there is an event for it
+	if err := c.DB.First(m, m.ID).Error; err != nil { // somebody may be writing in it
 		return err
 	}
 	if err := c.App.MoveRundown(m, in.Index); err != nil {
@@ -129,6 +138,11 @@ var rundowns = resource[model.Rundown]{
 			if len([]rune(x.Title)) > 200 || len([]rune(x.Text)) > 20000 {
 				return bad("the_text_is_too_long")
 			}
+		}
+		if old == nil {
+			nameItems(nil, m.Items)
+		} else {
+			nameItems(old.Items, m.Items)
 		}
 		if old == nil {
 			m.Key, m.StartedAt, m.Index, m.Since = core.Token(18), nil, 0, nil

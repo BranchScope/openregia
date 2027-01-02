@@ -1,12 +1,15 @@
 import { away } from '@/lib/away'
 import { lang, t } from '@/lib/i18n'
 import { base, moved } from './spare'
+import { tab } from './tab'
 
 export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
     public code = '',
+    /** The rest of the answer: with "both", how the thing is now. */
+    public data?: any,
   ) {
     super(message)
   }
@@ -22,7 +25,7 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
   try {
     res = await fetch(base() + '/api' + path, {
       method,
-      headers: { 'X-OpenRegia': '1', 'X-Language': lang, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { 'X-OpenRegia': '1', 'X-Language': lang, 'X-Tab': tab, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
       signal,
     })
@@ -41,7 +44,7 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
     away.lost()
     throw new ApiError(t('openregia_is_being_updated_try_again'), res.status, 'away')
   }
-  if (!res.ok) throw new ApiError(data?.error || t('something_went_wrong'), res.status, data?.code)
+  if (!res.ok) throw new ApiError(data?.error || t('something_went_wrong'), res.status, data?.code, data)
   const id = res.headers.get('X-Change')
   if (id) Object.assign(changed, { id, of: decodeURIComponent(res.headers.get('X-Change-Of') ?? ''), at: Date.now() })
   return data as T

@@ -6,11 +6,13 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { useLeave } from '@/lib/leave'
 import { api } from '@/lib/api'
+import { newId } from '@/lib/tab'
 import { clock, dayShort, hour, instant, wall } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Rundown, RundownItem, ShowPage } from '@/lib/types'
 import { Button, Dialog, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Menu, Page, Panel, Select, Tag, Textarea, confirm, cx, useAction } from '@/ui'
 import { PhoneLink } from '@/ui/qr'
+import { WritingHere, useShared } from '@/ui/same-page'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 
 export const itemIcons: Record<RundownItem['kind'], ReactNode> = { talk: <MessageSquareText />, track: <Music />, guest: <Users />, jingle: <BellRing />, break: <Coffee /> }
@@ -114,12 +116,20 @@ export function RundownPage() {
   const shows = useQuery({ queryKey: [s.id, 'shows'], queryFn: () => api.get<ShowPage[]>(s.base + '/shows') }).data ?? []
   const [v, setV] = useState<Rundown | null>(null)
   const [dirty, setDirty] = useState(false)
-  const [open, setOpen] = useState(-1)
+  const [open, setOpen] = useState('') // by name: the others may put something above it
   const [phone, setPhone] = useState(false)
   const [songs, setSongs] = useState(false)
   useEffect(() => {
-    if (q.data && !dirty) setV(q.data)
-  }, [q.data]) // eslint-disable-line
+    if (q.data) setV((o) => (o?.id === q.data!.id ? o : q.data!))
+  }, [q.data])
+  const g = useShared<Rundown>({
+    kind: 'rundowns',
+    row: q.data,
+    v,
+    set: setV,
+    on: open,
+    fields: { name: [t('name')], show_id: [t('show_of_the_radio'), (n) => shows.find((x) => x.id === n)?.name ?? '?'], starts_at: [t('starts_at'), (x) => `${dayShort(x, tz)} ${hour(x, tz)}`], kind: [t('kind'), (k: RundownItem['kind']) => kinds()[k]], title: [t('title')], seconds: [t('lasts'), clock], text: [t('text_to_read')] },
+  })
   useLeave(dirty)
   if (!v)
     return q.error ? (
@@ -135,20 +145,18 @@ export function RundownPage() {
   }
   const put = (i: number, o: Partial<RundownItem>) => set({ items: v.items.map((x, k) => (k === i ? { ...x, ...o } : x)) })
   const add = (x: Partial<RundownItem>) => {
-    set({ items: [...v.items, { kind: 'talk', title: '', text: '', seconds: 60, media_id: 0, took: 0, ...x }] })
-    setOpen(v.items.length)
+    const id = newId()
+    set({ items: [...v.items, { id, kind: 'talk', title: '', text: '', seconds: 60, media_id: 0, took: 0, ...x }] })
+    setOpen(id)
   }
   const move = (i: number, d: number) => {
     const l = [...v.items]
     ;[l[i], l[i + d]] = [l[i + d], l[i]]
     set({ items: l })
-    setOpen(open === i ? i + d : open)
   }
   const save = () =>
     run('save', async () => {
-      const r = await api.put<Rundown>(`${s.base}/rundowns/${v.id}`, v)
-      setDirty(false)
-      setV(r)
+      setDirty((await g.save()).late)
       void qc.invalidateQueries({ queryKey: [s.id, 'rundowns'] })
     }, t('saved'))
   const short = s.overview?.station.short_name
@@ -173,6 +181,7 @@ export function RundownPage() {
         </>
       }
     >
+      {g.line}
       <Panel>
         <div className="grid gap-4 md:grid-cols-3">
           <Field label={t('name')}>
@@ -199,15 +208,16 @@ export function RundownPage() {
             const from = at
             at += x.seconds * 1000
             return (
-              <li key={i} className={cx('border-b border-line/60 last:border-0', v.started_at && v.index === i && 'bg-brand-soft/50')}>
+              <li key={x.id} className={cx('border-b border-line/60 last:border-0', v.started_at && v.index === i && 'bg-brand-soft/50')}>
                 <div className="flex items-center gap-2 px-3 py-2 sm:px-5">
-                  <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                  <button type="button" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? '' : x.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                     <span className="num w-12 shrink-0 text-note text-muted">{v.starts_at ? hour(from, tz) : clock((from - 0) / 1000)}</span>
                     <span className="shrink-0 text-muted [&>svg]:size-4.5">{itemIcons[x.kind]}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{x.title || kinds()[x.kind]}</span>
                       {x.text && <span className="block truncate text-note text-muted">{x.text}</span>}
                     </span>
+                    <WritingHere people={g.people} id={x.id} />
                     <span className="num shrink-0 text-sm">{clock(x.seconds)}</span>
                   </button>
                   <IconButton label={t('move_up')} disabled={!i} onClick={() => move(i, -1)}>
@@ -217,7 +227,7 @@ export function RundownPage() {
                     <ArrowDown className="size-4" />
                   </IconButton>
                 </div>
-                {open === i && (
+                {open === x.id && (
                   <div className="grid gap-3 px-3 pb-4 sm:px-5">
                     <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_7rem]">
                       <Field label={t('kind')}>
@@ -245,7 +255,7 @@ export function RundownPage() {
                           {t('use_the_reading_time')}
                         </Button>
                       )}
-                      <Button small className="ml-auto" icon={<Trash2 className="size-4" />} onClick={() => (set({ items: v.items.filter((_, k) => k !== i) }), setOpen(-1))}>
+                      <Button small className="ml-auto" icon={<Trash2 className="size-4" />} onClick={() => (set({ items: v.items.filter((_, k) => k !== i) }), setOpen(''))}>
                         {t('remove')}
                       </Button>
                     </div>
@@ -281,7 +291,7 @@ export function RundownPage() {
             {
               label: t('add'),
               run: (m) => {
-                setV((o) => o && { ...o, items: [...o.items, { kind: 'track', title: [m.artist, mediaTitle(m)].filter(Boolean).join(' – '), text: '', seconds: Math.round(m.length), media_id: m.id, took: 0 }] })
+                setV((o) => o && { ...o, items: [...o.items, { id: newId(), kind: 'track', title: [m.artist, mediaTitle(m)].filter(Boolean).join(' – '), text: '', seconds: Math.round(m.length), media_id: m.id, took: 0 }] })
                 setDirty(true)
               },
             },

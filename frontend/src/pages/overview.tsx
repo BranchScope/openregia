@@ -13,6 +13,7 @@ import { useNow, useStation } from '@/lib/station'
 import type { HealthCheck } from '@/lib/types'
 import { Art, Button, CopyText, Empty, Loading, Panel, Table, btn, confirm, cx, useAction, useTitle } from '@/ui'
 import { AreaChart, ChartPanel } from '@/ui/charts'
+import { TourOffer } from '@/ui/guide'
 import { ChooseLink } from '@/ui/my-panel'
 import { PanelSafety } from '@/ui/safety'
 import { Tape, useQueue } from '@/ui/tape'
@@ -28,6 +29,7 @@ export function Overview() {
       <Title />
       <OnAirBand />
       <div className="grid mx-auto w-full max-w-[120rem] gap-5 px-4 py-6 sm:px-8">
+        <TourOffer />
         {home.wide.map(draw)}
         {(home.left.length > 0 || home.right.length > 0) && (
           <div className={cx('grid items-start gap-5', home.left.length > 0 && home.right.length > 0 && 'xl:grid-cols-[3fr_2fr]')}>

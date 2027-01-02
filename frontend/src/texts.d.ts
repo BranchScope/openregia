@@ -16,3 +16,9 @@ declare module 'virtual:settings/en' {
   const names: string[]
   export default names
 }
+
+/** Made while building, from the guides in docs/: see guide.ts. */
+declare module 'virtual:guide' {
+  const guides: Record<'en' | 'it', () => Promise<{ default: import('./lib/guide-pages').Book[] }>>
+  export default guides
+}

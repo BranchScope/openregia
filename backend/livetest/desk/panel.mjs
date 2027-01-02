@@ -1,4 +1,5 @@
 // The control panel in a real browser, with more than one person in it: for t181-t184.
+import { readFileSync } from 'node:fs'
 import { B, check } from './lib.mjs'
 export const errors = new Map()
 const head = { 'Content-Type': 'application/json', 'X-OpenRegia': '1' }
@@ -43,3 +44,5 @@ export const button = async (p, name, where = '') => { const h = await p.evaluat
 export const press = async (p, name, where) => { const e = await button(p, name, where); await e.evaluate((x) => x.scrollIntoView({ block: 'center' })); await e.evaluate((x) => x.click()) }
 /** Nothing sticks out of the side of a page. */
 export const fits = async (p, what) => check(what, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await p.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 5).map((e) => e.outerHTML.slice(0, 120))))
+/** A file of the library, as this person uploads it. */
+export const upload = async (who, file, name) => { const b = readFileSync(file), r = await fetch(`${B}/api${who.S}/media/upload?id=${crypto.randomUUID()}&offset=0&total=${b.length}&name=${encodeURIComponent(name)}&dir=`, { method: 'POST', headers: { ...head, Cookie: who.cookie, 'Content-Type': 'audio/wav' }, body: b }), j = await r.json(); return j.media ?? j }

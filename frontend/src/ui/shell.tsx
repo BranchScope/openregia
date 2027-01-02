@@ -85,6 +85,7 @@ import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
 import { FindButton } from './finder'
+import { Guide, GuideButton, useAside, useFrame } from './guide'
 import { ChooseLink, MenuSwitches, useMenu } from './my-panel'
 import { useDesk } from './room'
 import { Tape } from './tape'
@@ -321,6 +322,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
               <AudioWaveform className="size-4.5" />
             </BarButton>
           )}
+          <GuideButton className="hover:bg-white/10" />
           <SizeButton className="hover:bg-white/10 max-sm:hidden" />
           <ThemeButton className="hover:bg-white/10" />
         </div>
@@ -477,8 +479,9 @@ export function StationShell() {
   const unread = (mail?.unread ?? 0) + (mail?.asked ?? 0)
   const room = useDesk().data
   const st = s.overview?.station
+  const frame = useFrame()
   return (
-    <div className="lg:grid lg:grid-cols-[15rem_1fr]">
+    <div className={frame}>
       <ToContent />
       <Rail open={open} close={() => setOpen(false)}>
         <StationSwitch />
@@ -567,6 +570,7 @@ export function StationShell() {
         <Main className="pb-24" />
       </div>
       <Dock />
+      <Guide />
     </div>
   )
 }
@@ -575,8 +579,9 @@ export function SystemShell() {
   const me = useMe().data!
   const [open, setOpen] = useState(false)
   const has = (g: string) => me.global.includes(g)
+  const frame = useFrame()
   return (
-    <div className="lg:grid lg:grid-cols-[15rem_1fr]">
+    <div className={frame}>
       <ToContent />
       <Rail open={open} close={() => setOpen(false)}>
         <Nav items={[{ to: '/stations', label: t('my_stations'), icon: <LayoutGrid />, end: true }]} />
@@ -612,18 +617,21 @@ export function SystemShell() {
             <MenuIcon className="size-6" />
           </button>
           <Wordmark />
-          <ThemeButton className="ml-auto hover:bg-white/10" />
+          <GuideButton className="ml-auto hover:bg-white/10" />
+          <ThemeButton className="hover:bg-white/10" />
         </header>
         <StandbyNotice />
         <LockedNotice />
         <Main className="relative pb-24" data-corner>
           <div className="absolute top-8 right-8 z-10 flex text-muted max-lg:hidden">
+            <GuideButton className="hover:bg-sunken hover:text-ink" />
             <SizeButton className="hover:bg-sunken hover:text-ink" />
             <ThemeButton className="hover:bg-sunken hover:text-ink" />
           </div>
         </Main>
       </div>
       <Dock />
+      <Guide />
     </div>
   )
 }
@@ -635,11 +643,12 @@ function Dock() {
   const busy = jobs.filter((j) => j.state === 'send' || j.state === 'wait')
   const bad = jobs.filter((j) => j.state === 'error')
   const [list, setList] = useState(false)
+  const aside = useAside()
   const total = jobs.reduce((a, j) => a + j.size, 0)
   const sent = jobs.reduce((a, j) => a + j.sent, 0)
   if (!track && !jobs.length) return null
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-end justify-end gap-3 p-4 lg:left-60">
+    <div className={cx('pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-end justify-end gap-3 p-4 lg:left-60', aside)}>
       {jobs.length > 0 && (
         <div className="pointer-events-auto w-full max-w-sm rounded-panel border border-line bg-surface shadow-xl">
           {(list || (!busy.length && bad.length > 0)) && (

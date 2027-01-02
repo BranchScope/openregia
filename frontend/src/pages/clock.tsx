@@ -5,12 +5,14 @@ import type { PointerEvent } from 'react'
 import { t } from '@/lib/i18n'
 import { useLeave } from '@/lib/leave'
 import { api } from '@/lib/api'
+import { same } from '@/lib/both'
 import { DAYS, hourMark, hourTick } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
 import type { Announcement, ClockSlot, Playlist, RadioClock } from '@/lib/types'
 import { Button, Empty, Field, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Select, Switch, confirm, cx, useAction, useNarrow } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleTabs } from './calendar'
+import { useShared } from '@/ui/same-page'
 
 const TAU = Math.PI * 2
 const at = (min: number, r: number) => `${100 + r * Math.sin((min / 60) * TAU)} ${100 - r * Math.cos((min / 60) * TAU)}`
@@ -206,11 +208,26 @@ export function ClocksPage() {
     const p = pls.find((y) => y.id === x.playlist_id)
     return { name: p?.name ?? '?', color: p?.color || PALETTE[(x.playlist_id ?? 0) % PALETTE.length] }
   }
+  const named = (x: ClockSlot) => `${x.at} min: ${look(x).name}`
+  const g = useShared<RadioClock>({
+    kind: 'clocks',
+    row: q.data?.find((x) => x.id === v?.id),
+    v,
+    set: (n) => {
+      const cur = slots[slot]
+      setV(n)
+      setSlot(cur ? n.slots.findIndex((x) => same(x, cur)) : -1)
+    },
+    tidy: (n) => ({ ...n, slots: [...n.slots].sort((a, b) => a.at - b.at) }),
+    fields: { name: [t('name')], color: [t('color')], at: [t('minute')], count: [t('how_much')], playlist_id: [t('what_plays'), (n) => pls.find((p) => p.id === n)?.name ?? '?'], announce_id: [t('what_plays'), (n) => says.find((a) => a.id === n)?.name ?? '?'], slots: [t('what_plays'), (x) => (typeof x === 'object' ? named(x) : String(x))] },
+  })
   const save = () =>
     run('save', async () => {
-      const r = v!.id ? await api.put<RadioClock>(`${s.base}/clocks/${v!.id}`, v) : await api.post<RadioClock>(s.base + '/clocks', v)
-      setV(r)
-      setDirty(false)
+      if (v!.id) setDirty((await g.save()).late)
+      else {
+        setV(await api.post<RadioClock>(s.base + '/clocks', v))
+        setDirty(false)
+      }
       for (const k of ['clocks', 'queue', 'overview']) void qc.invalidateQueries({ queryKey: [s.id, k] })
     }, t('saved'))
   const fresh = () => {
@@ -239,6 +256,7 @@ export function ClocksPage() {
       }
     >
       <ScheduleTabs />
+      {g.line}
       {!q.data ? (
         <Loading />
       ) : !v ? (

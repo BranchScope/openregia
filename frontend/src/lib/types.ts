@@ -1328,6 +1328,8 @@ export interface Rehearsal {
   remarks: { at: string; kind: string; count: number; text: string }[]
 }
 export interface RundownItem {
+  /** So that two people can change the same rundown. */
+  id: string
   kind: 'talk' | 'track' | 'guest' | 'jingle' | 'break'
   title: string
   text: string

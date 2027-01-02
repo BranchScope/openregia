@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import { api } from './api'
 import { first } from './first'
 import { listen } from './events'
+import { here } from './here'
+import { tab } from './tab'
 import type { Me, NowPlaying, Overview, Status, StudioMessage } from './types'
 
 export const useStatus = () => useQuery({ queryKey: ['status'], queryFn: () => api.get<Status>('/status'), staleTime: 60_000, ...first<Status>('/status') })
@@ -44,7 +46,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
       }, 200)
     }
     const close = listen(
-      base + (view ? '/events' : '/room/events'),
+      base + (view ? '/events?tab=' + tab : '/room/events'),
       {
         nowplaying: (np: NowPlaying) => {
           const was = qc.getQueryData<Overview>([id, 'overview'])
@@ -78,12 +80,22 @@ export function StationProvider({ station, children }: { station: Me['stations']
         languages: () => again('languages'),
         matches: () => again('matches'),
         shifts: () => again('shifts', 'calendar'),
+        ...(view && {
+          build: () => here.opened((b) => api.post(base + '/here', b)), // the first thing the channel says, each time it opens
+          here: here.people,
+          changed: (d: Parameters<typeof here.changed>[0]) => {
+            const k = d.at.split('/')[0]
+            again(k, ...(k === 'playlists' ? ['playlist', 'calendar'] : []))
+            here.changed(d)
+          },
+        }),
       },
       () => qc.invalidateQueries({ predicate: ({ queryKey: [x, k] }) => x === id && !['station', 'layouts', 'checkup'].includes(k as string) }), // not what somebody is filling in
     )
     return () => {
       clearTimeout(timer)
       close()
+      here.left()
     }
   }, [id]) // eslint-disable-line
 

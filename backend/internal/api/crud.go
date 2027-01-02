@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"net/http"
 	"reflect"
 
@@ -101,13 +102,21 @@ func (r resource[T]) create(c *Ctx) error {
 }
 
 func (r resource[T]) edit(c *Ctx) error {
+	b, err := readBody(c)
+	if err != nil {
+		return err
+	}
+	if bytes.Contains(b, []byte(`"_base"`)) {
+		defer lockRow(r.path, c.ID("id"))()
+	}
 	v, err := r.find(c)
 	if err != nil {
 		return err
 	}
-	b, err := readBody(c)
-	if err != nil {
-		return err
+	b, both := onlyMine(b, v)
+	if both {
+		r.ready(c, []*T{v})
+		return c.clash(v)
 	}
 	old, before := *v, toMap(v)
 	if err := patch(v, b); err != nil {

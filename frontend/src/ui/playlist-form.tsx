@@ -10,6 +10,7 @@ import type { Playlist, Slot } from '@/lib/types'
 import { Button, Choice, Field, Fold, FormDialog, IconButton, Input, Notice, NumberInput, Segmented, Select, Switch, Textarea, useForm } from '.'
 import { usePlaylists } from './tape'
 import { Smart } from './smart'
+import { useShared } from './same-page'
 import { ScheduleEditor, newSlot, slotText } from './schedule-editor'
 
 const COLORS = ['#2f6f73', '#c2553a', '#7a5195', '#b8860b', '#3b6fb6', '#8a4f6d', '#4f7a3a', '#a0522d']
@@ -138,6 +139,30 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'what' }: { p?:
   const kept = useRef<Slot[]>([]) // the times, for who changes their mind and comes back
   const v = f.v
   const songs = all.filter((x) => x.source === 'songs' && x.id !== v.id)
+  const g = useShared<Playlist>({
+    kind: 'playlists',
+    row: all.find((x) => x.id === v.id),
+    v,
+    set: f.setV,
+    fields: {
+      name: [t('name')],
+      color: [t('color')],
+      description: [t('notes')],
+      source: [t('what_it_plays'), (x) => ({ songs: t('tracks_from_your_music'), group: t('a_lineup_of_other_playlists'), remote: t('a_stream_or_playlist') })[x as Playlist['source']]],
+      order: [t('track_order'), (x) => ({ shuffle: t('shuffled_each_one_once_before_repeating'), random: t('picked_at_random_every_time'), sequential: t('in_the_order_i_decide') })[x as Playlist['order']]],
+      type: [t('when_it_plays'), (x) => whenText({ ...v, type: x, schedule: [] })],
+      weight: [t('how_often')],
+      per_songs: [t('every_how_many_tracks')],
+      per_minutes: [t('every_how_many_minutes')],
+      per_hour_minute: [t('at_minute')],
+      schedule: [t('when_it_plays'), (x) => (x?.days ? slotText(x) : String(x))],
+      count: [t('how_many_tracks')],
+      playlist_id: [t('lineup'), (x) => all.find((y) => y.id === x)?.name ?? '?'],
+      members: [t('lineup'), (x) => (x?.playlist_id ? `${plural(x.count, 'n_tracks')}: ${all.find((y) => y.id === x.playlist_id)?.name ?? '?'}` : String(x))],
+      remote_url: [t('address')],
+      remote_buffer: [t('safety_margin')],
+    },
+  })
   return (
     <FormDialog
       open
@@ -150,12 +175,13 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'what' }: { p?:
           setTab('what')
           throw new Error(t('give_the_playlist_a_name'))
         }
-        const r = v.id ? await api.put(`${s.base}/playlists/${v.id}`, v) : await api.post(s.base + '/playlists', v)
+        const r = v.id ? (await g.save()).row : await api.post(s.base + '/playlists', v)
         for (const k of ['playlists', 'playlist', 'calendar', 'health', 'queue']) void qc.invalidateQueries({ queryKey: [s.id, k] })
         onClose()
         onSaved?.(r.id)
       }}
     >
+      {g.line}
       <Segmented
         label={t('section')}
         value={tab}

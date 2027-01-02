@@ -11,6 +11,7 @@ type Event struct {
 	Type    string
 	Data    json.RawMessage
 	Public  bool
+	To      string // one page only: see api/samepage.go
 }
 
 type Bus struct {
@@ -32,7 +33,12 @@ func (b *Bus) Subscribe() (chan Event, func()) {
 	}
 }
 
-func (b *Bus) Publish(station uint, typ string, data any, public bool) {
+func (b *Bus) Publish(station uint, typ string, data any, public bool) { b.send(station, typ, data, public, "") }
+
+// Tell says something to one page.
+func (b *Bus) Tell(station uint, typ string, data any, to string) { b.send(station, typ, data, false, to) }
+
+func (b *Bus) send(station uint, typ string, data any, public bool, to string) {
 	j, err := json.Marshal(data)
 	if err != nil {
 		return
@@ -41,7 +47,7 @@ func (b *Bus) Publish(station uint, typ string, data any, public bool) {
 	defer b.mu.RUnlock()
 	for ch := range b.subs {
 		select {
-		case ch <- Event{station, typ, j, public}:
+		case ch <- Event{station, typ, j, public, to}:
 		default: // a stuck browser must not slow the radio down
 		}
 	}

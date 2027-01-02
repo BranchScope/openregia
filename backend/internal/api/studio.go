@@ -59,7 +59,7 @@ func (s *Server) sse(c *Ctx, station uint, may func(*core.Event) bool, hello fun
 				return nil
 			}
 		case e := <-ch:
-			if e.Station != station || !may(&e) {
+			if e.Station != station || e.To != "" && e.To != c.tab || !may(&e) {
 				continue
 			}
 			if write(e.Type, e.Data) != nil {
@@ -102,6 +102,9 @@ func (s *Server) studioRoutes() {
 }
 
 func (s *Server) stationEvents(c *Ctx) error {
+	if c.tab = c.tabKey(c.Q("tab")); c.tab != "" {
+		defer s.enter(c, c.tab)()
+	}
 	in, studio, seen := true, core.CanStation(c.User, c.Station.ID, "studio"), time.Now()
 	return s.sse(c, c.Station.ID, func(e *core.Event) bool {
 		if time.Since(seen) > 20*time.Second { // a page stays open for days, and in the meantime somebody can be taken off the staff

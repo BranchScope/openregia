@@ -320,7 +320,7 @@ function AddSlot({ slot, pls, onClose }: { slot: Slot; pls: Playlist[]; onClose:
       extra={<Button onClick={() => setCreate(true)}>{t('create_a_new_one')}</Button>}
       onSubmit={async () => {
         if (!cur) throw new Error(t('choose_the_playlist'))
-        await api.put(`${s.base}/playlists/${id}`, { ...cur, schedule: [...cur.schedule, ...v] })
+        await api.put(`${s.base}/playlists/${id}`, { schedule: [...cur.schedule, ...v], _base: { schedule: cur.schedule } })
         for (const k of ['playlists', 'calendar', 'health', 'queue']) void qc.invalidateQueries({ queryKey: [s.id, k] })
         onClose()
       }}

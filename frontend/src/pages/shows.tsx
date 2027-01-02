@@ -10,6 +10,7 @@ import type { Podcast, ShowPage, ShowRecording, Streamer } from '@/lib/types'
 import { Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Names, Notice, Page, Panel, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
 import { PosterDialog } from '@/ui/poster'
 import { SaidTags, saidLine, useSaid } from '@/ui/said'
+import { useShared } from '@/ui/same-page'
 import { slotText } from '@/ui/schedule-editor'
 import { usePlaylists } from '@/ui/tape'
 import { SharedShows } from './shared'
@@ -88,17 +89,24 @@ export function ShowsPage() {
         </ul>
       )}
       {q.data && <SharedShows shows={q.data} />}
-      {edit && <ShowForm x={edit} onClose={() => setEdit(null)} onSaved={again} />}
+      {edit && <ShowForm x={edit} row={q.data?.find((y) => y.id === edit.id)} onClose={() => setEdit(null)} onSaved={again} />}
       {poster && <PosterDialog k={poster} onClose={() => setPoster(null)} />}
       {recordings && <Recordings x={recordings} onClose={() => setRecordings(null)} />}
     </Page>
   )
 }
 
-function ShowForm({ x, onClose, onSaved }: { x: Partial<ShowPage>; onClose: () => void; onSaved: () => unknown }) {
+function ShowForm({ x, row, onClose, onSaved }: { x: Partial<ShowPage>; row?: ShowPage; onClose: () => void; onSaved: () => unknown }) {
   const s = useStation()
   const f = useForm(x)
   const [pic, setPic] = useState<File | null>(null)
+  const g = useShared<ShowPage>({
+    kind: 'shows',
+    row,
+    v: f.v,
+    set: f.setV,
+    fields: { name: [t('name')], text: [t('description')], hosts: [t('hosts')], podcast_id: [t('podcast_of_the_recordings'), (n) => pods.find((p) => p.id === n)?.title ?? '?'], announce: [t('announce_it_with_a_poster'), (n) => (n < 0 ? t('dont_announce_it') : t('time_before', { time: span((n || 30) * 60) }))] },
+  })
   const pls = (usePlaylists().data ?? []).filter((p) => p.schedule?.some((i) => i.start_time !== i.end_time))
   const djs = useQuery({ queryKey: [s.id, 'streamers'], queryFn: () => api.get<Streamer[]>(s.base + '/streamers') }).data ?? []
   const pods = (useQuery({ queryKey: [s.id, 'podcasts'], queryFn: () => api.get<Podcast[]>(s.base + '/podcasts') }).data ?? []).filter((p) => p.source === 'manual')
@@ -111,12 +119,13 @@ function ShowForm({ x, onClose, onSaved }: { x: Partial<ShowPage>; onClose: () =
       action={x.id ? t('save') : t('create_the_show')}
       onClose={onClose}
       onSubmit={async () => {
-        const r = x.id ? await api.put(`${s.base}/shows/${x.id}`, f.v) : await api.post(s.base + '/shows', f.v)
+        const r = x.id ? (await g.save()).row : await api.post(s.base + '/shows', f.v)
         if (pic) await api.upload(`${s.base}/shows/${r.id}/art`, pic).catch((e) => toast(e.message, 'error'))
         await onSaved()
         onClose()
       }}
     >
+      {g.line}
       <Field label={t('name')}>
         <Input autoFocus required maxLength={120} {...f.text('name')} />
       </Field>

@@ -1,6 +1,11 @@
 package model
 
-import "time"
+import (
+	"strconv"
+	"time"
+
+	"gorm.io/gorm"
+)
 
 // Clock is a typical hour of the radio: what plays at which minute. It holds for the hours of the week it is given.
 type Clock struct {
@@ -46,10 +51,21 @@ type Rundown struct {
 }
 
 type RundownItem struct {
+	ID      string  `json:"id"`
 	Kind    string  `json:"kind"` // talk, track, guest, jingle, break
 	Title   string  `json:"title"`
 	Text    string  `json:"text"` // what the prompter shows
 	Seconds int     `json:"seconds"`
 	MediaID uint    `json:"media_id"`
 	Took    float64 `json:"took"` // how long it lasted last time
+}
+
+// AfterFind names the items written before they had a name, always in the same way: two people who read them can tell which is which.
+func (r *Rundown) AfterFind(*gorm.DB) error {
+	for i := range r.Items {
+		if r.Items[i].ID == "" {
+			r.Items[i].ID = "i" + strconv.Itoa(i)
+		}
+	}
+	return nil
 }

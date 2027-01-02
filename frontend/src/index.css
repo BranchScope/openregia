@@ -179,6 +179,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* What the tour is talking about. */
+[data-tour] {
+  scroll-margin-block: 5rem;
+  outline: 3px solid var(--c-brand) !important;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
 @layer components {
   .ctl {
     @apply w-full rounded-ctl border border-line bg-surface px-3 py-2 text-ink outline-none transition-colors placeholder:text-muted/70 disabled:bg-sunken disabled:text-muted;

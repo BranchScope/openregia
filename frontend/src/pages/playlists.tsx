@@ -17,6 +17,7 @@ import { Sorting, useSorted } from '@/ui/sort'
 import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm, Rest, allDay, whenText } from '@/ui/playlist-form'
 import { slotText } from '@/ui/schedule-editor'
+import { SamePage } from '@/ui/same-page'
 import { SongPicker } from '@/ui/song-picker'
 import { VoiceDialog, type LinkPlace } from '@/ui/voice'
 import { AUDIO } from './music'
@@ -34,7 +35,7 @@ function usePlaylistActions() {
   return {
     again,
     run,
-    toggle: (p: Playlist, v: boolean) => run('t', () => api.put(`${s.base}/playlists/${p.id}`, { ...p, is_enabled: v }).then(again), v ? t('name_turned_on', { name: p.name }) : t('name_turned_off', { name: p.name })),
+    toggle: (p: Playlist, v: boolean) => run('t', () => api.put(`${s.base}/playlists/${p.id}`, { is_enabled: v }).then(again), v ? t('name_turned_on', { name: p.name }) : t('name_turned_off', { name: p.name })),
     clone: (p: Playlist) => run('c', () => api.post(`${s.base}/playlists/${p.id}/clone`).then(again), t('copy_created_still_turned_off')),
     restart: (p: Playlist) => run('r', () => api.post(`${s.base}/playlists/${p.id}/restart`).then(again), t('the_round_starts_again')),
     remove: async (p: Playlist) => {
@@ -256,6 +257,7 @@ export function PlaylistPage() {
         )
       }
     >
+      <SamePage at={`playlists/${id}`} />
       {p.schedule.length > 1 && (
         <ul className="grid gap-1 text-sm">
           {p.schedule.map((x, i) => (
@@ -371,7 +373,7 @@ export function PlaylistPage() {
                 onMove={(from, to) => {
                   const next = arrayMove(songs, from, to)
                   qc.setQueryData(key, next)
-                  void a.run('o', () => api.put(`${s.base}/playlists/${id}/order`, next.map((x) => x.id)))
+                  void a.run('o', () => api.put(`${s.base}/playlists/${id}/order`, { id: next[to].id, after: next[to - 1]?.id ?? 0, before: next[to + 1]?.id ?? 0 }))
                 }}
               >
                 {(n) =>

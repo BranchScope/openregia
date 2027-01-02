@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { Rolldown } from 'vite'
+import { guide } from './guide.ts'
 import { packed } from './packed.ts'
 import { settings } from './settings.ts'
 import { LANGUAGES, listening, texts } from './texts.ts'
@@ -52,6 +53,7 @@ export default defineConfig({
     tailwindcss(),
     texts(),
     settings(),
+    guide(),
     packed(),
     {
       // main.tsx waits for the language before it starts the application: this way both download together.

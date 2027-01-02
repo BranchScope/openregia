@@ -11,6 +11,7 @@ import { mixerSupported } from '@/lib/mixer'
 import { Recorder, forgetTake, hearJoint, isTalk, joint, layOut, merge, newKey, soundOf, takesOf } from '@/lib/pieces'
 import type { PreparedShow, ShowPiece, Take } from '@/lib/pieces'
 import { useNow, useStation } from '@/lib/station'
+import { SamePage } from '@/ui/same-page'
 import { Button, Empty, ErrorBox, Field, IconButton, Input, Loading, Menu, Meter, Notice, Page, Panel, Select, Tag, confirm, cx, toast, useAction } from '@/ui'
 import { Meter as Level } from '@/ui/console'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
@@ -242,6 +243,7 @@ export function PreparedShowPage() {
       }
     >
       <div className="grid max-w-3xl gap-5">
+        <SamePage at={`prepared/${id}`} />
         {!mixerSupported() && <Notice tone="amber">{t('browsers_only_allow_the_microphone')}</Notice>}
         {(behind || waiting.length > 0) && <Notice tone="amber">{waiting.length ? t('voices_are_leaving_this_device') : behind}</Notice>}
         <Panel>
