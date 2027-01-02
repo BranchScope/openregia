@@ -1,0 +1,105 @@
+package core
+
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"syscall"
+	"testing"
+
+	"openregia/internal/storage"
+)
+
+// breaking is a disk with a folder that cannot be read any more.
+type breaking struct {
+	storage.Driver
+	folder string
+}
+
+func (b breaking) Stat(p string) (storage.Info, error) {
+	if storage.Under(p, b.folder) {
+		return storage.Info{}, syscall.EIO
+	}
+	return b.Driver.Stat(p)
+}
+
+// A second copy loses what was deleted from the original, and nothing else: not what was there before, and not what the original cannot
+// read for the moment.
+func TestTidyCopy(t *testing.T) {
+	one, two, list := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "mirrors", "1-2.json")
+	src, dst := &storage.Local{Root: one}, &storage.Local{Root: two}
+	lay := func(dir string, names ...string) {
+		for _, n := range names {
+			f := filepath.Join(dir, n)
+			if err := errors.Join(os.MkdirAll(filepath.Dir(f), 0o755), os.WriteFile(f, []byte(n), 0o600)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	files := func(d storage.Driver) (out []string) {
+		m, err := walk(t.Context(), d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for p, i := range m {
+			if !i.Dir {
+				out = append(out, p)
+			}
+		}
+		slices.Sort(out)
+		return out
+	}
+	round := func(src storage.Driver, hide string) error {
+		from, _ := walk(t.Context(), src)
+		to, _ := walk(t.Context(), dst)
+		for p := range from {
+			if hide != "" && storage.Under(p, hide) {
+				delete(from, p)
+			}
+		}
+		return tidyCopy(src, dst, from, to, list)
+	}
+	music := []string{"a/1.mp3", "a/2.mp3", "b/3.mp3"}
+	lay(one, music...)
+	lay(two, music...)
+	lay(two, "backups/openregia-data-2026-01-01_04-00-00.tar.gz")
+	all := files(dst)
+	for range 2 {
+		if err := round(src, ""); err != nil || !slices.Equal(files(dst), all) {
+			t.Fatalf("what was there already: %v, %v", err, files(dst))
+		}
+	}
+	if err := round(breaking{src, "a"}, "a"); err == nil || !slices.Equal(files(dst), all) {
+		t.Errorf("a folder that cannot be read: %v, %v", err, files(dst))
+	}
+	if err := os.Remove(filepath.Join(one, "b/3.mp3")); err != nil {
+		t.Fatal(err)
+	}
+	if err := round(src, ""); err != nil || !slices.Equal(files(dst), []string{"a/1.mp3", "a/2.mp3", "backups/openregia-data-2026-01-01_04-00-00.tar.gz"}) {
+		t.Errorf("one was deleted: %v, %v", err, files(dst))
+	}
+}
+
+// The standby server deletes only what the main one says is not there. An error, or a server that does not answer, is not an answer.
+func TestSurelyGone(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Query().Get("path") {
+		case "there.mp3":
+		case "deleted.mp3":
+			w.WriteHeader(http.StatusNotFound)
+		default:
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+	}))
+	src := &peerDriver{cfg: &StandbyConfig{Main: srv.URL}, id: 1}
+	if got := surelyGone(src, []string{"broken.mp3", "deleted.mp3", "there.mp3"}); !slices.Equal(got, []string{"deleted.mp3"}) {
+		t.Error(got)
+	}
+	srv.Close()
+	if got := surelyGone(src, []string{"deleted.mp3"}); len(got) > 0 {
+		t.Error("nobody answered:", got)
+	}
+}

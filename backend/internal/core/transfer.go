@@ -2,9 +2,14 @@ package core
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
+	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -427,12 +432,51 @@ func (a *App) mirror(ctx context.Context, l model.StorageLocation, p *Transfer) 
 		return err
 	}
 	a.DB.Model(&model.StorageLocation{}).Where("id = ?", l.MirrorID).Update("used_bytes", total(from))
-	for _, f := range gone(from, to) {
-		if err := dst.Delete(f); err != nil {
+	return tidyCopy(src, dst, from, to, a.Path("mirrors", utoa(l.ID)+"-"+utoa(l.MirrorID)+".json"))
+}
+
+// tidyCopy deletes from a second copy what was deleted from the original. Only what this program put there, which is written in a list:
+// the place may hold other things, as the backups. And only what the original says is gone: a folder that cannot be read for a moment, on
+// a disk that is about to break, is exactly what the copy is for.
+func tidyCopy(src, dst storage.Driver, from, to map[string]storage.Info, list string) error {
+	var ours []string
+	if b, err := os.ReadFile(list); err == nil {
+		_ = json.Unmarshal(b, &ours)
+	}
+	put := make(map[string]bool, len(from))
+	for p, i := range from {
+		if !i.Dir {
+			put[p] = true
+		}
+	}
+	for _, p := range ours {
+		if _, ok := to[p]; ok {
+			put[p] = true
+		}
+	}
+	for _, p := range gone(from, to) {
+		if !put[p] {
+			continue
+		}
+		there, err := storage.Exists(src, p)
+		if err == nil && !there {
+			if err = dst.Delete(p); err == nil {
+				delete(put, p)
+			}
+		}
+		if err != nil && !errors.Is(err, fs.ErrPermission) { // another time
 			return err
 		}
 	}
-	return nil
+	now := slices.Sorted(maps.Keys(put))
+	if slices.Equal(now, ours) {
+		return nil
+	}
+	b, err := json.Marshal(now)
+	if err != nil {
+		return err
+	}
+	return errors.Join(os.MkdirAll(filepath.Dir(list), 0o755), os.WriteFile(list, b, 0o600))
 }
 
 // gone lists the files of the copy that were deleted from the original. If they are many it

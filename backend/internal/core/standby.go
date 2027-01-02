@@ -10,12 +10,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -328,6 +330,12 @@ func (a *App) statusAt(ctx context.Context, s *StandbyConfig, base string) (*mai
 // mainClient has no overall limit: a copy can take a long time.
 var mainClient = &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, ResponseHeaderTimeout: 15 * time.Minute, IdleConnTimeout: time.Minute, MaxIdleConnsPerHost: 4}}
 
+// notOnMain: the main server answers that there is no such thing.
+type notOnMain struct{ error }
+
+func (e notOnMain) Unwrap() error   { return e.error }
+func (notOnMain) Is(err error) bool { return err == fs.ErrNotExist }
+
 func askMain(ctx context.Context, s *StandbyConfig, method, path string, body any) (*http.Response, error) {
 	var in io.Reader
 	if body != nil {
@@ -353,7 +361,11 @@ func askMain(ctx context.Context, s *StandbyConfig, method, path string, body an
 		if e.Error == "" {
 			e.Error = res.Status
 		}
-		return nil, i18n.Err("the_main_server_refused_error", "error", e.Error)
+		err := i18n.Err("the_main_server_refused_error", "error", e.Error)
+		if res.StatusCode == http.StatusNotFound {
+			err = notOnMain{err}
+		}
+		return nil, err
 	}
 	return res, nil
 }
@@ -532,11 +544,12 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 		if err != nil {
 			return err
 		}
-		_, from, to, err := a.copyAll(ctx, &peerDriver{cfg: s, id: l.ID}, dst, &Transfer{})
+		src := &peerDriver{cfg: s, id: l.ID}
+		_, from, to, err := a.copyAll(ctx, src, dst, &Transfer{})
 		if err != nil {
 			return err
 		}
-		if old := gone(from, to); len(old) > 0 { // on air it may have recordings of its own
+		if old := surelyGone(src, gone(from, to)); len(old) > 0 { // on air it may have recordings of its own
 			_ = a.offAir(func() error {
 				for _, p := range old {
 					_ = dst.Delete(p)
@@ -546,6 +559,14 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 		}
 	}
 	return nil
+}
+
+// surelyGone asks again for the files that are not in the list of the main server: a folder that it cannot read for a moment is not there either.
+func surelyGone(src storage.Driver, l []string) []string {
+	return slices.DeleteFunc(l, func(p string) bool {
+		there, err := storage.Exists(src, p)
+		return there || err != nil
+	})
 }
 
 // restoreLive replaces the database while the server is running. No station is on air here.
@@ -616,6 +637,15 @@ func (d *peerDriver) Walk(ctx context.Context, fn func(storage.Info) error) erro
 			return err
 		}
 	}
+}
+
+// Stat only tells whether there is such a file. If the other server cannot tell, neither can this one.
+func (d *peerDriver) Stat(p string) (storage.Info, error) {
+	f, err := d.Open(p)
+	if err != nil {
+		return storage.Info{}, err
+	}
+	return storage.Info{Path: p}, f.Close()
 }
 
 type peerFile struct{ io.ReadCloser }

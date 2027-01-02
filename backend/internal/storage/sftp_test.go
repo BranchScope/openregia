@@ -296,3 +296,31 @@ func (g growing) Stat(p string) (Info, error) {
 	i.Size--
 	return i, err
 }
+
+// A line that drops during a scan does not pass for a storage with fewer files.
+func TestSFTPWalkCut(t *testing.T) {
+	s := &shelf{}
+	l := s.serve(t)
+	d, _ := newSFTP(&l, &cache{dir: t.TempDir()})
+	for _, n := range []string{"a/1", "b/2", "c/3"} {
+		if err := d.Put(n, write(t, n)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n := 0
+	count := func(i Info) error {
+		if !i.Dir {
+			n++
+		}
+		return nil
+	}
+	s.cut.Store(true)
+	if err := d.Walk(t.Context(), count); err == nil {
+		t.Errorf("it did not say so: %d files", n)
+	}
+	s.cut.Store(false)
+	n = 0
+	if err := d.Walk(t.Context(), count); err != nil || n != 3 {
+		t.Errorf("afterwards: %d files, %v", n, err)
+	}
+}

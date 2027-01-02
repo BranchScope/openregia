@@ -96,7 +96,11 @@ func standbyFile(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	return serveFile(c, d, storage.Clean(c.Q("path")), "", false)
+	p := storage.Clean(c.Q("path"))
+	if _, err := storage.Exists(d, p); err != nil {
+		return err // it cannot be read, which is not the same as not being there: the other server would delete its copy
+	}
+	return serveFile(c, d, p, "", false)
 }
 
 func standbyView(c *Ctx) error {

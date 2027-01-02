@@ -380,6 +380,9 @@ func (d *sftpDriver) Walk(ctx context.Context, fn func(Info) error) error {
 			if w.Path() == root {
 				return w.Err()
 			}
+			if _, err := c.Getwd(); err != nil { // the line dropped: what was seen so far is not everything there is
+				return w.Err()
+			}
 			continue
 		}
 		rel := strings.TrimPrefix(strings.TrimPrefix(w.Path(), root), "/")
