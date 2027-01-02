@@ -153,21 +153,15 @@ func (a *App) MadeAlone(x *model.TwoAsk) (alone bool, err error) {
 	}
 	since := time.Now().Add(-twoFresh).UnixMicro()
 	err = a.DB.Transaction(func(tx *gorm.DB) error {
-		var now, rows []row
-		if err := tx.Raw(`SELECT 'users' AS tbl, jsonb_build_object('id', id, 'access', access) AS new FROM users UNION ALL SELECT 'user_roles', to_jsonb(t) FROM user_roles t
-			UNION ALL SELECT 'roles', to_jsonb(t) FROM roles t UNION ALL SELECT 'role_permissions', to_jsonb(t) FROM role_permissions t`).Scan(&now).Error; err != nil {
+		var rows []row
+		c, err := crewNow(tx)
+		if err != nil {
 			return err
 		}
 		if err := tx.Raw(`SELECT u.tbl, u.old, u.new, abs(u.change) AS change, coalesce(w.user_id, 0) AS by, coalesce(w.agreed, false) AS agreed FROM openregia_undo u
 			LEFT JOIN LATERAL (SELECT l.user_id, l.changes ->> 'second' IS NOT NULL AS agreed FROM audit_logs l WHERE l.change = abs(u.change) ORDER BY l.id LIMIT 1) w ON true
 			WHERE (u.change > ? OR u.change < ?) AND u.tbl IN ('users', 'user_roles', 'roles', 'role_permissions') ORDER BY u.id DESC`, since, -since).Scan(&rows).Error; err != nil {
 			return err
-		}
-		c := crew{}
-		for _, r := range now {
-			if err := c.put(r.Tbl, nil, r.New); err != nil {
-				return err
-			}
 		}
 		left := map[uint]*model.User{} // those whose account was deleted: a real person may leave, and is no puppet for that
 		for _, r := range rows {
@@ -228,6 +222,21 @@ func (a *App) MadeAlone(x *model.TwoAsk) (alone bool, err error) {
 // crew is who may do what, as rows of the database: by table and key.
 type crew map[string]map[[2]uint][]byte
 
+func crewNow(db *gorm.DB) (crew, error) {
+	var l []undoRow
+	if err := db.Raw(`SELECT 'users' AS tbl, jsonb_build_object('id', id, 'access', access) AS new FROM users UNION ALL SELECT 'user_roles', to_jsonb(t) FROM user_roles t
+		UNION ALL SELECT 'roles', to_jsonb(t) FROM roles t UNION ALL SELECT 'role_permissions', to_jsonb(t) FROM role_permissions t`).Scan(&l).Error; err != nil {
+		return nil, err
+	}
+	c := crew{}
+	for _, r := range l {
+		if err := c.put(r.Tbl, nil, r.New); err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
 // put takes a row away and puts another one in its place. One of the two can be missing.
 func (c crew) put(table string, was, now []byte) error {
 	if c[table] == nil {
@@ -258,8 +267,8 @@ func (c crew) put(table string, was, now []byte) error {
 	return nil
 }
 
-// seconds are those who could say the second yes, at this moment.
-func (c crew) seconds(x *model.TwoAsk) (map[uint]bool, error) {
+// standing reads them as people and roles.
+func (c crew) standing() (*standing, error) {
 	roles := map[uint]*model.Role{}
 	for k, b := range c["roles"] {
 		roles[k[0]] = &model.Role{}
@@ -267,7 +276,7 @@ func (c crew) seconds(x *model.TwoAsk) (map[uint]bool, error) {
 			return nil, err
 		}
 	}
-	for _, b := range c["role_permissions"] {
+	for k, b := range c["role_permissions"] {
 		var p struct {
 			RoleID uint `json:"role_id"`
 			model.RolePermission
@@ -275,6 +284,7 @@ func (c crew) seconds(x *model.TwoAsk) (map[uint]bool, error) {
 		if err := json.Unmarshal(b, &p); err != nil {
 			return nil, err
 		}
+		p.RolePermission.ID = k[0]
 		if r := roles[p.RoleID]; r != nil {
 			r.Permissions = append(r.Permissions, p.RolePermission)
 		}
@@ -292,12 +302,28 @@ func (c crew) seconds(x *model.TwoAsk) (map[uint]bool, error) {
 			u.Roles = append(u.Roles, *r)
 		}
 	}
-	can := map[uint]bool{}
+	s := &standing{people: map[uint]model.User{}, roles: map[uint]model.Role{}}
 	for id, u := range people {
 		if err := u.AfterFind(nil); err != nil {
 			return nil, err
 		}
-		if second(u, x) {
+		s.people[id] = *u
+	}
+	for id, r := range roles {
+		s.roles[id] = *r
+	}
+	return s, nil
+}
+
+// seconds are those who could say the second yes, at this moment.
+func (c crew) seconds(x *model.TwoAsk) (map[uint]bool, error) {
+	s, err := c.standing()
+	if err != nil {
+		return nil, err
+	}
+	can := map[uint]bool{}
+	for id, u := range s.people {
+		if second(&u, x) {
 			can[id] = true
 		}
 	}

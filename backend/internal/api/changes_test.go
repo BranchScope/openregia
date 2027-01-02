@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -18,8 +19,34 @@ func TestPutBackGivesOnlyWhatOneHas(t *testing.T) {
 	backups := x.role("backups", []string{"backups"})
 	music := x.role("music", nil, "view", "media")
 	boss := x.person("boss", nil, super)
+	offered := func(who uint, change string) bool { // the button in the activity log
+		t.Helper()
+		var l struct {
+			Rows []struct {
+				Change  int64 `json:"change"`
+				CanUndo bool  `json:"can_undo"`
+			} `json:"rows"`
+		}
+		code, said := x.does(who, "GET", "/api/audit?limit=200", nil)
+		if code == 403 { // they do not see that page
+			code, said = x.does(who, "GET", fmt.Sprintf("/api/stations/%d/activity?limit=200", x.st.ID), nil)
+		}
+		if err := json.Unmarshal([]byte(said), &l); code != 200 || err != nil {
+			t.Fatal(code, said, err)
+		}
+		for _, r := range l.Rows {
+			if fmt.Sprint(r.Change) == change {
+				return r.CanUndo
+			}
+		}
+		t.Fatal("it is not in the log: ", change)
+		return false
+	}
 	no := func(what string, who uint, change string) {
 		t.Helper()
+		if offered(who, change) {
+			t.Errorf("%s: the button is there", what)
+		}
 		if change == "" {
 			t.Fatal(what, "left nothing to put back")
 		}
@@ -29,6 +56,9 @@ func TestPutBackGivesOnlyWhatOneHas(t *testing.T) {
 	}
 	yes := func(what string, who uint, change string) {
 		t.Helper()
+		if !offered(who, change) {
+			t.Errorf("%s: the button is not there", what)
+		}
 		if code, said := x.does(who, "POST", "/api/changes/"+change+"/undo", map[string]bool{}); code != 200 || said != "{\"changed\":null}\n" {
 			t.Errorf("%s: %d %s", what, code, said)
 		}
@@ -92,7 +122,7 @@ func TestPutBackGivesOnlyWhatOneHas(t *testing.T) {
 
 	// Who comes in for a time cannot leave a door open behind.
 	until := time.Now().Add(time.Hour)
-	tom := x.person("tom", &until, x.role("desk", nil, "view", "streamers", "media"))
+	tom := x.person("tom", &until, x.role("desk", nil, "view", "streamers", "media", "logs"))
 	dj := model.Streamer{StationID: x.st.ID, Username: "dj", DisplayName: "Dj", PasswordHash: "x", IsActive: true}
 	if err := x.app.DB.Create(&dj).Error; err != nil {
 		t.Fatal(err)

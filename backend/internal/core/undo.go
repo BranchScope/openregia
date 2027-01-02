@@ -276,6 +276,65 @@ func (a *App) MayUndo(change int64, by *model.User) error {
 	return err
 }
 
+// BeyondSome is MayUndo for a list, without trying: it looks at what each change left, and at who can do what now. Roles are the
+// changes about who may do what, beyond those that would give, or take, what this person cannot.
+func (a *App) BeyondSome(changes []int64, by *model.User) (roles, beyond map[int64]bool, err error) {
+	roles, beyond = map[int64]bool{}, map[int64]bool{}
+	if len(changes) == 0 || IsSuper(by.Lasts(nil)) {
+		return roles, beyond, nil
+	}
+	var l []struct {
+		ID, Change int64
+		Tbl        string
+		Old, New   []byte
+	}
+	if err := a.DB.Raw(`SELECT change, id, tbl, old, new FROM openregia_undo WHERE change IN ? AND tbl IN ? ORDER BY id DESC`, changes,
+		append(slices.Collect(maps.Keys(doorTables)), "users", "user_roles", "roles", "role_permissions", "stations")).Scan(&l).Error; err != nil || len(l) == 0 {
+		return roles, beyond, err
+	}
+	now, err := crewNow(a.DB)
+	if err != nil {
+		return roles, beyond, err
+	}
+	was, err := now.standing()
+	if err != nil {
+		return roles, beyond, err
+	}
+	rows, keys := map[int64][]undoRow{}, map[string][]string{"user_roles": {"user_id", "role_id"}}
+	for _, r := range l {
+		rows[r.Change] = append(rows[r.Change], undoRow{r.ID, r.Tbl, r.Old, r.New})
+		if keys[r.Tbl] == nil {
+			keys[r.Tbl] = []string{"id"}
+		}
+	}
+	for change, rs := range rows {
+		gone, edited, added := (&undoing{keys: keys}).sort(rs)
+		w, err := whose(gone, edited, added)
+		if err != nil {
+			return roles, beyond, err
+		}
+		then := crew{}
+		for t, m := range now {
+			then[t] = maps.Clone(m)
+		}
+		for _, r := range slices.Concat(gone, edited, added) {
+			if then[r.Tbl] == nil { // not about people and roles
+				continue
+			}
+			roles[change] = true
+			if err := then.put(r.Tbl, r.New, r.Old); err != nil {
+				return roles, beyond, err
+			}
+		}
+		s, err := then.standing()
+		if err != nil {
+			return roles, beyond, err
+		}
+		beyond[change] = !w.within(a.DB, by, was, s)
+	}
+	return roles, beyond, nil
+}
+
 func (a *App) undo(change int64, force bool, by *model.User, try bool) (*PutBack, error) {
 	var rows []undoRow
 	if change <= 0 {
