@@ -58,9 +58,18 @@ If you want everybody to take the station wherever they like, turn on **Anyone c
 
 ## What it costs the server
 
-The bots take the sound of the station [before any address compresses it](sound.md), so it is compressed only once, for the call. On Telegram it goes out in stereo at 510 kbit/s, the most its calls allow. OpenRegia prepares it once for all the calls and the bot passes it on as it is. With the video on, the picture and its sound are passed on as they are too. On Discord the server decides: up to 96 kbit/s, or 384 with the highest boost level. Each call takes about the bandwidth of one listener. With the video on, the server also has to draw it: see [live video](live-video.md#what-the-server-needs).
+The bots take the sound of the station [before any address compresses it](sound.md). OpenRegia compresses it once for all the calls, at the most that the format allows. On Telegram it goes out in stereo at 510 kbit/s, the most its calls allow. The bot passes it on as it is. With the video on, the picture and its sound are passed on as they are too. On Discord the server decides the quality, and the bot adapts the sound to it: up to 96 kbit/s, or 384 with the highest boost level. Each call takes about the bandwidth of one listener. With the video on, the server also has to draw it: see [live video](live-video.md#what-the-server-needs).
 
 A [standby server](standby-server.md) does not start the Telegram account when it takes over: the same account signed in from two places gets signed out by Telegram.
+
+## During an update
+
+_From version 1.15.0._ **The calls go on while OpenRegia is updated or restarted, and also if it crashes.** The bot and the account stay in, and the sound does not stop. The video of an update is made in advance, so it goes on too. After a crash, or if somebody is live during the update, the last picture stays for a few seconds, then the video goes on from where the station is.
+
+- A command written in those seconds gets no answer: write it again a moment later.
+- Changing the volume of a call, or turning its video on or off, no longer makes it leave and come back.
+- The bots themselves are replaced only when something in their program changes, which is rare. That time the calls leave and come back by themselves, once. It also happens when you go from an older version to 1.15.0.
+- `./openregia.sh restart` leaves the bots alone. To start them again, use `bots off` and then `bots on`.
 
 ## Music rights
 

@@ -91,13 +91,13 @@ Sul server, nella cartella di OpenRegia:
 
 Salva un backup, scarica la versione nuova e la avvia. Controlla [chi l'ha firmata](encryption.md#versioni-firmate), e se la versione nuova non parte tutto torna com'era, dati compresi. [Chi ascolta non se ne accorge](#chi-ascolta-non-se-ne-accorge), e le [dirette video](live-video.md#gli-aggiornamenti-non-interrompono-le-dirette) restano in onda.
 
-Le pagine rimaste aperte durante l'aggiornamento si ricaricano da sole: quelle pubbliche quando nessuno ascolta o scrive, il gestionale quando passi a un'altra pagina o torni sulla sua scheda.
+[Il gestionale e la pagina pubblica](#chi-ha-una-pagina-aperta) aspettano da soli la versione nuova. Poi si ricaricano: quelle pubbliche quando nessuno ascolta o scrive, il gestionale quando passi a un'altra pagina o torni sulla sua scheda.
 
 ### Chi ascolta non se ne accorge
 
 _Per gli aggiornamenti dopo la 1.11.0._ Mentre OpenRegia viene sostituito, la musica va avanti. Non c'è niente da accendere.
 
-1. Poco prima di andarsene, OpenRegia prepara i prossimi minuti di ogni stazione che qualcuno sta ascoltando: il resto del brano e quelli che seguono nella coda, con gli stessi volumi e le stesse dissolvenze. Ci mette pochi secondi, con la stazione in onda.
+1. Poco prima di andarsene, OpenRegia prepara i prossimi minuti di ogni stazione che qualcuno sta ascoltando: il resto del brano e quelli che seguono nella coda, con gli stessi volumi. In quei minuti un brano segue l'altro senza dissolvenza. Ci mette pochi secondi, con la stazione in onda.
 2. Li lascia al **carrier**, il piccolo contenitore accanto che tiene già le dirette video. Lui va avanti da quel punto esatto, senza scollegare nessuno.
 3. La versione nuova parte, si riprende gli ascoltatori tra un brano e l'altro e continua con la coda. Quello che è passato nel frattempo è nello storico, e il tempo di ascolto di ognuno non si spezza.
 
@@ -106,10 +106,30 @@ Dura da 4 a 12 minuti, molto più di quanto serve a un aggiornamento. Succede an
 Buono a sapersi:
 
 - L'aggiornamento **alla** 1.11.0 è l'ultimo che ferma il suono: devono cambiare anche il carrier e nginx.
-- Se in quel momento un DJ è in diretta, chi ascolta sente la musica della stazione finché il programma del DJ non si ricollega, da solo, appena c'è la versione nuova. Meglio aggiornare quando nessuno è in diretta.
+- L'aggiornamento **alla** 1.15.0 è l'ultimo che disturba: sostituisce il carrier, quindi per questa volta ascoltatori, dirette video e chiamate si fermano per qualche secondo e poi si ricollegano. Le pagine non rispondono per una decina di secondi. Fallo quando nessuno è in diretta.
+- Può ricapitare solo se deve cambiare proprio il carrier, e succede di rado. Dalla 1.15.0 in poi il comando e il pulsante te lo dicono prima di cominciare. Se qualcuno è in diretta, il comando ti chiede anche se andare avanti.
+- Se in quel momento un DJ è in diretta, chi ascolta sente la [musica d'attesa](#la-musica-dattesa) finché il programma del DJ non si ricollega, da solo, appena c'è la versione nuova. Meglio aggiornare quando nessuno è in diretta.
 - Restano collegati gli ascoltatori di tutti gli indirizzi della porta 8000, dell'HTTPS e della pagina pubblica. Quelli della porta Shoutcast e dei ripetitori di altre stazioni si ricollegano, come prima.
-- Le servono quei pochi secondi di preavviso. Se il programma si blocca di colpo, chi ascolta si ricollega, come prima.
+- Se il programma si blocca di colpo, non ha potuto preparare niente. Chi ascolta si scollega per un attimo, e il suo lettore si ricollega da solo. Dalla versione 1.15.0 trova subito qualcuno: la [musica d'attesa](#la-musica-dattesa) suona finché la stazione non torna, sullo stesso collegamento. La qualità automatica (HLS) resta fuori: in quei secondi si ferma.
+- Quello che è stato preparato resta nella memoria del carrier, e se ne va pochi secondi dopo che tutti sono tornati. Tutte le stazioni insieme hanno 160 MB, o un terzo della memoria libera se è meno: se non ci sta, i minuti preparati sono di meno, ma mai meno di uno. Con la musica d'attesa e le dirette il carrier resta sotto i 400 MB; per quasi tutto il tempo ne usa qualche decina.
 - Non serve se si riavvia tutta la macchina o manca la corrente: per quello c'è il [server di riserva](standby-server.md).
+
+### Chi ha una pagina aperta
+
+_Dalla versione 1.15.0._ Chi apre una pagina, preme un pulsante o salva qualcosa mentre OpenRegia viene sostituito non riceve un errore: il carrier tiene la richiesta e la consegna alla versione nuova. Di solito ci vogliono da due a sei secondi.
+
+- Quello che richiede tempo, come preparare il database, viene fatto prima, con la versione vecchia ancora in onda.
+- Se passano più di otto secondi, chi apre una pagina legge "Stiamo aggiornando la radio, torniamo tra un attimo", nella sua lingua, con un pulsante per ascoltare intanto. La pagina torna da sola.
+- Chi ha il gestionale aperto legge una riga qualche secondo prima, e un'altra quando OpenRegia è tornato. Quello che stava scrivendo resta lì.
+- Una richiesta che non può aspettare oltre riceve la risposta 503, con "riprova tra un attimo".
+
+### La musica d'attesa
+
+_Dalla versione 1.15.0._ È quello che si sente quando OpenRegia non c'è e il programma non può continuare: dopo un guasto, quando un DJ era in diretta, o se un aggiornamento dura più dei minuti preparati. OpenRegia ne porta una sua, un minuto e mezzo di musica tranquilla che ricomincia da capo, ed è già accesa.
+
+Per sceglierne un'altra: **Audio > Dirette e ritardo > Musica d'attesa**. Può essere un brano, una playlist, il brano di emergenza, oppure niente. Dura al massimo quattro minuti, poi ricomincia. Nello stesso punto puoi scrivere le tue parole per la pagina d'attesa.
+
+È preparata in anticipo e resta nella memoria del carrier, al massimo 16 MB per stazione. Viene rifatta solo quando cambi qualcosa.
 
 ### Con un pulsante
 

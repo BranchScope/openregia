@@ -40,7 +40,7 @@ On a computer it can stay in a window of its own while you do something else.
 
 A DJ on a program such as BUTT or Mixxx sends its own compressed stream: choose 320 kbit/s there too. The studio in the browser sends Opus at 256 kbit/s.
 
-Live video, Telegram and Discord take the sound of the station before any address compresses it, so they compress it only once.
+Live video, Telegram and Discord take the sound of the station before any address compresses it. Live video and Telegram compress it only once, and Discord once more, to the quality of each channel.
 
 ## The sound of the station, set by ear
 

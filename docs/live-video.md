@@ -101,7 +101,7 @@ They all stay within what [YouTube asks for](https://support.google.com/youtube/
 
 **When it comes back.** The live stays in H.264, made by the computer, because going back costs another short pause. It goes back once the computer has been connected for 10 minutes in a row. If the computer goes away again the wait grows by 10 minutes each time, up to an hour. To have it back at once, turn the live off and on. Meanwhile the page says **H.264 for now**, and why.
 
-**Updates** do not interrupt these lives either: the platform sees the [same card](#updates-do-not-interrupt-the-lives), in the same compression, and then the live again on the same connection. If the computer is not back within a minute from the restart, the live goes on in H.264 as above.
+**Updates** do not interrupt these lives either: the video [goes on](#updates-do-not-interrupt-the-lives), in the same compression and on the same connection. If the computer is not back within a minute from the restart, the live goes on in H.264 as above.
 
 **How much you gain.** With the cover and the bars you see no difference: at 1080p all three look perfect already at 3 Mbit/s. With a picture that moves all the time, HEVC and AV1 at 7 Mbit/s came out like H.264 at about 8.5: better than H.264 at the same weight, not as good as H.264 at 14. We measured it with a recent NVIDIA card.
 
@@ -111,7 +111,12 @@ They all stay within what [YouTube asks for](https://support.google.com/youtube/
 
 From version 1.8.0 the connections with the platforms are held by a small program of its own, the **carrier**, installed next to OpenRegia. There is nothing to turn on.
 
-- While OpenRegia is updated, restarted or repairing itself, the platforms keep receiving the live: a card in the colors of your station says **We'll be right back**, or your own words from **Settings > Appearance**. From version 1.11.0 the music goes on under the card during an update; there is silence only if OpenRegia stopped without warning. Then the live goes on, on the same connection and with the same clock, so the players of the people watching have nothing to start again.
+- _From version 1.15.0._ **People who watch do not notice an update.** Before it leaves, OpenRegia prepares up to 45 seconds of video, with the tracks that come next, and the carrier sends them at their moment. The new version goes on from where they stopped. Title, cover, bars and music never stop, on the same connection and with the same clock. In our tests no picture came twice, and the sound had no silence.
+- **If the new version takes longer**, the last one or two seconds of video repeat while the music goes on. After 20 seconds like that a card in the colors of your station says **We'll be right back**, or your own words from **Settings > Appearance**.
+- **If OpenRegia stops without warning**, nothing is ready: the last pictures repeat, for about 8 seconds in our tests, with the station's waiting music.
+- **With a camera on, or a DJ live**, what comes next cannot be prepared: during an update the last pictures repeat there too. Better to update when nobody is live.
+- **The video your server makes for the public page** goes on in the same way: who is watching does not have to start it again.
+- The update **to** 1.15.0 is the last one that disturbs the lives: the version you have now cannot prepare anything, and the carrier changes too.
 - The card stays for ten minutes at most. If OpenRegia is not back by then, the live ends properly.
 - An update leaves the carrier alone. It is replaced only when the carrier itself changes: the news of that version say so, and that time the lives start again.
 - The stream keys reach the carrier when a live starts, and stay in its memory. It writes nothing on the disk, and nobody can reach it from the network.

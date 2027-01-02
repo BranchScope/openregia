@@ -91,13 +91,13 @@ On the server, in the OpenRegia folder:
 
 It saves a backup, downloads the new version and starts it. It checks [who signed it](encryption.md#signed-versions), and if the new version does not start, everything goes back as it was, data included. [Whoever is listening does not notice](#who-is-listening-does-not-notice), and the [live videos](live-video.md#updates-do-not-interrupt-the-lives) stay on air.
 
-Pages that were open during the update load themselves again: the public ones when nobody is listening or typing, the control panel when you move to another page or come back to its tab.
+[The control panel and the public page](#who-has-a-page-open) wait for the new version by themselves. Then they load again: the public ones when nobody is listening or typing, the control panel when you move to another page or come back to its tab.
 
 ### Who is listening does not notice
 
 _For the updates after 1.11.0._ While OpenRegia is replaced, the music goes on. There is nothing to turn on.
 
-1. Just before leaving, OpenRegia prepares the next minutes of each station that somebody is listening to: the rest of the track, and those that follow in the queue, with the same volumes and the same crossfades. It takes a few seconds, with the station on air.
+1. Just before leaving, OpenRegia prepares the next minutes of each station that somebody is listening to: the rest of the track, and those that follow in the queue, with the same volumes. In those minutes one track follows the other without a crossfade. It takes a few seconds, with the station on air.
 2. It leaves them to the **carrier**, the small container next to it that already holds the live videos. The carrier goes on from that exact point, without disconnecting anybody.
 3. The new version starts, takes the listeners back between two tracks, and goes on with the queue. What played meanwhile is in the history, and the listening time of each person is not cut.
 
@@ -106,10 +106,30 @@ It lasts from 4 to 12 minutes, much more than an update needs. It is the same wh
 Good to know:
 
 - The update **to** 1.11.0 is the last one that stops the sound: the carrier and nginx have to change too.
-- If a DJ is live at that moment, listeners hear the station's music until the DJ's program connects again, by itself, when the new version is there. Better to update when nobody is live.
+- The update **to** 1.15.0 is the last one that disturbs: it replaces the carrier, so this once listeners, live videos and calls stop for a few seconds and then connect again. The pages do not answer for about ten seconds. Do it when nobody is live.
+- It can happen again only if the carrier itself has to change, which is rare. From 1.15.0 on, the command and the button tell you before they start. If somebody is live, the command also asks whether to go on.
+- If a DJ is live at that moment, listeners hear the [waiting music](#the-waiting-music) until the DJ's program connects again, by itself, when the new version is there. Better to update when nobody is live.
 - Listeners stay connected on all the addresses of port 8000, on HTTPS and on the public page. Those on the Shoutcast port and on relays of other stations connect again, as before.
-- It needs those few seconds of warning. If the program crashes, listeners connect again, as before.
+- If the program crashes, nothing could be prepared. Listeners are disconnected for a moment, and their player connects again by itself. From version 1.15.0 it finds somebody at once: the [waiting music](#the-waiting-music) plays until the station is back, on the same connection. The automatic quality (HLS) is not covered: it stops for those seconds.
+- What was prepared stays in the memory of the carrier, and goes a few seconds after everybody is back. All the stations together have 160 MB, or a third of the memory that is free if that is less: if it does not fit, fewer minutes are prepared, but never less than one. With the waiting music and the lives the carrier stays under 400 MB; most of the time it takes a few tens.
 - It does not help if the whole machine restarts, or the power goes: for that there is the [standby server](standby-server.md).
+
+### Who has a page open
+
+_From version 1.15.0._ Whoever opens a page, presses a button or saves something while OpenRegia is being replaced is not refused: the carrier keeps the request and hands it to the new version. Usually it takes two to six seconds.
+
+- What takes long, such as preparing the database, is done before, while the old version is still on air.
+- If it takes longer than eight seconds, whoever opens a page reads "We are updating the radio, back in a moment", in their own language, with a button to listen meanwhile. The page comes back by itself.
+- Whoever has the control panel open reads a line a few seconds before, and another one when OpenRegia is back. What they were typing stays there.
+- A request that cannot wait any longer gets the answer 503, with "try again in a moment".
+
+### The waiting music
+
+_From version 1.15.0._ It is what people hear when OpenRegia is away and the program cannot go on: after a crash, when a DJ was live, or if an update takes longer than the minutes that were prepared. OpenRegia brings its own, a minute and a half of quiet music that starts again from the beginning, and it is already on.
+
+To choose another one: **Audio > Live shows and delay > Waiting music**. It can be a track, a playlist, the emergency track, or nothing. It lasts four minutes at most, then it starts again. In the same place you can write your own words for the waiting page.
+
+It is prepared in advance and stays in the memory of the carrier, at most 16 MB for each station. It is made again only when you change something.
 
 ### With a button
 

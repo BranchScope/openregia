@@ -58,9 +58,18 @@ Se vuoi che tutti portino la stazione dove preferiscono, accendi **Chiunque può
 
 ## Quanto costa al server
 
-I bot prendono il suono della stazione [prima che un indirizzo lo comprima](sound.md), quindi viene compresso una volta sola, per la chiamata. Su Telegram parte in stereo a 510 kbit/s, il massimo che le chiamate permettono. OpenRegia lo prepara una volta per tutte le chiamate e il bot lo inoltra così com'è. Con il video acceso, anche l'immagine e il suo suono vengono inoltrati così come sono. Su Discord decide il server: fino a 96 kbit/s, o 384 con il livello di potenziamento più alto. Ogni chiamata usa circa la banda di un ascoltatore. Con il video acceso il server deve anche disegnarlo: vedi la [diretta video](live-video.md#cosa-serve-al-server).
+I bot prendono il suono della stazione [prima che un indirizzo lo comprima](sound.md). OpenRegia lo comprime una volta per tutte le chiamate, al massimo che il formato permette. Su Telegram parte in stereo a 510 kbit/s, il massimo che le chiamate permettono. Il bot lo inoltra così com'è. Con il video acceso, anche l'immagine e il suo suono vengono inoltrati così come sono. Su Discord la qualità la decide il server, e il bot adatta il suono: fino a 96 kbit/s, o 384 con il livello di potenziamento più alto. Ogni chiamata usa circa la banda di un ascoltatore. Con il video acceso il server deve anche disegnarlo: vedi la [diretta video](live-video.md#cosa-serve-al-server).
 
 Un [server di riserva](standby-server.md) non accende l'account Telegram quando subentra: lo stesso account collegato da due posti viene disconnesso da Telegram.
+
+## Durante un aggiornamento
+
+_Dalla versione 1.15.0._ **Le chiamate vanno avanti mentre OpenRegia si aggiorna o si riavvia, e anche se si blocca.** Il bot e l'account restano dentro, e il suono non si ferma. Il video per il tempo di un aggiornamento viene preparato prima, quindi va avanti anche lui. Dopo un blocco, o se durante l'aggiornamento c'è qualcuno in diretta, l'ultima immagine resta ferma per qualche secondo, poi il video riprende dal punto in cui è la stazione.
+
+- Un comando scritto in quei secondi non riceve risposta: riscrivilo un attimo dopo.
+- Cambiare il volume di una chiamata, o accendere e spegnere il suo video, non la fa più uscire e rientrare.
+- I bot vengono sostituiti solo quando cambia qualcosa nel loro programma, e succede di rado. Quella volta le chiamate escono e rientrano da sole, una volta. Succede anche quando passi da una versione precedente alla 1.15.0.
+- `./openregia.sh restart` lascia stare i bot. Per farli ripartire usa `bots off` e poi `bots on`.
 
 ## Diritti sulla musica
 

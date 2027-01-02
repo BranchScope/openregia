@@ -40,7 +40,7 @@ Sul computer può restare in una finestra a parte mentre fai altro.
 
 Un DJ con un programma come BUTT o Mixxx manda un flusso già compresso: anche lì scegli 320 kbit/s. Lo studio nel browser manda Opus a 256 kbit/s.
 
-La diretta video, Telegram e Discord prendono il suono della stazione prima che un indirizzo lo comprima, quindi lo comprimono una volta sola.
+La diretta video, Telegram e Discord prendono il suono della stazione prima che un indirizzo lo comprima. La diretta video e Telegram lo comprimono una volta sola, Discord un'altra volta, alla qualità di ogni canale.
 
 ## Il suono della stazione, regolato a orecchio
 

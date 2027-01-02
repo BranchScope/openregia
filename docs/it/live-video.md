@@ -101,7 +101,7 @@ Restano tutti dentro quello che [chiede YouTube](https://support.google.com/yout
 
 **Quando torna.** La diretta resta in H.264, creata dal computer, perché tornare indietro costa un'altra breve pausa. Ci torna quando il computer è collegato da 10 minuti di fila. Se il computer se ne va di nuovo, l'attesa cresce di 10 minuti ogni volta, fino a un'ora. Per riaverla subito, spegni e riaccendi la diretta. Intanto la pagina dice **Per ora H.264**, e perché.
 
-**Gli aggiornamenti** non interrompono nemmeno queste dirette: la piattaforma vede lo [stesso cartello](#gli-aggiornamenti-non-interrompono-le-dirette), nella stessa compressione, e poi di nuovo la diretta sulla stessa connessione. Se entro un minuto dal riavvio il computer non è tornato, la diretta va avanti in H.264 come sopra.
+**Gli aggiornamenti** non interrompono nemmeno queste dirette: il video [va avanti](#gli-aggiornamenti-non-interrompono-le-dirette), nella stessa compressione e sulla stessa connessione. Se entro un minuto dal riavvio il computer non è tornato, la diretta va avanti in H.264 come sopra.
 
 **Quanto ci guadagni.** Con la copertina e le barre non vedi differenze: a 1080p tutti e tre sono perfetti già a 3 Mbit/s. Con un'immagine che si muove di continuo, HEVC e AV1 a 7 Mbit/s sono venuti come H.264 a circa 8,5: meglio di H.264 con lo stesso peso, non come H.264 a 14. Lo abbiamo misurato con una scheda NVIDIA recente.
 
@@ -111,7 +111,12 @@ Restano tutti dentro quello che [chiede YouTube](https://support.google.com/yout
 
 Dalla versione 1.8.0 le connessioni con le piattaforme le tiene un piccolo programma a parte, il **carrier**, installato accanto a OpenRegia. Non c'è niente da accendere.
 
-- Mentre OpenRegia si aggiorna, si riavvia o si riprende da un guasto, le piattaforme continuano a ricevere la diretta: un cartello con i colori della tua stazione dice **Torniamo subito**, oppure le parole che hai scelto in **Impostazioni > Aspetto**. Dalla versione 1.11.0 durante un aggiornamento la musica continua sotto il cartello; il silenzio resta solo se OpenRegia si è fermato senza preavviso. Poi la diretta va avanti, sulla stessa connessione e con lo stesso orologio: i player di chi guarda non devono ripartire.
+- _Dalla versione 1.15.0._ **Chi guarda non si accorge di un aggiornamento.** Prima di andarsene OpenRegia prepara fino a 45 secondi di video, con i brani che vengono dopo, e il carrier li manda al loro momento. La versione nuova va avanti da dove finiscono. Titolo, copertina, barre e musica non si fermano mai, sulla stessa connessione e con lo stesso orologio. Nelle nostre prove nessuna immagine è arrivata due volte, e l'audio non ha avuto silenzi.
+- **Se la versione nuova ci mette di più**, gli ultimi uno o due secondi di video si ripetono mentre la musica va avanti. Dopo 20 secondi così, un cartello con i colori della tua stazione dice **Torniamo subito**, oppure le parole che hai scelto in **Impostazioni > Aspetto**.
+- **Se OpenRegia si ferma senza preavviso** non c'è niente di pronto: le ultime immagini si ripetono, per circa 8 secondi nelle nostre prove, con la musica d'attesa della stazione.
+- **Con una telecamera accesa o un DJ in diretta** quello che viene dopo non si può preparare: durante un aggiornamento anche lì si ripetono le ultime immagini. Meglio aggiornare quando nessuno è in diretta.
+- **Il video che il server crea per la pagina pubblica** va avanti allo stesso modo: chi guarda non deve farlo ripartire.
+- L'aggiornamento **alla** 1.15.0 è l'ultimo che disturba le dirette: la versione che hai adesso non sa preparare niente, e cambia anche il carrier.
 - Il cartello resta al massimo dieci minuti. Se OpenRegia non è ancora tornato, la diretta si chiude come si deve.
 - Un aggiornamento non tocca il carrier. Viene sostituito solo quando cambia lui: le novità di quella versione lo dicono, e quella volta le dirette ripartono.
 - Le chiavi di trasmissione arrivano al carrier quando una diretta comincia, e restano nella sua memoria. Non scrive niente sul disco, e dalla rete nessuno può raggiungerlo.
