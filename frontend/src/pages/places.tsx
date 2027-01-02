@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link2, MoreVertical, Pencil, Plus, Store, Trash2, Volume2 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@/lib/api'
-import { ago, fromHhmm, hhmm, hour, listed, showHhmm } from '@/lib/format'
+import { ago, date, fromHhmm, hhmm, hour, listed, showHhmm } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { useStation } from '@/lib/station'
 import type { Announcement } from '@/lib/types'
@@ -216,12 +216,13 @@ function State({ p }: { p: Place }) {
 
 function Doing({ p, says }: { p: Place; says?: Say[] }) {
   const { state, open, until, devices, volume, said } = p.now
+  const tz = useStation().overview?.station.timezone // the hours of a place are those of the station
   const name = said && says?.find((x) => x.id === said.id)?.name
   const l = [
     state === 'never' ? t('open_its_link_on_the_tablet') : state === 'gone' && open ? t('its_tablet_does_not_answer') : state === 'touch' ? t('its_tablet_waits_for_a_touch') : '',
     state !== 'on' && p.played_at ? t('last_played_when', { when: ago(p.played_at) }) : '',
     state === 'on' && volume > 0 ? t('volume_n', { n: Math.round(volume * 100) }) : '',
-    until && state !== 'never' ? (open ? t('until_time_today', { time: hour(until, undefined) }) : t('it_opens_at', { time: hour(until, undefined) })) : '',
+    until && state !== 'never' ? (open ? t('until_time_today', { time: hour(until, tz) }) : Date.parse(until) - Date.now() < 20 * 3600_000 ? t('it_opens_at', { time: hour(until, tz) }) : t('closed_it_starts_again_at', { when: date(until, { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: tz }) })) : '',
     devices > 1 ? t('open_on_n_devices', { n: devices }) : '',
     name ? t('last_said_name_at', { name, time: hour(said.at) }) : '',
   ].filter(Boolean)

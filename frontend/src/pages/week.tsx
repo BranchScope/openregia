@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api } from '@/lib/api'
 import { glide } from '@/lib/ease'
-import { DAYS, fromHhmm, hhmm, hourMark, instant, wall } from '@/lib/format'
+import { DAYS, dec, fromHhmm, hhmm, hourMark, instant, int, wall } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { useStation } from '@/lib/station'
 import type { Rehearsal, Slot, SmartRules } from '@/lib/types'
@@ -91,7 +91,7 @@ const Question = ({ text, help, children }: { text: string; help?: string; child
 )
 
 const all = (d: number[]) => (d.length ? d : [1, 2, 3, 4, 5, 6, 7])
-const round = (n: number) => (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)).toLocaleString()
+const round = (n: number) => dec(n, n < 10 ? 1 : 0)
 
 /** The hours of the week that some times touch. */
 function touched(l: { days: number[]; from: number; to: number; name: string }[]) {
@@ -240,7 +240,7 @@ export function WeekPage() {
                     const on = q.skip.includes(x.name)
                     return (
                       <button key={x.name} type="button" aria-pressed={on} onClick={() => ask({ skip: on ? q.skip.filter((y) => y !== x.name) : [...q.skip, x.name] })} className={cx('min-h-8 rounded-ctl px-2.5 text-note font-semibold', on ? 'bg-brand text-on-brand' : 'bg-sunken text-ink')}>
-                        {x.name} ({x.tracks.toLocaleString()})
+                        {x.name} ({int(x.tracks)})
                       </button>
                     )
                   })}
@@ -331,7 +331,7 @@ export function WeekPage() {
               </Fold>
             )}
             {(!!d.today.length || !!d.clocks?.length) && (
-              <Fold title={t('what_you_have_already')} note={plural(keep.length, 'n_stay')}>
+              <Fold title={t('what_you_have_already')} note={keep.length ? plural(keep.length, 'n_stay') : ''}>
                 <p className="text-note text-muted">{t('what_you_have_already_help')}</p>
                 <div className="grid gap-1 sm:grid-cols-2">
                   {d.today.map((x) => (
