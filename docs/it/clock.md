@@ -63,7 +63,7 @@ Quando inizia e quando finisce, chi può vedere i resoconti riceve un messaggio 
 - Mentre è in corso, le pagine di playlist, palinsesto, orologio, DJ e pagina pubblica lo dicono in alto. Quello che cambi lì è la programmazione di sempre, e lo senti quando il periodo è finito.
 - Il brano in onda non viene tagliato: la nuova programmazione comincia dal successivo. Una playlist o un orologio in punto arrivano comunque in punto.
 - La prova di un giorno lontano più di due settimane non sa cosa sarà andato in onda fino ad allora: le canzoni possono tornare prima di quanto farebbero davvero.
-- Le serate degli [eventi](shows.md) restano dove sono, e gli sponsor continuano.
+- Le serate degli [eventi](shows.md) restano dove sono, e gli sponsor continuano. Anche le playlist che hanno come orario la data di un solo giorno, come una [puntata a pezzi](going-live.md): **La musica di sempre si ferma** non le tocca.
 - Un periodo dura al massimo un anno. Date e ore sono quelle della stazione.
 
 ## Il canale di prova

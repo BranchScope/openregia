@@ -191,13 +191,18 @@ func wearPlaylist(p *model.Playlist, l []model.Season) {
 		if i >= 0 {
 			x := s.Playlists[i]
 			spans = append(spans, model.Span{Season: s.ID, From: s.From, To: s.To, On: x.On, Own: x.On && x.Own, Times: x.Times})
-		} else if s.Quiet && !p.IsJingle {
+		} else if s.Quiet && !p.IsJingle && !onDates(p) {
 			spans = append(spans, model.Span{Season: s.ID, From: s.From, To: s.To})
 		}
 	}
 	if spans != nil {
 		p.Worn = &model.Worn{On: p.IsEnabled, Times: p.Schedule, Spans: spans}
 	}
+}
+
+// onDates tells whether a playlist is only for single days somebody chose, as a show recorded in pieces is: that is not the usual music.
+func onDates(p *model.Playlist) bool {
+	return len(p.Schedule) > 0 && !slices.ContainsFunc(p.Schedule, func(t model.ScheduleItem) bool { return t.StartDate == "" || t.StartDate != t.EndDate })
 }
 
 func wearClock(c *model.Clock, l []model.Season) {
@@ -461,7 +466,7 @@ func (e *Engine) tendSeasons(now time.Time) {
 // markPlaylists writes what the periods say now, for the queries that look for the music people can ask for.
 func (e *Engine) markPlaylists(now time.Time) {
 	var pls []*model.Playlist
-	if e.app.DB.Select("id", "is_enabled", "is_jingle", "season_on").Where("station_id = ?", e.id).Find(&pls).Error != nil {
+	if e.app.DB.Preload("Schedule").Select("id", "is_enabled", "is_jingle", "season_on").Where("station_id = ?", e.id).Find(&pls).Error != nil {
 		return
 	}
 	for _, p := range pls {

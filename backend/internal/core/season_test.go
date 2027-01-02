@@ -97,6 +97,32 @@ func TestSeasonComesAndGoes(t *testing.T) {
 	}
 }
 
+// What somebody put on a date of its own, such as a show recorded in pieces, is not the usual music: it goes on air also when that stops.
+func TestSeasonLeavesDates(t *testing.T) {
+	day := func(from, to string) []model.ScheduleItem {
+		return []model.ScheduleItem{{StartTime: 2100, EndTime: 2200, StartDate: from, EndDate: to, LoopOnce: true}}
+	}
+	l := []model.Season{period(t, 1, "2026-12-08 00:00", "2027-01-07 00:00", model.Season{Quiet: true, Playlists: []model.SeasonPlaylist{{PlaylistID: 2, On: true}, {PlaylistID: 5}}})}
+	at, _ := time.ParseInLocation("2006-01-02 15:04", "2026-12-20 21:10", rome(t))
+	for _, c := range []struct {
+		why  string
+		p    model.Playlist
+		want bool
+	}{
+		{"the usual music", model.Playlist{ID: 1}, false},
+		{"on one date", model.Playlist{ID: 3, Schedule: day("2026-12-20", "2026-12-20")}, true},
+		{"on one date, and every week", model.Playlist{ID: 4, Schedule: append(day("2026-12-20", "2026-12-20"), model.ScheduleItem{StartTime: 2000, EndTime: 2200})}, false},
+		{"turned off by name", model.Playlist{ID: 5, Schedule: day("2026-12-20", "2026-12-20")}, false},
+		{"for months", model.Playlist{ID: 6, Schedule: day("2026-10-01", "2026-12-31")}, false},
+	} {
+		p := c.p
+		p.IsEnabled = true
+		if wearPlaylist(&p, l); (len(todays([]*model.Playlist{&p}, nil, at)) == 1) != c.want {
+			t.Errorf("%s: on air %v, want %v", c.why, !c.want, c.want)
+		}
+	}
+}
+
 func TestSeasonClocks(t *testing.T) {
 	all := make([]int, 168)
 	for i := range all {
