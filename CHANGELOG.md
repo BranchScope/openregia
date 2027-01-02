@@ -13,7 +13,7 @@ All fifteen ideas planned for this version are here. They are off, or out of the
 - 🎧 [The director's headset](docs/studio.md#the-directors-headset): somebody of the team follows the show from another computer or from a phone, and talks in the ears of the host. Nothing goes on air. There are ready-made cues too: wrap up, thirty seconds, guest on the line. In **Live shows > Direct a show**
 - 🎛️ [Your buttons](docs/studio.md#your-buttons): a MIDI keyboard, a pedal, a pad with keys or any key of the keyboard commands the desk. Press it, choose what it does, done. In **Live shows > Studio**
 - 🤝 [Change hosts without a gap](docs/studio.md#change-hosts-without-a-gap): who comes next is ready at their own desk, hears the one on air and sees how long is left. The line passes in an instant, by hand or at the time of the schedule. In **Live shows > Studio**
-- 🎤 [The audience in the room](docs/studio.md#the-audience-in-the-room): a code on the screen of the venue. Who is there votes, applauds and writes from their phone, and it shows live
+- 🎤 [The audience in the room](docs/studio.md#the-audience-in-the-room): a code on the screen of the venue. Who is there votes, applauds and writes from their phone, and it shows live. Messages go on the screen only after your yes. In **Live shows > Audience in the room**
 
 **A schedule that stands by itself**
 
@@ -32,7 +32,7 @@ All fifteen ideas planned for this version are here. They are off, or out of the
 
 - 📼 [Old recordings](docs/memory.md#old-recordings): add the tapes of thirty years ago. The sound is mended, talk is told from music and written down, the dates are looked for, and the pieces are proposed to you. In **Audience > Old recordings**
 - 🏛️ [Open archive](docs/memory.md#open-archive): the pieces you choose, for everybody, year by year, with pictures and who was there. The music stays out. In **Audience > Open archive**
-- 🔑 [Permissions with an end](docs/upkeep.md#permissions-with-an-end): somebody comes in only for the weekend, and then the door closes by itself. Dangerous things can need two people. In **System > Users**
+- 🔑 [Permissions with an end](docs/upkeep.md#permissions-with-an-end): somebody comes in only for the weekend, and then the door closes by itself. In **System > Users and roles**. What can't be taken back can need a second yes: in **System > Two yeses**
 - 📣 [A page that says how the station is doing](docs/upkeep.md#a-page-that-says-how-the-station-is-doing): what works, what stopped and when it comes back, so that nobody has to ask you. In **Station > Status page**
 
 **Put right**
