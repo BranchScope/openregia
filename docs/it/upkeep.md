@@ -166,7 +166,7 @@ Un ruolo, un DJ e una chiave API possono avere un inizio e una fine: per un ospi
 - Il giorno prima un messaggio avvisa la persona e chi si occupa degli account: sui loro dispositivi, su Telegram, e per email se il server può mandarla.
 - **Chi entra adesso, e fino a quando**, in fondo alla stessa pagina, elenca persone, DJ e chiavi, prima chi sta per uscire. **Tutti** mostra anche chi non ha una fine.
 
-Chi entra per un periodo non può dare a nessuno qualcosa che dura più del suo accesso, e non può creare quello che apre una porta da solo, come un utente per il trasferimento dei file, un tasto per una tastiera o un computer per i video. Quello che ha preparato mentre c'era, come playlist e programmi, resta. Un amministratore senza una fine deve restare sempre.
+Chi entra per un periodo non può dare a nessuno qualcosa che dura più del suo accesso, e non può creare quello che apre una porta da solo, come un utente per il trasferimento dei file, un tasto per una tastiera o un computer per i video. Quello che ha preparato mentre c'era, come playlist e programmi, resta. Un amministratore senza una fine deve restare sempre. E un amministratore per qualche giorno è comunque un amministratore: finché è dentro può leggere i backup e cambiare le impostazioni del server, quindi a un ospite dai un ruolo più piccolo.
 
 ### Due sì
 

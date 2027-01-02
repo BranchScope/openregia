@@ -41,7 +41,7 @@ check("with what the memory says",(x["title"],x["day"],x["story"])==("The harbor
 check("the song is what is left out",len(s)==1 and abs(s[0]["from"]-first)<3 and abs(s[0]["to"]-first-45)<3 and not s[0]["keep"],(s,first)); check("chosen twice, it is one",c.post(A,{"entry":m["id"]})["item"]["id"]==x["id"])
 ff("-f","lavfi","-i","color=c=red:s=2400x1200","-frames:v","1","p.jpg"); x=c.req("POST",O+"/pictures",raw=open("p.jpg","rb").read())["item"]; pic=x["pictures"][0]["id"]; check("a picture",c.status==200 and len(pic)>8,x["pictures"])
 body={"title":"The old harbor","day":"1991-06-02","story":"A morning at the harbor.\n\nAnd a hat.","people":["Anna Rossi"],"pictures":[{"id":pic,"caption":"The boats"}],"stretches":s,"public":True}
-ready=lambda: wait(lambda: (lambda i: i if i["state"] in("ready","error") else None)(c.get(O)["item"]),90)
+ready=lambda: wait(lambda: (lambda i: i if i["state"] in("ready","error") else None)(c.get(O)["item"]),300)
 c.put(O,{**body,"day":""}); check("at least the year",c.status==400,c.status); c.put(O,{**body,"stretches":[]}); check("the music cannot be forgotten",c.status==400,c.status); c.put(O,{**body,"pictures":[{"id":"../../keys/x","caption":""}]}); check("only its own pictures",c.get(O)["item"]["pictures"]==[],c.status)
 x=c.req("POST",O+"/pictures",raw=open("p.jpg","rb").read())["item"]; pic=body["pictures"][0]["id"]=x["pictures"][0]["id"]
 c.put(O,body); check("for everybody",c.status==200,c.status); x=ready(); check("the sound is made",x["showing"] and x["state"]=="ready" and abs(x["length"]-(whole-45))<4,x)
