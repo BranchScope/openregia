@@ -1,24 +1,24 @@
-# Ideas for version 1.27.0: up to the antenna
+# Ideas for version 1.27.0: the radio you look at
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.20.0](ideas.md) to [1.26.0](ideas-1.26.md). Then [1.28.0](ideas-1.28.md).
+Ideas, not promises: none of them exists yet. First come the versions from [1.20.0](ideas.md) to [1.26.0](ideas-1.26.md).
 
-For those who have a transmitter, or a real studio with its cables, or dream of them. Whoever broadcasts only on the internet also finds something: from the sixth on, they are for everybody.
+A live video made by few people that looks made by many: pictures, graphics, and somebody who looks after them while you talk. Everything is off until you turn it on, because pictures cost processor.
 
 **The big news**
 
-1. 📡 **On FM too**: a small computer next to the transmitter receives the station and gives it to the sound card. Title and artist appear on the display of the car radio. If the line drops, it goes on with the music it keeps aside, and returns when it can. Transmitter and permission have to be yours.
-2. 📻 **Digital radio**: the sound leaves ready for DAB+, with texts and pictures that change with the track. It takes an operator that carries it on air: the guide says what to ask them, and what to send them.
-3. 👂 **An ear under the antenna**: a USB receiver that costs little listens to what really arrives through the air, and compares it with what left. Too weak, silent, on one side only, or covered by another station: you find out within a minute.
+1. 📱 **Wide and tall, together**: the same live goes to YouTube lying down and to TikTok standing up. In the tall one the faces stay in the middle, and titles and cover find another place. It is a second video to make: you read first how much it weighs, and your computer can make it.
+2. ⏮️ **Once more, slowly**: press a key and the last ten seconds come back in the picture, slowed down if you like, while the voices stay live. Good for a goal, a joke or a face.
+3. 🎨 **Everything from your logo**: upload the logo, and OpenRegia proposes colors, lettering and shapes for the page, the live video, the posters and the covers. They match each other and can be read by everybody. Choose one of four proposals, then touch up what you want.
 
-**In the studio and next to the transmitter**
+**While you are on air**
 
-4. 🎚️ **The mixer, without a browser**: the sound of the studio enters from a small computer that turns on by itself and has nothing to click. You raise the slider and you are live, lower it and the music comes back.
-5. 🧪 **The test signal**: a few known sounds travel along the whole road, from the studio to the phone. OpenRegia finds where left and right are swapped, where there is a hum and where the high notes are missing.
-6. 🔋 **When the power goes**: the server runs on its battery, and OpenRegia knows it. First it stops the heavy works, then it warns you, and in the end it turns off in order. When the power returns, so does the radio.
-7. 🕰️ **The beep of the hour**: the last beep falls on the exact second, checked against the clocks of the internet. Whoever listens online is some seconds behind, and the page can show them the right time.
+4. 🎬 **A director of their own**: whoever helps you opens a page made for the tablet and looks after cameras, titles and replays. You talk and think of nothing else. If they leave, everything goes back to working by itself.
+5. 🖥️ **The screen on the wall**: clock, seconds left, who is on the line, the latest messages and a light that says when the microphones are open. For any television or tablet of the studio.
+6. 🏷️ **The sponsor in the picture**: a panel in the live video, in the minutes agreed. The sponsor receives how many seconds it was seen and by how many people, next to the numbers of the sound.
 
-**In black and white**
+**After the show**
 
-8. 📜 **Proof of what went on air**: every hour the log and the recording are sealed together with the hour before. If somebody changes even one line afterwards, it shows. Useful when an authority asks, or when somebody claims you said something.
-9. 🗺️ **Where you are heard**: whoever listens says from which town and how well, with three taps and without an address. It becomes a map of the signal, with the holes where an antenna would be needed.
-10. ⚡ **How much it uses**: the electricity the station consumes, and what consumes it most. The heavy works can move to the hours when it costs less. Where the processor doesn't say it, it is an estimate, and it is written.
+7. 🤳 **To each guest their own**: when the show ends, every guest receives a page with their best sentences as short videos, their photo and the words to publish. Only what they agreed to, and only after your look.
+8. 🎞️ **The week in two minutes**: the moments with more people, more hearts and more messages become a short film with voices, covers and titles. You change the order, take out what doesn't convince you, and say yes.
+9. 🎤 **Word by word**: in the page and in the video the words of a song light up one at a time, in step with whoever sings. Your computer finds the instants, for the lyrics you already have and may show.
+10. 🌈 **Easy on the eyes**: OpenRegia looks at your video as somebody on a phone in the sun would, or somebody who confuses colors. It points out small writing, weak colors and flashes that can make people ill, and proposes the remedy.

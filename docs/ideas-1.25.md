@@ -1,6 +1,6 @@
 # Ideas for version 1.25.0: the word
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.20.0](ideas.md) to [1.24.0](ideas-1.24.md). Then [1.26.0](ideas-1.26.md).
+Ideas, not promises: none of them exists yet. First come the versions from [1.20.0](ideas.md) to [1.24.0](ideas-1.24.md). Then [1.26.0](ideas-1.26.md).
 
 For those who tell, ask and explain: the newsroom, the interviews, and a radio that can be followed even without hearing it.
 

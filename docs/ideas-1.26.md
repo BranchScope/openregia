@@ -1,6 +1,6 @@
 # Ideas for version 1.26.0: playing together
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.20.0](ideas.md) to [1.25.0](ideas-1.25.md). Then [1.27.0](ideas-1.27.md).
+Ideas, not promises: none of them exists yet. First come the versions from [1.20.0](ideas.md) to [1.25.0](ideas-1.25.md). Then [1.27.0](ideas-1.27.md).
 
 Reasons to come back tomorrow: games, appointments and small favors between the radio and whoever listens. What people write or ask for always waits for your yes.
 
