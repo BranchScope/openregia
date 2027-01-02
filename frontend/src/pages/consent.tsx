@@ -42,7 +42,7 @@ export function ConsentPage() {
   const q = useQuery({ queryKey: [s.id, 'consent'], queryFn: () => api.get<Ask>(s.base + '/consent') })
   return (
     <Page title={t('consent_of_the_guests')} intro={t('consent_of_the_guests_intro')}>
-      {q.error && !q.data ? <ErrorBox error={q.error} retry={q.refetch} /> : !q.data ? <Loading /> : <Asking key={q.dataUpdatedAt} a={q.data} />}
+      {q.error && !q.data ? <ErrorBox error={q.error} retry={q.refetch} /> : !q.data ? <Loading /> : <Asking key={JSON.stringify([q.data.on, q.data.uses, q.data.texts])} a={q.data} />}
       {q.data && (q.data.since ? <Answers a={q.data} /> : null)}
     </Page>
   )
