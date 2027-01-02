@@ -546,8 +546,54 @@ func (a *App) Making(id uint) (p float64, now bool) {
 // Opened lists the pieces that everybody can hear, the newest first.
 func (a *App) Opened(station uint) ([]model.ArchiveItem, error) {
 	l := []model.ArchiveItem{}
-	err := a.DB.Where("station_id = ? AND public", station).Order("day DESC, id DESC").Limit(5000).Find(&l).Error
-	return slices.DeleteFunc(l, func(x model.ArchiveItem) bool { return !Showing(&x) }), err
+	if err := a.DB.Where("station_id = ? AND public", station).Order("day DESC, id DESC").Limit(5000).Find(&l).Error; err != nil {
+		return nil, err
+	}
+	return a.stillYes(station, slices.DeleteFunc(l, func(x model.ArchiveItem) bool { return !Showing(&x) }))
+}
+
+// stillYes looks again at who was there, each time: they can change their mind when they want. A recording that one of the guests
+// does not want published any more is left out, and so is the name of who said no to a page with it.
+func (a *App) stillYes(station uint, l []model.ArchiveItem) ([]model.ArchiveItem, error) {
+	ids := []uint{0}
+	for _, x := range l {
+		ids = append(ids, x.EntryID)
+	}
+	var who []struct {
+		EntryID uint
+		Name    string
+		Others  []string `gorm:"serializer:json"`
+	}
+	if err := a.DB.Table("memory_visits v").Select("v.entry_id, p.name, p.others").Joins("JOIN memory_people p ON p.id = v.person_id").
+		Where("p.station_id = ? AND v.entry_id IN ? AND p.person_no IS NOT NULL", station, ids).Find(&who).Error; err != nil {
+		return nil, err
+	}
+	no := map[uint][]string{}
+	for _, w := range who {
+		for _, n := range append(w.Others, w.Name) {
+			no[w.EntryID] = append(no[w.EntryID], strings.ToLower(n))
+		}
+	}
+	against := map[uint]bool{}
+	if a.Engine(station).Station().Consent.Since != nil {
+		var ms []model.MemoryEntry
+		if err := a.DB.Select("id", "session_id").Where("station_id = ? AND id IN ? AND session_id > 0", station, ids).Find(&ms).Error; err != nil {
+			return nil, err
+		}
+		sessions := []uint{0}
+		for _, m := range ms {
+			sessions = append(sessions, m.SessionID)
+		}
+		said := a.GuestsIn(station, sessions)
+		for _, m := range ms {
+			against[m.ID] = slices.ContainsFunc(said[m.SessionID], func(s Said) bool { return s.Waiting || slices.Contains(s.No, "podcast") })
+		}
+	}
+	l = slices.DeleteFunc(l, func(x model.ArchiveItem) bool { return against[x.EntryID] })
+	for i := range l {
+		l[i].People = slices.DeleteFunc(l[i].People, func(n string) bool { return slices.Contains(no[l[i].EntryID], strings.ToLower(n)) })
+	}
+	return l, nil
 }
 
 // OpenedOne is one of them.
@@ -559,7 +605,14 @@ func (a *App) OpenedOne(station, id uint) (*model.ArchiveItem, error) {
 	if !Showing(&x) {
 		return nil, gorm.ErrRecordNotFound
 	}
-	return &x, nil
+	l, err := a.stillYes(station, []model.ArchiveItem{x})
+	if err != nil {
+		return nil, err
+	}
+	if len(l) == 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+	return &l[0], nil
 }
 
 // HasArchive tells whether there is something to see.
