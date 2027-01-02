@@ -166,6 +166,9 @@ func stripe(secret, signature string, body []byte, now time.Time) (*Gift, error)
 				ID       string `json:"id"`
 				Paid     string `json:"payment_status"`
 				Total    int64  `json:"amount_total"`
+				Sum      int64  `json:"amount_paid"` // this and those below are of an invoice
+				Mail     string `json:"customer_email"`
+				Why      string `json:"billing_reason"`
 				Currency string `json:"currency"`
 				Customer struct {
 					Email string `json:"email"`
@@ -183,7 +186,9 @@ func stripe(secret, signature string, body []byte, now time.Time) (*Gift, error)
 		return nil, ErrUnclear
 	}
 	o := m.Data.Object
-	if m.Type != "checkout.session.completed" && m.Type != "checkout.session.async_payment_succeeded" || o.Paid != "paid" {
+	if m.Type == "invoice.paid" && o.Why == "subscription_cycle" && o.Sum > 0 { // the next payments: the first one is a checkout like the others
+		o.Paid, o.Total, o.Customer.Email = "paid", o.Sum, o.Mail
+	} else if m.Type != "checkout.session.completed" && m.Type != "checkout.session.async_payment_succeeded" || o.Paid != "paid" {
 		return nil, nil
 	}
 	g := &Gift{Ref: o.ID, Amount: o.Total, Currency: o.Currency, Email: o.Customer.Email} // the name on the card is not for everybody: only the one written in a field of its own

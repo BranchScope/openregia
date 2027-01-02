@@ -59,7 +59,7 @@ You can also give an address by hand, to a friend or to who gave in cash, with o
 - Without ads works on the MP3 and AAC qualities and on the automatic one. On FLAC, Ogg Vorbis and Opus, and on a stream that comes from elsewhere, the ads stay.
 - Around each ad everybody hears about a second of silence, only while a supporter is listening. Who connects in the few seconds before an ad may hear that one.
 - Donations in another currency, or smaller, give no code by themselves. Nor does a second donation without an email make the first one longer: it makes a new code.
-- Of a subscription on Stripe or Buy Me a Coffee only the first payment arrives here: give more days by hand, or ask for a donation each time.
+- **Subscriptions.** With Stripe, from version 1.19.1, every payment arrives: whoever connected it before adds the event `invoice.paid` to the webhook, on Stripe. Those after the first have no name and no words, because Stripe does not send them again. With Buy Me a Coffee only the first one arrives: give more days by hand.
 - The name and the email of supporters are kept here until you delete the person from the list. They go with the station when you delete it.
 
 ## Before you ask for money

@@ -59,7 +59,7 @@ Puoi anche dare un indirizzo a mano, a un amico o a chi ha donato in contanti, c
 - Senza pubblicità funziona sulle qualità MP3 e AAC e su quella automatica. Su FLAC, Ogg Vorbis e Opus, e su un flusso che arriva da altrove, gli spot restano.
 - Prima e dopo ogni spot tutti sentono circa un secondo di silenzio, solo mentre un sostenitore è in ascolto. Chi si collega nei pochi secondi prima di uno spot può sentire quello.
 - Le donazioni in un'altra valuta, o più piccole, non danno un codice da sole. E una seconda donazione senza email non allunga la prima: crea un codice nuovo.
-- Di un abbonamento su Stripe o Buy Me a Coffee arriva qui solo il primo pagamento: aggiungi i giorni a mano, o chiedi una donazione ogni volta.
+- **Abbonamenti.** Con Stripe, dalla versione 1.19.1, arriva ogni pagamento: chi lo aveva già collegato aggiunge l'evento `invoice.paid` al webhook, su Stripe. Quelli dopo il primo non hanno nome né parole, perché Stripe non li manda di nuovo. Con Buy Me a Coffee arriva solo il primo: aggiungi i giorni a mano.
 - Il nome e l'email di chi dona restano qui finché non elimini la persona dall'elenco. Se ne vanno con la radio quando la elimini.
 
 ## Prima di chiedere soldi
