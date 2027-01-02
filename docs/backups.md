@@ -6,7 +6,7 @@ There are two, both under **System > Backups**. They work well together.
 |---|---|---|
 | How often | Once a day, at the time you choose | Within half a minute of every change |
 | Where | On this server or in a [storage](storage.md) | In a storage of the kind **Backup** |
-| What is in it | Settings, playlists, schedule, statistics, pictures. The music too, if you ask for it | The same, never the music |
+| What is in it | Settings, playlists, schedule, statistics, pictures, the emergency track and the sound at the beginning of each stream. The music too, if you ask for it | The same, never the music |
 | What you lose if the server breaks | Up to a day | The last half minute |
 | Going back | To one of the days you keep | To any minute |
 

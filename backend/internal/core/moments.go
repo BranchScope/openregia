@@ -573,33 +573,23 @@ func rowsNow(tx *gorm.DB, t keyedTable, keys []string, to *bytes.Buffer) error {
 	return nil
 }
 
-// newFiles adds the pictures changed since a moment.
+// newFiles adds the pictures and the sounds changed since a moment.
 func (a *App) newFiles(tw *tar.Writer, since time.Time) error {
-	for _, d := range alwaysKept {
-		err := filepath.WalkDir(a.Path(d), func(p string, e fs.DirEntry, err error) error {
-			if err != nil || !e.Type().IsRegular() || strings.HasPrefix(e.Name(), ".") {
-				return nil
-			}
-			fi, err := e.Info()
-			if err != nil || fi.ModTime().Before(since) {
-				return nil
-			}
-			b, err := os.ReadFile(p)
-			if err != nil {
-				return nil // it was replaced right now: its change is on its way
-			}
-			rel, _ := filepath.Rel(a.Cfg.DataDir, p)
-			if err := tw.WriteHeader(&tar.Header{Name: filepath.ToSlash(rel), Mode: 0o644, Size: int64(len(b)), ModTime: fi.ModTime()}); err != nil {
-				return err
-			}
-			_, err = tw.Write(b)
-			return err
-		})
+	return a.eachKept(func(p, name string) error {
+		fi, err := os.Stat(p)
+		if err != nil || fi.ModTime().Before(since) {
+			return nil
+		}
+		b, err := os.ReadFile(p)
 		if err != nil {
+			return nil // it was replaced right now: its change is on its way
+		}
+		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(b)), ModTime: fi.ModTime()}); err != nil {
 			return err
 		}
-	}
-	return nil
+		_, err = tw.Write(b)
+		return err
+	})
 }
 
 // pack writes an archive, encrypted if the backups are.

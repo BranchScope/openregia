@@ -6,7 +6,7 @@ Sono due, tutti e due in **Sistema > Backup**. Insieme vanno bene.
 |---|---|---|
 | Ogni quanto | Una volta al giorno, all'ora che scegli | Entro mezzo minuto da ogni cambiamento |
 | Dove | Su questo server o in un [archivio](storage.md) | In un archivio di tipo **Backup** |
-| Cosa contiene | Impostazioni, playlist, palinsesto, statistiche, immagini. Anche la musica, se lo chiedi | Le stesse cose, mai la musica |
+| Cosa contiene | Impostazioni, playlist, palinsesto, statistiche, immagini, il brano di emergenza e il suono iniziale di ogni flusso. Anche la musica, se lo chiedi | Le stesse cose, mai la musica |
 | Cosa perdi se il server si rompe | Fino a un giorno | L'ultimo mezzo minuto |
 | Dove si torna | A uno dei giorni che conservi | A qualsiasi minuto |
 
