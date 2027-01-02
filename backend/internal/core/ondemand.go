@@ -48,6 +48,9 @@ func (e *Engine) syncHLS(st *model.Station) {
 	if old != nil && want != nil && old.Key == want.Key && old.Seconds == want.Seconds && old.List == want.List && old.Low == want.Low && old.Always == want.Always && old.Aside == want.Aside && old.Lazy.Own == want.Lazy.Own && slices.Equal(old.Qualities, want.Qualities) {
 		return // whoever listens is left alone
 	}
+	if old != nil && want != nil && old.Key == want.Key {
+		want.Inherit(old)
+	}
 	e.hls.Store(want)
 	if old != nil {
 		old.Stop()

@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"log/slog"
+	"maps"
 	"math"
 	"net/url"
 	"slices"
@@ -136,6 +137,12 @@ func (h *HLS) wake() { // with mu held
 	h.open, h.lists, h.reach = map[string]*hlsPiece{}, map[string][]byte{}, map[string]int64{}
 	hz := h.Lazy.hz()
 	long := h.framesAt(hz) * 1024
+	for _, q := range h.Qualities { // the rate has changed while nobody was encoding
+		if l := h.pieces[q.Name]; len(l) > 0 && l[len(l)-1].turn == h.turn && l[len(l)-1].hz.Num() != hz.Num() {
+			h.turnOver()
+			break
+		}
+	}
 	// From the first piece that is whole among what is set aside. At least three: they are the reserve of a player.
 	first := (max(master.oldest()+preroll*2048, master.position()-h.back()*long) + long - 1) / long
 	for _, q := range h.Qualities {
@@ -324,6 +331,13 @@ func (h *HLS) turned(ctx context.Context) {
 	}
 	h.cancel()
 	h.cancel, h.open, h.lists = nil, nil, nil
+	h.turnOver()
+	close(h.news)
+	h.news = make(chan struct{})
+}
+
+// turnOver begins another turn after what people have. With mu held.
+func (h *HLS) turnOver() {
 	last := int64(math.MaxInt64)
 	for _, q := range h.Qualities {
 		n := int64(0)
@@ -346,8 +360,23 @@ func (h *HLS) turned(ctx context.Context) {
 			delete(h.heads, headOf(q.Name, h.turn))
 		}
 	}
-	close(h.news)
-	h.news = make(chan struct{})
+}
+
+// Inherit takes what people have from the one of before, when something else in the settings has changed: the next pieces follow it.
+func (h *HLS) Inherit(o *HLS) {
+	if h.Seconds != o.Seconds || h.Low != o.Low {
+		return
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.turn, h.heads, h.pieces, h.shift = o.turn, maps.Clone(o.heads), map[string][]*hlsPiece{}, map[string]int64{}
+	for _, q := range h.Qualities {
+		if l := o.pieces[q.Name]; len(l) > 0 {
+			h.pieces[q.Name], h.shift[q.Name] = slices.Clone(l), o.shift[q.Name]
+		}
+	}
 }
 
 func (h *HLS) told(quality string, reach int64) { // with mu held
