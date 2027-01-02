@@ -63,6 +63,7 @@ export const GUIDE: Record<string, string> = {
   '~/events': 'shows#Events',
   '~/podcasts': 'control-panel#Podcasts',
   '~/podcasts/:id': 'control-panel#Podcasts',
+  '~/found': 'listeners#Get found',
   '~/places': 'speakers#A shop, a bar, a waiting room',
   '~/letter': 'shows#The weekly letter',
   '~/consent': 'shows#Guests of a live show',

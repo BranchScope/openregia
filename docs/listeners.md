@@ -208,6 +208,33 @@ What it cannot do:
 - Some site builders show what you insert inside a page with another name. If a friend's site has the invitation, look in the list for the name to let in.
 - For the few seconds of an update, or of a restart, nobody is checked.
 
+## Get found
+
+_From version 1.20.0._
+
+People look for a radio station in an app or in the car, and those take their lists from a few directories. **Audience > Get found** says what each of them asks, with your answers ready to copy. OpenRegia sends nothing by itself: you open their form, paste the answers and send it.
+
+**Your answers.** Write the city, the country, the languages and the genres once. The name and the website come from the settings of the station, the logo from the public page.
+
+**The directories** are Radio Browser, TuneIn, Radio Garden, Streema with Simple Radio, myTuner, radio.net and iHeartRadio. For each one you find the address of its form, what it wants, and the logo already in the sizes it asks. When you have sent it, press **I have sent it** and the day stays there. Apple Music, Siri, Google and Android Auto have no form: the page says where they take the stations from.
+
+**Is what they have right?** Radio Browser is open to everybody, and many apps read it. Press **Look in Radio Browser**: OpenRegia looks there for the name you wrote, and tells you if the address of the stream, the name, the logo or the website is old. It is one request, made when you press the button, and only the name leaves.
+
+Nobody can change a station there by hand. With **Let the directories correct themselves** your stream also says its main address, its logo, its country and its languages, in a way that Radio Browser reads when it checks the stations: it puts them in place of what it has. If the address it knows does not work any more it cannot hear you: add the station again.
+
+**In the cars.** A car radio starts from what it hears on FM or DAB. If your station is only on the internet, it does not find it by itself: in the car people hear you with an app of the directories, or with your page open on the phone.
+
+- **The name and the titles** are already in your stream, and your page gives the title and the cover to the phone. With Bluetooth, many cars show them.
+- **The file for the car radios** has the name, the logo and the addresses of the station, as RadioDNS and ETSI TS 102 818 ask. Turn it on if you are on FM or DAB too, and write the codes of your frequencies: the page gives you the names that cars look for, and the records to add to your domain. To register at radiodns.org costs nothing.
+- **Your public page** tells the search engines the name, the logo, the languages, the genres and the track on air.
+
+What to know:
+
+- **Upload a large logo.** TuneIn wants 1200 × 1200 pixels. Logos uploaded before version 1.20.0 were kept at 600 at most: upload yours again.
+- **The directories want MP3 or AAC.** The page gives the address of the first stream in one of these two formats.
+- **We looked at what they ask on January 2, 2027.** We could not open the pages of radio.net and iHeartRadio, so for those two you find the answers that the others want.
+- **The file for the cars was not tried in a real car**, only against the rules of its format.
+
 ## Easy to read
 
 _From version 1.19.0._ Who sees little, has dyslexia or is bothered by what moves can have pages made for them: larger letters, strong contrast, a typeface made to be read, nothing that moves.

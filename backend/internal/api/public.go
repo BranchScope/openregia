@@ -52,6 +52,7 @@ func (s *Server) publicRoutes() {
 
 	// ------------------------------------------------ images
 	pub("GET", "/art/{id}", "cover_of_a_track", true, songArt)
+	pub("GET", "/logo/{size}", "the_logo_in_the_size_a_directory_asks", true, publicLogo)
 	pub("GET", "/branding/{kind}", "logo_background_or_default_cover", true, brandingImage)
 	pub("GET", "/picture/{id}", "picture_of_a_theme", true, themePicture)
 	pub("GET", "/streamer-art/{id}", "dj_photo", true, streamerArt)

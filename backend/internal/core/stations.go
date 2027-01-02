@@ -238,7 +238,8 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	n := o
 	n.Name, n.ShortName = name, cmp.Or(short, Slug(name))
 	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
-	n.Alexa = model.Alexa{} // a skill belongs to one station
+	n.Alexa = model.Alexa{}                // a skill belongs to one station
+	n.Found.Sent, n.Found.Waves, n.Found.Tell, n.Found.Cars = nil, nil, false, false // the answers stay, and each one is listed on its own
 	n.FallbackPath = ""
 	n.Meanwhile = model.Meanwhile{Words: o.Meanwhile.Words}
 	n.Swap, n.YearShown = nil, 0

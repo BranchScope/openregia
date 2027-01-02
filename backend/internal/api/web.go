@@ -91,8 +91,14 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		}
 		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="%s">`,
 			html.EscapeString(name), html.EscapeString(desc), html.EscapeString(name), html.EscapeString(desc), html.EscapeString(img), html.EscapeString(manifest))
+		if about == nil && len(seg) < 2 && st.EnablePublicPage && st.IsEnabled {
+			about = s.app.Engine(st.ID).AboutStation()
+		}
 		if about != nil {
 			tags += `<script type="application/ld+json">` + string(about) + `</script>`
+		}
+		if st.Found.Cars { // where the car radios find the names and the logos, when the page is the website of the station
+			tags += `<link rel="radioepg" href="` + html.EscapeString(s.app.URL(core.CarPath)) + `">`
 		}
 		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
 		if st.Branding.PublicJS != "" { // the administrator's own code runs in this page and in no other: see useExtras
