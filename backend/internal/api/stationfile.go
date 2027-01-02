@@ -396,10 +396,14 @@ func (s *Server) takeStation(c *Ctx) error {
 		}
 		before := was.page()
 		t.b = was
-		if err := t.parts(root, remove); err != nil {
+		period := func(p part) bool { return p.name == "special_periods" }
+		if err := t.parts(root, remove, func(p part) bool { return !period(p) }); err != nil {
 			return err
 		}
 		if err := t.station(root); err != nil {
+			return err
+		}
+		if err := t.parts(root, remove, period); err != nil { // after the themes of the station: a period may wear one
 			return err
 		}
 		now, err := openBook(&tx, t.b.same)
@@ -442,10 +446,10 @@ func textOf(n *yaml.Node) string {
 }
 
 // parts goes through what the station has more of. Lineups come after the playlists they are made of.
-func (t *taking) parts(root *yaml.Node, remove bool) error {
+func (t *taking) parts(root *yaml.Node, remove bool, which func(part) bool) error {
 	for _, p := range fileParts {
 		n := onpaper.Child(root, p.name)
-		if n == nil || n.Tag == "!!null" {
+		if n == nil || n.Tag == "!!null" || !which(p) {
 			continue
 		}
 		if n.Kind != yaml.SequenceNode {
