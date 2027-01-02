@@ -299,6 +299,7 @@ func New(app *core.App) *Server {
 	s.reportRoutes()
 	s.studioRoutes()
 	s.samePageRoutes()
+	s.searchRoutes()
 	s.roomRoutes()
 	s.padRoutes()
 	s.bedRoutes()
