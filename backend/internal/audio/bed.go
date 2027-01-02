@@ -34,7 +34,7 @@ const (
 
 // FindBed looks for them: where the music begins, a stretch whose end is like its beginning, and the last hit that rings out.
 func FindBed(p string) (*BedMarks, error) {
-	pcm, err := samples(p)
+	pcm, err := samples(context.Background(), p)
 	if err != nil {
 		return nil, err
 	}

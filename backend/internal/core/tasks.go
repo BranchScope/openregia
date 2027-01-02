@@ -172,6 +172,7 @@ func (a *App) firePeriodic() {
 }
 
 func (a *App) autostart() {
+	defer a.begun.Store(true)
 	if a.Cfg.DisableEngines || a.Passive() {
 		return
 	}

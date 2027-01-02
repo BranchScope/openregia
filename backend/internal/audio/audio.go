@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -56,6 +57,47 @@ func quietly(ctx context.Context, name string, args ...string) *exec.Cmd {
 	return exec.CommandContext(ctx, "nice", append([]string{"-n", "19", name}, args...)...)
 }
 
+type aside struct{}
+
+// asideMost is how long a program stands still in all: less than the time it is given to finish.
+const asideMost = time.Minute
+
+// Aside is for long works that can wait: their programs stand still as long as needed says so. To stay behind is not enough when the one
+// who needs the processor is in another container, where nice counts for nothing.
+func Aside(ctx context.Context, needed func() bool) context.Context {
+	return context.WithValue(ctx, aside{}, needed)
+}
+
+// standsAside does it for a program that has just started. over is for when it has ended.
+func standsAside(ctx context.Context, p *os.Process) (over func()) {
+	needed, _ := ctx.Value(aside{}).(func() bool)
+	if needed == nil {
+		return func() {}
+	}
+	end := make(chan struct{})
+	go func() {
+		const look = 100 * time.Millisecond
+		t := time.NewTicker(look)
+		defer t.Stop()
+		still := time.Duration(0)
+		for stopped := false; ; {
+			if now := still < asideMost && needed(); now != stopped {
+				stopped = now
+				hold(p, stopped)
+			}
+			select {
+			case <-end:
+				return
+			case <-t.C:
+			}
+			if stopped {
+				still += look
+			}
+		}
+	}()
+	return func() { close(end) }
+}
+
 type behind struct{}
 
 // Behind is for what is needed soon, but never at the expense of what is on air: see Command.
@@ -73,7 +115,12 @@ func run(ctx context.Context, name string, args ...string) ([]byte, []byte, erro
 	var out, errb bytes.Buffer
 	cmd := quietly(ctx, name, args...)
 	cmd.Stdout, cmd.Stderr = &out, &errb
-	err := cmd.Run()
+	err := cmd.Start()
+	if err == nil {
+		over := standsAside(ctx, cmd.Process)
+		err = cmd.Wait()
+		over()
+	}
 	if err != nil {
 		msg := strings.TrimSpace(errb.String())
 		if i := strings.LastIndex(msg, "\n"); i >= 0 {
@@ -299,10 +346,10 @@ var (
 const analysis = "silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet"
 
 // Analyze measures perceived loudness (EBU R128) and leading and trailing silence in one pass.
-func Analyze(p string, duration float64) (*Analysis, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+func Analyze(ctx context.Context, p string, duration float64) (*Analysis, error) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
 	defer cancel()
-	_, errb, err := run(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-nostats"}, In(p), []string{"-vn", "-af", analysis, "-f", "null", "-"})...)
+	_, errb, err := run(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-nostats", "-threads", "1"}, In(p), []string{"-vn", "-af", analysis, "-f", "null", "-"})...)
 	if err != nil {
 		return nil, err
 	}

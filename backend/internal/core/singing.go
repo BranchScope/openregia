@@ -230,7 +230,7 @@ func (a *App) Listen(ctx context.Context, m *model.Media) error {
 		}
 		return err
 	}
-	at, err := audio.Singing(ctx, p)
+	at, err := audio.Singing(a.aside(ctx), p)
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}

@@ -140,7 +140,7 @@ func (j Jingle) Make(ctx context.Context, dst string) error {
 	if err != nil {
 		return err
 	}
-	heard, err := Analyze(voice, info.Duration)
+	heard, err := Analyze(ctx, voice, info.Duration)
 	if err != nil {
 		return err
 	}

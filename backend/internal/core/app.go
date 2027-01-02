@@ -204,7 +204,9 @@ type appState struct {
 	leaving    leaving
 	airSending sync.Mutex // the files of what goes on air leave one at a time
 	cutting    sync.Mutex
-	cut        []cutFile // with cutting held
+	cut        []cutFile   // with cutting held
+	begun      atomic.Bool // the stations have been started: see comes
+	known      atomic.Bool // every station has its engine
 	spares     spares
 	soon       atomic.Bool                 // an update is about to begin
 	doors      atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
@@ -478,6 +480,7 @@ func (a *App) Start() {
 	for _, id := range ids {
 		a.Engine(id)
 	}
+	a.known.Store(true)
 	if !a.Passive() {
 		if err := a.SetDatabase(a.Settings().DatabaseCare || a.Cfg.Small); err != nil {
 			slog.Warn("the settings of the database could not be changed", "err", err)

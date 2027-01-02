@@ -89,6 +89,7 @@ func RTMP(c net.Conn, door Door) error {
 			case "publish":
 				key, _ := arg(v, 3).(string)
 				to, end, e := door(plain(app), plain(key), c)
+				_ = c.SetDeadline(time.Now().Add(quiet)) // while the station starts the door waits longer than that
 				if e != nil {
 					_ = r.on(m.stream, "error", "NetStream.Publish.BadName", e.Error())
 					time.Sleep(200 * time.Millisecond) // the reason must get there before the end

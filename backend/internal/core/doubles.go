@@ -183,7 +183,7 @@ func (a *App) listenTo(m *model.Media) error {
 		return err
 	}
 	if !a.wantsXray(m) || !a.calm() {
-		raw, e := audio.Print(a.ctx, p)
+		raw, e := audio.Print(a.aside(a.ctx), p)
 		if a.ctx.Err() != nil {
 			return a.ctx.Err()
 		}
@@ -191,7 +191,7 @@ func (a *App) listenTo(m *model.Media) error {
 		top := 0.0
 		if e == nil {
 			f, _ = audio.ProbeFormat(p)
-			top, _ = audio.Top(a.ctx, p, m.Length)
+			top, _ = audio.Top(a.aside(a.ctx), p, m.Length)
 		}
 		err = a.keepSound(m, raw, f, top, e)
 	} else if _, err = a.examine(a.ctx, m, p, false); a.ctx.Err() != nil {

@@ -80,6 +80,8 @@ one() { # one test, with what it needs around it
     t198) # the database goes away for a minute, then it is there and says nothing
       for p in "stop 60" "pause 60"; do T=700 timeout 700 bash dbgap.sh "$N-db" "bash tool.sh" $p 2>&1; docker unpause "$N-db" >/dev/null 2>&1; docker start "$N-db" >/dev/null; healthy; done ;;
     t81) for p in plain sounds; do try t81.py $p; done ;;
+    t217) # a show from the browser, or from a program, that begins just before a restart
+      for p in restart program; do during /tmp/t217.go "docker restart -t 90 $N-app" t217.py $p; healthy; done ;;
     t92) try t92.py; during /tmp/t92.go "docker restart -t 20 $N-app" t92.py app; healthy; during /tmp/t92.go "docker restart -t 20 $N-db" t92.py db; healthy ;;
     t118) for p in mp3 vorbis opus flac browser rtmp; do during /tmp/t118.go "bash killaudio.sh $N-app" t118.py $p; done; try t118.py noise ;;
     t95) try t95.py; during /tmp/t95.go "docker restart -t 90 $N-app" t95.py restart; healthy; try t95.py twice ;;

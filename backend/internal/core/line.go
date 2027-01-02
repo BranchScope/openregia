@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -58,7 +59,6 @@ type Line struct {
 	dec    *lineDecoder
 	last   *lineDecoder // the one before it may still have something to say
 	seen   time.Time    // the last sign of life
-	first  time.Time    // when the show began: the recording has everything from here
 	conn   int
 	after  string
 	airing bool // see Air
@@ -71,7 +71,9 @@ type Line struct {
 // lineState is what a new start of the program has to know.
 type lineState struct {
 	Station uint      `json:"station"`
+	First   time.Time `json:"first,omitzero"` // when the show began: the recording has everything from here
 	DJ      uint      `json:"dj"`
+	Last    time.Time `json:"last,omitzero"` // when its last sound arrived
 	Session uint      `json:"session"`
 	Have    int64     `json:"have"` // pieces, in order
 	Parts   int       `json:"parts"`
@@ -201,8 +203,11 @@ func (l *Line) Take(conn int, n int64, begins bool, b []byte) (have int64, again
 	if n != l.now.Have+1 {
 		return l.now.Have, false, nil
 	}
-	if l.first.IsZero() {
-		l.first = time.Now()
+	if l.now.First.IsZero() {
+		l.now.First = time.Now()
+	}
+	if !l.ended || l.now.Last.IsZero() { // what was missing may arrive much later
+		l.now.Last = time.Now()
 	}
 	if begins || l.now.Parts == 0 {
 		if l.part != nil {
@@ -308,7 +313,7 @@ func (l *Line) session() *model.LiveSession {
 		return nil
 	}
 	if err := l.e.app.DB.First(&s, id).Error; unreachable(err) {
-		return &model.LiveSession{ID: id, StationID: l.e.id, StreamerID: l.dj.ID, StartedAt: l.first}
+		return &model.LiveSession{ID: id, StationID: l.e.id, StreamerID: l.dj.ID, StartedAt: l.now.First}
 	} else if err != nil {
 		return nil
 	}
@@ -458,6 +463,12 @@ func (l *Line) Air(ready func(*Live)) error {
 		if !l.enough() {
 			return nil
 		}
+		if l.e.comes(); l.e.leaving() { // the browser goes on with the next OpenRegia, and nothing must tell it that the show is over
+			return nil
+		}
+		if l.over() { // meanwhile the page was opened again, and the show is the one of the new one
+			return nil
+		}
 		live, err := l.air(ready)
 		l.mu.Lock()
 		l.live = nil
@@ -466,7 +477,7 @@ func (l *Line) Air(ready func(*Live)) error {
 		if live != nil && live.closedByOthers() && !live.CanReturn() && !over {
 			l.kicked, l.ended, over = true, true, true
 		}
-		if err != nil {
+		if err != nil && !l.e.leaving() {
 			l.why, l.ended, over = err, true, true
 		}
 		l.mu.Unlock()
@@ -519,7 +530,7 @@ func isClosed(c <-chan struct{}) bool {
 func (l *Line) air(ready func(*Live)) (live *Live, err error) {
 	ctx, cancel := context.WithCancel(l.e.app.ctx)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", l.now.Hz.String(), "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1")
+	cmd := exec.CommandContext(ctx, "ffmpeg", lateEncoder(l.now.Hz.String())...)
 	r := &lineReader{l: l, ctx: ctx, began: time.Now()}
 	l.mu.Lock()
 	after, wants := l.after, l.Late
@@ -668,11 +679,19 @@ func (l *Line) watch() {
 // finish makes the recording of the show, with everything that has come.
 func (l *Line) finish() error {
 	l.mu.Lock()
-	now := l.now
+	now, why := l.now, l.why
 	l.mu.Unlock()
 	a := l.e.app
 	var sess model.LiveSession
-	if now.Session == 0 || a.DB.First(&sess, now.Session).Error != nil {
+	if now.Session == 0 {
+		if why != nil || now.First.IsZero() { // it was refused, or nothing was said, or it comes from a version that forgot these
+			_ = os.RemoveAll(l.dir)
+			return nil
+		}
+		if err := l.missed(&sess); err != nil {
+			return err
+		}
+	} else if a.DB.First(&sess, now.Session).Error != nil {
 		return nil
 	}
 	go l.e.safely(func() { l.e.keepShow(&sess, l.dj) }) // if the show ended during a break, nobody else did it
@@ -723,6 +742,25 @@ func (l *Line) finish() error {
 	return nil
 }
 
+// missed puts in the list a show that ended before it could go on air: the server started again, or the line dropped, when its
+// reserve was not there yet. What was said has arrived, and is worth a recording.
+func (l *Line) missed(s *model.LiveSession) error {
+	l.mu.Lock()
+	end := cmp.Or(l.now.Last, l.seen) // it may come from a version that did not write it
+	*s = model.LiveSession{StationID: l.e.id, StreamerID: l.dj.ID, StartedAt: l.now.First, EndedAt: &end, Client: i18n.Note("browser_studio"), Ending: EndClosed}
+	if l.now.Total > 0 {
+		s.Ending = EndAsked
+	}
+	l.mu.Unlock()
+	if err := insert(l.e.app, "live_sessions", s, &s.ID, "station_id = ? AND streamer_id = ? AND started_at = ?", s.StationID, s.StreamerID, s.StartedAt); err != nil {
+		return err
+	}
+	l.began(s)
+	l.e.logf("Live: %s left before the show could go on air", djName(l.dj))
+	l.e.app.Bus.Publish(l.e.id, "live", nil, false)
+	return nil
+}
+
 // cleanLines forgets the shows whose missing pieces never came, and finishes those cut by a restart.
 func (a *App) cleanLines() {
 	l, _ := os.ReadDir(a.Path("lines"))
@@ -738,7 +776,7 @@ func (a *App) cleanLines() {
 			continue
 		}
 		if err == nil && time.Since(fi.ModTime()) < lineKeeps {
-			o := &Line{ID: x.Name(), dir: a.Path("lines", x.Name()), news: make(chan struct{})}
+			o := &Line{ID: x.Name(), dir: a.Path("lines", x.Name()), news: make(chan struct{}), seen: fi.ModTime()}
 			b, err := os.ReadFile(filepath.Join(o.dir, "line.json"))
 			var dj model.Streamer
 			if err == nil && json.Unmarshal(b, &o.now) == nil && o.now.Saved < o.now.Have && a.DB.First(&dj, o.now.DJ).Error == nil {

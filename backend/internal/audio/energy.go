@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 	"math/cmplx"
 	"slices"
@@ -10,8 +11,8 @@ import (
 
 // Listen reads a track once and tells how charged it sounds, from 0 (a lullaby) to 100 (as loud and busy as it gets), and, for
 // whoever asks, its tempo. A track without a beat has an energy all the same: the error is about the tempo only.
-func Listen(p string, from, to float64, tempo bool) (energy float64, t *Tempo, err error) {
-	pcm, err := samples(p)
+func Listen(ctx context.Context, p string, from, to float64, tempo bool) (energy float64, t *Tempo, err error) {
+	pcm, err := samples(ctx, p)
 	if err != nil {
 		return -1, nil, err
 	}

@@ -188,7 +188,7 @@ func (e *Engine) voiceFile(file string) (m *model.Media, said float64) {
 		m.Length = i.Duration
 	}
 	said = m.Length
-	if x, err := audio.Analyze(file, m.Length); err == nil {
+	if x, err := audio.Analyze(context.Background(), file, m.Length); err == nil {
 		m.Loudness, m.TruePeak = &x.Loudness, &x.TruePeak
 		said = x.CueOut
 	}

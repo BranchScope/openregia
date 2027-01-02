@@ -293,7 +293,7 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 		if b := sounds[liq.OwnHLS]; b != nil {
 			sound = taped(b)
 		}
-		files = hls.Bake(ctx, sound, before, till, end, aheadEncoder, now, "/hls/"+st.ShortName+"/")
+		files = bakeLast(ctx, hls, sound, before, till, end, now, "/hls/"+st.ShortName+"/")
 	}
 	if base == nil {
 		if wait := time.Until(t.When(place)); wait > 0 {
@@ -777,6 +777,24 @@ func aheadEncoder(ctx context.Context, format string, kbps int, hz stream.Hz) (w
 	return stream.Encode(ctx, format, kbps, hz)
 }
 
+// lastTurn is for what comes after everything else: all the time that is left, and a few seconds also when it is over. They still fit in
+// what Docker gives to the whole farewell.
+func lastTurn(ctx context.Context) (context.Context, context.CancelFunc) {
+	least := time.Now().Add(8 * time.Second)
+	if end, ok := ctx.Deadline(); ctx.Err() == nil && (!ok || end.After(least)) {
+		return context.WithCancel(ctx)
+	}
+	return context.WithDeadline(context.WithoutCancel(ctx), least)
+}
+
+// bakeLast does it for the automatic quality. With one processor the time to leave may be over when its turn comes: without its pieces
+// who listens there hears nothing until the station is back.
+func bakeLast(ctx context.Context, h *stream.HLS, t *stream.Tape, before stream.HLSPieces, till, end int64, began time.Time, path string) []carry.File {
+	ctx, cancel := lastTurn(ctx)
+	defer cancel()
+	return h.Bake(ctx, t, before, till, end, aheadEncoder, began, path)
+}
+
 // encodeAhead does it for every address, a few at a time.
 func (e *Engine) encodeAhead(ctx context.Context, st *model.Station, mounts []*leavingMount, turns []turn, till, end int64) error {
 	sem := make(chan struct{}, max(runtime.NumCPU()-1, 1))
@@ -988,7 +1006,8 @@ func (m *leavingMount) partsFrom(from int64, turn bool) (out []oggPart) {
 	return out
 }
 
-func (m *leavingMount) pages(ctx context.Context, parts []oggPart) [][]stream.Page {
+// pages encodes them. heard is the sound that the first one comes after, if it is not the same.
+func (m *leavingMount) pages(ctx context.Context, parts []oggPart, heard []byte) [][]stream.Page {
 	done := make([][]stream.Page, len(parts))
 	var wg sync.WaitGroup
 	for i, x := range parts {
@@ -997,11 +1016,43 @@ func (m *leavingMount) pages(ctx context.Context, parts []oggPart) [][]stream.Pa
 			if m.m.Format == "opus" && !x.turn {
 				lead = m.tape.Hz().Num() / 10
 			}
-			done[i], _ = stream.Pages(ctx, m.m.Format, m.m.Bitrate, m.tape.Hz(), m.tape.Samples(x.from-int64(lead), x.to), lead)
+			pcm := m.tape.Samples(x.from-int64(lead), x.to)
+			if i == 0 {
+				goOn(pcm, heard, lead, m.tape.Hz())
+			}
+			done[i], _ = stream.Pages(ctx, m.m.Format, m.m.Bitrate, m.tape.Hz(), pcm, lead)
 		})
 	}
 	wg.Wait()
 	return done
+}
+
+// goOn makes some samples follow others that are not the same sound, without a click: for a moment the wave that was there goes on, as it
+// was the last time that it looked like its end, and it gives way to the new one. lead: how many of pcm are where heard already was.
+func goOn(pcm, heard []byte, lead int, hz stream.Hz) {
+	at := func(b []byte, i int) float64 { return float64(int16(binary.LittleEndian.Uint16(b[i*2:]))) }
+	n, long, probe := len(heard)/4, int(hz.Of(.02)), int(hz.Of(.005))
+	least, most := int(hz.Of(.0025)), int(hz.Of(.05))
+	if n < max(lead, most+probe) || len(pcm)/4 < lead+long {
+		return
+	}
+	back, best := least, -1.0
+	for d := least; d <= most; d++ {
+		var ab, aa, bb float64
+		for i := (n - probe) * 2; i < n*2; i++ {
+			a, b := at(heard, i), at(heard, i-d*2)
+			ab, aa, bb = ab+a*b, aa+a*a, bb+b*b
+		}
+		if aa > 0 && bb > 0 && ab/math.Sqrt(aa*bb) > best {
+			back, best = d, ab/math.Sqrt(aa*bb)
+		}
+	}
+	copy(pcm, heard[(n-lead)*4:n*4])
+	for i := range long * 2 {
+		k := float64(i/2) / float64(long)
+		v := at(heard, (n-back+i/2%back)*2+i%2)*(1-k) + at(pcm, lead*2+i)*k
+		binary.LittleEndian.PutUint16(pcm[lead*4+i*2:], uint16(int16(v)))
+	}
 }
 
 // encodeOgg prepares all but the first seconds, and finds out how far the listeners are.
@@ -1021,7 +1072,7 @@ func (m *leavingMount) encodeOgg(ctx context.Context, till int64) error {
 		}
 	}
 	m.parts = m.partsFrom(m.bridge, slices.ContainsFunc(m.turns, func(x turn) bool { return x.Pos == m.bridge }))
-	m.ready = m.pages(ctx, m.parts)
+	m.ready = m.pages(ctx, m.parts, nil)
 	return nil
 }
 
@@ -1035,13 +1086,19 @@ func (m *leavingMount) pagesFrom(r *carry.Reel, began time.Time) bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	var heard []byte
+	if m.other { // an Ogg stream begins at once, without melting into the one before as the others do
+		if b, _, _ := m.watch.Tail(rate, time.Second); b != nil {
+			heard, _ = stream.Decode(ctx, m.m.Format, b, hz)
+		}
+	}
 	parts, done := m.parts, m.ready
 	if from < m.bridge {
 		first := []oggPart{{from, m.bridge, false}}
-		parts, done = append(first, parts...), append(m.pages(ctx, first), done...)
+		parts, done = append(first, parts...), append(m.pages(ctx, first, heard), done...)
 	} else {
 		parts = m.partsFrom(from, false)
-		done = m.pages(ctx, parts)
+		done = m.pages(ctx, parts, heard)
 	}
 	for _, x := range m.turns {
 		if x.Pos <= from {

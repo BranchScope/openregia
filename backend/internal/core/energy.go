@@ -135,11 +135,11 @@ func (a *App) keepEnergy(id uint, energy float64) {
 	}
 }
 
-// giveWay waits while the processor is needed, or somebody is live: a little for each track, so that it ends one day even where
+// giveWay waits until the processor is free, or nobody is live: a little for each track, so that it ends one day even where
 // there is never much to spare.
-func (a *App) giveWay() {
+func (a *App) giveWay(free func() bool) {
 	for range 6 {
-		if a.spare() {
+		if free() {
 			return
 		}
 		select {

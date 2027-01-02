@@ -56,11 +56,17 @@ func (a *App) OpenFeed(station, key, how, from string, leave func()) (ingest.Fee
 		return nil, nil, i18n.Err("this_key_is_not_valid")
 	}
 	e := a.Engine(st.ID)
-	switch l := e.Live(); {
+	switch {
 	case !st.EnableStreamers:
 		return nil, nil, i18n.Err("live_shows_are_turned_off")
 	case !s.IsActive:
 		return nil, nil, i18n.Err("this_dj_account_is_turned_off")
+	}
+	good := e.knocks.begins(s.ID)
+	if e.comes(); !good() { // they gave this one up and tried again: it must not send away the one that came after
+		return nil, nil, i18n.Err("name_is_already_live", "name", djName(&s))
+	}
+	switch l := e.Live(); {
 	case !e.Running():
 		return nil, nil, i18n.Err("the_station_is_off")
 	case l != nil && l.StreamerID != s.ID:

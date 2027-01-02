@@ -89,10 +89,12 @@ type Engine struct {
 
 	pmu       sync.Mutex  // process
 	on        atomic.Bool // the process is alive; written with pmu held
+	again     atomic.Bool // it is off because it starts again
 	warming   sync.Mutex  // one preparation at a time
 	looking   sync.Mutex  // one look ahead at a time
 	cmd       *exec.Cmd
 	want      bool
+	failed    bool // the last time it could not even begin
 	runHash   string
 	startedAt time.Time
 	restarts  int
@@ -108,6 +110,7 @@ type Engine struct {
 	vmu       sync.Mutex // video
 	video     atomic.Pointer[video.Engine]
 	seen      atomic.Pointer[Seen]
+	knocks    newest                 // who sends from a video program while the station starts
 	relief    atomic.Pointer[Relief] // who comes next: see guard.go
 	paces     paces                  // guarded by vmu
 	camera    *video.Camera          // of the host, while they are live from the browser
@@ -438,7 +441,8 @@ func withoutCode(b model.BroadcastConfig) model.BroadcastConfig {
 	return b
 }
 
-func (e *Engine) spawn() error { // with pmu held
+func (e *Engine) spawn() (err error) { // with pmu held
+	defer func() { e.failed = err != nil }()
 	if err := os.MkdirAll(e.dir(), 0o755); err != nil {
 		return err
 	}
@@ -570,6 +574,8 @@ func (e *Engine) Restart() error {
 	if err := e.CheckScript(); err != nil {
 		return err
 	}
+	e.again.Store(true) // see comes
+	defer e.again.Store(false)
 	e.StopProc()
 	for range 50 { // waits until wait() has finished recording the stop
 		if !e.Running() {

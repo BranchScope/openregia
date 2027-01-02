@@ -262,11 +262,49 @@ func liveExt(ct string) string {
 	return "mp3"
 }
 
+// A small server may need this long to have the audio engine ready, the first time after an update.
+const engineComes = 40 * time.Second
+
+// comes waits for a station that is off only for a moment, because it is starting again: a show that begins right then, or that was
+// on air until a second ago, must not be told that the station is off.
+func (e *Engine) comes() {
+	for end := time.Now().Add(engineComes); e.between() && time.Now().Before(end); {
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+func (e *Engine) between() bool {
+	on := e.Running()
+	if e.leaving() {
+		return false
+	}
+	if !on && e.again.Load() {
+		return true
+	}
+	e.pmu.Lock()
+	want, young, failed := e.want, time.Since(e.startedAt) < engineComes, e.failed
+	e.pmu.Unlock()
+	if !on {
+		return !failed && (want || !e.app.begun.Load() && e.Current().IsEnabled)
+	}
+	if !young {
+		return false
+	}
+	_, err := e.command("openregia.status")
+	return err != nil
+}
+
 // GoLive forwards the DJ's audio to Liquidsoap and records it. It blocks until the end.
 // ready is called when the live show has been accepted.
 //
 // after is what follows: "resume", "next", or nothing to do as the station prefers.
 func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
+	r, leave, here := e.awaits(r, ctype)
+	defer leave()
+	if !here { // nobody is left to answer
+		closeFn()
+		return nil
+	}
 	if n := Lateness(e.Current(), 0); n > 0 && e.Running() {
 		return e.goLate(n, s, lateInput(ctype), client, after, r, closeFn, ready)
 	}
@@ -275,6 +313,10 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Rea
 
 // goLive is the same. With a line, the recording is made by it, and a show that was broken off goes on as the same show.
 func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
+	if e.leaving() { // it is for the next OpenRegia: whoever gets no answer tries again, and whoever gets a no may not
+		closeFn()
+		time.Sleep(time.Minute)
+	}
 	if !e.Running() {
 		return i18n.Err("the_station_is_off")
 	}
@@ -342,7 +384,7 @@ func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client
 		})
 	} else {
 		if line != nil {
-			l.Started = line.first
+			l.Started = line.now.First
 		}
 		sess = &model.LiveSession{StationID: e.id, StreamerID: s.ID, StartedAt: l.Started, Client: client}
 		if err := insert(e.app, "live_sessions", sess, &sess.ID, "station_id = ? AND streamer_id = ? AND started_at = ?", e.id, s.ID, sess.StartedAt); err != nil {
@@ -691,6 +733,11 @@ func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after str
 	ctx, cancel := context.WithCancel(ctx)
 	hang := func() { closeFn(); cancel() }
 	defer hang()
+	r, leave, here := e.awaits(r, "audio/webm")
+	defer leave()
+	if !here {
+		return nil
+	}
 	if n := Lateness(e.Current(), late); n > 0 && e.Running() {
 		return e.goLate(n, s, audio.Pipe(), i18n.Note("browser_studio"), after, r, closeFn, ready)
 	}
