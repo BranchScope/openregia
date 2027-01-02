@@ -90,7 +90,8 @@ class Station:
     async def voice(self, request):
         if self.cut < time.time() - self.zero < self.cut + 2:
             raise web.HTTPServiceUnavailable
-        r = web.StreamResponse(headers={"X-Zero": str(round(self.zero * 1000))})
+        date = self.zero - 0.7 if time.time() - self.zero > self.cut else self.zero  # another carrier has another date for the same sound
+        r = web.StreamResponse(headers={"X-Zero": str(round(date * 1000))})
         await r.prepare(request)
         ogg, now = relay.Ogg(), time.time() - self.zero
         first = max(round((now - float(request.query.get("back", 2))) * 50), 0)

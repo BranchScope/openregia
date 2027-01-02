@@ -142,9 +142,12 @@ class Sound:
                 async with self.http.get(self.url, params={"back": 10}, headers={"User-Agent": AGENT}, timeout=aiohttp.ClientTimeout(total=None, connect=1.5, sock_read=10)) as r:
                     r.raise_for_status()
                     pages, zero = Pages(), float(r.headers.get("X-Zero", 0)) / 1000
+                    heard = {p: at for at, p in self.past if len(p) > 100}  # the silences are all the same
                     async for data in r.content.iter_any():
                         for sample, packet in pages.feed(data):
                             zero = zero or time.time() - sample / 48000
+                            if packet in heard:  # after some updates, or with another carrier, the same packet may have another date
+                                zero, heard = heard[packet] - sample / 48000, {}
                             self._add(zero + sample / 48000, packet)
             except (aiohttp.ClientError, OSError, asyncio.TimeoutError) as e:
                 log.info("the sound of a call stopped: %s", type(e).__name__)
@@ -170,8 +173,8 @@ class Sound:
     def next(self) -> bytes | None:
         """The packet that comes next. None: it has not arrived."""
         line = self.line
-        if line and line[-1][0] - self.heard > self.behind + 3:
-            self.heard = line[-1][0] - self.behind  # after a long hole: nobody stays late forever. A station that is back may send up to two seconds early
+        if line and line[-1][0] - self.heard > self.behind + 10:
+            self.heard = line[-1][0] - self.behind  # after a long hole: nobody stays late forever. Each update may add a little too, and a station that is back sends up to two seconds early
         while line:
             at, packet = line.popleft()
             if at > self.heard - STEP / 2:

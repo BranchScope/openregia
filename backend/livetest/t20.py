@@ -36,7 +36,10 @@ c.put(f"{S}/bots/{T}",{"open":True}); t=cmd(command="play",place="-1008000000000
 check("/play",cmd(command="play",place=G,title="Friends")=="Demo Radio is coming to the call."); w=sync()["telegram"]["calls"]; check("the call is there",len(w)==1 and w[0]["place"]==G and not w[0]["video"],w)
 q=w[0]["url"]; check("the sound comes from the carrier",q.startswith("http://carrier:8090/voice/"),w); x=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",q],capture_output=True,text=True,timeout=40).stdout)["streams"][0]; check("ready to be sent",x["codec_name"]=="opus" and x["sample_rate"]=="48000" and x["channels"]==2,x)
 def sizes(url,sec): r=subprocess.run(["ffmpeg","-v","error","-t",str(sec),"-i",url,"-map","0:a","-c","copy","-f","framecrc","-"],capture_output=True,text=True,timeout=40).stdout.splitlines(); return [int(l.split(",")[4]) for l in r if l[:1] not in "#"]
-z=sizes(q,4); check("at the most Opus can hold",len(z)>150 and sum(x!=1275 for x in z)<=2,(len(z),set(z))) # two short ones where one sound gives way to another
+for _ in range(3): # the first time, it may find the silence before the station
+    z=sizes(q,4)
+    if len(z)>150 and sum(x!=1275 for x in z)<=2: break
+check("at the most Opus can hold",len(z)>150 and sum(x!=1275 for x in z)<=2,(len(z),set(z))) # two short ones where one sound gives way to another
 def code(url):
     try: return urllib.request.urlopen(url,timeout=30).status
     except urllib.error.HTTPError as e: return e.code

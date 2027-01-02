@@ -61,10 +61,11 @@ All ten ideas planned for this version are here. Whoever goes live today finds t
 
 - ↩️ When a new version does not start and OpenRegia goes back to the one before, the site no longer refuses everybody for ten seconds
 
-*Live videos*
+*Live videos and calls*
 
 - 🎬 When another computer makes the video, turning a live off could, rarely, stop OpenRegia for a moment. It no longer does
-- 🎧 The calls on Discord no longer stutter when the server is busy
+- 🎧 After a delay of the server, the sound of a call on Discord no longer breaks up every second
+- 🔊 Changing the volume of a call, or turning its video on or off, no longer makes it leave and come back
 
 *Copies*
 
