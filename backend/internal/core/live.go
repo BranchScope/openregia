@@ -19,6 +19,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -144,6 +146,7 @@ func (e *Engine) KickLive(ban time.Duration) bool {
 	}
 	if ban > 0 {
 		e.app.DB.Model(&model.Streamer{}).Where("id = ?", l.StreamerID).Update("blocked_until", time.Now().Add(ban))
+		e.DJsChanged()
 	}
 	l.shut.Store(true)
 	l.close()
@@ -171,7 +174,16 @@ func (a *App) KnownStreamer(stationID uint, user, pass string) (*model.Streamer,
 		return nil, i18n.Err("live_shows_are_turned_off")
 	}
 	var s model.Streamer
-	if err := a.DB.Preload("Schedule").Where("station_id = ? AND lower(username) = lower(?)", stationID, user).First(&s).Error; err != nil {
+	err := a.DB.Preload("Schedule").Where("station_id = ? AND lower(username) = lower(?)", stationID, user).First(&s).Error
+	if unreachable(err) { // the show goes on air all the same, with what is known about them
+		e := a.Engine(stationID)
+		for _, x := range e.djs.get(planKept, e.readDJs) {
+			if strings.EqualFold(x.Username, user) {
+				s, err = x, nil
+			}
+		}
+	}
+	if err != nil {
 		HashPassword(pass) // same response time even if the user does not exist
 		return nil, i18n.Err("wrong_username_or_password")
 	}
@@ -182,6 +194,16 @@ func (a *App) KnownStreamer(stationID uint, user, pass string) (*model.Streamer,
 		return nil, i18n.Err("this_dj_account_is_turned_off")
 	}
 	return &s, nil
+}
+
+func (e *Engine) readDJs() (l []model.Streamer, err error) {
+	return l, e.app.DB.Preload("Schedule").Where("station_id = ?", e.id).Find(&l).Error
+}
+
+// DJsChanged says that somebody has changed a DJ: who may not go live must not, with the database or without.
+func (e *Engine) DJsChanged() {
+	e.djs.forget()
+	go e.djs.get(planKept, e.readDJs)
 }
 
 func (a *App) streamerAllowed(e *Engine, s *model.Streamer) error {
@@ -277,14 +299,18 @@ func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client
 	sess := line.session()
 	goesOn := sess != nil
 	if goesOn {
-		l.Started = sess.StartedAt
-		e.app.DB.Model(sess).Update("ended_at", nil)
+		l.Started, sess.EndedAt = sess.StartedAt, nil
+		_ = e.app.write(func(db *gorm.DB) error {
+			return db.Model(&model.LiveSession{}).Where("id = ?", sess.ID).Update("ended_at", nil).Error
+		})
 	} else {
 		if line != nil {
 			l.Started = line.first
 		}
 		sess = &model.LiveSession{StationID: e.id, StreamerID: s.ID, StartedAt: l.Started, Client: client}
-		e.app.DB.Create(sess)
+		if err := insert(e.app, "live_sessions", sess, &sess.ID, "station_id = ? AND streamer_id = ? AND started_at = ?", e.id, s.ID, sess.StartedAt); err != nil {
+			slog.Error("a show is missing from the list", "station", e.id, "err", err)
+		}
 		line.began(sess)
 	}
 	l.SessionID = sess.ID
@@ -400,7 +426,10 @@ loop:
 		time.AfterFunc(6*time.Second, func() { e.goOn(0) })
 	}
 	now := time.Now()
-	e.app.DB.Model(sess).Update("ended_at", now)
+	sess.EndedAt = &now
+	_ = e.app.write(func(db *gorm.DB) error {
+		return db.Model(&model.LiveSession{}).Where("id = ?", sess.ID).Update("ended_at", now).Error
+	})
 	if line == nil || line.over() {
 		go e.safely(func() { e.keepShow(sess, s) })
 	}

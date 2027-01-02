@@ -73,6 +73,7 @@ func (e *Engine) lookAhead() {
 		return
 	}
 	defer e.looking.Unlock()
+	e.djs.get(0, e.readDJs)
 	rows := e.rows()
 	p := e.planner(e.playlists(), rows)
 	items, _ := p.items.(dbItems)

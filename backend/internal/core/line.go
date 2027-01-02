@@ -287,7 +287,12 @@ func (l *Line) session() *model.LiveSession {
 	id := l.now.Session
 	l.mu.Unlock()
 	var s model.LiveSession
-	if id == 0 || l.e.app.DB.First(&s, id).Error != nil {
+	if id == 0 {
+		return nil
+	}
+	if err := l.e.app.DB.First(&s, id).Error; unreachable(err) {
+		return &model.LiveSession{ID: id, StationID: l.e.id, StreamerID: l.dj.ID, StartedAt: l.first}
+	} else if err != nil {
 		return nil
 	}
 	return &s

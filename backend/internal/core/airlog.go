@@ -17,6 +17,8 @@ import (
 
 	"github.com/shirou/gopsutil/v4/disk"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -261,17 +263,19 @@ func (t *tape) open(at time.Time) bool {
 	if t.conf.Format == "opus" {
 		ext = ".ogg"
 	}
-	err := errors.Join(os.MkdirAll(e.app.Path("air", utoa(e.id)), 0o700), e.app.DB.Create(p).Error)
+	err := errors.Join(os.MkdirAll(e.app.Path("air", utoa(e.id)), 0o700), insert(e.app, "air_parts", p, &p.ID, "station_id = ? AND begins = ?", e.id, at))
 	if err == nil { // with its number: when the clocks go back the same hour comes twice
 		p.File = e.app.Path("air", utoa(e.id), local.Format("2006-01-02_15-04-05")+"_"+utoa(p.ID)+ext)
-		err = e.app.DB.Model(p).Update("file", p.File).Error
+		err = e.app.write(func(db *gorm.DB) error {
+			return db.Model(&model.AirPart{}).Where("id = ?", p.ID).Update("file", p.File).Error
+		})
 	}
 	if err == nil {
 		t.in, t.wait, err = stream.ToFile(t.conf.Format, t.conf.Kbps, p.File)
 	}
 	if err != nil {
 		if p.ID > 0 {
-			e.app.DB.Delete(p)
+			_ = e.app.write(func(db *gorm.DB) error { return db.Delete(&model.AirPart{}, p.ID).Error })
 		}
 		if e.recording.Swap(AirFailing) != AirFailing {
 			slog.Error("what goes on air cannot be recorded", "station", e.id, "err", err)
@@ -312,11 +316,13 @@ func (a *App) airEnded(p *model.AirPart) {
 	}
 	if p.Size == 0 || p.Ends.Sub(p.Begins) < time.Second {
 		os.Remove(p.File)
-		a.DB.Delete(p)
+		_ = a.write(func(db *gorm.DB) error { return db.Delete(&model.AirPart{}, p.ID).Error })
 		return
 	}
 	p.Open = false
-	a.DB.Model(p).Select("ends", "size", "open", "holes").Updates(p)
+	_ = a.write(func(db *gorm.DB) error {
+		return db.Model(&model.AirPart{ID: p.ID}).Select("ends", "size", "open", "holes").Updates(p).Error
+	})
 }
 
 // closeAir looks at the files that a sudden stop left open, and says where the record of a station has got to.

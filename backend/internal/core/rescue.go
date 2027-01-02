@@ -49,6 +49,9 @@ func (a *App) later(c ...cutFile) {
 
 // rescue sends to the storage what the shows left in tmp. One that its DJ can still go on with waits for the end.
 func (a *App) rescue() {
+	if a.behind() { // see sendWaiting
+		return
+	}
 	a.cutting.Lock()
 	list := a.cut
 	a.cut = nil

@@ -61,6 +61,9 @@ func (a *App) keep(x leftover, file string) error {
 		forget([]string{n})
 		return errors.Join(err, a.put(x, file))
 	}
+	if a.behind() {
+		return nil
+	}
 	if _, err := a.send(x); err != nil {
 		slog.Warn("the storage of the recordings does not answer: they wait here", "station", x.Station, "kind", x.Kind, "err", err)
 	}
@@ -188,6 +191,9 @@ func forget(names []string) {
 
 // sendWaiting tries again.
 func (a *App) sendWaiting() {
+	if a.behind() { // a show that the database does not know yet looks like one that was deleted
+		return
+	}
 	list := a.waiting()
 	order := slices.SortedFunc(maps.Keys(list), func(x, y leftover) int { return strings.Compare(list[x][0], list[y][0]) })
 	closed := map[uint]bool{} // the stations whose storage still does not answer

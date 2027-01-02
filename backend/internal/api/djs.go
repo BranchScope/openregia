@@ -88,6 +88,7 @@ var streamers = resource[model.Streamer]{
 	},
 	saved: func(_ *Ctx, tx *gorm.DB, _, d *model.Streamer) error { return saveSchedule(tx, nil, &d.ID, d.Schedule) },
 	after: func(c *Ctx, old, d *model.Streamer) {
+		c.App.Engine(c.Station.ID).DJsChanged()
 		if old == nil || d != nil && (d.IsActive || !old.IsActive) {
 			return
 		}
