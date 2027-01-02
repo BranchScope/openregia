@@ -208,6 +208,33 @@ Che cosa non può fare:
 - Alcuni servizi per fare siti mostrano quello che inserisci dentro una pagina con un altro nome. Se sul sito di un amico si sente l'invito, cerca nell'elenco il nome da far entrare.
 - Nei pochi secondi di un aggiornamento, o di un riavvio, non si controlla nessuno.
 
+## Farsi trovare
+
+_Dalla versione 1.20.0._
+
+La gente cerca una radio in un'app o in auto, e quelle prendono le loro liste da pochi elenchi. **Pubblico > Farsi trovare** dice che cosa chiede ognuno, con le tue risposte pronte da copiare. OpenRegia non manda niente da sola: apri il loro modulo, incolli le risposte e lo mandi tu.
+
+**Le tue risposte.** Scrivi una volta la città, il Paese, le lingue e i generi. Il nome e il sito vengono dalle impostazioni della stazione, il logo dalla pagina pubblica.
+
+**Gli elenchi** sono Radio Browser, TuneIn, Radio Garden, Streema con Simple Radio, myTuner, radio.net e iHeartRadio. Per ognuno trovi l'indirizzo del modulo, che cosa vuole, e il logo già nelle misure che chiede. Quando l'hai mandato, premi **L'ho mandato** e il giorno resta lì. Apple Music, Siri, Google e Android Auto non hanno un modulo: la pagina dice da dove prendono le stazioni.
+
+**Quello che hanno è giusto?** Radio Browser è aperto a tutti, e lo leggono molte app. Premi **Cerca in Radio Browser**: OpenRegia cerca lì il nome che hai scritto, e ti dice se l'indirizzo dello stream, il nome, il logo o il sito è vecchio. È una sola richiesta, fatta quando premi il pulsante, ed esce solo il nome.
+
+Lì nessuno può modificare una stazione a mano. Con **Lascia che gli elenchi si correggano da soli** il tuo stream dice anche il suo indirizzo principale, il logo, il Paese e le lingue, nel modo in cui li legge Radio Browser quando controlla le stazioni: li mette al posto di quello che ha. Se l'indirizzo che conosce non funziona più non può sentirti: aggiungi di nuovo la stazione.
+
+**Nelle auto.** Un'autoradio parte da quello che sente in FM o in DAB. Se la tua stazione è solo su internet, non la trova da sola: in auto ti ascoltano con un'app degli elenchi, o con la tua pagina aperta sul telefono.
+
+- **Il nome e i titoli** sono già nel tuo stream, e la tua pagina dà al telefono il titolo e la copertina. Con il Bluetooth molte auto li mostrano.
+- **Il file per le autoradio** ha il nome, il logo e gli indirizzi della stazione, come chiedono RadioDNS e ETSI TS 102 818. Accendilo se sei anche in FM o in DAB, e scrivi i codici delle tue frequenze: la pagina ti dà i nomi che cercano le auto, e i record da aggiungere al tuo dominio. Registrarsi su radiodns.org non costa niente.
+- **La tua pagina pubblica** dice ai motori di ricerca il nome, il logo, le lingue, i generi e il brano in onda.
+
+Da sapere:
+
+- **Carica un logo grande.** TuneIn vuole 1200 × 1200 pixel. I loghi caricati prima della versione 1.20.0 sono stati tenuti al massimo a 600: ricarica il tuo.
+- **Gli elenchi vogliono MP3 o AAC.** La pagina dà l'indirizzo del primo stream in uno di questi due formati.
+- **Abbiamo guardato che cosa chiedono il 2 gennaio 2027.** Non siamo riusciti ad aprire le pagine di radio.net e iHeartRadio, quindi per quei due trovi le risposte che vogliono gli altri.
+- **Il file per le auto non è stato provato in una vera auto**, solo confrontato con le regole del suo formato.
+
 ## Facile da leggere
 
 _Dalla versione 1.19.0._ Chi vede poco, è dislessico o è infastidito da quello che si muove può avere le pagine fatte per sé: lettere più grandi, contrasto forte, un carattere fatto per essere letto, niente che si muove.

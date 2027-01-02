@@ -1,7 +1,9 @@
 package api
 
 import (
+	"bytes"
 	"cmp"
+	"io"
 	"regexp"
 	"strings"
 	"time"
@@ -304,7 +306,18 @@ func uploadBrandImage(c *Ctx) error {
 	if !ok {
 		return errNotFound
 	}
-	if err := c.App.SaveImage(c.R.Body, c.brandPath(k), size); err != nil {
+	from := io.Reader(c.R.Body)
+	if k == "logo" { // larger than the pages need, for the directories that ask for it: see core.Logo
+		b, err := io.ReadAll(io.LimitReader(c.R.Body, 25<<20))
+		if err != nil {
+			return err
+		}
+		if err := c.App.SaveImage(bytes.NewReader(b), c.brandPath("logo_large"), 1600); err != nil {
+			return err
+		}
+		from = bytes.NewReader(b)
+	}
+	if err := c.App.SaveImage(from, c.brandPath(k), size); err != nil {
 		return err
 	}
 	return c.setBrand(k, itoa(uint(time.Now().Unix())))
@@ -316,6 +329,9 @@ func removeBrandImage(c *Ctx) error {
 		return errNotFound
 	}
 	c.App.DiscardLocal(c.brandPath(k))
+	if k == "logo" {
+		c.App.DiscardLocal(c.brandPath("logo_large"))
+	}
 	return c.setBrand(k, "")
 }
 

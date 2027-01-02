@@ -147,6 +147,8 @@ type appState struct {
 	alexa    alexa
 	push     pushKey
 	devices  deviceDesk
+	shops    shopDesk
+	found    sync.Mutex   // one logo is drawn at a time
 	remindAt atomic.Int64 // when the next reminder of an event leaves
 	telegram telegram
 	letters  kept[[]model.BulletinPlan] // who writes one every week

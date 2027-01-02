@@ -52,6 +52,7 @@ func (s *Server) publicRoutes() {
 
 	// ------------------------------------------------ images
 	pub("GET", "/art/{id}", "cover_of_a_track", true, songArt)
+	pub("GET", "/logo/{size}", "the_logo_in_the_size_a_directory_asks", true, publicLogo)
 	pub("GET", "/branding/{kind}", "logo_background_or_default_cover", true, brandingImage)
 	pub("GET", "/picture/{id}", "picture_of_a_theme", true, themePicture)
 	pub("GET", "/streamer-art/{id}", "dj_photo", true, streamerArt)
@@ -91,6 +92,7 @@ func (s *Server) publicRoutes() {
 	pub("GET", "/day", "what_went_on_air_in_a_day", false, s.publicDay)
 	pub("GET", "/numbers/{key}", "the_numbers_of_a_station_through_their_link", true, s.openNumbers)
 	pub("GET", "/month/{key}", "the_page_of_a_month_through_its_link", true, s.openMonth)
+	s.publicShops(pub)
 	pub("POST", "/alexa", "what_alexa_asks", true, s.alexa)
 	pub("GET", "/alexa/{file}", "the_pictures_alexa_shows", true, alexaPicture)
 

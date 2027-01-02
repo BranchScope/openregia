@@ -8,6 +8,7 @@ import (
 	"html"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -57,7 +58,7 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	}
 	desk := len(seg) == 2 && seg[1] == "dj" // it can be installed on a phone, as the page of the station can
 	// A private link says nothing of what it opens, and no search engine keeps it.
-	if len(seg) == 3 && (seg[1] == "month" || seg[1] == "sponsor") {
+	if len(seg) == 3 && (seg[1] == "month" || seg[1] == "sponsor" || seg[1] == "place") {
 		w.Header().Set("X-Robots-Tag", "noindex")
 		st = nil
 	}
@@ -99,8 +100,14 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		}
 		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="%s">`,
 			html.EscapeString(name), html.EscapeString(desc), html.EscapeString(name), html.EscapeString(desc), html.EscapeString(img), html.EscapeString(manifest))
+		if about == nil && len(seg) < 2 && st.EnablePublicPage && st.IsEnabled {
+			about = s.app.Engine(st.ID).AboutStation()
+		}
 		if about != nil {
 			tags += `<script type="application/ld+json">` + string(about) + `</script>`
+		}
+		if st.Found.Cars { // where the car radios find the names and the logos, when the page is the website of the station
+			tags += `<link rel="radioepg" href="` + html.EscapeString(s.app.URL(core.CarPath)) + `">`
 		}
 		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
 		if st.Branding.PublicJS != "" { // the administrator's own code runs in this page and in no other: see useExtras
@@ -117,6 +124,9 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		tags := "<title>" + html.EscapeString(s.app.Settings().InstanceName) + "</title>"
 		if st == nil && slices.Contains([]string{"", "login", "stations", "station", "system", "account"}, seg[0]) { // the panel can be installed too: on iPhone it is the only way to have its notifications
 			tags += `<link rel="manifest" href="/api/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/openregia-180.png">`
+		}
+		if len(seg) == 3 && seg[1] == "place" { // on the home screen of a tablet it starts by itself
+			tags += `<link rel="manifest" href="` + html.EscapeString("/api/public/"+url.PathEscape(seg[0])+"/place/"+url.PathEscape(seg[2])+"/manifest.webmanifest") + `">`
 		}
 		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
 	}

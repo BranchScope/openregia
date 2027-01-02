@@ -81,7 +81,7 @@ export const isSponsor = (m: StationMonth | SponsorMonth): m is SponsorMonth => 
 
 const HOUR = 3600
 export const hours = (sec: number) => (sec < HOUR ? t('number_min', { number: dec(sec / 60, 0) }) : t('number_hours', { number: dec(sec / HOUR, sec < 100 * HOUR ? 1 : 0) }))
-export const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), app: t('app'), other: t('other') }
+export const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), shop: t('shop_or_place'), app: t('app'), other: t('other') }
 
 /** "December 2026" from "2026-12". */
 export const monthName = (m: string) => {

@@ -11,12 +11,12 @@ import (
 	"openregia/internal/model"
 )
 
-var brandKinds = []string{"logo", "background", "default_art"}
+var brandKinds = []string{"logo", "logo_large", "background", "default_art"}
 
 // BrandPath is where the logo, the background and the default cover of a station are.
 func (a *App) BrandPath(st *model.Station, kind string) string {
 	ext := ".jpg"
-	if kind == "logo" {
+	if strings.HasPrefix(kind, "logo") {
 		ext = ".png"
 	}
 	return a.Path("branding", Slug(st.ShortName)+"-"+strconv.Itoa(int(st.ID))+"-"+kind+ext)

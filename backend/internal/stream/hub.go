@@ -837,7 +837,9 @@ type Meta struct {
 	// going and protect it from network gaps, but they are also the delay with which everything else is heard.
 	Burst float64
 	Tag   string
-	Pass  string // of who has an address of their own
+	Pass  string      // of who has an address of their own
+	More  [][2]string // other names of the head: see core.FoundHeads
+	Who   string      // the same device, whatever line it comes from: see core.shopAgent
 	// From is the moment of the broadcast to start from. Zero is live.
 	From time.Time
 	// Part, when there is one, is all they receive: from a moment to another, zero until it comes. No beginning: it is over.
@@ -965,6 +967,9 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
 	c.Tag, c.Pass, c.pretend = meta.Tag, meta.Pass, meta.Pretend || meta.Unseen
+	if meta.Who != "" {
+		c.Hash = Hash("", meta.Who)
+	}
 	key, first := "", false
 	if !c.pretend {
 		key, first = h.join(c)
@@ -998,6 +1003,9 @@ func ListenHead(hd http.Header, meta Meta, ct string, kbps int, icy bool) {
 	hd["icy-description"] = []string{carry.OneLine(meta.Description)}
 	hd["icy-url"] = []string{carry.OneLine(meta.URL)}
 	hd["icy-br"] = []string{strconv.Itoa(kbps)}
+	for _, x := range meta.More {
+		hd[x[0]] = []string{carry.OneLine(x[1])}
+	}
 	if icy {
 		hd["icy-metaint"] = []string{strconv.Itoa(metaInt)}
 	}

@@ -284,6 +284,9 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	}
 	meta := stream.Meta{Pretend: a.pretends(r), Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour,
 		Burst: st.Broadcast.ListenBuffer, Tag: r.URL.Query().Get("tag"), Pass: pass.mark()}
+	if m.IsVisible && pass == nil {
+		meta.More = a.Engine(st.ID).FoundHeads()
+	}
 	look := strings.HasPrefix(r.UserAgent(), eye.Agent) // see internal/eye: only what is on air right now, and not for long
 	if look {
 		meta.Unseen, meta.Burst, meta.MaxDuration = true, 0, eye.Longest
@@ -296,6 +299,10 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		meta.From = time.UnixMilli(ms)
 	} else if m.IntroPath != "" && !look && r.URL.Query().Get("show") == "" {
 		meta.Intro, _ = os.ReadFile(m.IntroPath)
+	}
+	if p := a.ShopOf(st.ID, r.URL.Query().Get("place")); p != nil {
+		r.Header.Set("User-Agent", shopAgent(p))
+		meta.Who = shopSign + utoa(p.ID)
 	}
 	if key := r.URL.Query().Get("show"); key != "" { // another radio takes a show from here: that and nothing else
 		g := a.Given(key)

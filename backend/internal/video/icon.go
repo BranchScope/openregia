@@ -22,6 +22,21 @@ func Icon(name string, accent color.RGBA, logo image.Image, w, h int) *image.RGB
 	return m
 }
 
+// Plate is the same for who shows it whole, as the directories of stations do: the logo fills it, on its color or on nothing.
+func Plate(name string, accent color.RGBA, logo image.Image, w, h int, clear bool) *image.RGBA {
+	if logo == nil || logo.Bounds().Empty() {
+		return Icon(name, accent, nil, w, h)
+	}
+	m, all := image.NewRGBA(image.Rect(0, 0, w, h)), image.Rect(0, 0, w, h)
+	edge := 0
+	if !clear {
+		fillRect(m, all, inkOn(average(logo)))
+		edge = min(w, h) / 16
+	}
+	contain(m, all.Inset(edge), logo, "center")
+	return m
+}
+
 // average is the color of a picture seen from far away, without what is transparent.
 func average(m image.Image) color.RGBA {
 	b := m.Bounds()

@@ -62,6 +62,31 @@ Da sapere:
 - Su un server possono provare un suono tre persone insieme, mezz'ora ciascuna. Lavora a bassa priorità, e finisce quando lasci la pagina.
 - Prende il posto della scelta fatta in **Audio > Suono**: una stazione ha l'una o l'altra.
 
+## Come suona da loro
+
+_Dalla versione 1.20.0._
+
+La radio la fai con delle buone cuffie. Quasi tutti la sentono da un telefono sul tavolo, in auto, o dal soffitto di un negozio. In fondo ad **Audio > A orecchio**, **Come suona da loro** te la fa sentire come la sentono loro.
+
+1. Scegli **Quello che è in onda** o **Un brano** della tua libreria, e premi **Ascolta**.
+2. Premi uno degli otto modi: **Così com'è**, **L'altoparlante di un telefono**, **Un portatile**, **Una radio da cucina**, **Un'auto in autostrada**, **Auricolari economici**, **Il soffitto di un negozio**, **In mono**. Il suono cambia subito, senza ricominciare.
+3. Dopo 8 secondi, **Che cosa si perde** te lo dice a parole. Più ascolti, più ne sa.
+
+Che cosa ti dice:
+
+- **In mono**: di quanti dB scendono la voce e i bassi quando i due lati diventano uno. Succede con un cavo che ha i fili invertiti, o con un effetto che allarga la voce. Telefoni, radio da cucina e negozi sono in mono, quindi quelle persone la perdono davvero.
+- **Su un telefono**: quanto di quello che senti sono bassi, che un telefono non ha. Un jingle fatto solo di bassi lì non esiste.
+- **In auto**: per quanto tempo la strada copre il suono, perché le parti piano sono troppo sotto quelle forti.
+- **Negli auricolari economici**: se il suono è già tagliente tra 2 e 5 kHz, dove loro ne aggiungono ancora.
+
+Da sapere:
+
+- Lo senti solo tu, e in onda non cambia niente. Lavora nel tuo browser: il server non fa altro che mandarti il suono, e non si scarica niente.
+- Ascolta con le cuffie o con delle buone casse. Dall'altoparlante di un telefono, tutto suona come un telefono.
+- Sono apparecchi tipici, disegnati con dei filtri, e non un modello in vendita. Mostrano che cosa sparisce, e non come suona di preciso ognuno.
+- Un brano si sente com'è nella libreria, senza il suono della stazione. Per giudicare le due cose insieme, scegli **Quello che è in onda**.
+- I numeri sono misurati su quello che hai ascoltato, e solo su quello: un programma parlato e una canzone danno risposte diverse.
+
 ## 44,1 o 48 kHz
 
 La frequenza di campionamento dice quante volte al secondo il suono viene misurato. I CD e quasi tutti gli MP3 usano 44,1 kHz, i video e quasi tutte le registrazioni fatte con un computer o un telefono usano 48. OpenRegia lavora a 44,1. In **Audio > Suono**, in **Frequenza di campionamento**, puoi portare a 48 tutta la catena: mescolanza, dirette, ogni indirizzo, HLS, Opus, video, telefonate e registrazioni. Vale dal prossimo avvio della stazione.

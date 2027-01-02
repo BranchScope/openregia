@@ -145,7 +145,7 @@ interface View {
 const HOUR = 3600
 /** Hours listened: everyone's time added up. Below one hour we say minutes. */
 const hours = (sec: number) => (sec < HOUR ? t('number_min', { number: dec(sec / 60, 0) }) : t('number_hours', { number: dec(sec / HOUR, sec < 100 * HOUR ? 1 : 0) }))
-export const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), app: t('app'), bot: t('automatic_program') }
+export const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), shop: t('shop_or_place'), app: t('app'), bot: t('automatic_program') }
 export const unknown = (x: string) => x || t('unknown')
 
 function useReport<T>(what: string, p: Period, extra: Record<string, unknown> = {}) {

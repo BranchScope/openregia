@@ -319,6 +319,8 @@ func New(app *core.App) *Server {
 	s.submissionRoutes()
 	s.deviceRoutes()
 	s.numbersRoutes()
+	s.shopRoutes()
+	s.foundRoutes()
 	s.adSalesRoutes()
 	s.bulletinRoutes()
 	s.shiftRoutes()
@@ -391,7 +393,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.onlyHTTPS(w, r) {
 		return
 	}
-	if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/listen/") || strings.HasPrefix(p, "/hls/") || p == "/healthz" {
+	if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/listen/") || strings.HasPrefix(p, "/hls/") || p == "/healthz" || p == core.CarPath {
 		if !embeddable { // there are no pages in here: a file that claims to be one can neither run nor load anything
 			h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; frame-ancestors 'self'")
 		}

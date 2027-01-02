@@ -2,12 +2,12 @@
 // the database has its name here, and what nobody else should read is left out. The models say how, in the tag `file`:
 //
 //	file:"-"             left out
-//	file:"time"          HHMM becomes "07:30"
+//	file:"time"          HHMM becomes "07:30", also in a list
 //	file:"day"           1 becomes mon
 //	file:"hours"         the hours of the week, day by day
 //	file:"path"          a list of things of which only the path counts
 //	file:"url"           an address, left out when it could open something: see Open
-//	file:"playlist"      the name of a playlist. Also dj, announcement, podcast, track, station, integration, live, clock
+//	file:"playlist"      the name of a playlist. Also dj, announcement, podcast, track, station, integration, live, clock, place
 //	file:"step"          the same, of what an automation acts on
 //	file:"set"           a list whose order means nothing
 //	file:"own"           it only means something in the station it comes from
@@ -55,7 +55,7 @@ type Book interface {
 var days = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
 // names are the kinds of what has a name of its own.
-var names = []string{"playlist", "dj", "announcement", "podcast", "track", "station", "integration", "live", "clock"}
+var names = []string{"playlist", "dj", "announcement", "podcast", "track", "station", "integration", "live", "clock", "place"}
 
 // steps is what each step of an automation acts on.
 var steps = map[string]string{"track": "track", "announcement": "announcement", "playlist_on": "playlist", "playlist_off": "playlist", "podcast": "podcast", "integration": "integration", "live_on": "live", "live_off": "live"}
@@ -121,6 +121,13 @@ func value(v reflect.Value, kind string, b Book) any {
 	}
 	switch kind {
 	case "time":
+		if v.Kind() == reflect.Slice {
+			l := []any{}
+			for i := range v.Len() {
+				l = append(l, value(v.Index(i), kind, b))
+			}
+			return l
+		}
 		n := int(v.Int())
 		return Time(two(n/100) + ":" + two(n%100))
 	case "day":

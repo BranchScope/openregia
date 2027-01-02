@@ -73,6 +73,14 @@ func TestThereAndBack(t *testing.T) {
 	}
 }
 
+func TestTimesInAList(t *testing.T) {
+	in, out := &model.ShopSay{Name: "Lunch", What: "text", Places: []uint{2}, Days: []int{1}, At: []int{730, 1200}, From: 900, To: 1900}, model.ShopSay{}
+	text, bad := there(t, in, &out)
+	if bad != nil || !reflect.DeepEqual(out.At, in.At) || !reflect.DeepEqual(out.Places, in.Places) || !strings.Contains(text, `at: ["07:30", "12:00"]`) {
+		t.Errorf("%v %+v\n%s", bad, out, text)
+	}
+}
+
 func TestHours(t *testing.T) {
 	l := []int{7, 8, 9, 14, 24, 167, 166}
 	var out model.Clock

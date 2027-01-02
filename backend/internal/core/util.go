@@ -93,6 +93,10 @@ func ParseUA(s string) UA {
 	if s == "" {
 		return u
 	}
+	if x, ok := strings.CutPrefix(s, shopSign); ok {
+		_, name, _ := strings.Cut(x, " ")
+		return UA{Client: Clip(name, 60), Device: "shop"}
+	}
 	p := useragent.Parse(s)
 	if p.OS != "" {
 		u.OS = p.OS

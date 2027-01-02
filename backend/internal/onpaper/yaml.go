@@ -166,6 +166,17 @@ func (r *reader) value(t reflect.Type, kind string, n *yaml.Node) (any, error) {
 	}
 	switch kind {
 	case "time":
+		if list {
+			out := []any{}
+			for _, x := range n.Content {
+				v, err := r.value(t.Elem(), kind, x)
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, v)
+			}
+			return out, nil
+		}
 		h, m, ok := strings.Cut(n.Value, ":")
 		a, e1 := strconv.Atoi(h)
 		b, e2 := strconv.Atoi(m)

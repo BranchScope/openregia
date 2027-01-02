@@ -62,3 +62,33 @@ Da sapere:
 Abbiamo provato tutto con richieste firmate come le firma Amazon, non con una skill già pubblicata.
 
 La cartella dentro lo zip è pronta anche per gli strumenti a riga di comando di Amazon (ASK CLI), per chi già li usa.
+
+## Un negozio, un bar, una sala d'attesa
+
+_Dalla versione 1.20.0._
+
+Un tablet su uno scaffale può essere la radio di un negozio. In **Pubblico > Negozi e locali** dai un nome a ogni luogo, e lui riceve un link privato: aprilo sul tablet di quel luogo, e la radio suona. La pagina ha un pulsante grande, un volume, e nient'altro da premere per sbaglio. Tiene acceso lo schermo, e quando internet va via e torna, il suono torna da solo.
+
+Nell'elenco vedi quali luoghi stanno suonando adesso, quale è stato fermato da qualcuno e quale tablet non risponde. Con **Avvisami se resta in silenzio** la squadra riceve un avviso sui telefoni e su Telegram, dopo i minuti che scegli, e un altro quando il luogo ricomincia a suonare. Succede solo negli **orari di apertura**, e solo mentre la stazione è in onda. Fuori da quegli orari il tablet sta in silenzio e la sua pagina è nera.
+
+Gli **Annunci che si sentono solo lì** servono per le offerte del giorno o per l'orario di chiusura: un testo letto da una voce, una registrazione lunga fino a 3 minuti, o un tuo annuncio con il suo meteo e le sue notizie. Scegli gli orari, oppure ogni quanti minuti tra due ore, e i luoghi. È il tablet che abbassa la radio, dice l'annuncio esattamente alla sua ora e rialza la radio: gli altri ascoltatori non lo sentono, e il server non prepara un altro stream apposta. I testi hanno bisogno del [container delle voci](between-the-songs.md#annunci).
+
+**Partire senza un tocco.** Ogni browser vuole un tocco prima di far sentire un suono. Tocca lo schermo una volta, e da lì la pagina va da sola. Quello che cambia è che cosa succede dopo un blackout, quando non c'è nessuno:
+
+| Tablet | Dopo che è rimasto spento |
+|---|---|
+| Android | La pagina aggiunta alla schermata Home con Chrome suona senza un tocco. Per farla aprire all'accensione serve un'app per chioschi |
+| iPad | Qualcuno deve aprire la pagina e toccarla una volta. Accesso guidato tiene l'iPad su quella pagina |
+| Windows | Microsoft Edge in modalità chiosco si apre da solo e suona subito: la pagina ti dà la riga da copiare |
+
+I passi per ognuno sono nella finestra del link.
+
+Da sapere:
+
+- **Nelle statistiche** un luogo è un solo dispositivo, con il suo nome, anche quando la sua linea cambia indirizzo.
+- **Su iPad** una pagina non può cambiare il volume: usa i tasti. Durante un annuncio la radio va in silenzio invece di abbassarsi.
+- **Se all'ora di un annuncio il tablet è senza internet**, lo dice solo se l'aveva già ricevuto. Un testo con l'ora dentro arriva tre minuti prima.
+- **Chiunque ha il link** può far suonare la radio con gli annunci di quel luogo. Se finisce in giro, fanne uno nuovo: quello di prima smette di funzionare.
+- **La musica in un negozio può richiedere un permesso**, con un compenso per autori e discografici. Tocca a chi gestisce il locale, e i permessi della tua stazione di solito non bastano.
+
+L'abbiamo provato con Chromium su un computer. Non l'abbiamo provato su un vero iPad né con un'app per chioschi.
