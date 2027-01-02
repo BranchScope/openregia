@@ -86,3 +86,24 @@ type QuizAnswer struct {
 	CreatedAt time.Time `json:"created_at"`
 	Quiz      *Quiz     `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 }
+
+// VenueNight is what stays of an evening with the audience in the room: totals, and nothing about who was there.
+type VenueNight struct {
+	ID        uint         `gorm:"primaryKey" json:"id"`
+	StationID uint         `gorm:"index" json:"station_id"`
+	StartedAt time.Time    `json:"started_at"`
+	EndedAt   time.Time    `json:"ended_at"`
+	People    int          `json:"people"` // phones that came in
+	Peak      int          `json:"peak"`   // at the same time
+	Votes     int          `json:"votes"`
+	Clapping  int          `json:"clapping"` // at the same time, at most
+	Messages  int          `json:"messages"`
+	Shown     int          `json:"shown"`
+	Asked     []VenueAsked `gorm:"serializer:json;type:jsonb" json:"asked"`
+}
+
+type VenueAsked struct {
+	Question string   `json:"question"`
+	Choices  []string `json:"choices"`
+	Votes    []int    `json:"votes"`
+}

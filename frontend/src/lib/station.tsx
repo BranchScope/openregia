@@ -7,6 +7,8 @@ import { listen } from './events'
 import { here } from './here'
 import { tab } from './tab'
 import type { Me, NowPlaying, Overview, Status, StudioMessage } from './types'
+import { venueTold } from './venue'
+import type { Applause } from './venue'
 
 export const useStatus = () => useQuery({ queryKey: ['status'], queryFn: () => api.get<Status>('/status'), staleTime: 60_000, ...first<Status>('/status') })
 /** The page on GitHub that tells what a version changes. */
@@ -65,6 +67,9 @@ export function StationProvider({ station, children }: { station: Me['stations']
         message: () => again('messages'),
         chat: () => again('chat'),
         'room-desk': () => again('room'),
+        venue: (v: Parameters<typeof venueTold>[2]) => venueTold(qc, id, v),
+        'venue-claps': (applause: Applause) => venueTold(qc, id, { applause }),
+        'venue-desk': () => again('venue'),
         clips: () => again('clips'),
         automations: () => again('automations'),
         rundown: () => again('rundowns'),

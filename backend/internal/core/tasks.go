@@ -38,7 +38,7 @@ func (a *App) runScheduler() {
 	shows := func() { a.alertShows(); a.announceShows(); a.alertEvents() }
 	music := guard("scan", a.SyncAll)
 	chats := guard("chat", a.followChats)
-	cards := guard("quizzes", func() { a.quizzes(); a.freshCards() })
+	cards := guard("quizzes", func() { a.quizzes(); a.venues(); a.freshCards() })
 	relays := guard("relay", a.pollRelays)
 	jobs := []struct {
 		every, at int // minutes

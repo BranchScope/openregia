@@ -21,7 +21,7 @@ type noticeNow struct {
 	st   *model.Station
 	s    *Settings
 	lang string
-	in   struct{ Quizzes, Events, Phone, Lives, Gifts, Bots, Podcasts, Supporters, Letter, Artists bool }
+	in   struct{ Quizzes, Events, Phone, Lives, Gifts, Bots, Podcasts, Supporters, Letter, Artists, Venue bool }
 }
 
 type noticePart struct {
@@ -97,6 +97,7 @@ var noticeParts = []noticePart{
 		return n.t("notice_room") + "\n" + n.t("notice_kept", "time", i18n.Plural(n.lang, float64(n.st.Room.Keep), "n_hours", "n", n.st.Room.Keep))
 	}},
 	{"quizzes", i18n.Key("notice_quizzes_title"), func(n *noticeNow) bool { return n.in.Quizzes }, texts(i18n.Key("notice_quizzes"))},
+	{"venue", i18n.Key("notice_venue_title"), func(n *noticeNow) bool { return n.in.Venue || n.a.Engine(n.st.ID).Venue() != nil }, texts(i18n.Key("notice_venue"))},
 	{"events", i18n.Key("notice_events_title"), func(n *noticeNow) bool { return n.in.Events }, texts(i18n.Key("notice_events"))},
 	{"guests", i18n.Key("notice_guests_title"), func(n *noticeNow) bool { return n.st.EnableStreamers }, func(n *noticeNow) string {
 		out := n.t("notice_guests")
@@ -187,6 +188,7 @@ func (a *App) noticeOf(st *model.Station, lang string) *noticeNow {
 	a.DB.Raw(`SELECT EXISTS (SELECT 1 FROM quizzes WHERE station_id = @id AND (closed_at IS NULL OR closed_at > now() - interval '30 days')) AS quizzes,
 		EXISTS (SELECT 1 FROM events WHERE station_id = @id AND is_enabled AND counted AND ends_at > now()) AS events, EXISTS (SELECT 1 FROM phone_lines WHERE station_id = @id AND is_enabled) AS phone,
 		EXISTS (SELECT 1 FROM live_videos WHERE station_id = @id AND is_enabled) AS lives, EXISTS (SELECT 1 FROM gift_doors WHERE station_id = @id) OR EXISTS (SELECT 1 FROM gifts WHERE station_id = @id) AS gifts,
+		EXISTS (SELECT 1 FROM venue_nights WHERE station_id = @id AND ended_at > now() - interval '90 days') AS venue,
 		EXISTS (SELECT 1 FROM bot_accounts WHERE station_id = @id AND is_enabled) AS bots,
 		EXISTS (SELECT 1 FROM podcasts WHERE station_id = @id AND is_enabled) AS podcasts, EXISTS (SELECT 1 FROM supporters WHERE station_id = @id) AS supporters, EXISTS (SELECT 1 FROM submissions WHERE station_id = @id) AS artists,
 		EXISTS (SELECT 1 FROM bulletin_plans WHERE station_id = @id AND is_enabled) OR EXISTS (SELECT 1 FROM bulletin_readers WHERE station_id = @id) AS letter`, sql.Named("id", st.ID)).Scan(&n.in)

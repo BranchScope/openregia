@@ -10,7 +10,7 @@ import { Art, cx } from '@/ui'
 import { say } from './data'
 
 /** The vote for the next track: it is on the page only while people can vote, and a moment after. */
-export function NextVote({ short, b, skew }: { short: string; b: Ballot; skew: number }) {
+export function NextVote({ short, b, skew, send }: { short: string; b: Ballot; skew: number; send?: (choice: number) => Promise<unknown> }) {
   const key = 'openregia-next-' + short
   const read = () => {
     const [id, n] = remember.read(key, '').split('|')
@@ -26,7 +26,7 @@ export function NextVote({ short, b, skew }: { short: string; b: Ballot; skew: n
     setMine(i)
     setMsg('')
     try {
-      await api.post(`/public/${short}/next-vote`, { id: b.id, choice: i })
+      await (send?.(i) ?? api.post(`/public/${short}/next-vote`, { id: b.id, choice: i }))
       remember.write(key, `${b.id}|${i}`)
     } catch (e) {
       setMine(was)

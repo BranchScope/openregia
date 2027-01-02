@@ -341,6 +341,7 @@ func New(app *core.App) *Server {
 	s.eventRoutes()
 	s.guestRoutes()
 	s.boothRoutes()
+	s.venueRoutes()
 	s.consentRoutes()
 	s.privacyRoutes()
 	s.remoteRoutes()

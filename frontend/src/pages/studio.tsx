@@ -24,6 +24,7 @@ import { SongPicker, mediaTitle } from '@/ui/song-picker'
 import { StudioGoal } from './goals'
 import { StudioMatch } from './matches'
 import { StudioRoom, useDesk } from '@/ui/room'
+import { StudioVenue } from '@/ui/venue'
 import { StudioQuizzes } from './quizzes'
 
 export function StudioPage() {
@@ -83,6 +84,7 @@ export function StudioPage() {
           <LiveChat />
           <StudioRoom />
           <StudioQuizzes />
+          <StudioVenue />
           <StudioMatch />
           <StudioGoal />
           <RequestsToApprove />
