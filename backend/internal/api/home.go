@@ -96,7 +96,7 @@ func saveHome(c *Ctx) error {
 	if err := c.DB.Save(&h).Error; err != nil {
 		return err
 	}
-	c.Audit("update", "", "", i18n.Note("smart_home"), nil)
+	c.Audit("update", "settings", "", i18n.Note("smart_home"), nil)
 	c.App.TendHomes()
 	return showHome(c)
 }
