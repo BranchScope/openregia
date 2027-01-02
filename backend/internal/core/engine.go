@@ -463,6 +463,7 @@ func (e *Engine) spawn() error { // with pmu held
 	e.on.Store(true)
 	e.mu.Lock()
 	e.schedKey, e.remoteOn = "", 0
+	e.silent = false // the new one tells only when the silence begins: that of the one before would never end
 	e.sharedReset()
 	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND sent", e.id).Update("sent", false)
 	e.mu.Unlock()
