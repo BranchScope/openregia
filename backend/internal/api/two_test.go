@@ -268,4 +268,18 @@ func TestRuleTurnedOffByWhoCouldSayYes(t *testing.T) {
 	if code, said := put(path, 5); code != 200 {
 		t.Errorf("nobody else: %d %s", code, said)
 	}
+
+	// Who looked after the tracks of a station that is not there any more has nothing to say about the others.
+	st := &model.Station{Name: "Gone", IsEnabled: true, Timezone: "Europe/Rome", Broadcast: model.DefaultBroadcast()}
+	if err := x.app.CreateStation(st); err != nil {
+		t.Fatal(err)
+	}
+	far := model.Role{Name: "far", Global: []string{}, Permissions: []model.RolePermission{{StationID: st.ID, Actions: []string{"view", "media"}}}}
+	db.Create(&far)
+	x.person("fay", nil, far)
+	rule(0, "tracks", "admins")
+	x.must(boss, "DELETE", fmt.Sprintf("/api/stations/%d?confirm=%s", st.ID, st.ShortName), nil)
+	if code, said := put("/api/two-yeses", 50); code != 200 {
+		t.Errorf("after a station was deleted: %d %s", code, said)
+	}
 }

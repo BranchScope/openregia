@@ -142,7 +142,8 @@ func (a *App) Seconds(x *model.TwoAsk, ready bool) []model.User {
 
 // MadeAlone tells whether nobody can say the second yes because who asks took it away from them in the last days: they wait as long
 // as for an account that they made. What counts is whether somebody would be there now without what they did, by whatever way: so it
-// is read from what the changes keep (see undo.go), going back one change at a time. What a second person agreed to does not count.
+// is read from what the changes keep (see undo.go), going back one change at a time. What a second person agreed to does not count,
+// and neither do the permissions of a station that was deleted.
 func (a *App) MadeAlone(x *model.TwoAsk) (alone bool, err error) {
 	type row struct {
 		Tbl      string
@@ -160,7 +161,8 @@ func (a *App) MadeAlone(x *model.TwoAsk) (alone bool, err error) {
 		}
 		if err := tx.Raw(`SELECT u.tbl, u.old, u.new, abs(u.change) AS change, coalesce(w.user_id, 0) AS by, coalesce(w.agreed, false) AS agreed FROM openregia_undo u
 			LEFT JOIN LATERAL (SELECT l.user_id, l.changes ->> 'second' IS NOT NULL AS agreed FROM audit_logs l WHERE l.change = abs(u.change) ORDER BY l.id LIMIT 1) w ON true
-			WHERE (u.change > ? OR u.change < ?) AND u.tbl IN ('users', 'user_roles', 'roles', 'role_permissions') ORDER BY u.id DESC`, since, -since).Scan(&rows).Error; err != nil {
+			WHERE (u.change > ? OR u.change < ?) AND u.tbl IN ('users', 'user_roles', 'roles', 'role_permissions')
+			AND (u.tbl <> 'role_permissions' OR EXISTS (SELECT 1 FROM stations s WHERE s.id = (coalesce(u.old, u.new) ->> 'station_id')::bigint)) ORDER BY u.id DESC`, since, -since).Scan(&rows).Error; err != nil {
 			return err
 		}
 		left := map[uint]*model.User{} // those whose account was deleted: a real person may leave, and is no puppet for that
