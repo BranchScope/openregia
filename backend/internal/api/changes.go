@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"strings"
 	"time"
 
@@ -101,6 +102,11 @@ func undoDoors(c *Ctx, x *model.AuditLog) error {
 	if t.Roles && !core.IsSuper(c.User.Lasts(nil)) && !(mine && len(c.User.Access) == 0) { // who comes in for a time could stay
 		return errDenied
 	}
+	if t.Roles && !core.IsSuper(c.User.Lasts(nil)) { // before asking anybody for a second yes
+		if err := c.App.MayUndo(x.Change, c.User); err != nil {
+			return beyond(err)
+		}
+	}
 	what := i18n.Note("put_back_what_name_did_what", "name", x.UserName, "what", x.Target)
 	switch {
 	case t.Doors:
@@ -111,6 +117,13 @@ func undoDoors(c *Ctx, x *model.AuditLog) error {
 		return c.twoTracks(x.StationID, t.Tracks, what)
 	}
 	return nil
+}
+
+func beyond(err error) error {
+	if errors.Is(err, core.ErrBeyond) {
+		return errDenied
+	}
+	return err
 }
 
 func putBack(c *Ctx) error {
@@ -134,9 +147,9 @@ func putBack(c *Ctx) error {
 		return err
 	}
 	c.change.Access = first.Access // to go back again takes the same
-	r, err := c.App.Undo(first.Change, in.Force)
+	r, err := c.App.Undo(first.Change, in.Force, c.User)
 	if err != nil {
-		return err
+		return beyond(err)
 	}
 	if len(r.Changed) == 0 {
 		c.App.Audit(c.User, "undo", "", first.TargetID, first.Target, first.StationID, map[string]any{"undone": first.ID})

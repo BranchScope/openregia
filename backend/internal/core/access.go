@@ -61,6 +61,22 @@ func CoversFor(u *model.User, roles []model.Role, times map[uint]model.Stay) boo
 	return true
 }
 
+// RoleEnd is when the last of who has a role stops having it. Nil: never.
+func RoleEnd(db *gorm.DB, role uint) (until *time.Time, held bool) {
+	var us []model.User
+	db.Select("id", "access").Where("id IN (SELECT user_id FROM user_roles WHERE role_id = ?)", role).Find(&us)
+	for _, u := range us {
+		end := u.Access[role].Until
+		if end == nil {
+			return nil, true
+		}
+		if until == nil || end.After(*until) {
+			until = end
+		}
+	}
+	return until, len(us) > 0
+}
+
 // Barred tells why somebody cannot come in now: all they had has ended, or has not begun. Who never had a role comes in, and sees nothing.
 func (a *App) Barred(u *model.User) error {
 	if len(u.Access) == 0 || len(u.Roles) > 0 || len(u.Given) == 0 {

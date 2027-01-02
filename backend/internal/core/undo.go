@@ -264,8 +264,19 @@ type PutBack struct {
 	Changed []string `json:"changed"` // what was changed again afterwards: with force it is put back all the same
 }
 
-// Undo puts back a change. The writes are a change too, when the context says so: it can be put back in its turn.
-func (a *App) Undo(change int64, force bool) (*PutBack, error) {
+// Undo puts back a change, in the name of somebody. The writes are a change too, when the context says so: it can be put back in
+// its turn.
+func (a *App) Undo(change int64, force bool, by *model.User) (*PutBack, error) {
+	return a.undo(change, force, by, false)
+}
+
+// MayUndo tells whether somebody may give, and take, what putting a change back would: it tries, and leaves everything as it was.
+func (a *App) MayUndo(change int64, by *model.User) error {
+	_, err := a.undo(change, true, by, true)
+	return err
+}
+
+func (a *App) undo(change int64, force bool, by *model.User, try bool) (*PutBack, error) {
 	var rows []undoRow
 	if change <= 0 {
 		return nil, i18n.Err("this_change_can_no_longer_be")
@@ -286,12 +297,22 @@ func (a *App) Undo(change int64, force bool) (*PutBack, error) {
 	}
 	u := &undoing{a: a, keys: keys, cols: map[string][]string{}, change: change, touched: map[string]bool{}, stations: map[uint]bool{}, storages: map[uint]bool{}}
 	defer u.back() // the files, when something goes wrong
-	if err := u.files(rows); err != nil {
-		return nil, err
+	if !try {
+		if err := u.files(rows); err != nil {
+			return nil, err
+		}
 	}
 	put := func(tx *gorm.DB, early bool) error {
 		u.tx, u.conflicts = tx, nil
 		gone, edited, added := u.sort(rows)
+		w, err := whose(gone, edited, added)
+		if err != nil {
+			return err
+		}
+		was, err := w.read(tx)
+		if err != nil {
+			return err
+		}
 		// What was edited may have pointed at something that is gone, and now points at something that was added: it moves in
 		// between. Who only ties two things together goes away first and comes back last, because there is one place for each.
 		if err := u.removeAll(added, func(tie bool) bool { return tie || early }); err != nil {
@@ -311,6 +332,14 @@ func (a *App) Undo(change int64, force bool) (*PutBack, error) {
 		if err := u.insertAll(gone, true); err != nil {
 			return err
 		}
+		if now, err := w.read(tx); err != nil {
+			return err
+		} else if !w.within(tx, by, was, now) {
+			return ErrBeyond
+		}
+		if try {
+			return errTried
+		}
 		if len(u.conflicts) > 0 && !force {
 			return errConflicts
 		}
@@ -319,6 +348,9 @@ func (a *App) Undo(change int64, force bool) (*PutBack, error) {
 	err = a.DB.Transaction(func(tx *gorm.DB) error { return put(tx, false) })
 	if e := (*pgconn.PgError)(nil); errors.As(err, &e) && e.Code == "23505" { // what was added has the name of what is gone
 		err = a.DB.Transaction(func(tx *gorm.DB) error { return put(tx, true) })
+	}
+	if errors.Is(err, errTried) {
+		return nil, nil
 	}
 	if errors.Is(err, errConflicts) {
 		return &PutBack{Changed: u.conflicts}, nil
@@ -337,7 +369,165 @@ func (a *App) Undo(change int64, force bool) (*PutBack, error) {
 	return &PutBack{}, nil
 }
 
-var errConflicts = errors.New("changed again")
+var (
+	errConflicts = errors.New("changed again")
+	errTried     = errors.New("only tried")
+	ErrBeyond    = i18n.Err("you_dont_have_permission_to_do") // it would give what who does it does not have
+)
+
+// touching is who and what may do more, or less, once a change is put back.
+type touching struct {
+	people, roles map[uint]bool // true: their own row is in the change, not only what ties them together
+	moving        map[uint]bool // the roles that come back or go away whole
+	stations      map[uint]bool // those that come back, with everything that is theirs
+	doors         []entrance
+}
+
+// entrance is what lets somebody in by itself, and would be open again.
+type entrance struct {
+	station uint
+	action  string // what it takes to open one
+	until   *time.Time
+}
+
+// doorTables are the things that let somebody in without an account.
+var doorTables = map[string]string{"streamers": "streamers", "sftp_users": "media", "computers": "webhooks", "deck_keys": "webhooks"}
+
+func whose(gone, edited, added []undoRow) (*touching, error) {
+	w := &touching{people: map[uint]bool{}, roles: map[uint]bool{}, moving: map[uint]bool{}, stations: map[uint]bool{}}
+	type about struct {
+		ID        uint       `json:"id"`
+		UserID    uint       `json:"user_id"`
+		RoleID    uint       `json:"role_id"`
+		StationID uint       `json:"station_id"`
+		IsActive  bool       `json:"is_active"`
+		EndsAt    *time.Time `json:"ends_at"`
+	}
+	for i, l := range [][]undoRow{gone, edited, added} {
+		for _, r := range l {
+			if doorTables[r.Tbl] == "" && !slices.Contains([]string{"users", "user_roles", "roles", "role_permissions", "stations"}, r.Tbl) {
+				continue
+			}
+			var old, set about
+			if err := errors.Join(readRow(r.Old, &old), readRow(r.New, &set)); err != nil {
+				return nil, err
+			}
+			x := old
+			if i == 2 {
+				x = set
+			}
+			switch r.Tbl {
+			case "users":
+				w.people[x.ID] = true
+			case "user_roles":
+				w.people[x.UserID] = w.people[x.UserID]
+			case "roles":
+				w.roles[x.ID] = true
+				w.moving[x.ID] = i != 1
+			case "role_permissions":
+				w.roles[x.RoleID] = w.roles[x.RoleID]
+			case "stations":
+				w.stations[x.ID] = i == 0
+			default:
+				if i == 0 || i == 1 && r.Tbl == "streamers" && (old.IsActive && !set.IsActive || !sameMoment(old.EndsAt, set.EndsAt)) {
+					w.doors = append(w.doors, entrance{x.StationID, doorTables[r.Tbl], x.EndsAt})
+				}
+			}
+		}
+	}
+	return w, nil
+}
+
+func readRow(b []byte, v any) error {
+	if len(b) == 0 {
+		return nil
+	}
+	return json.Unmarshal(b, v)
+}
+
+func sameMoment(a, b *time.Time) bool {
+	return a == nil && b == nil || a != nil && b != nil && a.Equal(*b)
+}
+
+type standing struct {
+	people map[uint]model.User
+	roles  map[uint]model.Role
+}
+
+func (w *touching) read(tx *gorm.DB) (*standing, error) {
+	s := &standing{people: map[uint]model.User{}, roles: map[uint]model.Role{}}
+	if len(w.people) > 0 {
+		var us []model.User
+		if err := tx.Omit("Panel").Preload("Roles.Permissions").Where("id IN ?", slices.Collect(maps.Keys(w.people))).Find(&us).Error; err != nil {
+			return nil, err
+		}
+		for _, u := range us {
+			s.people[u.ID] = u
+		}
+	}
+	if len(w.roles) > 0 {
+		var rs []model.Role
+		if err := tx.Preload("Permissions").Where("id IN ?", slices.Collect(maps.Keys(w.roles))).Find(&rs).Error; err != nil {
+			return nil, err
+		}
+		for _, r := range rs {
+			s.roles[r.ID] = r
+		}
+	}
+	return s, nil
+}
+
+// within tells whether somebody could do by hand what has just been put back: give those roles, for that time, and touch those
+// people and those roles. It is the rule of who edits them, see Covers. What comes back together with a role or with a station that
+// was deleted counts only for what it gives.
+func (w *touching) within(tx *gorm.DB, by *model.User, was, now *standing) bool {
+	if IsSuper(by.Lasts(nil)) {
+		return true
+	}
+	for id, own := range w.people {
+		x, y := was.people[id], now.people[id]
+		has := func(u *model.User, r model.Role, s model.Stay) bool {
+			return slices.ContainsFunc(u.Given, func(o model.Role) bool { return o.ID == r.ID }) && sameMoment(u.Access[r.ID].From, s.From) && sameMoment(u.Access[r.ID].Until, s.Until)
+		}
+		given := slices.DeleteFunc(slices.Clone(y.Given), func(r model.Role) bool { return has(&x, r, y.Access[r.ID]) })
+		taken := slices.DeleteFunc(slices.Clone(x.Given), func(r model.Role) bool { return has(&y, r, x.Access[r.ID]) })
+		if !CoversFor(by, given, y.Access) {
+			return false
+		}
+		if id == by.ID && len(given)+len(taken) == 0 { // their own name, their own email
+			continue
+		}
+		if (own || slices.ContainsFunc(append(given, taken...), func(r model.Role) bool { return !w.moving[r.ID] })) && !(CoversFor(by, x.Given, x.Access) && CoversFor(by, y.Given, y.Access)) {
+			return false
+		}
+	}
+	for id, own := range w.roles {
+		x, y := was.roles[id], now.roles[id]
+		giver := by
+		if until, held := RoleEnd(tx, id); held {
+			giver = by.Lasts(until)
+		}
+		in := func(l []model.RolePermission, p model.RolePermission) bool {
+			return slices.ContainsFunc(l, func(o model.RolePermission) bool { return o.ID == p.ID })
+		}
+		back := slices.DeleteFunc(slices.Clone(y.Permissions), func(p model.RolePermission) bool { return in(x.Permissions, p) })
+		if !own && !slices.ContainsFunc(back, func(p model.RolePermission) bool { return !w.stations[p.StationID] }) && !slices.ContainsFunc(x.Permissions, func(p model.RolePermission) bool { return !in(y.Permissions, p) }) {
+			if !Covers(giver, []model.Role{{Permissions: back}}) {
+				return false
+			}
+			continue
+		}
+		if !Covers(by, []model.Role{x}) || !Covers(giver, []model.Role{y}) {
+			return false
+		}
+	}
+	for _, d := range w.doors {
+		if len(by.Access) > 0 && !w.stations[d.station] && !CanStation(by.Lasts(d.until), d.station, d.action) { // who comes in for a time leaves none behind
+			return false
+		}
+	}
+	return true
+}
 
 // belongs are the tables whose rows need another one to be there first.
 var belongs = []string{"media_xrays", "media_details", "media_points", "playlist_media", "playlist_folders", "schedule_items", "user_roles", "role_permissions", "live_sessions", "pads", "beds", "jingles", "auditions", "given_shows", "episodes", "board_items"}
