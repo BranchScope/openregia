@@ -75,7 +75,8 @@ function useRoom(short: string) {
     setWaits((l) => (one ? l.filter((x) => x.id !== one) : []))
     if (!one) keep({ key: '', nick: '', mine: [] })
   }
-  return { said: q.data, error: q.error, me, waits, enter, write, drop }
+  // One that was let in while the line was down came with all the others.
+  return { said: q.data, error: q.error, me, waits: waits.filter((x) => !q.data?.lines.some((y) => y.id === x.id)), enter, write, drop }
 }
 
 /** The screens with room for the chat next to the player. */
