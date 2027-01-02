@@ -792,7 +792,57 @@
     "two_networks_need": "If this computer is on two networks, such as the Wi-Fi and a phone connected by cable, the show leaves by both, and when one drops nobody notices. It uses twice the data.",
     "two_networks_are_on": "Both networks are carrying your show: if one drops, nobody notices.",
     "only_one_network_works": "Only one network is carrying your show. The browser finds no second one that reaches the server: I keep trying.",
-    "looking_for_a_second_network": "I'm looking for a second network. Meanwhile the show leaves as usual."
+    "looking_for_a_second_network": "I'm looking for a second network. Meanwhile the show leaves as usual.",
+    "at_time_in_its_place_what": "{time}: {what} was on air in its place",
+    "at_time_silence_for_long": "{time}: silence on air for {long}",
+    "at_time_silence": "{time}: silence on air",
+    "at_time_the_audio_engine_stopped_for_long": "{time}: the audio engine stopped, and was back after {long}",
+    "at_time_the_audio_engine_stopped": "{time}: the audio engine stopped",
+    "at_time_somebody_disconnected_it": "{time}: somebody of the station disconnected it",
+    "at_time_it_was_cut_off_for_good": "{time}: it was cut off, and did not come back",
+    "at_time_openregia_started_again_for_long": "{time}: OpenRegia started again, and the show was away for {long}",
+    "at_time_it_was_cut_off_for_long": "{time}: it was cut off for {long}",
+    "n_messages": {
+      "one": "{n} message",
+      "other": "{n} messages"
+    },
+    "n_recorded": {
+      "one": "{n} recorded",
+      "other": "{n} recorded"
+    },
+    "n_calls": {
+      "one": "{n} call",
+      "other": "{n} calls"
+    },
+    "n_guests": {
+      "one": "{n} guest",
+      "other": "{n} guests"
+    },
+    "at_most_n_listening_at": "at most {n} listening, at {time}",
+    "nothing_broke": "Nothing broke.",
+    "what_went_on_air_and_who_wrote": "What went on air, and who wrote",
+    "guests_names": "Guests: {names}",
+    "two_lines_for_who_comes_next": "Two lines for who comes next",
+    "what_should_they_know": "What should they know?",
+    "add_two_lines": "Add two lines",
+    "add_two_lines_to_the_sheet_of_name": "Add two lines to the sheet of {name}",
+    "change_the_words_of_name": "Change the words of {name}",
+    "delete_the_sheet_of_name": "Delete the sheet of {name}",
+    "delete_this_sheet_question": "Delete this sheet?",
+    "your_last_show": "Your last show",
+    "from_who_was_here_before": "From who was here before you",
+    "the_log_of_the_shift": "The log of the shift",
+    "the_log_of_the_shift_help": "At the end of each live show a sheet is already written: what went on air, who wrote, what broke. Who hosted adds two lines, and who comes next finds it here and in the Studio.",
+    "write_a_sheet_for_each_show": "Write a sheet for each show",
+    "the_first_sheet_comes_with_the_next_show": "The first sheet comes at the end of the next live show.",
+    "how_long_they_are_kept": "How long they are kept",
+    "keep_them_for": "Keep them for",
+    "then_they_are_deleted": "Then they are deleted by themselves.",
+    "write_no_more_sheets": "Write no more sheets",
+    "mark_it_for_who_comes_next": "Mark it, for the sheet of the show",
+    "do_not_mark_it_any_more": "Take the mark off",
+    "the_recording_of_the_show_stays": "The recording of the show stays where it is.",
+    "older_ones": "Older ones"
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Sign-in canceled",
@@ -4455,7 +4505,9 @@
     "a_guest_of_that_show_did_not_agree_to_a_rerun": "A guest of that show did not agree to a rerun: choose another recording",
     "choose_the_track_of_the_message": "Choose the recording to play before",
     "write_the_words_and_choose_a_voice": "Write the words of the message and choose a voice",
-    "show_not_found": "This show isn't there any more"
+    "show_not_found": "This show isn't there any more",
+    "plan_b": "what goes on air without the host",
+    "shift_log": "log of the shift"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -4825,7 +4877,14 @@
     "number_an_episode": "Change the season and the number of an episode, on its recording and on what was published from it",
     "what_goes_on_air_without_the_host": "What goes on air without the host",
     "choose_what_goes_on_air_without_the_host": "Choose what goes on air without the host",
-    "stop_what_is_on_air_without_the_host": "Stop what is on air without the host"
+    "stop_what_is_on_air_without_the_host": "Stop what is on air without the host",
+    "the_sheets_of_the_last_shows": "The sheets of the last live shows",
+    "choose_for_how_long_the_sheets_are_kept": "Choose for how long the sheets are kept",
+    "the_sheet_of_a_show": "The sheet of a live show",
+    "write_two_lines_on_a_sheet": "Write two lines on a sheet",
+    "delete_the_sheet_of_a_show": "Delete the sheet of a live show",
+    "mark_a_message_for_who_comes_next": "Mark a message for who comes next",
+    "a_dj_writes_two_lines_on_their_sheet": "A DJ writes two lines on their sheet"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -8572,7 +8631,8 @@
     "as_usual": "As usual",
     "with_care": "With care",
     "hear_it_as_usual": "Hear it as usual",
-    "hear_it_with_care": "Hear it with care"
+    "hear_it_with_care": "Hear it with care",
+    "people_shift_logs": "Sheets of the live shows"
   },
   "smart_homes": {
     "smart_home": "Smart home",

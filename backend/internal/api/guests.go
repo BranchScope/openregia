@@ -608,8 +608,16 @@ func (r *rooms) present(x *room) {
 			ids = append(ids, g.said.ID)
 		}
 	}
-	if l := r.app.Engine(x.station).Live(); ids != nil && l != nil && l.StreamerID == x.dj && l.SessionID != 0 {
+	e := r.app.Engine(x.station)
+	l := e.Live()
+	if l == nil || l.StreamerID != x.dj || l.SessionID == 0 {
+		return
+	}
+	if ids != nil {
 		go r.app.WasThere(ids, l.SessionID)
+	}
+	for _, g := range x.guests {
+		go e.ShiftMeets(g.id, g.phone)
 	}
 }
 

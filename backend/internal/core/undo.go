@@ -160,6 +160,7 @@ var undoTables = map[string][]string{
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "support_plans": nil, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme", "panel"}, "webhooks": {"last_error", "last_sent"},
 	"seasons":     {"told"},
+	"shift_logs":  {"sessions", "ended_at", "tracks", "played", "messages", "voices", "calls", "guests", "troubles", "peak", "peak_at"},
 	"templates":   nil,
 	"year_pages":  nil,
 	"submissions": {"mailed_at", "size", "problem", "kind", "kbps", "rate", "bits", "length", "sum"},

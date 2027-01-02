@@ -792,7 +792,57 @@
     "two_networks_need": "Se questo computer è collegato a due reti, per esempio il Wi-Fi e un telefono attaccato con il cavo, la diretta esce da entrambe, e se una cade non se ne accorge nessuno. Consuma il doppio dei dati.",
     "two_networks_are_on": "Le due reti stanno portando tutte e due la tua diretta: se una cade, non se ne accorge nessuno.",
     "only_one_network_works": "La tua diretta passa da una rete sola. Il browser non ne trova una seconda che arrivi al server: continuo a provare.",
-    "looking_for_a_second_network": "Sto cercando una seconda rete. Intanto la diretta esce come sempre."
+    "looking_for_a_second_network": "Sto cercando una seconda rete. Intanto la diretta esce come sempre.",
+    "at_time_in_its_place_what": "{time}: al suo posto è andato in onda {what}",
+    "at_time_silence_for_long": "{time}: silenzio in onda per {long}",
+    "at_time_silence": "{time}: silenzio in onda",
+    "at_time_the_audio_engine_stopped_for_long": "{time}: il motore audio si è fermato, ed è tornato dopo {long}",
+    "at_time_the_audio_engine_stopped": "{time}: il motore audio si è fermato",
+    "at_time_somebody_disconnected_it": "{time}: qualcuno della radio l'ha scollegata",
+    "at_time_it_was_cut_off_for_good": "{time}: si è interrotta, e non è ripresa",
+    "at_time_openregia_started_again_for_long": "{time}: OpenRegia è ripartito, e la diretta è mancata per {long}",
+    "at_time_it_was_cut_off_for_long": "{time}: si è interrotta per {long}",
+    "n_messages": {
+      "one": "{n} messaggio",
+      "other": "{n} messaggi"
+    },
+    "n_recorded": {
+      "one": "{n} a voce",
+      "other": "{n} a voce"
+    },
+    "n_calls": {
+      "one": "{n} telefonata",
+      "other": "{n} telefonate"
+    },
+    "n_guests": {
+      "one": "{n} ospite",
+      "other": "{n} ospiti"
+    },
+    "at_most_n_listening_at": "al massimo {n} in ascolto, alle {time}",
+    "nothing_broke": "Non si è rotto niente.",
+    "what_went_on_air_and_who_wrote": "Cosa è andato in onda, e chi ha scritto",
+    "guests_names": "Ospiti: {names}",
+    "two_lines_for_who_comes_next": "Due righe per chi viene dopo",
+    "what_should_they_know": "Cosa devono sapere?",
+    "add_two_lines": "Aggiungi due righe",
+    "add_two_lines_to_the_sheet_of_name": "Aggiungi due righe alla scheda di {name}",
+    "change_the_words_of_name": "Cambia le parole di {name}",
+    "delete_the_sheet_of_name": "Elimina la scheda di {name}",
+    "delete_this_sheet_question": "Eliminare questa scheda?",
+    "your_last_show": "La tua ultima diretta",
+    "from_who_was_here_before": "Da chi c'era prima di te",
+    "the_log_of_the_shift": "Il diario del turno",
+    "the_log_of_the_shift_help": "Alla fine di ogni diretta c'è una scheda già scritta: cosa è andato in onda, chi ha scritto, cosa si è rotto. Chi conduceva aggiunge due righe, e chi viene dopo la trova qui e nello Studio.",
+    "write_a_sheet_for_each_show": "Scrivi una scheda per ogni diretta",
+    "the_first_sheet_comes_with_the_next_show": "La prima scheda arriva alla fine della prossima diretta.",
+    "how_long_they_are_kept": "Per quanto si tengono",
+    "keep_them_for": "Tienile per",
+    "then_they_are_deleted": "Poi si cancellano da sole.",
+    "write_no_more_sheets": "Non scrivere più schede",
+    "mark_it_for_who_comes_next": "Segnalo, per la scheda della diretta",
+    "do_not_mark_it_any_more": "Togli il segno",
+    "the_recording_of_the_show_stays": "La registrazione della diretta resta dov'è.",
+    "older_ones": "Più vecchie"
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Accesso annullato",
@@ -4455,7 +4505,9 @@
     "a_guest_of_that_show_did_not_agree_to_a_rerun": "Un ospite di quella puntata non ha detto sì alla replica: scegli un'altra registrazione",
     "choose_the_track_of_the_message": "Scegli la registrazione da mandare prima",
     "write_the_words_and_choose_a_voice": "Scrivi le parole del messaggio e scegli una voce",
-    "show_not_found": "Questo programma non c'è più"
+    "show_not_found": "Questo programma non c'è più",
+    "plan_b": "cosa va in onda senza chi conduce",
+    "shift_log": "diario del turno"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -4825,7 +4877,14 @@
     "number_an_episode": "Cambia la stagione e il numero di una puntata, sulla registrazione e su ciò che ne è stato pubblicato",
     "what_goes_on_air_without_the_host": "Cosa va in onda senza chi conduce",
     "choose_what_goes_on_air_without_the_host": "Scegliere cosa va in onda senza chi conduce",
-    "stop_what_is_on_air_without_the_host": "Fermare quello che è in onda senza chi conduce"
+    "stop_what_is_on_air_without_the_host": "Fermare quello che è in onda senza chi conduce",
+    "the_sheets_of_the_last_shows": "Le schede delle ultime dirette",
+    "choose_for_how_long_the_sheets_are_kept": "Scegliere per quanto si tengono le schede",
+    "the_sheet_of_a_show": "La scheda di una diretta",
+    "write_two_lines_on_a_sheet": "Scrivere due righe su una scheda",
+    "delete_the_sheet_of_a_show": "Eliminare la scheda di una diretta",
+    "mark_a_message_for_who_comes_next": "Segnare un messaggio per chi viene dopo",
+    "a_dj_writes_two_lines_on_their_sheet": "Un DJ scrive due righe sulla sua scheda"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -8572,7 +8631,8 @@
     "as_usual": "Come sempre",
     "with_care": "Con cura",
     "hear_it_as_usual": "Senti come legge al solito",
-    "hear_it_with_care": "Senti come legge con cura"
+    "hear_it_with_care": "Senti come legge con cura",
+    "people_shift_logs": "Schede delle dirette"
   },
   "smart_homes": {
     "smart_home": "Casa domotica",

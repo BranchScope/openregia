@@ -318,6 +318,7 @@ func (e *Engine) endPlan(r *model.PlanRun, how string) {
 	}
 	now := time.Now()
 	e.app.DB.Model(&model.PlanRun{}).Where("id = ?", r.ID).Updates(map[string]any{"ended_at": now, "how": how})
+	e.shiftPlan(r)
 	e.mu.Lock()
 	on := e.block == r.Block
 	r2 := e.app.DB.Where("station_id = ? AND block = ?", e.id, r.Block).Delete(&model.QueueItem{})

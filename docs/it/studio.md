@@ -182,3 +182,30 @@ Chiunque può entrare nella stazione legge la bacheca, ci scrive e spunta quello
 Mentre scegli una persona, la finestra dice come le arriva il messaggio. Se niente può raggiungerla, dice anche quello.
 
 Quello che è fatto resta in **Fatto** (si vedono gli ultimi 50) finché qualcuno non lo cancella. La nota su un brano o un episodio se ne va insieme a lui, e torna se annulli. È una bacheca, non un programma per gestire progetti: niente passaggi, niente file, niente commenti, e al massimo 500 cose aperte.
+
+## Il diario del turno
+
+_Dalla versione 1.20.0._ Alla fine di una diretta c'è una scheda già scritta, e chi viene dopo la legge prima di andare in onda. È spento: accendilo in **La bacheca della squadra**, con **Scrivi una scheda per ogni diretta**.
+
+Nella scheda c'è:
+
+- chi conduceva, in quale programma, da che ora a che ora
+- cosa è andato in onda: i brani di cui è arrivato il titolo a OpenRegia
+- quanti messaggi sono arrivati, e quanti a voce; quante telefonate e quanti ospiti sono entrati dallo studio
+- cosa si è rotto: la diretta interrotta e per quanto, il silenzio, il motore audio che si è fermato, cosa [è andato in onda al suo posto](#se-chi-conduce-non-cè)
+- quante persone erano in ascolto al massimo, e quando
+
+**Due righe per chi viene dopo** serve per le parole che nessuna macchina può scrivere: "il secondo microfono gracchia". Chi conduceva trova il pulsante in **Dirette > Studio** appena la diretta è finita. Un DJ senza account lo trova nella sua pagina, `tuo-dominio/radio/dj`, sotto **I miei turni**.
+
+Chi viene dopo trova l'ultima scheda nello Studio quando nessuno è in diretta, e nella pagina dei DJ. Tutte le schede sono in **La bacheca della squadra**.
+
+**I messaggi da tenere** hanno una stella: premila in **Dirette > Studio > Messaggi degli ascoltatori**, e il messaggio è nella scheda. Non è una copia: quando il messaggio viene eliminato, o finiscono i suoi 30 giorni, sparisce anche dalla scheda. Vale lo stesso per i nomi degli ospiti. Chi non può aprire lo Studio vede quanti messaggi c'erano, non cosa dicono.
+
+**Per quanto si tengono** lo decidi tu: 7, 30, 90 o 365 giorni, 30 se non scegli. Poi le schede si cancellano da sole. **Non scrivere più schede** spegne tutto: quello che era scritto non si vede più, e si cancella al massimo dopo 30 giorni. Se lo riaccendi prima, lo ritrovi.
+
+Cosa non può sapere:
+
+- una diretta più corta di un minuto non ha una scheda, e una che torna entro mezz'ora continua la stessa
+- senza i titoli dal programma di chi conduce, l'elenco dei brani è vuoto
+- il silenzio viene scritto solo se il suo avviso è acceso, in **Radio > Audio**
+- i programmi come BUTT chiudono il collegamento allo stesso modo quando la diretta è finita e quando si bloccano: risulta interrotta solo se la diretta torna

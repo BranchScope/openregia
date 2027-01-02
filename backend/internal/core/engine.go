@@ -40,6 +40,7 @@ type Engine struct {
 	seasons atomic.Pointer[[]model.Season] // the special periods: see season.go
 	breaks  atomic.Pointer[[]showBreak]    // the shows that are on a break: see breaks.go
 	planB   planDesk                       // what goes on air when a host is not there: see planb.go
+	shift   shiftDesk                      // the sheet of the show that is live: see shiftlog.go
 	zone    atomic.Pointer[time.Location]
 	refused atomic.Pointer[[]*regexp.Regexp] // players that may not listen
 
@@ -487,6 +488,7 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	again := e.want && !asleep
 	if again {
 		e.restarts++
+		go e.safely(func() { e.shiftTrouble(TroubleEngine, "", true) })
 		e.lastErr = i18n.Note("liquidsoap_stopped_on_its_own_after", "duration", up.Round(time.Second), "error", err)
 		slog.Error("liquidsoap ended", "station", e.id, "err", err)
 		if b := e.Station().Broadcast; !e.plain && e.restarts > 1 && up < 20*time.Second && b != withoutCode(b) {
@@ -516,6 +518,8 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	if e.want && e.cmd == nil {
 		if err := e.spawn(); err != nil {
 			slog.Error("restart failed", "station", e.id, "err", err)
+		} else {
+			go e.safely(func() { e.shiftTrouble(TroubleEngine, "", false) })
 		}
 	}
 }

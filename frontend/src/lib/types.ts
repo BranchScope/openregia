@@ -1244,6 +1244,7 @@ export interface StudioMessage {
   /** Its words are being written. */
   writing: boolean
   aired_at: string | null
+  marked: boolean
   is_read: boolean
   created_at: string
 }

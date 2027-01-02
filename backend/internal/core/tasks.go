@@ -108,6 +108,7 @@ func (a *App) runScheduler() {
 			a.tendBin()
 			a.tendChanges()
 			a.tidyPlans(time.Now())
+			a.tidyShiftLogs(time.Now())
 			a.tendLocal()
 			a.tendReaders()
 			a.tidyPosters()

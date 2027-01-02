@@ -5,6 +5,7 @@ import type { BoardItem } from '@/lib/board'
 import { t } from '@/lib/i18n'
 import { Button, Empty, Fold, Loading, Page, Panel } from '@/ui'
 import { BoardForm, BoardRow } from '@/ui/board'
+import { ShiftLog } from '@/ui/shift-log'
 
 /** The board of the team: what there is to do, what goes from a shift to the next, and what to remember. */
 export function BoardPage() {
@@ -62,6 +63,7 @@ export function BoardPage() {
               </ul>
             </Fold>
           )}
+          <ShiftLog />
         </div>
       )}
       {form && <BoardForm item={form.item} onClose={() => setForm(null)} />}

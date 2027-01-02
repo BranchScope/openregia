@@ -338,6 +338,7 @@ func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client
 	if !goesOn {
 		go e.alertLive(s.ID)
 	}
+	go e.safely(func() { e.shiftBegins(*sess) })
 	if ready != nil {
 		if err = ready(l); err != nil {
 			l.close()
@@ -436,6 +437,7 @@ loop:
 		go e.safely(func() { e.keepShow(sess, s) })
 		go e.safely(func() { e.showOver(sess) })
 	}
+	go e.safely(func() { e.shiftEnds(sess) })
 	e.logf("Live: %s %s", l.Name, reason)
 	e.app.Bus.Publish(e.id, "live", nil, false)
 	e.publish()

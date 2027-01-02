@@ -87,5 +87,5 @@ def studio(sec=4):
     asyncio.run(go())
 studio(); how=wait(lambda: db(f"SELECT ending FROM live_sessions WHERE station_id={sid} AND ended_at IS NOT NULL ORDER BY id DESC LIMIT 1")[0][0],10); check("who ends the show with the button was not cut off",how=="asked",how)
 print("== off again"); c.put(B,{"show":0,"plan":None},want=200); db("DELETE FROM plan_runs"); time.sleep(5); time.sleep(1); check("nothing starts",now() is None and not c.get(B)["last"])
-a=[x for x in c.get(S+"/activity?limit=20")["rows"] if x["class"]=="plan_b" and x.get("change")]; c.post(f"/api/changes/{a[0]['change']}/undo",{}); check("and Undo brings the choice back",c.status==200 and c.get(B)["plan"]["is_enabled"],(c.status,a[:2]))
+a=[x for x in c.get(S+"/activity?limit=20")["rows"] if "without the host" in x["class"] and x.get("change")]; c.post(f"/api/changes/{a[0]['change']}/undo",{}); check("and Undo brings the choice back",c.status==200 and c.get(B)["plan"]["is_enabled"],(c.status,a[:2]))
 clean(); db(f"DELETE FROM dj_chats WHERE chat_id=71"); c.put("/api/system/telegram",{"token":""}); c.put(S,{"enable_streamers":old["enable_streamers"],"broadcast":old["broadcast"]}); done()

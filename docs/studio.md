@@ -182,3 +182,30 @@ Everybody who can enter the station reads the board, writes on it and ticks what
 While you choose a person, the window says how the message reaches them. If nothing can reach them, it says that too.
 
 What is done stays under **Done** (the last 50 are shown) until somebody deletes it. A note on a track or an episode goes away with it, and comes back if you undo. It is a board, not a project manager: no steps, no files, no comments, and at most 500 open things.
+
+## The log of the shift
+
+_From version 1.20.0._ At the end of a live show a sheet is already written, and whoever comes next reads it before going on air. It is off: turn it on under **The team's board**, with **Write a sheet for each show**.
+
+On the sheet there is:
+
+- who hosted, in which show, from when to when
+- what went on air: the tracks whose title reached OpenRegia
+- how many messages arrived, and how many of them were recorded; how many calls and how many guests came in from the studio
+- what broke: the show cut off and for how long, silence, the audio engine that stopped, what [went on air in its place](#if-the-host-isnt-there)
+- how many people were listening at most, and when
+
+**Two lines for who comes next** is for the words that no machine can write: "the second microphone crackles". Who hosted finds the button in **Live shows > Studio** as soon as the show is over. A DJ without an account finds it in their page, `your-domain/station/dj`, under **My shifts**.
+
+Whoever comes next finds the last sheet in the Studio while nobody is live, and in the page of the DJs. All the sheets are under **The team's board**.
+
+**Messages worth keeping** have a star: press it in **Live shows > Studio > Messages from listeners**, and the message is on the sheet. It is not a copy: when the message is deleted, or its 30 days are over, it goes away from the sheet too. The same is true for the names of the guests. Who cannot open the Studio sees how many messages there were, not what they say.
+
+**How long they are kept** is up to you: 7, 30, 90 or 365 days, 30 if you do not choose. Then the sheets are deleted by themselves. **Write no more sheets** turns everything off: what was written is not shown any more, and is deleted after 30 days at most. If you turn it on again before, it is there.
+
+What it cannot know:
+
+- a show shorter than a minute has no sheet, and one that comes back within half an hour goes on with the same sheet
+- without titles from the program of who hosts, the list of the tracks is empty
+- silence is written only if its alarm is on, under **Station > Audio**
+- programs like BUTT close the connection in the same way when the show is over and when they crash: it is written as cut off only if the show comes back

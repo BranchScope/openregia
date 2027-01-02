@@ -143,7 +143,8 @@ type StudioMessage struct {
 	IPHash    string    `json:"-"`
 	CreatedAt time.Time `gorm:"index" json:"created_at"`
 
-	Length  float64    `json:"length"`  // seconds, when it is a recorded voice
-	Writing bool       `json:"writing"` // the server is writing down what it says
+	Length  float64    `json:"length"`                               // seconds, when it is a recorded voice
+	Writing bool       `json:"writing"`                              // the server is writing down what it says
+	Marked  bool       `gorm:"not null;default:false" json:"marked"` // for who comes next
 	AiredAt *time.Time `json:"aired_at"`
 }

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, Clapperboard, Disc3, ListPlus, MessageSquare, MessagesSquare, Mic, MonitorPlay, Pause, Play, Radio, Trash2, Unplug, Users, Video, X } from 'lucide-react'
+import { Bell, Clapperboard, Disc3, ListPlus, MessageSquare, MessagesSquare, Mic, MonitorPlay, Pause, Play, Radio, Star, Trash2, Unplug, Users, Video, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { t } from '@/lib/i18n'
@@ -20,6 +20,7 @@ import { PhoneDialog } from '@/ui/phone'
 import { Dedications, RequestsToApprove } from '@/ui/dedications'
 import { PlanNote } from '@/ui/plan-b'
 import { RundownPanel } from '@/ui/rundown'
+import { LastSheet, useSheets } from '@/ui/shift-log'
 import { VoiceDialog } from '@/ui/voice'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 import { StudioGoal } from './goals'
@@ -79,6 +80,7 @@ export function StudioPage() {
           )}
         />
         <div className="grid content-start gap-5">
+          <LastSheet />
           <Handover />
           <RundownPanel />
           <LiveChat />
@@ -307,6 +309,7 @@ export function Messages({ compact }: { compact?: boolean }) {
   useEffect(() => {
     if (q.data?.unread) void api.post(s.base + '/messages/read').then(() => qc.invalidateQueries({ queryKey: [s.id, 'messages'] }))
   }, [q.data?.unread]) // eslint-disable-line
+  const log = !!useSheets().data?.days
   const on = s.overview?.station.enable_messages
   return (
     <Panel title={t('messages_from_listeners')} flush>
@@ -323,6 +326,11 @@ export function Messages({ compact }: { compact?: boolean }) {
                 {m.length > 0 && <Spoken m={m} />}
                 {m.text && <p className="text-sm leading-relaxed break-words">{m.length > 0 ? t('quoted_text', { text: m.text }) : m.text}</p>}
               </div>
+              {log && (
+                <IconButton label={t(m.marked ? 'do_not_mark_it_any_more' : 'mark_it_for_who_comes_next')} aria-pressed={m.marked} onClick={() => void api.put(`${s.base}/messages/${m.id}/mark`, { marked: !m.marked }).then(() => qc.invalidateQueries({ queryKey: [s.id, 'messages'] }))}>
+                <Star className={cx('size-4', m.marked && 'fill-current text-amber')} />
+              </IconButton>
+              )}
               <IconButton label={t('delete_the_message')} onClick={() => void api.del(`${s.base}/messages/${m.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'messages'] }))}>
                 <Trash2 className="size-4" />
               </IconButton>

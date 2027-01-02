@@ -282,6 +282,7 @@ func (e *Engine) silence(on bool) {
 		return
 	}
 	e.app.Bus.Publish(e.id, "silence", map[string]any{"on": on}, false)
+	go e.safely(func() { e.shiftTrouble(TroubleSilence, "", on) })
 	if on {
 		e.logf("Silence on air for more than %.0f seconds", secs)
 		e.app.Fire(e.id, "silence", nil)

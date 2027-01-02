@@ -102,6 +102,7 @@ var people = []Personal{
 	{Table: "dj_chats", What: i18n.Key("people_telegram"), Told: "team", Like: byDJ, Show: []string{"created_at", "chat_id"}},
 	{Table: "shifts", What: i18n.Key("people_shifts"), Told: "team", Words: []string{"note"}, Like: byDJ, Show: []string{"start", "until"}, Page: "djs"},
 	{Table: "board_items", What: i18n.Key("people_board"), Told: "team", Find: []string{"by_name", "done_by"}, Words: []string{"text"}, Show: []string{"created_at"}, Ask: i18n.Key("people_ask_team")},
+	{Table: "shift_logs", What: i18n.Key("people_shift_logs"), Told: "team", Find: []string{"host", "noted_by"}, Words: []string{"notes"}, Like: byDJ, Show: []string{"started_at", "ended_at"}, Set: "host = '', noted_by = '', notes = ''"},
 	{Table: "news_items", What: i18n.Key("people_news"), Told: "team", Find: []string{"by_name"}, Words: []string{"text"}, Show: []string{"created_at"}, Set: "by_name = ''", Page: "newsroom"},
 	{Table: "newscasts", What: i18n.Key("people_news"), Told: "team", Apart: i18n.Key("people_apart_voices")},
 	{Table: "practices", What: i18n.Key("people_practice"), Told: "team", Find: []string{"name", "note_by"}, Words: []string{"note"}, Show: []string{"created_at", "length"}},
