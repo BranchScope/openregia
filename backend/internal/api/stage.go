@@ -99,16 +99,12 @@ func (s *Server) stage(c *Ctx) error {
 	var seen int64
 	var last video.Song
 	// Also when there are none: a device that comes back, after its screen was off, may still be showing one that is over.
-	shown, goal, now := e.Comment(), e.GoalBar(time.Now()), e.Poll()
-	if !write("comment", shown) || !write("goal", goal) || !write("poll", now) {
+	shown, goal, match, now := e.Comment(), e.GoalBar(time.Now()), e.MatchBar(time.Now()), e.Poll()
+	if !write("comment", shown) || !write("goal", goal) || !write("match", match) || !write("poll", now) {
 		return nil
 	}
 	b, _ := json.Marshal(now)
 	poll := string(b)
-	var shown *video.Comment
-	var poll string
-	var goal *video.Goal
-	var match *video.Match
 	var filming *video.Camera
 	var known *model.Station
 	look := ""
