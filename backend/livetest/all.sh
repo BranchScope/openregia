@@ -203,7 +203,7 @@ export L=''; N=openregia-ci
 for t in "${solo[@]}"; do ahead "$t"; done
 bad=0
 for t in $(sort -u $R/again); do # once more, with the computer all for itself
-  [ "$LANES" = 1 ] && { bad=1; continue; } # it already had it, both times
+  [[ "$LANES" = 1 || $alone == *" $t "* ]] && { bad=1; continue; } # it already had it, both times
   calm; fresh; cp "$R/$t.log" "$R/$t.first.log"
   if run "$t"; then echo "$t failed among the others, passed alone:"; grep FAIL "$R/$t.first.log" | cut -c1-300 | head -3
   else bad=1; echo "######## $t FAILED TWICE"; grep 'FAIL\|Traceback' -A3 "$R/$t.log" | cut -c1-400 | head -20; [ -s "$R/$t.log" ] || echo "no output"; fi
