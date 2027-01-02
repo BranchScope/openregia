@@ -2,6 +2,15 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.16.1
+
+**If the database stops, the music goes on**
+
+- 🗄️ OpenRegia keeps [the next hour of each station](docs/upkeep.md#when-the-database-stops) in memory. If the database stops, freezes or starts again, your listeners notice nothing. Before, the music stopped for about ten seconds, and after ten minutes the emergency playlist was empty
+- 🕰️ The tracks, the listeners and the live shows of those minutes are in the history and in the statistics as soon as the database is back, each at its own time. Before, they were lost
+- 🎙️ A DJ can go live in the meantime with the program they always use, and the show is recorded
+- 💬 The public page goes on showing what is on air. Who asks for a track, votes or signs in reads that the database does not answer, and to try again in a moment
+
 ## 1.16.0
 
 **The station that grows: who supports it, who pays for it, and who really listens**
