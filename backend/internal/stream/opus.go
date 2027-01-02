@@ -40,8 +40,9 @@ type Said struct {
 func (s Said) Packet() []byte { return s.Page[27+int(s.Page[26]):] }
 
 const (
-	opusRate    = 48000
-	opusKbps    = 510              // the most a packet of 20 milliseconds can hold, and every one is filled
+	opusRate = 48000
+	// OpusKbps is the most a packet of 20 milliseconds can hold, and every one is filled.
+	OpusKbps    = 510
 	opusReserve = 2                // seconds that whoever arrives receives at once
 	opusPages   = opusReserve * 50 // one packet per page
 	opusRest    = 10 * time.Second
@@ -54,7 +55,7 @@ const (
 const OpusFilter = "aresample=filter_size=64:cutoff=0.98"
 
 // OpusArgs are the settings of the encoder for the calls.
-func OpusArgs() []string { return opusArgs(opusKbps) }
+func OpusArgs() []string { return opusArgs(OpusKbps) }
 
 func opusArgs(kbps int) []string {
 	return []string{"-c:a", "libopus", "-b:a", strconv.Itoa(kbps) + "k", "-vbr", "off", "-application", "audio", "-frame_duration", "20", "-compression_level", "10", "-ar", strconv.Itoa(opusRate), "-ac", "2"}

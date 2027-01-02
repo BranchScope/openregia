@@ -58,16 +58,36 @@ Se vuoi che tutti portino la stazione dove preferiscono, accendi **Chiunque può
 
 ## Quanto costa al server
 
-I bot prendono il suono della stazione [prima che un indirizzo lo comprima](sound.md). OpenRegia lo comprime una volta per tutte le chiamate, al massimo che il formato permette. Su Telegram parte in stereo a 510 kbit/s, il massimo che le chiamate permettono. Il bot lo inoltra così com'è. Con il video acceso, anche l'immagine e il suo suono vengono inoltrati così come sono. Su Discord la qualità la decide il server, e il bot adatta il suono: fino a 96 kbit/s, o 384 con il livello di potenziamento più alto. Ogni chiamata usa circa la banda di un ascoltatore. Con il video acceso il server deve anche disegnarlo: vedi la [diretta video](live-video.md#cosa-serve-al-server).
+I bot prendono il suono della stazione [prima che un indirizzo lo comprima](sound.md). OpenRegia lo comprime una volta per tutte le chiamate, al massimo che il formato permette. Per ogni chiamata di Telegram il bot lo comprime di nuovo alla [qualità che scegli](#il-suono-di-una-chiamata-telegram), e questo prende circa l'1% di un core, a qualsiasi qualità. L'immagine del video viene inoltrata così com'è. Su Discord la qualità la decide il server, e il bot adatta il suono: fino a 96 kbit/s, o 384 con il livello di potenziamento più alto. Ogni chiamata usa circa la banda di un ascoltatore. Con il video acceso il server deve anche disegnarlo: vedi la [diretta video](live-video.md#cosa-serve-al-server).
 
 Un [server di riserva](standby-server.md) non accende l'account Telegram quando subentra: lo stesso account collegato da due posti viene disconnesso da Telegram.
+
+## Il suono di una chiamata Telegram
+
+_Dalla versione 1.20.1._ Ogni chiamata ha il suo **Suono**, accanto alla qualità del video. Qualsiasi suono va con qualsiasi video, e cambiarlo non fa uscire l'account dalla chiamata.
+
+| Suono | Cosa parte | Quando |
+|---|---|---|
+| **Migliore** | 510 kbit/s, stereo | Quello di sempre: il massimo che una chiamata può portare |
+| **Bilanciato** | 256 kbit/s, stereo | La metà dei dati. Nelle nostre misure, quello che manca resta sotto ciò che un orecchio può notare |
+| **Leggero** | 128 kbit/s, destra e sinistra insieme | Per le connessioni deboli. La musica piena e i piatti perdono qualcosa |
+
+Fino alla 1.20.0 una chiamata perdeva pezzetti di suono quando il processore del server era occupato, per esempio durante un lungo caricamento. Ora arrivano un po' in ritardo, e le app di Telegram lo recuperano.
+
+**Una chiamata non suona come la tua radio, e più kbit/s non cambiano la cosa.** Quello che parte è quasi uguale all'originale. Il resto succede nell'app di chi ascolta:
+
+- Per quanto si legge nel loro codice, le app di Telegram suonano una chiamata in un canale solo: senti destra e sinistra insieme. Non l'abbiamo provato su ogni dispositivo.
+- Quando la connessione è irregolare, l'app accelera o rallenta la musica per un istante per stare al passo. Un video pesante lo fa succedere più spesso sulle connessioni sotto gli 8 Mbit/s circa: lì scegli una qualità più bassa per il **video**.
+- I telefoni trattano una chiamata come una voce, e alcuni ne cambiano il suono.
+
+Chi vuole ascoltare bene apre la pagina della stazione.
 
 ## Durante un aggiornamento
 
 _Dalla versione 1.15.0._ **Le chiamate vanno avanti mentre OpenRegia si aggiorna o si riavvia, e anche se si blocca.** Il bot e l'account restano dentro, e il suono non si ferma. Il video per il tempo di un aggiornamento viene preparato prima, quindi va avanti anche lui. Dopo un blocco, o se durante l'aggiornamento c'è qualcuno in diretta, l'ultima immagine resta ferma per qualche secondo, poi il video riprende dal punto in cui è la stazione.
 
 - Un comando scritto in quei secondi non riceve risposta: riscrivilo un attimo dopo.
-- Cambiare il volume di una chiamata, o accendere e spegnere il suo video, non la fa più uscire e rientrare.
+- Cambiare il volume o il suono di una chiamata, o accendere e spegnere il suo video, non la fa più uscire e rientrare.
 - I bot vengono sostituiti solo quando cambia qualcosa nel loro programma, e succede di rado. Quella volta le chiamate escono e rientrano da sole, una volta. Succede anche quando passi da una versione precedente alla 1.15.0.
 - `./openregia.sh restart` lascia stare i bot. Per farli ripartire usa `bots off` e poi `bots on`.
 

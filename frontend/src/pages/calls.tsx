@@ -13,6 +13,11 @@ import { Frames } from '@/ui/frames'
 
 type Kind = BotAccount['kind']
 const NAMES: Record<Kind, string> = { telegram: 'Telegram', discord: 'Discord' }
+const SOUNDS = {
+  best: { kbps: 510, name: () => t('best_for_a_call'), help: () => t('the_most_a_call_can_carry') },
+  balanced: { kbps: 256, name: () => t('balanced_for_a_call'), help: () => t('half_the_data_and_what_is_missing_cannot_be_heard') },
+  light: { kbps: 128, name: () => t('light_for_a_call'), help: () => t('left_and_right_together_for_weak_connections') },
+}
 const out = (href: string) => (x: string) => (
   <a className="font-semibold underline" href={href} target="_blank" rel="noreferrer">
     {x}
@@ -64,7 +69,7 @@ function Service({ kind, b, calls, again, running }: { kind: Kind; b?: BotAccoun
         (b ? (
           <>
             {!missing && (
-              <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({ account_id: b.id, video: false, quality: '1080', volume: 100, is_enabled: true })}>
+              <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({ account_id: b.id, video: false, quality: '1080', sound: 'best', volume: 100, is_enabled: true })}>
                 {t('add_a_call')}
               </Button>
             )}
@@ -314,6 +319,15 @@ function CallForm({ c, b, onClose, again }: { c: Partial<BotCall>; b: BotAccount
               </Select>
             </Field>
           )}
+          <Field label={t('sound')} help={`${SOUNDS[f.sound || 'best'].help()} ${t('telegram_decides_how_its_app_plays_it')}`}>
+            <Select value={f.sound || 'best'} onChange={(e) => setF({ ...f, sound: e.target.value as BotCall['sound'] })}>
+              {(Object.keys(SOUNDS) as (keyof typeof SOUNDS)[]).map((k) => (
+                <option key={k} value={k}>
+                  {SOUNDS[k].name()}, {SOUNDS[k].kbps} kbit/s
+                </option>
+              ))}
+            </Select>
+          </Field>
           {f.video && <Frames value={f.frames} onChange={(frames) => setF({ ...f, frames })} />}
           {f.video && Number(f.quality) > 1080 && <p className="text-note text-muted">{t('this_quality_wants_a_strong_processor')}</p>}
         </>

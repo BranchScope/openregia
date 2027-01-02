@@ -521,6 +521,7 @@ export interface BotCall {
   video: boolean
   quality: string
   frames?: string
+  sound: '' | 'best' | 'balanced' | 'light' // nothing is best
   volume: number
   is_enabled: boolean
   asked: boolean

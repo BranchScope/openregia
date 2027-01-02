@@ -10935,6 +10935,13 @@
     "less_movement": "Less movement",
     "less_movement_help": "Nothing slides, flashes or turns.",
     "as_it_was_before": "As it was before",
-    "this_browser_remembers_it": "This browser remembers it, and so does your account if you sign in to the control panel."
+    "this_browser_remembers_it": "This browser remembers it, and so does your account if you sign in to the control panel.",
+    "best_for_a_call": "Best",
+    "balanced_for_a_call": "Balanced",
+    "light_for_a_call": "Light",
+    "the_most_a_call_can_carry": "The most that a call can carry, with any quality of the video.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "Half the data. In our measures, what is missing stays below what an ear can notice.",
+    "left_and_right_together_for_weak_connections": "For weak connections: left and right become one, and dense music loses a little.",
+    "telegram_decides_how_its_app_plays_it": "How it sounds also depends on the Telegram app of whoever listens: the best way to listen to the radio is still its own page."
   }
 }

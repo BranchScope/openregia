@@ -10935,6 +10935,13 @@
     "less_movement": "Meno movimento",
     "less_movement_help": "Niente scorre, lampeggia o gira.",
     "as_it_was_before": "Com’era prima",
-    "this_browser_remembers_it": "Lo ricorda questo browser, e anche il tuo account se accedi al gestionale."
+    "this_browser_remembers_it": "Lo ricorda questo browser, e anche il tuo account se accedi al gestionale.",
+    "best_for_a_call": "Migliore",
+    "balanced_for_a_call": "Bilanciato",
+    "light_for_a_call": "Leggero",
+    "the_most_a_call_can_carry": "Il massimo che una chiamata può portare, con qualsiasi qualità del video.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "La metà dei dati. Nelle nostre misure, quello che manca resta sotto ciò che un orecchio può notare.",
+    "left_and_right_together_for_weak_connections": "Per le connessioni deboli: destra e sinistra diventano una cosa sola, e la musica piena perde qualcosa.",
+    "telegram_decides_how_its_app_plays_it": "Come suona dipende anche dall'app di Telegram di chi ascolta: il modo migliore di ascoltare la radio resta la sua pagina."
   }
 }
