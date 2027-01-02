@@ -200,6 +200,14 @@ func wearPlaylist(p *model.Playlist, l []model.Season) {
 	}
 }
 
+// spent are the playlists of serials and of shows in pieces that have nothing to play now. They are turned off and have no times:
+// a period that keeps them on air would send them at any hour, until it ends.
+func (e *Engine) spent() (ids []uint) {
+	e.app.DB.Raw(`SELECT playlist_id FROM serials WHERE station_id = ? AND playlist_id IS NOT NULL AND (NOT is_on OR state <> 'ready')
+		UNION SELECT playlist_id FROM prepared_shows WHERE station_id = ? AND playlist_id IS NOT NULL AND (air_at IS NULL OR media_id IS NULL)`, e.id, e.id).Scan(&ids)
+	return
+}
+
 // onDates tells whether a playlist is only for single days somebody chose, as a show recorded in pieces is: that is not the usual music.
 func onDates(p *model.Playlist) bool {
 	return len(p.Schedule) > 0 && !slices.ContainsFunc(p.Schedule, func(t model.ScheduleItem) bool { return t.StartDate == "" || t.StartDate != t.EndDate })
@@ -508,9 +516,13 @@ func (e *Engine) markPlaylists(now time.Time) {
 	if e.app.DB.Preload("Schedule").Select("id", "is_enabled", "is_jingle", "season_on").Where("station_id = ?", e.id).Find(&pls).Error != nil {
 		return
 	}
+	spent := e.spent()
 	for _, p := range pls {
 		var on *bool
-		if wearPlaylist(p, e.Seasons()); p.Worn != nil {
+		if p.IsEnabled || !slices.Contains(spent, p.ID) {
+			wearPlaylist(p, e.Seasons())
+		}
+		if p.Worn != nil {
 			if l := p.Worn.At(now); l.By >= 0 {
 				on = &l.On
 			}

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"math"
 	"testing"
 	"time"
@@ -142,5 +143,64 @@ func TestDBSerialDatesDuringASeason(t *testing.T) {
 		if next == nil || last == nil || !next.Equal(c.next) || !last.Equal(c.last) {
 			t.Errorf("%s: %v – %v, want %v – %v", c.why, next, last, c.next, c.last)
 		}
+	}
+}
+
+// A period keeps a serial and a show in pieces on air. Once they have nothing more to play they are over, also for the period: without
+// their times they would play at any hour, until it ends.
+func TestDBNothingPlaysForeverInASeason(t *testing.T) {
+	a, e := trial(t)
+	a.DB.Where("station_id = ?", e.id).Delete(&model.Playlist{})
+	ms := e.music(t, 2, 1500)
+	now := time.Now()
+	day := now.In(e.Loc()).AddDate(0, 0, 1).Format(time.DateOnly)
+	list := func(name string, m model.Media, end string) *model.Playlist {
+		p := &model.Playlist{StationID: e.id, Name: name, IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderSequential, Weight: 25, Interrupt: true, Schedule: []model.ScheduleItem{{StartTime: 2100, EndTime: 2130, StartDate: day, EndDate: end, LoopOnce: true}}}
+		if err := a.DB.Create(p).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := a.DB.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: m.ID, Position: 1, Pending: true}).Error; err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	novel, pieces := list("The novel", ms[0], ""), list("In pieces", ms[1], day)
+	s := &model.Serial{StationID: e.id, Title: "The novel", PlaylistID: &novel.ID, FileID: &ms[0].ID, Time: 2100, Begins: day, Days: []int{}, IsOn: true, State: "ready", Parts: make([]model.SerialPart, 3)}
+	at := now.AddDate(0, 0, 1)
+	p := &model.PreparedShow{StationID: e.id, Title: "In pieces", PlaylistID: &pieces.ID, MediaID: &ms[1].ID, AirAt: &at}
+	for _, x := range []any{s, p} {
+		if err := a.DB.Create(x).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	on := func(id uint) model.SeasonPlaylist { return model.SeasonPlaylist{PlaylistID: id, On: true} }
+	l := []model.Season{{ID: 1, Quiet: true, From: now.Add(-time.Hour), To: now.AddDate(0, 0, 20), Playlists: []model.SeasonPlaylist{on(novel.ID), on(pieces.ID)}}}
+	e.seasons.Store(&l)
+	known := func() (n int) {
+		pls, err := e.readPlaylists()
+		if err != nil {
+			t.Fatal(err)
+		}
+		pl := e.planner(pls, nil)
+		pl.turn(now)
+		for _, k := range pl.next(now) {
+			t.Errorf("%q plays at an hour that is not its own", k.Playlist.Name)
+		}
+		return len(pls)
+	}
+	if n := known(); n != 2 {
+		t.Errorf("the AutoDJ knows %d of the two that are to come", n)
+	}
+	s.Next, s.IsOn, p.AirAt = 3, false, nil // the last part has been heard, and the show was taken off
+	a.DB.Model(s).Select("Next", "IsOn").Updates(s)
+	a.DB.Model(p).Select("AirAt").Updates(p)
+	if err := errors.Join(a.airSerial(s), a.AirShow(p)); err != nil {
+		t.Fatal(err)
+	}
+	known()
+	e.markPlaylists(now)
+	var n int64
+	if a.DB.Model(&model.Playlist{}).Where("station_id = ? AND season_on", e.id).Count(&n); n > 0 {
+		t.Errorf("%d of them still count as on air", n)
 	}
 }
