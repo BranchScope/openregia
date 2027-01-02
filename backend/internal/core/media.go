@@ -452,7 +452,7 @@ func (a *App) analyzeMedia(id uint) {
 func (a *App) relinkFolders(storageID uint, tracks []model.Media) {
 	var fs []model.PlaylistFolder
 	a.DB.Raw(`SELECT f.* FROM playlist_folders f JOIN playlists p ON p.id = f.playlist_id JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = ? ORDER BY f.id`, storageID).Scan(&fs)
-	belongs := func(path, folder string) bool { return storage.Under(path, folder) && (folder != "" || !IsVoice(path)) }
+	belongs := func(path, folder string) bool { return storage.Under(path, folder) && (folder != "" || !IsApart(path)) }
 	for part := range slices.Chunk(tracks, 1000) {
 		ids, paths := make([]uint, len(part)), make(map[uint]string, len(part))
 		for i, m := range part {
@@ -492,6 +492,9 @@ const VoiceDir = "Voice clips"
 func IsVoice(p string) bool {
 	return strings.HasPrefix(p, VoiceDir+"/") || strings.HasPrefix(p, "Voci/") // folder used by version 1.0
 }
+
+// IsApart tells the files that a playlist of all the music leaves out: the clips of the studio and the shows recorded in pieces.
+func IsApart(p string) bool { return IsVoice(p) || strings.HasPrefix(p, PreparedDir+"/") }
 
 // dropJingles takes out of the "all the music" playlists (linked to the root of the storage)
 // whatever is a jingle in the same station: otherwise it would also play as a track.
@@ -549,7 +552,7 @@ func (a *App) SyncFolder(storageID, playlist uint, dir string) int64 {
 	a.DB.Select("id", "path").Where("storage_id = ?", storageID).Order("path").Find(&ms)
 	var ids []uint
 	for _, m := range ms {
-		if storage.Under(m.Path, dir) && !(dir == "" && IsVoice(m.Path)) {
+		if storage.Under(m.Path, dir) && !(dir == "" && IsApart(m.Path)) {
 			ids = append(ids, m.ID)
 		}
 	}
