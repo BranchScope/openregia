@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -72,6 +73,7 @@ type lineState struct {
 	Station uint      `json:"station"`
 	First   time.Time `json:"first,omitzero"` // when the show began: the recording has everything from here
 	DJ      uint      `json:"dj"`
+	Last    time.Time `json:"last,omitzero"` // when its last sound arrived
 	Session uint      `json:"session"`
 	Have    int64     `json:"have"` // pieces, in order
 	Parts   int       `json:"parts"`
@@ -203,6 +205,9 @@ func (l *Line) Take(conn int, n int64, begins bool, b []byte) (have int64, again
 	}
 	if l.now.First.IsZero() {
 		l.now.First = time.Now()
+	}
+	if !l.ended || l.now.Last.IsZero() { // what was missing may arrive much later
+		l.now.Last = time.Now()
 	}
 	if begins || l.now.Parts == 0 {
 		if l.part != nil {
@@ -459,6 +464,9 @@ func (l *Line) Air(ready func(*Live)) error {
 			return nil
 		}
 		if l.e.comes(); l.e.leaving() { // the browser goes on with the next OpenRegia, and nothing must tell it that the show is over
+			return nil
+		}
+		if l.over() { // meanwhile the page was opened again, and the show is the one of the new one
 			return nil
 		}
 		live, err := l.air(ready)
@@ -738,8 +746,8 @@ func (l *Line) finish() error {
 // reserve was not there yet. What was said has arrived, and is worth a recording.
 func (l *Line) missed(s *model.LiveSession) error {
 	l.mu.Lock()
-	seen := l.seen
-	*s = model.LiveSession{StationID: l.e.id, StreamerID: l.dj.ID, StartedAt: l.now.First, EndedAt: &seen, Client: i18n.Note("browser_studio"), Ending: EndClosed}
+	end := cmp.Or(l.now.Last, l.seen) // it may come from a version that did not write it
+	*s = model.LiveSession{StationID: l.e.id, StreamerID: l.dj.ID, StartedAt: l.now.First, EndedAt: &end, Client: i18n.Note("browser_studio"), Ending: EndClosed}
 	if l.now.Total > 0 {
 		s.Ending = EndAsked
 	}

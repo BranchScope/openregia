@@ -48,12 +48,13 @@ func TestLineCutBeforeItWasOnAir(t *testing.T) {
 	first := begin(id, 8).now.First
 	again(id)
 	l := begin(id, 8)
-	left := time.Now().Add(-lineForgets - time.Second).Truncate(time.Microsecond)
+	left := time.Now().Add(-time.Hour).Truncate(time.Microsecond)
 	l.mu.Lock()
-	l.now.First = l.now.First.Add(-time.Hour)
-	l.seen = left
+	l.now.First, l.now.Last = l.now.First.Add(-2*time.Hour), left
+	l.seen = left.Add(30 * time.Minute) // they came back, and said nothing else
+	l.ended = true
 	l.mu.Unlock()
-	if s := show(); s.StreamerID != dj.ID || s.StartedAt.Sub(first.Add(-time.Hour)).Abs() > time.Millisecond || !s.EndedAt.Equal(left) || s.Ending != EndClosed {
+	if s := show(); s.StreamerID != dj.ID || s.StartedAt.Sub(first.Add(-2*time.Hour)).Abs() > time.Millisecond || !s.EndedAt.Equal(left) || s.Ending != EndClosed {
 		t.Errorf("%+v, it began at %s", s, first)
 	}
 	a.DB.Where("true").Delete(&model.LiveSession{})
@@ -140,5 +141,41 @@ func TestShowWhileOpenRegiaLeaves(t *testing.T) {
 	case err := <-over:
 		t.Error("it had an answer: ", err)
 	case <-time.After(200 * time.Millisecond):
+	}
+}
+
+// The page is opened again while the station starts: only the show of the new one goes on air.
+func TestPageOpenedAgainWhileTheStationStarts(t *testing.T) {
+	a, e := trial(t)
+	dj := e.host(t)
+	e.harbor(t, nil)
+	e.on.Store(false)
+	e.again.Store(true)
+	old, err := e.Line(dj, strings.Repeat("d", 24), 1, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.mu.Lock()
+	old.sound = make([]byte, old.bytes(4))
+	old.mu.Unlock()
+	over := make(chan error, 1)
+	go func() { over <- old.Air(func(*Live) { t.Error("the show of the page that was closed is on air") }) }()
+	time.Sleep(300 * time.Millisecond)
+	if _, err := e.Line(dj, strings.Repeat("e", 24), 1, false); err != nil {
+		t.Fatal(err)
+	}
+	e.on.Store(true)
+	e.again.Store(false)
+	select {
+	case err := <-over:
+		if err != nil {
+			t.Error(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("it is still there")
+	}
+	var n int64
+	if a.DB.Model(&model.LiveSession{}).Count(&n); n != 0 {
+		t.Error("it is in the list")
 	}
 }
