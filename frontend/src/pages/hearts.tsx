@@ -7,6 +7,7 @@ import { dec } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { useStation } from '@/lib/station'
 import { Art, Button, Empty, ErrorBox, Field, FormDialog, Input, LinkButton, Loading, Notice, NumberInput, Panel, Segmented, Switch, btn, cx } from '@/ui'
+import { TrackLink } from '@/ui/track-link'
 import type { Period } from '@/ui/period'
 
 interface Loved {
@@ -79,7 +80,7 @@ export function HeartsView({ p }: { p: Period }) {
                 <li key={x.song_id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 border-t border-line/60 px-4 py-2.5 sm:px-5 lg:grid-cols-[3rem_minmax(0,1fr)_9rem_9rem_8rem]">
                   <Art src={x.art} className="size-12 rounded-ctl" />
                   <span className="grid min-w-0 gap-1">
-                    <span className="truncate leading-snug font-semibold">{x.title || t('untitled')}</span>
+                    <span className="truncate leading-snug font-semibold"><TrackLink of={x.song_id}>{x.title || t('untitled')}</TrackLink></span>
                     <span className="truncate text-note leading-snug text-muted">{x.artist || t('unknown_artist')}</span>
                     {by !== 'few' && (
                       <span className="mt-0.5 h-1.5 rounded-r-[4px] bg-sunken">

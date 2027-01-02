@@ -9,6 +9,7 @@ import { DAYS, country, date, dateTime, dayShort, dec, hour, int, isoDay, songLa
 import { useStation } from '@/lib/station'
 import type { Elsewhere } from '@/lib/types'
 import { Art, Dialog, Empty, ErrorBox, Loading, Notice, Page, Panel, Segmented, Select, Table, Tabs, btn, cx } from '@/ui'
+import { TrackLink } from '@/ui/track-link'
 import { AreaChart, BarList, ChartPanel, Columns, Dumbbell, Heatmap, Spark, SplitBar, StackChart } from '@/ui/charts'
 import type { Layer } from '@/ui/charts'
 import { usePeriod } from '@/ui/period'
@@ -589,6 +590,11 @@ function SongDialog({ p, song, playlist, source, onClose }: { p: Period; song: S
                 plays: plural(song.plays, 'n_plays'),
                 average: dec(song.seconds / Math.max(song.air, 1)),
               })}
+            </p>
+            <p className="text-sm">
+              <TrackLink of={song.song_id} className="font-semibold underline">
+                {t('everything_about_this_track')}
+              </TrackLink>
             </p>
           </div>
         </div>

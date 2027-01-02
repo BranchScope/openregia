@@ -8,6 +8,7 @@ import { useStation } from '@/lib/station'
 import type { ChartConfig, ChartRow, Station } from '@/lib/types'
 import { Move } from '@/public/chart'
 import { Art, Button, Empty, ErrorBox, Field, FormDialog, Input, Loading, Notice, NumberInput, Page, Panel, Segmented, Select, Switch, Table, confirm, useAction, useForm } from '@/ui'
+import { TrackLink } from '@/ui/track-link'
 import { VoicePick, firstVoice, useVoices } from '@/ui/voice-pick'
 
 interface Week {
@@ -97,7 +98,9 @@ export function ChartPage() {
                   <div className="flex items-center gap-3">
                     <Art src={r.art} className="size-10 rounded-ctl" />
                     <div className="min-w-0">
-                      <p className="font-semibold">{r.title}</p>
+                      <p className="font-semibold">
+                        <TrackLink of={r.song_id}>{r.title}</TrackLink>
+                      </p>
                       <p className="text-note text-muted">{r.artist}</p>
                       <p className="num text-note text-muted md:hidden">
                         <Move r={r} /> {t('votes')} {r.votes}, {t('requests_header')} {r.requests}, {t('plays')} {r.plays}

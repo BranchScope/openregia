@@ -97,6 +97,21 @@ Da sapere:
 - Conta chi ascolta i tuoi flussi, non chi segue da YouTube o dalle altre piattaforme.
 - Se il server è spento non può scrivere: per quello c'è [un occhio da fuori](notifications.md#un-occhio-da-fuori).
 
+## Tutto su un brano
+
+_Dalla versione 1.18.0._ Ogni brano ha una pagina tutta sua. Premi il suo nome in **Statistiche > Cronologia**, in **Cuori** o nella **Classifica della settimana**; nella libreria apri il brano e premi **Tutto su questo brano**. In una sola pagina trovi:
+
+- quante volte è andato in onda, la prima e l'ultima, mese per mese e a che ora del giorno;
+- quante persone ascoltavano in media, accanto a quante ce ne sono di solito a quelle ore;
+- **Chi resta e chi se ne va**: di quelli che c'erano quando il brano è iniziato, quanti ci sono ancora in ogni momento, accanto agli altri brani della stessa durata. Servono almeno 20 persone, tutte le volte insieme, negli ultimi sei mesi;
+- voti, cuori, richieste e il posto più alto in classifica;
+- le sue parole, se sono nel file o erano già state trovate;
+- **Altre versioni che hai**: la stessa registrazione in un altro file, quella dal vivo, il remix, e chi altro canta una canzone con quel titolo.
+
+Un brano tagliato da una diretta, o saltato nei primi secondi, non conta per chi resta: sembrerebbe che se ne siano andati tutti. Se hai cancellato il file, la pagina mostra quello che ricorda la cronologia.
+
+Chi può solo guardare la stazione vede il brano, le parole e le versioni. I numeri sono per chi può vedere le statistiche.
+
 ## La curva di un programma e di un episodio
 
 **Statistiche > Minuto per minuto**, dalla versione 1.16.0, mostra chi arriva e chi va via in ogni minuto, accanto a quello che andava in onda e alle parole.

@@ -68,6 +68,7 @@ const ListenersPage = page(() => import('./pages/listeners'), 'ListenersPage')
 const StatsPage = page(() => import('./pages/stats'), 'StatsPage')
 const RoyaltiesPage = page(() => import('./pages/royalties'), 'RoyaltiesPage')
 const CheckupPage = page(() => import('./pages/checkup'), 'CheckupPage')
+const TrackPage = page(() => import('./pages/track'), 'TrackPage')
 const HistoryPage = page(() => import('./pages/history'), 'HistoryPage')
 const podcasts = () => import('./pages/podcasts')
 const PodcastsPage = page(podcasts, 'PodcastsPage')
@@ -262,6 +263,7 @@ export function Manage() {
           <Route path="music" element={<MusicPage />} />
           <Route path="music/find" element={<FindPage />} />
           <Route path="music/care" element={<CarePage />} />
+          <Route path="music/track/:ref" element={<TrackPage />} />
           <Route path="music/doubles" element={<DoublesPage />} />
           <Route path="music/xray" element={<XrayPage />} />
           <Route path="music/missing" element={<MissingPage />} />

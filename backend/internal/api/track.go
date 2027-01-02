@@ -25,7 +25,7 @@ func trackPage(c *Ctx) error {
 			return err
 		}
 	}
-	if c.can("reports") {
+	if core.CanStation(c.User, c.Station.ID, "reports") {
 		if out["numbers"], err = c.App.TrackNumbers(c.Station, t); err != nil {
 			return err
 		}

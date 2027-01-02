@@ -7,10 +7,13 @@ import { api, qs } from '@/lib/api'
 import { dateTime, hour } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import { Album, Checkbox, Empty, Loading, Page, Pager, Panel, SearchInput, Table, Tag, btn, cx } from '@/ui'
+import { TrackLink } from '@/ui/track-link'
 import { usePeriod } from '@/ui/period'
 
 interface Row {
   id: number
+  song_id: string
+  media_id: number | null
   title: string
   artist: string
   album: string
@@ -64,7 +67,9 @@ export function HistoryPage() {
               <tr key={r.id} className={cx(!r.visible && 'text-muted')}>
                 <td className="num whitespace-nowrap text-muted">{p.from === p.to ? hour(r.started_at, tz) : dateTime(r.started_at, tz)}</td>
                 <td>
-                  <p className="font-semibold">{r.title || t('untitled')}</p>
+                  <p className="font-semibold">
+                    <TrackLink of={r.media_id ?? r.song_id}>{r.title || t('untitled')}</TrackLink>
+                  </p>
                   <p className="text-note text-muted">{r.artist}</p>
                   <Album name={r.album} className="mt-0.5 lg:hidden" />
                 </td>

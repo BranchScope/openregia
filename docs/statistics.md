@@ -97,6 +97,21 @@ What to know:
 - It counts who listens to your streams, not who follows on YouTube or on the other platforms.
 - If the server is off it cannot write: for that there is [an eye from outside](notifications.md#an-eye-from-outside).
 
+## Everything about a track
+
+_From version 1.18.0._ Every track has a page of its own. Press its name in **Statistics > History**, in **Hearts** or in the **Weekly chart**; in the library open the track and press **Everything about this track**. On one page you find:
+
+- how many times it was on air, the first and the last, month by month and at what time of day;
+- how many people were listening on average, next to how many there usually are at those hours;
+- **Who stays and who leaves**: of those who were there when the track began, how many are still there at each moment, next to the other tracks of the same length. It needs at least 20 people, all the times together, in the last six months;
+- votes, hearts, requests and its best place in the chart;
+- its words, if they are in the file or were already found;
+- **Other versions you have**: the same recording in another file, the live one, the remix, and who else sings a song with that title.
+
+A track that was cut by a live show, or skipped in its first seconds, does not count for who stays: everybody would seem to have left. If you deleted the file, the page shows what the history remembers.
+
+Who can only look at the station sees the track, its words and its versions. The numbers are for who can see the statistics.
+
 ## The curve of a show and of an episode
 
 **Statistics > Minute by minute**, from version 1.16.0, shows who comes in and who leaves in every minute, next to what was on and to the words.

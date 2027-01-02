@@ -8,6 +8,7 @@ import { useStation } from '@/lib/station'
 import type { CustomField, Media, RunUp } from '@/lib/types'
 import { BoardNotes } from './board'
 import { MissingDetails } from './details'
+import { TrackLink } from './track-link'
 import { XraySection } from './xray'
 import { Art, Button, Field, FilePick, Fold, FormDialog, Input, Names, NumberInput, Segmented, Switch, Textarea, cx, toast, useAction, useForm } from '.'
 
@@ -122,6 +123,14 @@ function Editor({ m, first, onClose }: { m: Media; first?: Tab; onClose: () => v
             <div>
               <dt>{t('played_on_air')}</dt>
               <dd>{m.plays ? t('count_last_on_date', { count: plural(m.plays, 'n_times'), date: dateTime(m.last_played!) }) : t('never')}</dd>
+            </div>
+            <div>
+              <dt className="sr-only">{t('track')}</dt>
+              <dd>
+                <TrackLink of={m.id} className="font-semibold underline">
+                  {t('everything_about_this_track')}
+                </TrackLink>
+              </dd>
             </div>
             <div>
               <dt>{t('playlists')}</dt>
