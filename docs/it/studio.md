@@ -138,6 +138,33 @@ _Dalla versione 1.20.0._ Un'altra persona della squadra può seguire la tua dire
 
 Può fare la regia chiunque possa usare lo Studio della radio, fino a quattro persone insieme. Di quello che si dice e si manda non resta niente: a fine diretta i segnali spariscono.
 
+## Cambiare conduttore senza buchi
+
+_Dalla versione 1.20.0._ Quando una diretta segue l'altra, chi viene dopo può essere già pronto al suo banco mentre il primo è ancora in onda. La linea passa dall'uno all'altro in un istante: chi ascolta sente le ultime parole del primo, poi le prime del secondo.
+
+**Chi viene dopo**
+
+1. Apri **Dirette > Studio**, o la pagina dello studio con il tuo nome utente. Mentre c'è qualcun altro in onda trovi il riquadro **Subentra a** con il suo nome: premi **Dopo tocca a me**.
+2. Lo senti com'è in quel momento, ospiti e musica compresi, e vedi quanto manca alla fine del suo turno. Metti i brani sui piatti e apri il microfono: nessuno ti sente. Con **Senti la mia voce** ti senti in cuffia, per essere sicuro che il microfono funzioni. Non accenderlo mai con le casse: fischierebbe.
+3. Premi **Tutto pronto**. Chi è in onda lo vede sul suo banco. Se manca ancora qualcosa, **Un momento, non ancora** lo annulla.
+4. Quando la linea è tua il riquadro in alto diventa rosso, come in ogni diretta. Quello che dici e che metti si sente da quel momento.
+
+**Chi è in onda**
+
+Un riquadro dice chi viene dopo, se è pronto e quanto manca alla fine del tuo turno. Premi **Passa la linea** quando vuoi. Oppure spunta **Passala da sola alle** con l'ora in cui finisce il tuo turno: passa da sola in quel momento, e solo se anche chi viene dopo ha detto che è pronto. La tua musica e il tuo microfono se ne vanno in un istante, e la tua diretta è finita. Anche se premi **Chiudi la diretta** mentre c'è qualcuno pronto, la linea passa a chi viene dopo.
+
+L'ora viene dal tuo turno, in **Dirette > DJ e registrazioni**. Se non ne hai uno, è il momento in cui comincia il turno del DJ che viene dopo; se mancano tutti e due non c'è un'ora, e la linea passa quando la dai tu. Un DJ che può andare in diretta solo nei suoi turni può prendere la linea fino a 15 minuti prima.
+
+**Restano due dirette.** Ognuna ha la sua registrazione, il suo titolo, le sue statistiche e, se la radio lo fa, il suo video. Il brano interrotto dalla prima diretta è sempre quello che torna dopo la seconda.
+
+**Cosa sapere**
+
+- Se il primo usa **un altro programma**, dice di sì dalla pagina dei segnali: l'indirizzo della tua pagina pubblica seguito da `/cues`. Chi viene dopo lo sente dalla radio, con qualche secondo di ritardo. Quando il programma si scollega e c'è qualcuno pronto, la linea passa a chi viene dopo.
+- Quel programma deve mandare MP3, in stereo e con la frequenza di campionamento della radio. Con un altro formato il cambio funziona, ma tra i due si sentono uno o due secondi della musica di sempre.
+- Chi viene dopo deve usare lo Studio nel browser. La sua diretta comincia sulla linea stabile, senza i secondi di riserva per le linee che cadono: non possono esserci dalla prima parola.
+- Se la radio va in onda con qualche secondo di ritardo, le ultime parole del primo escono comunque, tutte, e poi arrivano quelle nuove.
+- Se il primo sparisce, perché gli è caduta la linea o perché qualcuno lo ha scollegato, non passa niente da solo: potrebbe tornare subito. Chi è pronto trova il pulsante **Vai in diretta**.
+
 ## Lo studio di prova
 
 Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.

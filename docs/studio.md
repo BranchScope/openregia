@@ -138,6 +138,33 @@ _From version 1.20.0._ Somebody else of the team can follow your live show from 
 
 Anybody who may use the Studio of the station can direct, up to four people at the same time. Nothing that is said or sent is kept: when the show ends the cues are gone.
 
+## Change hosts without a gap
+
+_From version 1.20.0._ When one show follows another, who comes next can be ready at their own desk while the first one is still on air. The line passes from one to the other in an instant: listeners hear the last words of one, then the first of the other.
+
+**Who comes next**
+
+1. Open **Live shows > Studio**, or the page of the studio with your own user name. While somebody else is on air there is a panel **Take over from** with their name: press **I come next**.
+2. You hear them as they are at that moment, guests and music included, and you see how long their shift still lasts. Put your tracks on the decks and open your microphone: nobody hears you. With **Hear my own voice** you hear yourself in the headphones, to be sure that the microphone works. Never turn it on with loudspeakers: it would whistle.
+3. Press **I'm ready**. They see it on their desk. If something is missing, **Wait, not yet** takes it back.
+4. When the line is yours the panel at the top turns red, as with any live show. What you say and play is heard from that moment on.
+
+**Who is on air**
+
+A panel says who comes next, whether they are ready, and how long your shift still lasts. Press **Give them the line** when you want to. Or let it go at the time of the schedule: the box **Pass it by itself at**, with the time when your shift ends, makes the line pass at that moment, and only if they said that they are ready too. Your music and your microphone leave in an instant, and your show is over. If you press **End the show** while somebody is ready, the line is theirs as well.
+
+The time comes from your shift, under **Live shows > DJs and recordings**. Without one, it is the moment when the shift of the next DJ begins; with neither there is no time, and the line passes when you give it. A DJ who may go live only during their shifts can take the line up to 15 minutes before.
+
+**They are still two shows.** Each has its own recording, title, statistics and, if the station makes one, video. The track that was interrupted by the first show is still the one that comes back after the second.
+
+**What to know**
+
+- If the first host uses **another program**, they say yes from the page of the cues: the address of your public page followed by `/cues`. Who comes next hears them from the station, a few seconds late. When the program disconnects and somebody is ready, the line is theirs.
+- That program has to send MP3, in stereo and with the sample rate of the station. With any other format the change works, but one or two seconds of your usual music are heard between the two.
+- Who comes next has to use the Studio in the browser. Their show begins on the steady line, without the seconds of reserve for lines that drop: those cannot be there from the first word.
+- If the station goes out some seconds late, the last words of the first host still go out, all of them, and then the new ones.
+- If the first host disappears, because their line dropped or somebody disconnected them, nothing passes by itself: they may be about to come back. Who is ready finds the **Go live** button.
+
 ## The practice studio
 
 From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.

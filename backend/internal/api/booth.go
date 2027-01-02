@@ -40,12 +40,14 @@ type booth struct {
 	people []*aide
 	cues   []*cue
 	last   uint
-	called time.Time // the host wants the director
+	called time.Time  // the host wants the director
+	ends   *time.Time // when the time of who is live is over
 	show   *core.Live
 	stop   context.CancelFunc
 }
 
-// aide is somebody connected. as: direct (a director), read (a page that shows the cues).
+// aide is somebody connected. as: direct (a director), read (a page that shows the cues), next (who comes after the show on air, and
+// hears it: see core/guard.go).
 type aide struct {
 	id, name, as string
 	dj           uint // who they are live as
@@ -77,6 +79,16 @@ type boothView struct {
 	Directors []boothAide `json:"directors"`
 	Cues      []cue       `json:"cues"`
 	Called    bool        `json:"called"`
+	HostID    uint        `json:"host_id"`
+	Ends      *time.Time  `json:"ends"` // the time of who is live
+	Left      float64     `json:"left"` // the same, in seconds
+	Next      *boothNext  `json:"next"` // who comes after them
+}
+
+type boothNext struct {
+	Name   string `json:"name"`
+	Ready  bool   `json:"ready"`
+	Agreed bool   `json:"agreed"` // the line passes by itself when the time is over
 }
 
 type boothAide struct {
@@ -158,12 +170,14 @@ func (s *Server) booth(c *Ctx, who func(roomMsg) (string, uint, bool, error)) {
 		x := &aide{id: core.Token(seatID * 3 / 4), name: clip(name, 40), as: "read", dj: dj, seat: p}
 		if directs && m.As == "direct" {
 			x.as = "direct"
+		} else if m.As == "next" && dj != 0 {
+			x.as = "next"
 		}
 		if err := s.booths.come(id, x); err != nil {
 			return err
 		}
 		me = x
-		p.send(roomMsg{Type: "in", ID: x.id, Name: x.name})
+		p.send(roomMsg{Type: "in", ID: x.id, Name: x.name, N: int(dj)})
 		if directs {
 			go s.watch(c, me, gone)
 		}
@@ -208,7 +222,7 @@ func (b *booths) come(station uint, x *aide) error {
 			n++
 		}
 	}
-	if x.as == "direct" && n >= maxDirectors || n >= maxReaders {
+	if x.as != "read" && n >= maxDirectors || n >= maxReaders {
 		return bad("there_are_already_n_people_here", "n", n)
 	}
 	t.people = append(t.people, x)
@@ -238,10 +252,14 @@ func (b *booths) leave(station uint, x *aide) {
 func (b *booths) follow(ctx context.Context, station uint) {
 	news, stop := b.s.app.Bus.Subscribe()
 	defer stop()
+	often := time.NewTicker(time.Minute) // the times may be changed during the show
+	defer often.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-often.C:
+			b.look(station)
 		case e := <-news:
 			if e.Station == station && e.Type == "live" {
 				b.look(station)
@@ -262,7 +280,11 @@ func (r *rooms) desk(station uint, l *core.Live) (found *room) {
 
 // look gives each one a seat in the hall of the show that is on now.
 func (b *booths) look(station uint) {
-	l, r := b.s.app.Engine(station).Live(), &b.s.rooms
+	e, r := b.s.app.Engine(station), &b.s.rooms
+	l, ends := e.Live(), (*time.Time)(nil)
+	if l != nil {
+		ends = e.ShiftEnds(l)
+	}
 	r.mu.Lock()
 	x := r.desk(station, l)
 	r.mu.Unlock()
@@ -275,6 +297,7 @@ func (b *booths) look(station uint) {
 	if l == nil || l != t.show {
 		t.show, t.cues, t.called = l, nil, time.Time{} // they were about a show that is over
 	}
+	t.ends = ends
 	var old []*rtc.Seat
 	for _, a := range t.people {
 		if a.as == "read" || a.room == x {
@@ -306,11 +329,22 @@ func (b *booths) look(station uint) {
 // hear does what one of them asks.
 func (b *booths) hear(c *Ctx, station uint, me *aide, m roomMsg) {
 	if me.as == "read" {
-		if m.Type == "answer" {
+		e := b.s.app.Engine(station)
+		l := e.Live()
+		mine := l != nil && l.StreamerID == me.dj // who is live with another program gives the line from here
+		switch {
+		case m.Type == "answer":
 			b.answer(station, m.ID, m.On)
-		} else if m.Type == "call" {
+		case m.Type == "call":
 			b.call(station)
+		case m.Type == "give" && mine:
+			_ = e.Give(l)
+		case m.Type == "agree" && mine:
+			b.agree(station, l, m.On)
 		}
+		return
+	}
+	if me.as == "next" && m.Type != "line" {
 		return
 	}
 	b.mu.Lock()
@@ -388,6 +422,17 @@ func (b *booths) answer(station uint, id string, yes bool) {
 	b.say(station)
 }
 
+// agree is the yes of who is live: the line passes by itself when their time is over.
+func (b *booths) agree(station uint, l *core.Live, yes bool) {
+	b.mu.Lock()
+	var at *time.Time
+	if t := b.by[station]; t != nil && yes && t.ends != nil && t.ends.After(time.Now()) {
+		at = t.ends
+	}
+	b.mu.Unlock()
+	b.s.app.Engine(station).Agree(l, at)
+}
+
 // call says to who directs that the host wants them.
 func (b *booths) call(station uint) {
 	b.mu.Lock()
@@ -403,12 +448,22 @@ func (b *booths) view(station uint, t *booth) boothView {
 	v := boothView{Directors: []boothAide{}, Cues: []cue{}}
 	e := b.s.app.Engine(station)
 	if l := e.Live(); l != nil {
-		v.Host, v.Studio = l.Name, e.DeskOpen()
+		if v.Host, v.Studio, v.HostID = l.Name, e.DeskOpen(), l.StreamerID; t.ends != nil {
+			v.Ends, v.Left = t.ends, time.Until(*t.ends).Seconds()
+		}
+	}
+	if x := e.Next(); x != nil {
+		v.Next = &boothNext{x.Name, true, x.Passes() != nil}
 	}
 	for _, a := range t.people {
-		if a.as == "read" {
+		switch {
+		case a.as == "read":
 			v.Readers++
-		} else {
+		case a.as == "next":
+			if v.Next == nil && a.dj != v.HostID {
+				v.Next = &boothNext{Name: a.name}
+			}
+		default:
 			v.Directors = append(v.Directors, boothAide{a.id, a.name, a.talks, a.wide})
 		}
 	}

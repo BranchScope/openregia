@@ -105,14 +105,15 @@ type Engine struct {
 	vmu       sync.Mutex // video
 	video     atomic.Pointer[video.Engine]
 	seen      atomic.Pointer[Seen]
-	paces     paces         // guarded by vmu
-	camera    *video.Camera // of the host, while they are live from the browser
-	delay     float64       // of the last camera that was in step with its sound: see video.Camera
-	delayHeld float64       // with how much reserve
-	pageSent  bool          // people know that the video of the public page comes from here: see pageHere
-	whole     bool          // while this camera is on, somebody needs the whole video from here: see Watch
-	filmed    time.Time     // when the last camera went away
-	videoOff  time.Time     // last moment the station was running
+	relief    atomic.Pointer[Relief] // who comes next: see guard.go
+	paces     paces                  // guarded by vmu
+	camera    *video.Camera          // of the host, while they are live from the browser
+	delay     float64                // of the last camera that was in step with its sound: see video.Camera
+	delayHeld float64                // with how much reserve
+	pageSent  bool                   // people know that the video of the public page comes from here: see pageHere
+	whole     bool                   // while this camera is on, somebody needs the whole video from here: see Watch
+	filmed    time.Time              // when the last camera went away
+	videoOff  time.Time              // last moment the station was running
 	probed    probed
 	show      *filming     // the video of the live show in progress, when it is kept
 	keeping   sync.Mutex   // one video of a show at a time goes to the storage

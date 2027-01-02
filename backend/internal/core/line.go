@@ -282,6 +282,19 @@ func (l *Line) leave() {
 	}
 }
 
+// fold ends a show after what is here: what is still on its way is only for the recording.
+func (l *Line) fold() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.ended {
+		return
+	}
+	if l.ended = true; l.dec != nil {
+		l.dec.end()
+	}
+	l.told()
+}
+
 // session is the show that a break has interrupted. nil: it has not begun yet.
 func (l *Line) session() *model.LiveSession {
 	if l == nil {

@@ -18,8 +18,9 @@ import type { VoiceSettings } from './voice'
 // Mixing desk in the browser: microphone and two decks mixed into a single stream,
 // sent to the server over a WebSocket. No program to install.
 
-/** again: the line dropped during a live show, and the desk is connecting again by itself. */
-export type MixState = 'idle' | 'connecting' | 'live' | 'again' | 'error'
+/** again: the line dropped during a live show, and the desk is connecting again by itself. next: they are ready to take the place of who
+ * is live, and what leaves from here is not heard yet. */
+export type MixState = 'idle' | 'connecting' | 'next' | 'live' | 'again' | 'error'
 export interface DeckTrack {
   id: string
   title: string
@@ -704,21 +705,70 @@ export class Mixer implements Table {
     this.onchange()
     this.say({ type: 'after', after: on ? 'resume' : 'next' })
   }
-  async live(url: string, user = '', password = '') {
+  /** next: when who is live gives them the line. */
+  async live(url: string, user = '', password = '', next = false) {
     if (this.practice) return
     await this.ctx.resume()
     this.since = this.lost = this.plea = 0
+    this.early = false
     this.safety = undefined
     this.said = { artist: '', title: this.named }
     this.rate = 256_000
-    this.set('connecting')
-    if (this.held > 0) this.overLine(url, user, password)
+    this.set(next ? 'next' : 'connecting')
+    if (this.held > 0 && !next) this.overLine(url, user, password) // a reserve cannot be there from the first word
     else this.dial(url, user, password)
   }
   private say(m: object) {
     if (this.state !== 'live') return
     if (this.wire) this.wire.say(m)
     else if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m))
+  }
+
+  // ---- the change of the guard: see ui/guard.tsx
+  /** They are on air, and the last words of who was there before are still going out. */
+  early = false
+  private self?: GainNode
+  /** Hears their own voice, to be sure that it is there. It needs headphones. */
+  async hearSelf(on: boolean, deviceId?: string) {
+    if (on && !this.mic) await this.openMic(deviceId)
+    if (on && !this.self) {
+      this.self = this.ctx.createGain()
+      this.self.gain.value = 0
+      this.strips.mic.output.connect(this.self).connect(this.ctx.destination)
+    }
+    if (this.self) this.ramp(this.self.gain, on ? 1 : 0, 0.03)
+    this.hearsSelf = on
+    this.onchange()
+  }
+  hearsSelf = false
+  /** Takes the line when nobody is there any more. */
+  take() {
+    if (this.state === 'next' && this.ws?.readyState === 1) this.ws.send(JSON.stringify({ type: 'take' }))
+  }
+  give() {
+    this.say({ type: 'give' })
+  }
+  agree(on: boolean) {
+    this.say({ type: 'agree', on })
+  }
+  /** Somebody has taken the line: the sound of this desk leaves quickly, and the show is over. */
+  private relieved(name: string) {
+    const g = this.bus.gain
+    const now = this.ctx.currentTime
+    g.cancelScheduledValues(now)
+    g.setValueAtTime(g.value, now)
+    g.linearRampToValueAtTime(0, now + 0.15)
+    const end = () => {
+      if (this.onAir) this.stop()
+      this.ramp(g, 1)
+    }
+    setTimeout(() => {
+      const rec = this.rec
+      if (this.wire || rec?.state !== 'recording') return end()
+      rec.addEventListener('stop', end) // after its last piece
+      rec.stop()
+    }, 170)
+    toast(t('name_is_on_air_now', { name }))
   }
 
   // ---- over a line that drops
@@ -784,6 +834,7 @@ export class Mixer implements Table {
       if (m.type === 'state' || m.type === 'rescued') this.safer(m)
       if (m.type === 'booth') this.directed(m.data)
       if (m.type === 'press') this.outside(m)
+      if (m.type === 'relieved') this.relieved(m.name)
     }
     l.onend = (why) => {
       if (this.wire !== l) return void (l.close(), (this.leaving = 0), this.onchange())
@@ -852,21 +903,33 @@ export class Mixer implements Table {
       this.hang()?.close()
       const was = this.state
       const why = refused || t('the_live_show_was_closed')
-      if (was === 'live') {
+      if (was === 'live' || (was === 'next' && !this.lost)) {
         this.lost = Date.now()
         tries = 0
       }
       if (was === 'connecting') return this.set('error', refused || t('the_server_didnt_answer_try_again'))
-      if (ended || Date.now() - this.lost > PATIENCE) return this.set('error', ended || why)
+      if (ended || (was === 'next' && refused) || Date.now() - this.lost > PATIENCE) return this.set('error', ended || why)
       this.retry = window.setTimeout(() => this.dial(url, user, password, tries + 1), Math.min(15_000, 500 * 2 ** tries))
-      this.set('again')
+      this.set(was === 'next' ? 'next' : 'again')
     }
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', user, password, again: this.state === 'again', safety: safetyAsked(), after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' }))
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', user, password, next: this.state === 'next', again: this.state === 'again', safety: safetyAsked(), after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' }))
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data)
+      if (m.type === 'waits') {
+        this.lost = 0
+        this.record(ws, over)
+      }
+      if (m.type === 'turn') {
+        void this.hearSelf(false)
+        this.early = true
+        this.since = Date.now()
+        this.set('live')
+      }
+      if (m.type === 'relieved') this.relieved(m.name)
       if (m.type === 'ready') {
         this.resumes ??= m.after !== 'next'
-        this.record(ws, over)
+        if (this.early) this.aired()
+        else this.record(ws, over)
       }
       if (m.type === 'error') refused = m.message
       if (m.type === 'ended' && !m.again) ended = t('the_live_show_was_closed')
@@ -894,6 +957,10 @@ export class Mixer implements Table {
     }
     rec.start(100) // small pieces: any waiting here is delay on air
     this.rec = rec
+    if (this.state !== 'next') this.aired()
+  }
+  private aired() {
+    this.early = false
     this.since ||= Date.now()
     this.set('live')
     this.tell()
