@@ -11,14 +11,15 @@ import { say } from './data'
 /** The question of the station: it is on the page while people can answer, and a moment after with who won. */
 export function Quiz({ short, q, skew }: { short: string; q: PublicQuiz; skew: number }) {
   const key = 'openregia-quiz-' + short
-  const [sent, setSent] = useState(() => remember.read(key, '') === String(q.id))
+  const id = `${q.id}|${q.asked}` // the same one can be asked again
+  const [sent, setSent] = useState(() => remember.read(key, '') === id)
   const [won, setWon] = useState(false)
   const [text, setText] = useState('')
   const [name, setName] = useState(() => remember.read('openregia-name', ''))
   const [contact, setContact] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => (setSent(remember.read(key, '') === String(q.id)), setWon(false), setText(''), setError('')), [q.id]) // eslint-disable-line
+  useEffect(() => (setSent(remember.read(key, '') === id), setWon(false), setText(''), setError('')), [id]) // eslint-disable-line
   const now = useNow() + skew
   const left = q.closes_at ? Math.max(0, (Date.parse(q.closes_at) - now) / 1000) : 0
   const open = q.open && (!q.closes_at || left > 0)
@@ -27,7 +28,7 @@ export function Quiz({ short, q, skew }: { short: string; q: PublicQuiz; skew: n
     setError('')
     try {
       const r = await api.post<{ won: boolean }>(`/public/${short}/quiz/${q.id}`, { text, name, contact })
-      remember.write(key, String(q.id))
+      remember.write(key, id)
       remember.write('openregia-name', name)
       setSent(true)
       setWon(r.won)

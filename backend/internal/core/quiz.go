@@ -74,6 +74,7 @@ type PublicQuiz struct {
 	ClosesAt *time.Time `json:"closes_at"`
 	Answer   string     `json:"answer"`
 	Winner   string     `json:"winner"`
+	Asked    int64      `json:"asked"` // when, in seconds: asked again it starts over, and who had answered can do it once more
 }
 
 func QuizView(q *model.Quiz) *PublicQuiz {
@@ -83,6 +84,9 @@ func QuizView(q *model.Quiz) *PublicQuiz {
 	v := &PublicQuiz{ID: q.ID, Question: q.Question, Choices: q.Choices, Prize: q.Prize, Mode: q.Mode, Contact: q.Contact, Open: q.Status == "open", ClosesAt: q.ClosesAt}
 	if v.Choices == nil {
 		v.Choices = []string{}
+	}
+	if q.OpenedAt != nil {
+		v.Asked = q.OpenedAt.Unix()
 	}
 	if !v.Open {
 		if len(q.Answers) > 0 {

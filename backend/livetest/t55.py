@@ -53,7 +53,7 @@ c.post(f"{Q}/{q2['id']}/open"); r=v.post(f"{P}/quiz/{q2['id']}",{"name":"Eve","t
 check("the answers, for the station only",[a["text"] for a in c.get(f"{Q}/{q2['id']}/answers")]==["whatever"] and (v.get(f"{Q}/{q2['id']}/answers"),v.status)[1] in(401,403))
 z=c.post(f"{Q}/{q2['id']}/close"); check("closed: a name",z["status"]=="closed" and z["winner"]["name"]=="Eve",z)
 q3=c.post(Q,{"question":"Which one?","choices":["Red","Blue"],"answers":["Blue"],"mode":"draw","minutes":1}); c.put(f"{Q}/{q3['id']}",{"minutes":1}); c.post(f"{Q}/{q3['id']}/open"); t0=time.time(); v.post(f"{P}/quiz/{q3['id']}",{"name":"Eve","text":"Red"}); z=wait(lambda: (lambda y: y if y["status"]=="closed" else None)(c.get(f"{Q}/{q3['id']}")),75,1); check("it closes by itself, and nobody won",z["status"]=="closed" and z["winner"] is None and 55<time.time()-t0<70,(round(time.time()-t0),z))
-c.post(f"{Q}/{q3['id']}/open"); check("asked again, it starts over",c.get(f"{Q}/{q3['id']}/answers")==[]); 
+A=(v.get(P+"/quiz") or {}).get("asked"); c.post(f"{Q}/{q3['id']}/open"); check("asked again, it starts over",c.get(f"{Q}/{q3['id']}/answers")==[]); B=v.get(P+"/quiz").get("asked"); check("and the page of who had answered can tell",A and B and B>A,(A,B))
 for x in (q,q2,q3): c.delete(f"{Q}/{x['id']}"); check("the quiz goes away",c.status==200,c.status)
 check("deleted, even while open",c.get(Q)==[] and wait(lambda: v.get(P+"/quiz") is None or not v.get(P+"/quiz")["open"],5))
 

@@ -304,6 +304,7 @@ export interface PublicQuiz {
   closes_at: string | null
   answer: string
   winner: string
+  asked: number
 }
 export interface QuizAnswer {
   id: number
