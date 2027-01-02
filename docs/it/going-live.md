@@ -115,6 +115,7 @@ I brani vengono presi dalla tua musica così come sono, non da quello che sente 
 - **Salta il brano** fa finire tutta la puntata, perché in onda è un file solo.
 - Una modifica fatta dopo aver messo insieme la puntata non c’è finché non la metti insieme di nuovo. La pagina te lo dice.
 - Chi non può cambiare il palinsesto può registrare e mettere insieme, e l’ora la sceglie qualcun altro. I DJ che hanno solo un nome e una password non possono usare questa pagina: serve un account.
+- La stessa puntata può essere aperta sul telefono e sul computer, o da due persone: quello che cambia ognuno si mette insieme.
 - Una puntata dura al massimo 6 ore, con al massimo 200 pezzi. Ogni registrazione dura al massimo 20 minuti.
 - Il file resta nella tua musica, nella cartella `Recorded shows`. Se cancelli la puntata si cancellano le voci che hai registrato, non quel file.
 - Quando fai una copia della radio, queste puntate non vengono copiate, come le registrazioni.

@@ -115,6 +115,7 @@ The tracks are taken from your music as they are, not from what the phone hears,
 - **Skip track** ends the whole show, because on air it is one file.
 - A change made after the show was put together is not in it until you put it together again. The page says so.
 - Who can't change the schedule can record and put together, and somebody else chooses the time. DJs who have only a name and a password can't use this page: they need an account.
+- The same show can be open on the phone and on the computer, or by two people: what each one changes is put together.
 - A show lasts up to 6 hours, with up to 200 pieces. Each recording lasts up to 20 minutes.
 - The file stays in your music, in the folder `Recorded shows`. Deleting the show deletes the voices you recorded, not that file.
 - When you make a copy of the station, these shows are not copied, as it is for recordings.
