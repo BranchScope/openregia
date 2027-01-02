@@ -166,6 +166,7 @@ type appState struct {
 	counting   sync.Mutex     // the page of a month, the same
 	posting    sync.Mutex     // and its copies for everybody
 	hunts      map[uint]hunt  // searches for doubles, by storage
+	huntMore   map[uint]bool  // somebody asked again while a search was on
 	rays       map[uint]*ray  // X-rays of the files, the same
 	seeking    map[uint]*seek // and searches for the missing details
 	cleaning   cleaning

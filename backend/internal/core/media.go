@@ -446,6 +446,7 @@ func (a *App) analyzeMedia(id uint) {
 	}
 	a.DB.Model(&m).Updates(up)
 	a.measureLater(id)
+	a.huntAgain(m.StorageID)
 }
 
 // relinkFolders updates the playlists linked to folders when some files arrive or move. Only id and path of the tracks matter.

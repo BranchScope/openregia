@@ -72,6 +72,17 @@ func (a *App) Doubles(storage uint, mode string) error {
 	return nil
 }
 
+// huntAgain goes on with a search that was waiting for the last tracks to be measured: somebody has just asked for it, and is looking.
+func (a *App) huntAgain(storage uint) {
+	if a.Jobs.Pending() > 0 {
+		return
+	}
+	var n int64
+	if a.DB.Model(&model.StorageLocation{}).Where("id = ? AND doubles = ?", storage, DoublesOnce).Count(&n); n > 0 {
+		go a.inLine(func() { a.findDoubles(storage) })()
+	}
+}
+
 // resumeDoubles goes on where the searches were left, and takes care of the tracks that have arrived since.
 func (a *App) resumeDoubles() {
 	defer caught("doubles")
@@ -85,16 +96,31 @@ func (a *App) resumeDoubles() {
 func (a *App) findDoubles(storage uint) {
 	defer caught("doubles")
 	if !hunting.lock(storage) {
+		hunting.mu.Lock()
+		if a.huntMore == nil {
+			a.huntMore = map[uint]bool{}
+		}
+		a.huntMore[storage] = true // whoever is at it looks once more before going
+		hunting.mu.Unlock()
 		return
 	}
-	defer hunting.unlock(storage)
 	hunting.mu.Lock()
 	if a.hunts == nil {
 		a.hunts = map[uint]hunt{}
 	}
 	delete(a.hunts, storage)
 	hunting.mu.Unlock()
-	defer func() { hunting.mu.Lock(); delete(a.hunts, storage); hunting.mu.Unlock() }()
+	defer func() {
+		hunting.mu.Lock()
+		more := a.huntMore[storage]
+		delete(hunting.busy, storage)
+		delete(a.huntMore, storage)
+		delete(a.hunts, storage)
+		hunting.mu.Unlock()
+		if more && a.ctx.Err() == nil {
+			go a.findDoubles(storage)
+		}
+	}()
 	mode := ""
 	wanted := func() bool {
 		mode = ""

@@ -15,6 +15,8 @@ wait(lambda: c.get(S+"/overview")["status"]["running"])
 def raw(path,key=None):
     r=subprocess.run(["curl","-s","-o","got.bin","-w","%{http_code}",*(["-H","X-OpenRegia-Computer: "+key] if key else []),B+path],capture_output=True,text=True).stdout; return r,open("got.bin","rb").read()
 
+c.put(S+"/video",{"no_clips":True}) # a track with a film of its own, left by another test: who takes over has to open it, and for a moment shows the card
+
 print("== who may do it")
 k=c.post(S+"/computers",{"name":"Studio PC","key":"mine","card":"invented"}); check("a computer",c.status==201 and k["name"]=="Studio PC" and not k["online"] and not k["card"],k); check("  its key is not shown around","key" not in k and "key_hash" not in k,k)
 key=c.get(f"{S}/computers/{k['id']}/key")["key"]; check("  but it can be asked for",len(key)>=24 and key!="mine")
@@ -71,4 +73,4 @@ r=json.loads(subprocess.run(["ffprobe","-v","error","-select_streams","a","-show
 r=subprocess.run(["ffmpeg","-v","error","-i","p.flv","-map","0","-f","null","-"],capture_output=True,text=True); bad=[x for x in r.stderr.splitlines() if "truncated" not in x.lower()]; check("it can be read from the beginning to the end",len(bad)<=4,bad[:6])
 v=subprocess.run(["ffmpeg","-v","error","-i","p.flv","-vf","scale=64:36,format=gray","-fps_mode","passthrough","-f","rawvideo","-"],capture_output=True).stdout; N=64*36; f=[v[j:j+N] for j in range(0,len(v)-N+1,N)]
 jump=[sum(abs(a-b) for a,b in zip(f[j],f[j-1]))/N for j in range(1,len(f))]; dark=min(sum(x) for x in f)/N; check("nobody can tell who made it",max(jump[30:])<14 and dark>3,(max(jump[30:]),dark))
-c.delete(f"{S}/computers/{k['id']}"); check("removed",not c.get(S+"/computers")); done()
+c.delete(f"{S}/computers/{k['id']}"); check("removed",not c.get(S+"/computers")); c.put(S+"/video",{"no_clips":False}); done()
