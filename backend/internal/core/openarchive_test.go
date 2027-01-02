@@ -106,3 +106,47 @@ func TestDBArchiveListensToWhoChangesTheirMind(t *testing.T) {
 	}
 	see("Ada takes her yes back", 1, "Bruno")
 }
+
+// memoryOf119 is what the version before knows of the memory.
+type memoryOf119 struct {
+	ID        uint `gorm:"primaryKey"`
+	StationID uint `gorm:"uniqueIndex:idx_memory,priority:1"`
+	SessionID uint `gorm:"uniqueIndex:idx_memory,priority:2"`
+	EpisodeID uint `gorm:"uniqueIndex:idx_memory,priority:3"`
+}
+
+func (memoryOf119) TableName() string { return "memory_entries" }
+
+// The pieces of the old tapes are all without a show and without an episode: there is room for them after an update, and who goes
+// back to the version before finds a server that starts.
+func TestDBMemoryBetweenTwoVersions(t *testing.T) {
+	a, e := trial(t)
+	for _, q := range []string{`DROP INDEX IF EXISTS idx_memory_of`, `DROP INDEX IF EXISTS idx_memory`, `ALTER TABLE memory_entries DROP COLUMN piece_id`} {
+		if err := a.DB.Exec(q).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := a.DB.AutoMigrate(&memoryOf119{}); err != nil {
+		t.Fatal(err)
+	}
+	a.DB.Delete(&model.SettingRow{}, "key = ?", shapeRow)
+	for range 2 { // the second time there is nothing to do
+		if err := Migrate(a.DB); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add := func(piece uint) error {
+		return a.DB.Create(&model.MemoryEntry{StationID: e.id, PieceID: piece, At: time.Now(), Subjects: []string{}, Music: []string{}}).Error
+	}
+	for piece := range uint(3) {
+		if err := add(piece + 1); err != nil {
+			t.Fatalf("piece %d after the update: %v", piece+1, err)
+		}
+	}
+	if add(2) == nil {
+		t.Error("the same piece is there twice")
+	}
+	if err := a.DB.AutoMigrate(&memoryOf119{}); err != nil {
+		t.Errorf("the version before does not start: %v", err)
+	}
+}

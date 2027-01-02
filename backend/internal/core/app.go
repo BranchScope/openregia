@@ -299,12 +299,35 @@ func (slogWriter) Printf(f string, v ...any) {
 	slog.Warn("db", "msg", fmt.Sprintf(f, v...))
 }
 
+// memoryWithTapes: up to 1.19 the memory had no old tapes, and two of their pieces would be the same thing to its index. The new one
+// keeps the name: that version looks for it when somebody goes back, and with another name it would make its own again, and not start.
+func memoryWithTapes(db *gorm.DB) error {
+	if m := db.Migrator(); !m.HasTable("memory_entries") || m.HasColumn("memory_entries", "piece_id") {
+		return nil
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		for _, q := range []string{
+			`ALTER TABLE memory_entries ADD COLUMN piece_id bigint NOT NULL DEFAULT 0`,
+			`DROP INDEX IF EXISTS idx_memory`,
+			`CREATE UNIQUE INDEX idx_memory ON memory_entries (station_id, session_id, episode_id, piece_id)`,
+		} {
+			if err := tx.Exec(q).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func Migrate(db *gorm.DB) error {
 	// Up to 1.1.0 the demo station let listeners play single tracks: that is now something to turn on.
 	replays := db.Migrator().HasTable("podcasts") && !db.Migrator().HasColumn("podcasts", "allow_download")
 	// Up to 1.12 an episode did not say which recording it was made from.
 	sources := db.Migrator().HasTable("episodes") && !db.Migrator().HasColumn("episodes", "recording_id")
 	if want := shape(); !shaped(db, want) {
+		if err := memoryWithTapes(db); err != nil {
+			return err
+		}
 		if err := db.AutoMigrate(model.All()...); err != nil {
 			return err
 		}
@@ -327,7 +350,6 @@ func Migrate(db *gorm.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_listeners_open ON listeners (station_id) WHERE ended_at IS NULL`,
 		`CREATE INDEX IF NOT EXISTS idx_hist_open ON song_histories (station_id) WHERE ended_at IS NULL`,
 		`DROP INDEX IF EXISTS idx_media_search`, // up to 1.8.1: no search ever used it
-		`DROP INDEX IF EXISTS idx_memory`,       // up to 1.19: the memory had no old tapes
 		`CREATE INDEX IF NOT EXISTS idx_requests_open ON song_requests (station_id) WHERE played_at IS NULL`,
 		// Up to version 1.0 the delay was fixed: 5 seconds for listeners and 4 for DJs.
 		`UPDATE stations SET broadcast = broadcast || jsonb_build_object('listen_buffer', 2, 'dj_buffer', CASE WHEN broadcast->>'dj_buffer' = '4' THEN 1 ELSE coalesce((broadcast->>'dj_buffer')::float, 1) END)
