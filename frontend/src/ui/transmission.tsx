@@ -249,7 +249,7 @@ function VideoOut({ d }: { d: Transmission }) {
             <Cell k={t('picture')} v={`${o.w}×${o.h}, ${o.fps} fps, ${o.codec}`} />
             <Cell k={t('planned')} v={o.sound ? `${int(o.picture)} + ${kbps(o.sound)}` : kbps(o.picture)} />
             <Cell k={t('measured')} v={flow(o.kbps)} />
-            {!!o.sounds?.length && <Cell k={t('sound')} v={kbps(o.sounds.map(int).join(' / '))} />}
+            {!!o.sounds?.length && <Cell k={t('sound')} v={`${o.sounds.map((n) => int(n)).join(' / ')} kbit/s`} />}
             <Cell k={t('heaviest_second')} v={`${int(o.peak)} KB`} />
             {o.by && <Cell k={t('made_by')} v={o.by} />}
           </dl>
