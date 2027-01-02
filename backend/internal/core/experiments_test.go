@@ -145,3 +145,40 @@ func TestAnswer(t *testing.T) {
 		t.Error("it must not say who is ahead before the end")
 	}
 }
+
+// What a special period takes away is not compared: neither of the two was on air.
+func TestDBExperimentDuringASeason(t *testing.T) {
+	a, e := trial(t)
+	loc := rome(t)
+	every := make([]int, 168)
+	for i := range every {
+		every[i] = i
+	}
+	pl := model.Playlist{StationID: e.id, Name: "A", IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle}
+	evening := model.Playlist{StationID: e.id, Name: "Evening", IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Schedule: []model.ScheduleItem{{StartTime: 2000, EndTime: 2200}}}
+	c, feast := model.Clock{StationID: e.id, Name: "A", Hours: every, IsEnabled: true}, model.Clock{StationID: e.id, Name: "Feast", Hours: every}
+	for _, x := range []any{&pl, &evening, &c, &feast} {
+		if err := a.DB.Create(x).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	on := period(t, 1, "2026-12-08 00:00", "2026-12-09 18:00", model.Season{Quiet: true, Playlists: []model.SeasonPlaylist{{PlaylistID: evening.ID, On: true, Own: true, Times: []model.ScheduleItem{{StartTime: 800, EndTime: 900}}}}, Clocks: []model.SeasonClock{{ClockID: feast.ID, On: true}}})
+	e.seasons.Store(&[]model.Season{on})
+	for _, x := range []struct {
+		kind string
+		id   uint
+		want [3]float64 // hours on 7, 8 and 9 December
+	}{{model.SwapPlaylist, pl.ID, [3]float64{24, 0, 6}}, {model.SwapPlaylist, evening.ID, [3]float64{2, 1, 3}}, {model.SwapClock, c.ID, [3]float64{24, 0, 6}}} {
+		for i, want := range x.want {
+			day := time.Date(2026, 12, 7+i, 0, 0, 0, 0, loc)
+			l, err := e.touched(&model.Swap{Kind: x.kind, A: x.id, B: 999, Start: "2026-12-07", Days: 14}, day, day.AddDate(0, 0, 1))
+			got := 0.
+			for _, s := range l {
+				got += s.to.Sub(s.from).Hours()
+			}
+			if err != nil || got != want {
+				t.Errorf("%s %d, %s: %g hours, want %g (%v)", x.kind, x.id, day.Format("2 January"), got, want, err)
+			}
+		}
+	}
+}
