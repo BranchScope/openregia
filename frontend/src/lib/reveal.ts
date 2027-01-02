@@ -12,8 +12,9 @@ const place = () => [...document.querySelectorAll('dialog[open]')].at(-1) ?? doc
 const titleOf = (e: Element) => clean((e as HTMLElement).dataset.title)
 
 /** What has that name, in the right place if there are more. */
+const WHERE = ['button', '[data-title], h2, h3, h4, summary', '[data-set], :is(input, select, textarea)[aria-label]']
 function look(name: string, kind: number, path: string[]) {
-  const all = [...place().querySelectorAll<HTMLElement>(kind === 1 ? '[data-title], h2, h3, h4, summary' : '[data-set], :is(input, select, textarea)[aria-label]')]
+  const all = [...place().querySelectorAll<HTMLElement>(WHERE[kind])]
   const own = (e: HTMLElement) => clean(e.dataset.title ?? e.dataset.set ?? e.getAttribute('aria-label') ?? e.textContent)
   let best: HTMLElement | undefined
   let most = -1
@@ -61,7 +62,7 @@ export async function reveal(s: Setting, stop: () => boolean): Promise<Reached> 
   }
   const near = () => {
     for (const x of s.by) {
-      const e = look(x, 2, s.path)
+      const e = look(x, 2, s.path) ?? look(x, 0, s.path)
       if (e) return (how = 'by'), e
     }
     how = s.inside ? 'inside' : 'near'

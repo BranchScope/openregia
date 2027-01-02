@@ -18,6 +18,7 @@ export interface Setting {
   steps: string[][] // the buttons to press before it is there
   by: string[] // what makes it appear
   inside: boolean // it is inside each thing of a list
+  always: boolean // nothing has to be on, or to be there, for it to appear
   need: string[][]
 }
 
@@ -37,7 +38,8 @@ export const settings: Setting[] = index.set.map(([p, id, kind, path, need = 0, 
     help: help.map(say).join(' '),
     steps: steps.map((s) => s.map(say)),
     by: by.map(say),
-    inside: !!inside,
+    inside: inside === 1,
+    always: !inside,
     need: [...index.needs[who], ...index.needs[need]],
   }
 })

@@ -30,7 +30,7 @@ type Bind = { node: Node; scope: Scope } | { state: State } | { setter: State } 
 interface State {
   on: unknown // how it begins
   buttons: { arg: unknown; ctx: Ctx; steps: Step[]; row: boolean }[] // arg: what the button puts there, or the pieces of an object that are known
-  names: string[] // the settings that change it
+  hints: { arg: unknown; id: string }[] // the buttons that change it and do something else too: nobody presses them but who is looking
 }
 class Scope {
   vars = new Map<string, Bind>()
@@ -84,7 +84,7 @@ function declare(d: Node, scope: Scope, params?: Record<string, Node>) {
       scope.vars.set(id.name, lazy ? { lazy: v.arguments[0], name: lazy as string, scope } : { node: v, scope })
     } else if (id.type === 'ArrayPattern' && call === 'useState') {
       const first = v.arguments[0] && bare(v.arguments[0])
-      const state: State = { on: first ? (constant(first, scope) ?? (first.type === 'Identifier' && first.name === 'undefined' ? undefined : MAYBE)) : undefined, buttons: [], names: [] }
+      const state: State = { on: first ? (constant(first, scope) ?? (first.type === 'Identifier' && first.name === 'undefined' ? undefined : MAYBE)) : undefined, buttons: [], hints: [] }
       if (id.elements[0]) scope.vars.set(id.elements[0].name, { state })
       if (id.elements[1]) scope.vars.set(id.elements[1].name, { setter: state })
     } else if (id.type === 'ObjectPattern' && call === 'useParams' && params) {
@@ -115,7 +115,11 @@ function functionOf(n: Node, scope: Scope, deep = 0): { node: Node; scope: Scope
   if (n.type === 'JSXIdentifier' || n.type === 'Identifier') {
     const b = scope.get(n.name)
     if (!b) return
-    if ('node' in b) return functionOf(b.node, b.scope, deep + 1)
+    if ('node' in b) {
+      const f = functionOf(b.node, b.scope, deep + 1)
+      if (f || bare(b.node).type !== 'MemberExpression') return f
+      for (const v of values(b.node, b.scope)) if (v.node !== b.node && v.node?.type === 'Identifier') return functionOf(v.node, v.scope, deep + 1) // a component kept in a list
+    }
     if ('from' in b) return named(b.from, b.name)
     if ('lazy' in b) {
       const load = functionOf(b.lazy, b.scope)
@@ -196,6 +200,11 @@ function values(n: Node, scope: Scope, deep = 0): Value[] {
         return [{ node: { type: 'ArrayExpression', known: elements, elements: elements.map((e) => e.node) }, scope }]
       }
       const f = n.callee.type === 'Identifier' ? functionOf(n.callee, scope) : undefined
+      if (f && /^use[A-Z]/.test(n.callee.name) && f.scope.mod.file.startsWith(src)) { // what a hook gives back: always the same one, with what it keeps in mind
+        const r = hooks.get(n) ?? results(f, n.arguments.map((node: Node) => ({ node, scope })))
+        hooks.set(n, r)
+        return r.length === 1 ? r : self
+      }
       return f && f.node.type !== 'FunctionDeclaration' && f.node.body.type !== 'BlockStatement' && n.callee.name !== 't' ? results(f, n.arguments.map((node: Node) => ({ node, scope }))).flatMap((r) => again(r.node, r.scope)) : self
     }
     case 'TemplateLiteral': {
@@ -205,6 +214,7 @@ function values(n: Node, scope: Scope, deep = 0): Value[] {
   }
   return self
 }
+const hooks = new Map<Node, Value[]>()
 /** The pieces of a list, when they are written in the code. */
 function items(n: Node, scope: Scope): Value[] | undefined {
   const all = values(n, scope)
@@ -372,11 +382,10 @@ interface Ctx {
   /** It is there only sometimes. */
   maybe?: boolean
   /** The settings that make it appear. */
-  by?: string[]
+  by?: { key: string; scope: Scope }[]
   /** It is in a row of a list that comes from the server. */
   row?: boolean
   wait?: { state: State; ok: (x: unknown) => boolean }[]
-  window?: boolean
 }
 export interface Entry {
   page: string
@@ -479,8 +488,7 @@ class Walk {
       const ok = yes ? on.ok : (x: unknown) => !on.ok(x)
       return on.state.on !== MAYBE && ok(on.state.on) ? ctx : { ...ctx, wait: [...(ctx.wait ?? []), { state: on.state, ok }] }
     }
-    const by = keysOf(n, scope)
-    return { ...ctx, maybe: true, by: by.length ? [...(ctx.by ?? []), ...by.map((k) => k)] : ctx.by, ...(by.length ? { scope } : {}) } as Ctx
+    return { ...ctx, maybe: true, by: [...(ctx.by ?? []), ...keysOf(n, scope).map((key) => ({ key, scope }))] }
   }
 
   expr(n: Node, scope: Scope, ctx: Ctx, deep = 0) {
@@ -587,9 +595,9 @@ class Walk {
           const ways = reach(c).steps.at(-1)
           ids = ids.filter((x) => x === ways?.at(-1)).concat(ids.at(-1)!).slice(0, 1)
         }
-        this.note(ids, 'title', el, scope, { ...c, window: true })
+        this.note(ids, 'title', el, scope, c)
 
-        const d = { ...c, window: true, path: ids.length === 1 ? [...c.path, ids[0]] : c.path }
+        const d = { ...c, path: ids.length === 1 ? [...c.path, ids[0]] : c.path }
         attrs(d, 'title', 'open')
         return inner(d)
       }
@@ -678,7 +686,9 @@ class Walk {
   }
 
   button(click: Node, scope: Scope, ctx: Ctx, step: Step) {
-    for (const x of pure(click, scope) ?? []) x.state.buttons.push({ arg: x.arg, ctx, steps: [step], row: !!ctx.row })
+    const only = pure(click, scope)
+    for (const x of only ?? []) x.state.buttons.push({ arg: x.arg, ctx, steps: [step], row: !!ctx.row })
+    if (!only && click && !ctx.row) for (const x of touched(click, scope)) x.state.hints.push({ arg: x.arg, id: step.at(-1)! })
   }
 }
 
@@ -715,6 +725,11 @@ function onState(n: Node, scope: Scope): { state: State; ok: (x: unknown) => boo
   if (n.type === 'MemberExpression' && !n.computed) {
     const state = stateOf(n.object, scope)
     return state && { state, ok: (x) => x === MAYBE || (isObject(x) && !!x[n.property.name]) }
+  }
+  if (n.type === 'CallExpression' && ['includes', 'has'].includes(n.callee.property?.name)) {
+    const state = stateOf(n.callee.object, scope)
+    const want = constant(n.arguments[0], scope)
+    return state && { state, ok: (x) => x === MAYBE || (x !== undefined && x === want) }
   }
   if (n.type !== 'BinaryExpression') return
   const [left, right] = [bare(n.left), bare(n.right)]
@@ -761,6 +776,20 @@ function pure(n: Node, scope: Scope, deep = 0): { state: State; arg: unknown }[]
     if (b && 'node' in b) return more(b.node, b.scope)
   }
   return null
+}
+
+/** All the states a click changes, whatever else it does. */
+function touched(n: Node, scope: Scope, arg: unknown = MAYBE, deep = 0): { state: State; arg: unknown }[] {
+  if (!n || typeof n !== 'object' || deep > 3) return []
+  const out: { state: State; arg: unknown }[] = []
+  if (n.type === 'CallExpression' && n.callee.type === 'Identifier') {
+    const b = scope.get(n.callee.name)
+    const c = constant(n.arguments[0], scope) ?? arg
+    if (b && 'setter' in b) out.push({ state: b.setter, arg: c })
+    else if (b && 'node' in b && isFn(b.node)) out.push(...touched(b.node.body, b.scope, c, deep + 1))
+  }
+  for (const k in n) if (k !== 'type') for (const x of [n[k]].flat()) if (x && typeof x === 'object') out.push(...touched(x, scope, arg, deep))
+  return out
 }
 
 /** f.flag('x'), f.v.x, x: how a setting and a condition call the same thing. */
@@ -844,6 +873,9 @@ const OUTSIDE: Record<string, string> = {
   '/station/:station/keep-order': 'the same things as the listeners’ room, for who sees nothing else',
 }
 
+/** What opens without an account: src/app.tsx says so. */
+const LISTENERS = [...readFileSync(join(src, 'app.tsx'), 'utf8').matchAll(/import\('\.\/(pages\/[\w-]+)'\)/g)].map((m) => m[1] + '.tsx')
+
 export interface Index {
   pages: { to: string; path: string[]; need?: Need }[]
   entries: (Entry & { in: number })[]
@@ -853,6 +885,7 @@ export interface Index {
 export function build(): Index {
   mods.clear()
   seen.clear()
+  hooks.clear()
   const texts = allTexts()
   /** A name that changes every time cannot be looked for. */
   const plain = (id: string) => id[0] === '=' || (typeof texts[id] === 'string' && !/[{<]/.test(texts[id]))
@@ -885,7 +918,7 @@ export function build(): Index {
     for (const to of tabs) walks.push(walk(to, { view: { type: 'Literal', value: to.slice(base.length + 1) || first } }))
   }
   const pages: Index['pages'] = []
-  const all: (Entry & { in: number; node: Node; own: boolean; order: number })[] = []
+  const all: (Entry & { in: number; node: Node; order: number })[] = []
   walks.forEach((w) => {
     const voice = (page: string) => menu.filter((m) => page === m.to || page.startsWith(m.to + '/')).sort((a, b) => b.to.length - a.to.length)[0]
     const at = voice(w.page)
@@ -901,12 +934,12 @@ export function build(): Index {
     const need = both(home ? both(over?.need, link?.need) : at.need, tab?.need)
     const n = pages.push({ to: w.page, path: path.slice(0, -1), need }) - 1
     const order = menu.indexOf(at) + (at.to === '/station/:station' || at.to.endsWith('/board') ? 100 : 0)
-    all.push({ in: n, page: w.page, id: path.at(-1)!, kind: 'page', path: [], steps: [], help: [], by: [], at: '', node: {}, own: true, order })
+    all.push({ in: n, page: w.page, id: path.at(-1)!, kind: 'page', path: [], steps: [], help: [], by: [], at: '', node: {}, order })
     for (const { ctx, node, ...e } of w.out) {
       if (!plain(e.id)) continue
       const way = reach(ctx)
-      const by = [...e.by, ...(ctx.by ?? []).flatMap((k) => (ctx as any).scope?.named(k) ?? [])].filter((x) => x !== e.id && plain(x))
-      all.push({ ...e, in: n, path: e.path.filter(plain), help: e.help.filter(plain), steps: way.steps, need: both(e.need, way.need), maybe: e.maybe || way.maybe || undefined, inside: way.inside, by: [...new Set(by)], node, own: node.start !== undefined && e.at.split(':')[0] === relative(src, w.stack[0] ?? '').replaceAll('\\', '/'), order })
+      const by = [...e.by, ...(way.by ?? []), ...(ctx.by ?? []).flatMap((x) => x.scope.named(x.key) ?? [])].filter((x) => x !== e.id && plain(x))
+      all.push({ ...e, in: n, path: e.path.filter(plain), help: e.help.filter(plain), steps: way.steps, need: both(e.need, way.need), maybe: e.maybe || way.maybe || undefined, inside: way.inside, by: [...new Set(by)], node, order })
     }
   })
   // The same window opens from many pages: one is enough, the one where it is always there.
@@ -917,15 +950,16 @@ export function build(): Index {
     const old = best.get(k)
     if (!old || rate(x) < rate(old)) best.set(k, x)
   }
-  const entries = [...new Map([...best.values()].reverse().map((x) => [[x.page, x.id, ...x.path].join(), x])).values()].reverse().map(({ node, own, order, ...e }) => e)
-  return { pages, entries, outside: missed(), problems: [...problems, ...lost(entries)] }
+  const entries = [...new Map([...best.values()].reverse().map((x) => [[x.page, x.id, ...x.path].join(), x])).values()].reverse().map(({ node, order, ...e }) => e)
+  return { pages, entries, outside: missed(), problems: [...problems, ...lost()] }
 }
 const defaultView = (fn: Node): string => {
   for (const s of fn.body.body) for (const d of s.declarations ?? []) if (d.init?.callee?.name === 'useParams') return d.id.properties[0].value.right?.value ?? ''
   return ''
 }
 /** The buttons to press before it is there. */
-function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolean; inside?: boolean } {
+function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolean; inside?: boolean; by?: string[] } {
+  const by: string[] = []
   let steps: Step[] = []
   let need: Need | undefined
   let maybe = ctx.maybe
@@ -934,6 +968,7 @@ function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolea
     const good = state.buttons.filter((b) => ctx.wait!.every((w) => w.state !== state || w.ok(b.arg)))
     const b = good.sort((x, y) => Number(x.row) - Number(y.row) || Number(x.arg === MAYBE) - Number(y.arg === MAYBE) || x.steps[0].length - y.steps[0].length)[0]
     if (!b || deep > 4) {
+      by.push(...state.hints.filter((h) => ctx.wait!.every((w) => w.state !== state || w.ok(h.arg))).map((h) => h.id))
       maybe = true
       continue
     }
@@ -944,30 +979,36 @@ function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolea
     maybe ||= before.maybe
     inside ||= before.inside
   }
-  return { steps: inside ? [] : steps, need, maybe: maybe || inside, inside }
+  return { steps: inside ? [] : steps, need, maybe: maybe || inside, inside, by }
 }
 
 const NAMED = ['Field', 'Switch', 'Checkbox', 'Segmented', 'Choice', 'Section', 'Fold']
 const files = () => ['pages', 'ui'].flatMap((d) => readdirSync(join(src, d)).filter((f) => f.endsWith('.tsx')).map((f) => join(src, d, f)))
-/** The settings written in the code that the walk never met. */
-function missed() {
-  const out: string[] = []
+/** Every setting written in the code. */
+function written() {
+  const out: { file: string; line: number; node: Node; scope: Scope }[] = []
   for (const file of files()) {
     if (file === UI) continue
     const code = readFileSync(file, 'utf8')
     const scope = read(file).top
     const go = (n: Node) => {
       if (!n || typeof n !== 'object') return
-      if (n.type === 'JSXElement' && NAMED.includes(shared(tagOf(n), scope)) && !seen.has(n)) out.push(`${relative(src, file).replaceAll('\\', '/')}:${code.slice(0, n.start).split('\n').length} ${tagOf(n)} ${textsOf(attr(n, 'label') ?? attr(n, 'title'), scope).join(' | ')}`)
+      if (n.type === 'JSXElement' && NAMED.includes(shared(tagOf(n), scope)) && textsOf(attr(n, 'label') ?? attr(n, 'title'), scope).length) out.push({ file, line: code.slice(0, n.start).split('\n').length, node: n, scope })
       for (const k in n) if (k !== 'type' && k !== 'loc') [n[k]].flat().forEach(go)
     }
     for (const b of scope.vars.values()) if ('node' in b) go(b.node)
   }
   return out
 }
-/** Files with settings of which none is in the index. */
-function lost(entries: Entry[]) {
-  return []
+const missed = () => written().filter((x) => !seen.has(x.node)).map((x) => `${relative(src, x.file).replaceAll('\\', '/')}:${x.line} ${tagOf(x.node)} ${textsOf(attr(x.node, 'label') ?? attr(x.node, 'title'), x.scope).join(' | ')}`)
+/** Files with settings of which the walk met none: a page that is not in the index. Those outside the panel, and the pages of one thing, have no place in it. */
+function lost() {
+  const out = new Set<string>(LISTENERS)
+  for (const r of routes()) if (OUTSIDE[r.path] || /:(?!station|view\?)/.test(r.path)) out.add(r.fn.scope.mod.file)
+  const is = (file: string) => [...out].some((f) => f === file || relative(join(src, f), file) === '')
+  const all = new Map<string, boolean>()
+  for (const { file, node } of written()) all.set(file, all.get(file) || seen.has(node))
+  return [...all].filter(([file, met]) => !met && !is(file)).map(([file]) => `${relative(src, file)}: it has settings, but the search does not find any of them. Is its page in src/manage.tsx? If nobody has to find them, say why in OUTSIDE`)
 }
 
 /** The index as it travels: each text and each page one time only, and numbers in their place. Its shape is in src/texts.d.ts. */
@@ -986,7 +1027,7 @@ function compact(x: Index) {
     const own = e.id.replace('=', '')
     const key = [own, `${own}.${e.path.at(-1) ?? e.kind}`, ...Array.from({ length: 99 }, (_, j) => `${own}.${j + 2}`)].find((k) => !keys.has(e.page + k))!
     keys.add(e.page + key)
-    const out = [e.in, names[i], ['page', 'title', 'set'].indexOf(e.kind), e.path.map(n), who(e.need), e.help.map(n), e.steps.map((s) => s.map((y) => (y ? n(y) : -1))), e.by.map(n), e.inside ? 1 : 0, key === own ? 0 : key] as unknown[]
+    const out = [e.in, names[i], ['page', 'title', 'set'].indexOf(e.kind), e.path.map(n), who(e.need), e.help.map(n), e.steps.map((s) => s.map((y) => (y ? n(y) : -1))), e.by.map(n), e.inside ? 1 : e.maybe ? 2 : 0, key === own ? 0 : key] as unknown[]
     while (out.length > 4 && (!out.at(-1) || (out.at(-1) as unknown[]).length === 0)) out.pop()
     return out
   })

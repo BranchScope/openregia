@@ -28,6 +28,7 @@ export function Finder() {
   const at = useLocation()
   const type = useNavigationType()
   const [open, setOpen] = useState(false)
+  const now = useRef<{ what: string } | null>(null) // the one on its way
   const station = me.stations.find((s) => s.uuid === at.pathname.split('/')[2]) ?? (me.stations.length === 1 ? me.stations[0] : undefined)
   useEffect(() => {
     show = () => setOpen(true)
@@ -45,25 +46,31 @@ export function Finder() {
     setOpen(false)
     const key = new URLSearchParams(at.search).get('find')
     const what = at.pathname + ' ' + key
-    if (!key || done.has(at.key) || (type === 'REPLACE' && what === last)) return
-    let gone = false
+    if (!key) {
+      if (!now.current?.what.startsWith(at.pathname + ' ')) now.current = null // a page may put something of its own in the address: it goes on
+      return
+    }
+    if (done.has(at.key) || (type === 'REPLACE' && (what === last || what === now.current?.what))) return
+    const mine = (now.current = { what })
+    const gone = () => now.current !== mine
     void Promise.all([import('@/lib/find'), import('@/lib/reveal')]).then(async ([f, r]) => {
       const s = f.asked(at.pathname, key)
-      if (!s || gone) return
-      const how = await r.reveal(s, () => gone)
-      if (gone) return
+      if (!s || gone()) return
+      const how = await r.reveal(s, gone)
+      if (gone()) return
+      now.current = null
       done.add(at.key)
       last = what
       if (how !== 'here') toast(t(how === 'by' ? 'name_shows_up_when_you_change_this' : how === 'inside' ? 'name_is_inside_open_one_of_these' : 'name_is_not_here_now', { name: s.name }))
     })
-    return () => void (gone = true)
   }, [at.key]) // eslint-disable-line
+  useEffect(() => () => void (now.current = null), [])
   return open ? <Palette who={{ me, station }} onClose={() => setOpen(false)} /> : null
 }
 
 function Palette({ who, onClose }: { who: import('@/lib/find').Who; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null)
-  const list = useRef<HTMLUListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const id = useId()
   const [find, setFind] = useState<Find>()
   const [text, setText] = useState('')
@@ -133,7 +140,7 @@ function Palette({ who, onClose }: { who: import('@/lib/find').Who; onClose: () 
         </button>
       </div>
       {found.length > 0 && (
-        <ul ref={list} id={id} role="listbox" aria-label={t('find_a_setting')} className="min-h-0 overflow-y-auto overscroll-contain p-2">
+        <div ref={list} id={id} role="listbox" aria-label={t('find_a_setting')} className="min-h-0 overflow-y-auto overscroll-contain p-2">
           {found.map((s, i) => (
             // A link, so that a page with something not saved can ask first. See lib/leave.ts.
             <Link
@@ -158,7 +165,7 @@ function Palette({ who, onClose }: { who: import('@/lib/find').Who; onClose: () 
               </span>
             </Link>
           ))}
-        </ul>
+        </div>
       )}
       <p role="status" className={cx('px-4 py-4 text-sm text-muted', found.length > 0 && 'sr-only')}>
         {found.length ? plural(found.length, 'n_found') : empty ? `${t('nothing_has_that_name')} ${who.station ? '' : t('open_a_station_to_find_its_settings')}` : t('write_what_you_look_for')}
