@@ -7,7 +7,7 @@ import { ago, day, isoDay, money } from '@/lib/format'
 import { plural, rich, t } from '@/lib/i18n'
 import { useStation } from '@/lib/station'
 import type { NowPlaying, Playlist } from '@/lib/types'
-import { Button, CopyText, Empty, ErrorBox, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, NumberInput, Page, Panel, Select, Switch, Table, Tag, confirm, copy, useAction, useForm } from '@/ui'
+import { Button, CopyText, Empty, ErrorBox, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, NumberInput, Page, Panel, SearchInput, Select, Switch, Table, Tag, confirm, copy, useAction, useForm } from '@/ui'
 import { CURRENCIES } from './goals'
 
 interface Plan {
@@ -160,14 +160,26 @@ function PlanForm({ d, saved }: { d: Data; saved: (x: Data) => void }) {
   )
 }
 
+const MANY = 100
 function People({ d, edit, again }: { d: Data; edit: (x: Supporter) => void; again: () => Promise<void> }) {
   const s = useStation()
   const { run } = useAction()
+  const [search, setSearch] = useState('')
   const at = (x: Supporter) => `${s.base}/supporters/${x.id}`
   if (!d.list.length) return <Empty title={t('nobody_has_an_address_yet')} icon={<Ticket />}>{t('the_first_gift_makes_one', { amount: money(d.plan.least, d.plan.currency) })}</Empty>
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+  const found = d.list.filter((x) => words.every((w) => `${x.name} ${x.email}`.toLowerCase().includes(w) || x.code.includes(w.replaceAll('-', '').toUpperCase()))).sort((a, b) => Number(!!b.crowd_at) - Number(!!a.crowd_at)) // first those that ask for an answer
   return (
-    <Table head={[t('name'), { label: t('good_until'), className: 'max-sm:hidden' }, { label: t('last_used'), className: 'max-md:hidden' }, '']}>
-      {d.list.map((x) => {
+    <>
+    {d.list.length > 20 && (
+      <div className="grid gap-2 px-5 py-4">
+        <SearchInput value={search} onChange={setSearch} />
+        {found.length > MANY && <p className="text-note text-muted">{t('only_the_first_are_shown', { n: MANY, total: found.length })}</p>}
+        {!found.length && <p className="text-sm text-muted">{t('nothing_found')}</p>}
+      </div>
+    )}
+    {found.length > 0 && <Table head={[t('name'), { label: t('good_until'), className: 'max-sm:hidden' }, { label: t('last_used'), className: 'max-md:hidden' }, '']}>
+      {found.slice(0, MANY).map((x) => {
         const over = !!x.until && Date.parse(x.until) < Date.now()
         const until = x.until ? day(x.until) : t('for_good')
         return (
@@ -231,7 +243,8 @@ function People({ d, edit, again }: { d: Data; edit: (x: Supporter) => void; aga
           </tr>
         )
       })}
-    </Table>
+    </Table>}
+    </>
   )
 }
 
