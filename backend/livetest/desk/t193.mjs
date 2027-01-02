@@ -67,7 +67,7 @@ async function look(p, s) {
     const e = document.querySelector('[data-lit]'); if (!e) return 'no'
     const clean = (x) => (x ?? '').replace(/\s+/g, ' ').trim(), r = e.getBoundingClientRect()
     const seen = r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
-    const x = Math.min(Math.max(r.left + Math.min(r.width / 2, 200), 1), innerWidth - 1), y = Math.min(Math.max(r.top + Math.min(r.height / 2, 30), 70), innerHeight - 2), top = document.elementFromPoint(x, y)
+    const x = Math.min(Math.max(r.left + Math.min(r.width / 2, 200), 1), innerWidth - 1), y = Math.min(Math.max(r.top + Math.min(r.height / 2, 30), r.bottom > 75 ? 70 : 1), innerHeight - 2), top = document.elementFromPoint(x, y)
     if (!seen || !top || !(e.contains(top) || top.contains(e))) return 'no: it is lit, but not on screen'
     if (clean(e.dataset.set ?? e.dataset.title ?? e.getAttribute('aria-label') ?? e.textContent) === clean(s.name)) return 'here'
     const say = clean([...document.querySelectorAll('[popover]')].map((x) => x.innerText).join(' '))

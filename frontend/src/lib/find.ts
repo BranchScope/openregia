@@ -126,8 +126,8 @@ export function search(text: string, who: Who): Setting[] {
       score += v
     })
     if (hits < words.length / 2 || !score) return
-    // The name that says only that comes before the one that also says that.
-    score += (4 * named) / Math.max(words.length, at.name.length) + [2, 0, 1][s.kind]
+    // The name that says only that comes before the one that also says that, and what is always there before what is not.
+    score += (4 * named) / Math.max(words.length, at.name.length) + [2, 0, 1][s.kind] + Number(s.always)
     found.push({ s, score, all: hits === words.length })
   })
   const list = found.some((x) => x.all) ? found.filter((x) => x.all) : found
