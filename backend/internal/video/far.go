@@ -536,6 +536,9 @@ func (w *farTake) Close() error {
 	return nil
 }
 
+// pictures is how many the computer keeps. The server sends them again after 60: see picture.
+const pictures = 80
+
 // There is the other side: the computer that draws and encodes.
 type There struct {
 	Pipe  Pipe
@@ -562,11 +565,10 @@ type thereJob struct {
 // FilmsFrom says how the program opens the films: from the server, through an address of this computer.
 func FilmsFrom(open func(path string) []string) { filmsFrom = open }
 
-// keep puts aside a picture that came. The server forgets them long before: see picture. One that it sends again, such as the photo
-// behind everything, is the last to go.
+// keep puts aside a picture that came. One that the server sends again, such as the photo behind everything, is the last to go.
 func (h *There) keep(name string, img image.Image) {
 	h.order = slices.DeleteFunc(h.order, func(n string) bool { return n == name })
-	if h.order = append(h.order, name); len(h.order) > 200 {
+	if h.order = append(h.order, name); len(h.order) > pictures {
 		delete(h.images, h.order[0])
 		h.order = h.order[1:]
 	}
@@ -630,10 +632,7 @@ func (h *There) Run(ctx context.Context) error {
 			}
 		case msgImage:
 			if len(body) > 16 {
-				if c, _, err := image.DecodeConfig(bytes.NewReader(body[16:])); err != nil || c.Width*c.Height > 60e6 {
-					continue
-				}
-				if img, _, err := image.Decode(bytes.NewReader(body[16:])); err == nil {
+				if img, ok := pack(body[16:]); ok {
 					h.keep(hex.EncodeToString(body[:16]), img)
 				}
 			}

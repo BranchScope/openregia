@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"image"
 	"image/color"
 	"log/slog"
@@ -233,20 +232,51 @@ func TestFarForgetsRecordings(t *testing.T) {
 	}
 }
 
-// The photo behind everything is sent again from time to time, among hundreds of covers: it has to stay.
-func TestFarKeepsThePhoto(t *testing.T) {
-	h := &There{images: map[string]image.Image{}}
-	img := image.NewGray(image.Rect(0, 0, 1, 1))
-	for i := range 1000 {
-		if i%60 == 0 {
-			h.keep("photo", img)
-		}
-		h.keep(fmt.Sprint("cover ", i), img)
-		if h.images["photo"] == nil || h.images[fmt.Sprint("cover ", i)] == nil {
-			t.Fatalf("after %d covers something is missing", i)
-		}
+// shower tells a computer about one track after the other, and looks at what it has before the next one.
+type shower struct {
+	next func() []byte
+	look func()
+}
+
+func (s shower) Receive(context.Context) ([]byte, error) {
+	s.look()
+	if b := s.next(); b != nil {
+		return b, nil
 	}
-	if len(h.images) > 200 || len(h.order) != len(h.images) {
-		t.Errorf("%d pictures, %d names", len(h.images), len(h.order))
+	return nil, errors.New("over")
+}
+func (shower) Send(context.Context, []byte) error { return nil }
+func (shower) Alive(context.Context) bool         { return true }
+
+// The photo and the logo stay there after hundreds of covers, and the covers of the past do not stay open.
+func TestFarKeepsThePhoto(t *testing.T) {
+	small := func(n int) image.Image {
+		m := image.NewRGBA(image.Rect(0, 0, 16, 16))
+		fillRect(m, m.Rect, color.RGBA{uint8(n), uint8(n >> 8), 99, 255})
+		return m
+	}
+	f := &Far{out: make(chan []byte, 10), done: make(chan struct{}), stop: func() {}, names: map[image.Image]string{}, there: map[string]bool{}, clips: map[string]string{}}
+	h := &There{}
+	look := Look{Photo: small(70000), Logo: small(70001)}
+	n, missing := 0, 0
+	h.Pipe = shower{func() []byte {
+		if len(f.out) == 0 && n < 500 {
+			n++
+			f.known(&shown{version: n, look: look, card: Card{Cover: small(40 * n)}})
+		}
+		if len(f.out) == 0 {
+			return nil
+		}
+		return <-f.out
+	}, func() {
+		if s := h.shows[uint32(n)]; s != nil && (s.look.Photo == nil || s.look.Logo == nil || s.card.Cover == nil) {
+			missing++
+		}
+	}}
+	if _ = h.Run(t.Context()); n != 500 || missing > 0 {
+		t.Errorf("after %d tracks a picture was missing %d times", n, missing)
+	}
+	if len(h.images) > pictures || len(h.order) != len(h.images) {
+		t.Errorf("%d pictures kept, %d names", len(h.images), len(h.order))
 	}
 }
