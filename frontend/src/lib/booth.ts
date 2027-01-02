@@ -102,6 +102,8 @@ export class BoothLine {
   me = ''
   dj = 0 // who they are live as
   view?: Booth
+  /** Whether who opened a page of the cues can answer them, and whether who can is on air from the Studio with their own account. */
+  voice = { can: true, studio: false }
   /** The sound of the studio: there is none, it is on its way, it is here. */
   sound: 'none' | 'coming' | 'here' = 'none'
   talking = false
@@ -181,6 +183,8 @@ export class BoothLine {
       this.silence()
       if (m.hall) this.listen()
       this.onchange()
+    } else if (m.type === 'voice') {
+      this.voice = m.data // the cues come right after it
     } else if (m.type === 'booth') {
       this.view = dated(m.data)
       const fresh = this.view.cues.filter((c) => c.id > this.last && !c.answer)

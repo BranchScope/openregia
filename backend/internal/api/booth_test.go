@@ -37,7 +37,7 @@ func TestWhoSpeaksInTheBooth(t *testing.T) {
 		if c.on != nil {
 			l = &core.Live{StreamerID: c.on.ID}
 		}
-		if got := x.s.booths.speaks(&c.me, l); got != c.want {
+		if got := speaks(&c.me, l, x.s.booths.account(x.st.ID, l)); got != c.want {
 			t.Errorf("%s: %v", c.name, got)
 		}
 	}

@@ -23,6 +23,7 @@ export function CuesPage() {
   const q = useQuery({ queryKey: ['pub', short, 'np'], queryFn: () => api.get<NowPlaying>(`/public/${short}/nowplaying`), staleTime: Infinity })
   const station = q.data?.station.name ?? short
   const b = ref.current
+  const can = b?.voice.can ?? true
   const inside = b?.state === 'in' || (b?.state === 'connecting' && !!b.me)
   useAwake(inside)
   useEffect(() => void (document.title = t('cues_of_who_directs')), [])
@@ -41,7 +42,8 @@ export function CuesPage() {
       <main className="dark flex min-h-dvh flex-col gap-4 bg-black p-4 text-white">
         <h1 className="sr-only">{t('cues_of_who_directs')}</h1>
         <div className="grid flex-1 content-center gap-4">
-          {b!.view && <CueCards big booth={b!.view} answer={(id, yes) => b!.answer(id, yes)} />}
+          {b!.view && <CueCards big booth={b!.view} answer={can ? (id, yes) => b!.answer(id, yes) : undefined} />}
+          {b!.view?.host && !can && <p className="text-center text-lg text-white/80">{t(b!.voice.studio ? 'only_name_from_the_studio_can_answer' : 'only_name_who_is_on_air_can_answer', { name: b!.view.host })}</p>}
           {b!.view && !!b!.dj && b!.dj === b!.view.host_id && <NextHost booth={b!.view} give={() => b!.give()} agree={(on) => b!.agree(on)} />}
           {!b!.view?.cues.some((c) => !c.answer) && (
             <p role="status" className="text-center text-2xl font-bold text-white/70">
@@ -59,10 +61,12 @@ export function CuesPage() {
             label={t('a_short_tone_when_a_cue_comes')}
           />
           <span className="flex flex-wrap gap-2">
-            <Button small disabled={!b!.view?.directors.length} icon={<BellRing className="size-4" />} onClick={() => b!.summon()}>
-              {t('call_who_directs')}
-            </Button>
-            <Button small icon={<LogOut className="size-4" />} onClick={() => ((b!.me = ''), b!.close())}>
+            {can && (
+              <Button small disabled={!b!.view?.directors.length} icon={<BellRing className="size-4" />} onClick={() => b!.summon()}>
+                {t('call_who_directs')}
+              </Button>
+            )}
+            <Button small icon={<LogOut className="size-4" />} onClick={() => ((b!.me = ''), (cred.current = { user: '', password: '' }), b!.close())}>
               {t('leave')}
             </Button>
           </span>

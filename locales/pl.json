@@ -991,7 +991,9 @@
     "at_time_the_line_is_yours": "O {time} antena sama przejdzie na Ciebie. To, co mówisz i puszczasz, słychać od tej chwili.",
     "name_is_on_air_now": "Teraz antenę ma {name}. Twoja audycja się skończyła.",
     "nobody_is_ready_to_take_over": "Nikt nie czeka, by przejąć antenę",
-    "name_is_ready_already": "{name} już czeka, by przejąć antenę: po jednej osobie naraz"
+    "name_is_ready_already": "{name} już czeka, by przejąć antenę: po jednej osobie naraz",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Logowanie anulowane",

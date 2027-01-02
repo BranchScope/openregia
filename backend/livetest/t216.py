@@ -24,11 +24,14 @@ ann,ben=enter("ann"),enter("ben"); live=lambda: c.get(S+"/overview")["live"]
 class Seat:
     """One place in the booth, and the last thing it was told."""
     async def sit(s,path,hello,who=None):
-        s.ws=await websockets.connect(f"ws://{HOST}:8080{path}/studio/booth",additional_headers={"Cookie":who.ck} if who else {}); s.view={"cues":[]}
+        s.ws=await websockets.connect(f"ws://{HOST}:8080{path}/studio/booth",additional_headers={"Cookie":who.ck} if who else {}); s.view={"cues":[]}; s.voice=None
         await s.ws.send(json.dumps({"type":"hello",**hello})); m=json.loads(await asyncio.wait_for(s.ws.recv(),10)); s.said=m; s.task=asyncio.create_task(s.hear()); return s
     async def hear(s):
         async for b in s.ws:
-            if isinstance(b,str) and (m:=json.loads(b))["type"]=="booth": s.view=m["data"]
+            if isinstance(b,str):
+                m=json.loads(b)
+                if m["type"]=="booth": s.view=m["data"]
+                if m["type"]=="voice": s.voice=m["data"]
     async def send(s,**m): await s.ws.send(json.dumps(m))
     async def until(s,f,t=5):
         e=time.time()+t
@@ -51,6 +54,7 @@ async def main():
     r=await tries(d,rex,"one"); check("another DJ who reads does not answer for her, and does not call",r==("",False),r)
     r=await tries(d,dora,"two"); check("she does",r==("yes",True),r)
     r=await tries(d,a,"three"); check("who signed in to the control panel may be her",r==("yes",True),r)
+    v=[x.voice for x in (dora,rex,a,b)]; check("each page knows whether it can answer",v==[{"can":x,"studio":False} for x in (True,False,True,True)],v)
     p.kill(); p.wait(); await asyncio.to_thread(wait,lambda: not live(),20)
     print("== on air from the Studio"); stop=asyncio.Event()
     async def studio():
@@ -63,6 +67,7 @@ async def main():
     r=await tries(d,b,"four"); check("a colleague with the page open does not answer for her",r==("",False),r)
     r=await tries(d,rex,"five"); check("nor does a DJ",r==("",False),r)
     r=await tries(d,a,"six"); check("she does, from her phone too",r==("yes",True),r)
+    v=[x.voice for x in (dora,rex,a,b)]; check("and the pages know that only her account can",v==[{"can":x,"studio":True} for x in (False,False,True,False)],v)
     stop.set(); await asyncio.wait_for(t,15)
     for x in (d,dora,rex,a,b): x.task.cancel(); await x.ws.close()
 asyncio.run(main())

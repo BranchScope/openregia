@@ -991,7 +991,9 @@
     "at_time_the_line_is_yours": "В {time} эфир сам перейдёт к вам. С этого момента будет слышно то, что вы говорите и ставите.",
     "name_is_on_air_now": "Теперь в эфире {name}. Ваш эфир закончен.",
     "nobody_is_ready_to_take_over": "Никто не готов принять эфир",
-    "name_is_ready_already": "{name} уже готовится принять эфир: только по одному"
+    "name_is_ready_already": "{name} уже готовится принять эфир: только по одному",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Вход отменён",

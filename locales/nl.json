@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "Om {time} neem je het vanzelf over. Wat je zegt en draait, is vanaf dan te horen.",
     "name_is_on_air_now": "{name} is nu in de lucht. Jouw uitzending is voorbij.",
     "nobody_is_ready_to_take_over": "Niemand staat klaar om over te nemen",
-    "name_is_ready_already": "{name} staat al klaar om over te nemen: één tegelijk"
+    "name_is_ready_already": "{name} staat al klaar om over te nemen: één tegelijk",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Inloggen geannuleerd",

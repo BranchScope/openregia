@@ -44,6 +44,8 @@ type booth struct {
 	ends   *time.Time // when the time of who is live is over
 	show   *core.Live
 	stop   context.CancelFunc
+	known  *core.Live // whose account is this one: see account
+	whose  uint
 }
 
 // aide is somebody connected. as: direct (a director), read (a page that shows the cues), next (who comes after the show on air, and
@@ -345,9 +347,9 @@ func (b *booths) hear(c *Ctx, station uint, me *aide, m roomMsg) {
 		l := e.Live()
 		mine := l != nil && l.StreamerID == me.dj // who is live with another program gives the line from here
 		switch {
-		case m.Type == "answer" && b.speaks(me, l):
+		case m.Type == "answer" && speaks(me, l, b.account(station, l)):
 			b.answer(station, m.ID, m.On)
-		case m.Type == "call" && b.speaks(me, l):
+		case m.Type == "call" && speaks(me, l, b.account(station, l)):
 			b.call(station)
 		case m.Type == "give" && mine:
 			_ = e.Give(l)
@@ -411,17 +413,31 @@ func (b *booths) hear(c *Ctx, station uint, me *aide, m roomMsg) {
 // speaks tells whether who reads the cues may be the one they are for: everybody else only looks. With nobody on air it is whoever
 // gets ready. Who signed in to the control panel may be live with another program and the name of a DJ: only when who is on air has an
 // account is it certain who it is.
-func (b *booths) speaks(me *aide, l *core.Live) bool {
-	if l == nil || me.dj == l.StreamerID {
-		return true
+func speaks(me *aide, l *core.Live, account uint) bool {
+	return l == nil || me.dj == l.StreamerID || me.dj == 0 && (account == 0 || account == me.user)
+}
+
+// account is the one that somebody is live with, from the Studio. Zero: they are live with the name of a DJ.
+func (b *booths) account(station uint, l *core.Live) uint {
+	if l == nil {
+		return 0
 	}
-	if me.dj != 0 {
-		return false
+	b.mu.Lock()
+	if t := b.by[station]; t != nil && t.known == l {
+		defer b.mu.Unlock()
+		return t.whose
 	}
+	b.mu.Unlock()
 	var d model.Streamer
-	b.s.app.DB.Select("username").Limit(1).Find(&d, l.StreamerID)
-	account := core.OfAccount(&d)
-	return account == 0 || account == me.user
+	if b.s.app.DB.Select("username").Limit(1).Find(&d, l.StreamerID).RowsAffected == 0 {
+		return 0
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if t := b.by[station]; t != nil {
+		t.known, t.whose = l, core.OfAccount(&d)
+	}
+	return core.OfAccount(&d)
 }
 
 func (b *booths) waiting(t *booth) (n int) {
@@ -507,11 +523,25 @@ func (b *booths) view(station uint, t *booth) boothView {
 
 // say tells everybody how things are. Who has just come needs all of it, so it is always all of it.
 func (b *booths) say(station uint) {
+	l := b.s.app.Engine(station).Live()
+	account := b.account(station, l)
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if t := b.by[station]; t != nil {
+		for _, a := range t.people {
+			if a.as == "read" { // before the cues: the page shows at once whether they can be answered from there
+				d, _ := json.Marshal(boothVoice{speaks(a, l, account), account != 0})
+				a.seat.send(roomMsg{Type: "voice", Data: d})
+			}
+		}
 		b.tell(station, t)
 	}
+}
+
+// boothVoice tells a page of the cues whether who opened it can answer.
+type boothVoice struct {
+	Can    bool `json:"can"`
+	Studio bool `json:"studio"` // who is on air is there with their own account, and can only answer with that
 }
 
 func (b *booths) tell(station uint, t *booth) { // with b.mu held

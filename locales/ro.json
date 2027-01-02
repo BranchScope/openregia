@@ -991,7 +991,9 @@
     "at_time_the_line_is_yours": "La {time} legătura trece singură la tine. Ce spui și ce pui se aude de atunci.",
     "name_is_on_air_now": "Acum legătura e la {name}. Emisiunea ta s-a terminat.",
     "nobody_is_ready_to_take_over": "Nimeni nu e gata să preia",
-    "name_is_ready_already": "{name} e deja gata să preia: câte unul pe rând"
+    "name_is_ready_already": "{name} e deja gata să preia: câte unul pe rând",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Conectare anulată",

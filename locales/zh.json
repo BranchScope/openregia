@@ -939,7 +939,9 @@
     "at_time_the_line_is_yours": "{time} 会自动切换到你。从那时起，你说的话和播放的内容才会被听到。",
     "name_is_on_air_now": "现在由 {name} 直播。你的直播已结束。",
     "nobody_is_ready_to_take_over": "还没有人准备好接替",
-    "name_is_ready_already": "{name} 已在准备接替：一次只能一位"
+    "name_is_ready_already": "{name} 已在准备接替：一次只能一位",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "已取消登录",

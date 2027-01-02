@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "A las {time} te toca a ti automáticamente. Lo que dices y pones se oye desde ese momento.",
     "name_is_on_air_now": "Ahora está en antena {name}. Tu programa ha terminado.",
     "nobody_is_ready_to_take_over": "Nadie está listo para tomar el relevo",
-    "name_is_ready_already": "{name} ya está esperando para tomar el relevo: de uno en uno"
+    "name_is_ready_already": "{name} ya está esperando para tomar el relevo: de uno en uno",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Acceso cancelado",

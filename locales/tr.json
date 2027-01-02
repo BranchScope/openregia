@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "Saat {time} olunca yayın kendiliğinden sana geçer. Söylediklerin ve çaldıkların o andan itibaren duyulur.",
     "name_is_on_air_now": "Yayın artık {name} elinde. Programın bitti.",
     "nobody_is_ready_to_take_over": "Devralmaya hazır kimse yok",
-    "name_is_ready_already": "{name} devralmaya zaten hazır: birer birer"
+    "name_is_ready_already": "{name} devralmaya zaten hazır: birer birer",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Giriş iptal edildi",

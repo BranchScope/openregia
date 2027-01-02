@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "At {time} the line is yours by itself. What you say and play is heard from then on.",
     "name_is_on_air_now": "{name} has the line now. Your show is over.",
     "nobody_is_ready_to_take_over": "Nobody is ready to take over",
-    "name_is_ready_already": "{name} is ready to take over already: one at a time"
+    "name_is_ready_already": "{name} is ready to take over already: one at a time",
+    "only_name_who_is_on_air_can_answer": "Only {name}, who is on air, can answer. If that is you, leave and come in with the user name you are live with.",
+    "only_name_from_the_studio_can_answer": "Only {name}, who is on air from the Studio, can answer. If that is you, sign in to the control panel on this device, then leave and come in with the user name empty."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Sign-in canceled",

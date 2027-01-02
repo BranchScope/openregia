@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "Alle {time} la linea passa a te da sola. Quello che dici e che metti si sente da quel momento.",
     "name_is_on_air_now": "Ora la linea è di {name}. La tua diretta è finita.",
     "nobody_is_ready_to_take_over": "Nessuno è pronto a subentrare",
-    "name_is_ready_already": "C'è già {name} a subentrare: uno alla volta"
+    "name_is_ready_already": "C'è già {name} a subentrare: uno alla volta",
+    "only_name_who_is_on_air_can_answer": "Può rispondere solo {name}, che è in onda. Se sei tu, esci e rientra con il nome utente con cui sei in diretta.",
+    "only_name_from_the_studio_can_answer": "Può rispondere solo {name}, che è in onda dallo Studio. Se sei tu, fai l’accesso al pannello su questo dispositivo, poi esci e rientra lasciando vuoto il nome utente."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Accesso annullato",

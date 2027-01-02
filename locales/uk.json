@@ -991,7 +991,9 @@
     "at_time_the_line_is_yours": "О {time} ефір сам перейде до вас. Відтоді буде чути те, що ви кажете й ставите.",
     "name_is_on_air_now": "Тепер в ефірі {name}. Ваш ефір закінчено.",
     "nobody_is_ready_to_take_over": "Ніхто не готовий прийняти ефір",
-    "name_is_ready_already": "{name} вже готується прийняти ефір: лише по одному"
+    "name_is_ready_already": "{name} вже готується прийняти ефір: лише по одному",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Вхід скасовано",

@@ -10,13 +10,13 @@ import { Button, Checkbox, cx } from '.'
 
 // What who directs the show says to the host, in letters that can be read while talking.
 
-/** The cues that wait for an answer: the last one first. */
-export function CueCards({ booth, answer, big }: { booth: Booth; answer: (id: number, yes: boolean) => void; big?: boolean }) {
+/** The cues that wait for an answer: the last one first. Without a way to answer they are only to be read. */
+export function CueCards({ booth, answer, big }: { booth: Booth; answer?: (id: number, yes: boolean) => void; big?: boolean }) {
   const now = useNow(500)
   const box = useRef<HTMLDivElement>(null)
   const list = booth.cues.filter((c) => !c.answer).reverse()
   const say = (id: number, yes: boolean) => {
-    answer(id, yes)
+    answer?.(id, yes)
     const next = [...(box.current?.querySelectorAll<HTMLElement>('[data-cue]') ?? [])].find((e) => e.dataset.cue !== String(id))?.querySelector('button')
     ;(next ?? box.current)?.focus({ preventScroll: true }) // the button that was pressed goes away with its cue
   }
@@ -35,16 +35,18 @@ export function CueCards({ booth, answer, big }: { booth: Booth; answer: (id: nu
               )}
               <p className="w-full text-sm">{t('name_says_it', { name: c.from })}</p>
             </div>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => say(c.id, true)} className={cx('inline-flex flex-auto items-center justify-center gap-2 rounded-ctl bg-[#1b1f22] px-5 font-bold text-white hover:bg-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1b1f22]', big ? 'min-h-20 text-xl' : 'min-h-12')}>
-                <Check className="size-5" />
-                {t('got_it')}
-              </button>
-              <button type="button" onClick={() => say(c.id, false)} className={cx('inline-flex flex-auto items-center justify-center gap-2 rounded-ctl border-2 border-[#1b1f22] px-4 font-bold hover:bg-black/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1b1f22]', big ? 'min-h-20 text-xl' : 'min-h-12')}>
-                <Hourglass className="size-4.5" />
-                {t('in_a_moment')}
-              </button>
-            </div>
+            {answer && (
+              <div className="flex gap-2">
+                <button type="button" onClick={() => say(c.id, true)} className={cx('inline-flex flex-auto items-center justify-center gap-2 rounded-ctl bg-[#1b1f22] px-5 font-bold text-white hover:bg-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1b1f22]', big ? 'min-h-20 text-xl' : 'min-h-12')}>
+                  <Check className="size-5" />
+                  {t('got_it')}
+                </button>
+                <button type="button" onClick={() => say(c.id, false)} className={cx('inline-flex flex-auto items-center justify-center gap-2 rounded-ctl border-2 border-[#1b1f22] px-4 font-bold hover:bg-black/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1b1f22]', big ? 'min-h-20 text-xl' : 'min-h-12')}>
+                  <Hourglass className="size-4.5" />
+                  {t('in_a_moment')}
+                </button>
+              </div>
+            )}
           </div>
         )
       })}

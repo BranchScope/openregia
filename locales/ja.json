@@ -939,7 +939,9 @@
     "at_time_the_line_is_yours": "{time}に自動であなたに切り替わります。そこから、あなたの話と流す曲が放送されます。",
     "name_is_on_air_now": "{name}さんに切り替わりました。あなたの生放送は終わりです。",
     "nobody_is_ready_to_take_over": "引き継ぐ準備のできた人がいません",
-    "name_is_ready_already": "すでに{name}さんが引き継ぐ準備をしています。一度に1人だけです"
+    "name_is_ready_already": "すでに{name}さんが引き継ぐ準備をしています。一度に1人だけです",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "ログインをキャンセルしました",
