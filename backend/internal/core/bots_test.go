@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -29,16 +30,16 @@ func TestSoundOfTheCalls(t *testing.T) {
 	e := &Engine{}
 	for _, x := range []struct {
 		calls []model.BotCall
-		want  int
+		want  []int
 	}{
-		{nil, 0},
-		{[]model.BotCall{{Video: true}}, 510},
-		{[]model.BotCall{{Sound: "best"}, {Video: true, Sound: "light"}}, 128}, // the first one has no video to go with
-		{[]model.BotCall{{Video: true, Sound: "light"}, {Video: true, Sound: "balanced"}}, 256},
+		{nil, []int{}},
+		{[]model.BotCall{{Video: true}}, []int{510}},
+		{[]model.BotCall{{Sound: "best"}, {Video: true, Sound: "light"}}, []int{128}}, // the first one has no video to go with
+		{[]model.BotCall{{Video: true, Sound: "light"}, {Video: true}, {Video: true, Sound: "best"}}, []int{510, 128}},
 	} {
 		e.calls.value, e.calls.at = x.calls, time.Now()
-		if got := e.botsSound(); got != x.want {
-			t.Errorf("next to the video go %d kbps, not %d", got, x.want)
+		if got := e.botsSounds(); !slices.Equal(got, x.want) {
+			t.Errorf("next to the video go %v kbps, not %v", got, x.want)
 		}
 	}
 }

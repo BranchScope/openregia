@@ -230,14 +230,16 @@ var callSounds = map[string]int{"best": stream.OpusKbps, "balanced": 256, "light
 
 func callSound(choice string) int { return cmp.Or(callSounds[choice], stream.OpusKbps) }
 
-// botsSound is the sound that goes next to the video in the calls, in kbps: the best one they ask for.
-func (e *Engine) botsSound() (kbps int) {
+// botsSounds are the sounds that go next to the video in the calls, in kbps, from the best one: each call has its own.
+func (e *Engine) botsSounds() []int {
+	l := []int{}
 	for _, c := range e.Calls() {
 		if c.Video {
-			kbps = max(kbps, callSound(c.Sound))
+			l = append(l, callSound(c.Sound))
 		}
 	}
-	return kbps
+	slices.SortFunc(l, func(a, b int) int { return b - a })
+	return slices.Compact(l)
 }
 
 // botsVideo tells whether some call shows the video of the station, and the best quality they ask for.

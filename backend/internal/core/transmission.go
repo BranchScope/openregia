@@ -87,7 +87,8 @@ type AirPicture struct {
 	FPS     int    `json:"fps"`
 	Codec   string `json:"codec"`   // as people call it
 	Picture int    `json:"picture"` // kbps, planned
-	Sound   int    `json:"sound"`   // kbps, planned
+	Sound   int    `json:"sound"`   // kbps, planned. 0 when it does not travel with the picture
+	Sounds  []int  `json:"sounds"`  // kbps, of the calls
 	Kbps    int    `json:"kbps"`    // measured
 	Peak    int    `json:"peak"`    // KB of the heaviest second in the last minute
 	Times   int64  `json:"times"`   // connections opened
@@ -233,8 +234,8 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 		}
 		p.State, p.W, p.H, p.FPS = f.State, f.Quality.Size.W, f.Quality.Size.H, cmp.Or(f.Quality.Frames, video.FPS)
 		p.Picture, p.Sound, p.Kbps, p.Peak, p.Times = f.Quality.Video, f.Quality.Audio, f.Sent.Kbps, f.Sent.Peak, f.Times
-		if p.Calls { // the sound they chose goes next to the video, and not the one in its pieces
-			p.Sound = e.botsSound()
+		if p.Calls { // what is planned and what is measured here is the picture alone: each call has a sound of its own, next to it
+			p.Sound, p.Sounds = 0, e.botsSounds()
 		}
 		p.By, p.Codec = by[f.Quality], flv.Names[cmp.Or(f.Quality.Codec, flv.H264)]
 		v.Outputs = append(v.Outputs, p)
