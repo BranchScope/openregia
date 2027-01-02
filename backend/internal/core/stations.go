@@ -179,8 +179,13 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	for _, e := range events {
 		a.discardLocal(a.EventArt(e))
 	}
+	var posters []uint
+	a.DB.Model(&model.Poster{}).Where("station_id = ? AND art_at > 0", id).Pluck("id", &posters)
+	for _, p := range posters {
+		a.discardLocal(a.PosterArt(p))
+	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
-	for _, m := range []any{&model.Serial{}, &model.PastMark{}, &model.PastMorning{}, &model.NewsItem{}, &model.Newscast{}, &model.NewsDesk{}, &model.Bed{}, &model.Reel{}, &model.SmartHome{}, &model.DeckKey{}, &model.ListenerDay{}, &model.PersonCode{}, &model.InsteadPlay{}, &model.Experiment{}, &model.EpisodePlay{}, &model.PreparedShow{}, &model.BoardItem{}, &model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.GuestConsent{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Language{}, &model.MatchStep{}, &model.Match{}, &model.Gift{}, &model.GiftDoor{}, &model.SupportPlan{}, &model.Supporter{}, &model.Computer{}, &model.Eye{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.OpenNumbers{}, &model.AdSales{}, &model.Quote{}, &model.BulletinPlan{}, &model.BulletinIssue{}, &model.BulletinReader{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
+	for _, m := range []any{&model.Poster{}, &model.Post{}, &model.SocialAccount{}, &model.Serial{}, &model.PastMark{}, &model.PastMorning{}, &model.NewsItem{}, &model.Newscast{}, &model.NewsDesk{}, &model.Bed{}, &model.Reel{}, &model.SmartHome{}, &model.DeckKey{}, &model.ListenerDay{}, &model.PersonCode{}, &model.InsteadPlay{}, &model.Experiment{}, &model.EpisodePlay{}, &model.PreparedShow{}, &model.BoardItem{}, &model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.GuestConsent{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Language{}, &model.MatchStep{}, &model.Match{}, &model.Gift{}, &model.GiftDoor{}, &model.SupportPlan{}, &model.Supporter{}, &model.Computer{}, &model.Eye{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.OpenNumbers{}, &model.AdSales{}, &model.Quote{}, &model.BulletinPlan{}, &model.BulletinIssue{}, &model.BulletinReader{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
 		&model.StudioMessage{}, &model.Pad{}, &model.Jingle{}, &model.Audition{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.HeartList{}, &model.RoomMessage{}, &model.RoomPerson{}, &model.Event{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.AirPart{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err
@@ -249,6 +254,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	}
 	err := a.DB.Transaction(func(tx *gorm.DB) error {
 		c := copier{db: tx, from: o.ID, to: n.ID}
+		c.posterLook()
 		playlists := map[uint]uint{} // the original and its copy
 		if parts["mounts"] {
 			c.mounts()

@@ -70,6 +70,9 @@ var people = []Personal{
 
 	// who takes part in the shows
 	{Table: "guest_consents", What: i18n.Key("people_guests"), Told: "guests", Find: []string{"name"}, Show: []string{"created_at", "answered_at", "way", "lang", "text", "agreed", "withdrawn"}, Ask: i18n.Key("people_ask_proof")},
+	{Table: "posters", What: i18n.Key("people_posters"), Told: "guests", Find: []string{"title", "line"}, Show: []string{"created_at", "title", "line"}},
+	{Table: "posts", What: i18n.Key("people_posts"), Told: "team", Find: []string{"by", "approved_by"}, Show: []string{"created_at", "title"}, Set: "by = '', approved_by = ''"},
+	{Table: "post_parts", What: i18n.Key("people_posts"), Told: "guests", Words: []string{"title", "text"}, Of: "t.post_id IN (SELECT id FROM posts WHERE station_id = @station)", Show: []string{"sent_at", "name", "title"}},
 	{Table: "match_steps", What: i18n.Key("people_players"), Told: "", Find: []string{"who", "by"}, Show: []string{"at", "kind"}, Set: "who = '', by = ''", Ask: i18n.Key("people_ask_public")},
 	{Table: "live_sessions", What: i18n.Key("people_recordings"), Told: "guests", Find: []string{"host"}, Like: byDJ, Show: []string{"started_at", "ended_at", "client"}, Page: "djs"},
 	{Table: "air_parts", What: i18n.Key("people_air"), Told: "airlog", Apart: i18n.Key("people_apart_voices")},
@@ -124,6 +127,7 @@ var nobody = []string{"analytics", "announcements", "auditions", "automations", 
 	"music_sources", "news_desks", "pads", "passages", "past_credits", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items",
 	"music_sources", "news_desks", "pads", "passages", "past_credits", "past_marks", "past_mornings", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items", "serials",
 	"setting_rows", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
+	"setting_rows", "social_accounts", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
 
 // ---------------------------------------------------------------- who is looked for
 
@@ -363,6 +367,14 @@ func (a *App) forgetRows(e *Engine, x *Personal, where string, args map[string]a
 		q := rows(&l)
 		for i := range l {
 			a.DropPractice(&l[i])
+		}
+		return int64(len(l)), q.Error
+	case "posters":
+		var l []model.Poster
+		q := rows(&l)
+		for i := range l {
+			_ = os.Remove(a.PosterArt(l[i].ID)) // for good: not to the bin
+			a.DB.Delete(&l[i])
 		}
 		return int64(len(l)), q.Error
 	case "room_people":

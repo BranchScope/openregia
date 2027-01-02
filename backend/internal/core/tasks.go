@@ -88,6 +88,9 @@ func (a *App) runScheduler() {
 		{1, 0, guard("weekly letter", a.Bulletins)},
 		{10, 6, guard("shows over a shaky line", a.inLine(a.cleanLines))},
 		{10, 8, guard("trial of the backups", a.inLine(a.scheduledTrial))},
+		{1, 0, guard("posts", a.sendPosts)},
+		{10, 6, guard("shows over a shaky line", a.cleanLines)},
+		{10, 8, guard("trial of the backups", a.scheduledTrial)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
 		{2, 0, guard("what was recorded on air", a.sendAir)},
 		{2, 1, guard("shows cut by a restart", a.rescue)},
@@ -102,6 +105,8 @@ func (a *App) runScheduler() {
 			a.tendChanges()
 			a.tendLocal()
 			a.tendReaders()
+			a.tidyPosters()
+			a.tidyPosts()
 		})},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}

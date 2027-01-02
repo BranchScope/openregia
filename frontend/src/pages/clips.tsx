@@ -10,6 +10,7 @@ import type { Clip, SpokenPhrase, Transcript, TranscriptState } from '@/lib/type
 import { beingWritten } from '@/lib/words'
 import { Button, Choice, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Meter, Page, Panel, Segmented, Switch, Tag, btn, confirm, cx, toast, useAction } from '@/ui'
 import { Cost } from '@/ui/cost'
+import { PublishButton } from '@/ui/publish'
 import { SaidNotice } from '@/ui/said'
 
 /** Short videos made from the recording of a show: what was said becomes text, a piece is chosen, the server draws it. */
@@ -380,6 +381,7 @@ function Made({ rec }: { rec: number }) {
             </div>
             <div className="flex flex-wrap gap-2">
               {c.status === 'ready' && (
+                <PublishButton about={`clip-${c.id}`} small />
                 <a href={file(c) + '?download=1'} download className={btn('soft', true)}>
                   <Download className="size-4" /> {t('download')}
                 </a>

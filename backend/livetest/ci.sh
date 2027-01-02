@@ -29,7 +29,7 @@ docker run -d --init --user 100:101 --name "$N-app" --network "$NET" --network-a
   -v "$W/frontend/dist:/app-web:ro" -e WEB_DIR=/app-web -v "$W/locales:/app-locales:ro" -e LOCALES_DIR=/app-locales \
   -e ACME_DIRECTORY=http://$T:9164/ -e LRCLIB_URL=http://$T:9099 -e PUSH_HOSTS=http://$T:9101 -e RELEASES_URL=http://$T:9102/ -e FILES_URL=http://$T:9102/%s/docker-compose.yml -e TELEGRAM_API=http://$T:9103 \
   -e LIVE_ADDRESSES="twitch=rtmp://$T:1951/live youtube=rtmp://$T:1952/live facebook=rtmp://$T:1953/live" -e SPEECH_URL=http://$T:9109/ -e ALEXA_CERTS=http://$T:9110/ \
-  -e TWITCH_CHAT=tcp://$T:9106 -e YOUTUBE_API=http://$T:9107/ -e KICK_API=http://$T:9108/ -e CLOCK_URL=http://$T:9105 -e MUSICBRAINZ_URL=http://$T:9104/ws/2 -e COVER_ART_URL=http://$T:9104/caa -e ACOUSTID_URL=http://$T:9104/acoustid \
+  -e TWITCH_CHAT=tcp://$T:9106 -e YOUTUBE_API=http://$T:9107/ -e GOOGLE_AUTH=http://$T:9107/auth/ -e YOUTUBE_UPLOAD=http://$T:9107/upload/ -e KICK_API=http://$T:9108/ -e CLOCK_URL=http://$T:9105 -e MUSICBRAINZ_URL=http://$T:9104/ws/2 -e COVER_ART_URL=http://$T:9104/caa -e ACOUSTID_URL=http://$T:9104/acoustid \
   --entrypoint /app/openregia openregia-base serve >/dev/null || exit 1
 for _ in $(seq 1 60); do docker exec "$N-app" /app/openregia healthcheck >/dev/null 2>&1 && exit 0; sleep 1; done
 docker logs --tail 5 "$N-app"; exit 1

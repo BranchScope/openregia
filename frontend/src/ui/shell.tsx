@@ -468,6 +468,7 @@ export function StationShell() {
             { to: s.link('on-this-day'), label: t('on_this_day'), icon: <CalendarHeart />, show: s.can('podcasts') },
             { to: s.link('events'), label: t('events'), icon: <PartyPopper /> },
             { to: s.link('podcasts'), label: t('podcasts'), icon: <Podcast /> },
+            { to: s.link('social'), label: t('posters_and_posts'), icon: <Share2 /> },
             { to: s.link('letter'), label: t('weekly_letter'), icon: <Mail />, show: s.can('profile') },
           ]}
         />

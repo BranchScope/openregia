@@ -90,7 +90,7 @@ Before a show begins OpenRegia draws a picture with its name, day, time and host
 1. Under **Integrations > Notifications** open the service and tick **A show is about to start**.
 2. In the show choose how long before under **Announce it with a poster**. The usual choice is half an hour; **Don't announce it** leaves that show out.
 
-**Poster**, in the menu of the show, gives you the same picture square, tall for stories, or wide, to download and post where you like.
+**Poster**, in the menu of the show, gives you the same picture, to download and post where you like. From version 1.18.0 it comes in five sizes, you can correct it, and episodes, events and guests have one too: see [Posters and posts](posts.md).
 
 ## Alerts on the phone
 

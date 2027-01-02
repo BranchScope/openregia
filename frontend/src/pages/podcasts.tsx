@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, ListVideo, MessageSquareQuote, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
+import { ExternalLink, ImageIcon, ListVideo, MessageSquareQuote, MoreVertical, Pencil, Plus, Podcast as PodIcon, Send, Trash2, Upload, Music } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { inside, locale, plural, t } from '@/lib/i18n'
@@ -9,6 +9,8 @@ import { useStation } from '@/lib/station'
 import type { Episode, Podcast } from '@/lib/types'
 import { uploadFiles } from '@/lib/upload'
 import { Art, Button, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Notice, Page, Panel, Select, Switch, Table, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { PosterDialog } from '@/ui/poster'
+import { usePublish } from '@/ui/publish'
 import { BoardNotes, NoteMark } from '@/ui/board'
 import { usePlaylists } from '@/ui/tape'
 import { SongPicker } from '@/ui/song-picker'
@@ -201,6 +203,8 @@ export function PodcastPage() {
   const p = all.data?.find((x) => x.id === id)
   const { run } = useAction()
   const q = useQuery({ queryKey: [s.id, 'episodes', id], queryFn: () => api.get<Episode[]>(`${s.base}/podcasts/${id}/episodes`) })
+  const [poster, setPoster] = useState('')
+  const { publish } = usePublish()
   const [modal, setModal] = useState<null | 'edit' | 'pick' | { e: Partial<Episode> }>(null)
   const again = () => {
     void qc.invalidateQueries({ queryKey: [s.id, 'episodes', id] })
@@ -318,6 +322,8 @@ export function PodcastPage() {
                       items={[
                         { label: t('edit'), icon: <Pencil />, onClick: () => setModal({ e }) },
                         { label: t('chapters_and_words'), icon: <ListVideo />, onClick: () => nav(s.link(`podcasts/${id}/episodes/${e.id}`)) },
+                        { label: t('poster'), icon: <ImageIcon />, onClick: () => setPoster(`episode-${e.id}`) },
+                        { label: t('publish_on_social'), icon: <Send />, onClick: () => publish(`episode-${e.id}`) },
                         {
                           label: t('delete'),
                           icon: <Trash2 />,
@@ -335,6 +341,7 @@ export function PodcastPage() {
           </Table>
         )}
       </Panel>
+      {poster && <PosterDialog k={poster} onClose={() => setPoster('')} />}
       {modal === 'edit' && <PodcastForm p={p} onClose={() => setModal(null)} />}
       {modal === 'pick' && <SongPicker title={t('choose_the_tracks_to_publish')} onClose={() => setModal(null)} actions={[{ label: t('publish'), run: (m) => api.post(`${s.base}/podcasts/${id}/episodes/from-media`, { ids: [m.id] }).then(again) }]} />}
       {modal && typeof modal === 'object' && <EpisodeForm pod={id} e={modal.e} onClose={() => setModal(null)} again={again} />}

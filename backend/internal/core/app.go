@@ -152,6 +152,7 @@ type appState struct {
 	monthly  kept[[]model.MonthPost]    // who receives the page of the month
 	lookups  lookups
 	posters  posters
+	outgoing outgoing // the posts on YouTube, Telegram and Mastodon
 	kick     kickKey
 	clips    clips
 	plays    plays // of the podcasts

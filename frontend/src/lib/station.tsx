@@ -73,6 +73,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
         sponsors: () => again('sponsor-asks'),
         gifts: () => again('goals', 'gifts'),
         bulletin: () => again('letter'),
+        posts: () => again('posts'),
         supporters: () => again('supporters'),
         languages: () => again('languages'),
         matches: () => again('matches'),

@@ -11,6 +11,7 @@ import { useStation } from '@/lib/station'
 import type { Chapter, Episode, SpokenPhrase, TranscriptState } from '@/lib/types'
 import { beingWritten } from '@/lib/words'
 import { Button, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Notice, Page, Panel, Segmented, Textarea, confirm, cx, useAction } from '@/ui'
+import { PublishButton } from '@/ui/publish'
 import { Begin } from './clips'
 
 /** The chapters of an episode and its words, to hear it from any sentence. */
@@ -32,9 +33,12 @@ export function EpisodePage() {
       title={e?.title ?? t('chapters_and_words')}
       intro={t('chapters_and_words_intro')}
       actions={
-        <LinkButton to={s.link('podcasts/' + p.id)} icon={<ArrowLeft className="size-4" />}>
-          {t('episodes')}
-        </LinkButton>
+        <>
+          <LinkButton to={s.link('podcasts/' + p.id)} icon={<ArrowLeft className="size-4" />}>
+            {t('episodes')}
+          </LinkButton>
+          {e && s.can('podcasts') && <PublishButton about={`episode-${e.id}`} />}
+        </>
       }
     >
       {(list.error ?? q.error) && !d ? (

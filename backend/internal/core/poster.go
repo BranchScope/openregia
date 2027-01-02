@@ -3,8 +3,6 @@ package core
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
-	"image/jpeg"
 	"log/slog"
 	"mime/multipart"
 	"net/textproto"
@@ -15,7 +13,6 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/schedule"
-	"openregia/internal/video"
 )
 
 // Before each show OpenRegia draws a poster and hands it to the integrations that want to know.
@@ -89,33 +86,10 @@ func WhenItIs(lang string, t, now time.Time) string {
 
 // ShowPoster draws the poster of a show, for its next start.
 func (a *App) ShowPoster(sh *model.Show, shape, lang string) ([]byte, error) {
-	size, ok := video.PosterSizes[shape]
-	if !ok {
-		size = video.PosterSizes["square"]
-	}
 	e := a.Engine(sh.StationID)
 	st := e.Station()
-	now := time.Now().In(e.Loc())
-	when := st.Name
-	if t, ok := a.nextStart(sh, now); ok {
-		when = WhenItIs(lang, t, now)
-	}
-	key := fmt.Sprint(sh.ID, size, when, sh.Name, sh.Hosts, sh.ArtAt, st.Name, st.Branding.Accent, a.address(&st))
-	a.posters.Lock()
-	defer a.posters.Unlock()
-	if b, ok := a.posters.done[key]; ok {
-		return b, nil
-	}
-	p := video.Poster{Name: sh.Name, Hosts: strings.Join(sh.Hosts, ", "), Station: st.Name, Address: a.address(&st), Accent: hexToColor(st.Branding.Accent), Picture: openImage(a.ShowArt(sh.ID)), When: when}
-	var b bytes.Buffer
-	if err := jpeg.Encode(&b, p.Draw(size), &jpeg.Options{Quality: 90}); err != nil {
-		return nil, err
-	}
-	if a.posters.done == nil || len(a.posters.done) > 60 {
-		a.posters.done = map[string][]byte{}
-	}
-	a.posters.done[key] = b.Bytes()
-	return b.Bytes(), nil
+	p := a.showPlacard(&st, sh, lang, time.Now().In(e.Loc()))
+	return a.DrawPlacard(a.finish(p, &st, a.posterRows(st.ID, "show", sh.ID), lang), shape, false)
 }
 
 func (a *App) showSoon(sh *model.Show, starts time.Time) (*ShowSoon, error) {

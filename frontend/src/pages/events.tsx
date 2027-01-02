@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, ExternalLink, MoreVertical, PartyPopper, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Copy, ExternalLink, ImageIcon, MoreVertical, PartyPopper, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
@@ -8,6 +8,7 @@ import { useNow, useStation } from '@/lib/station'
 import type { Event, Streamer } from '@/lib/types'
 import { eventTime } from '@/public/events'
 import { Art, Button, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Select, Switch, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
+import { PosterDialog } from '@/ui/poster'
 
 export function EventsPage() {
   const s = useStation()
@@ -16,6 +17,7 @@ export function EventsPage() {
   const now = useNow(60_000)
   const q = useQuery({ queryKey: [s.id, 'events'], refetchInterval: 60_000, queryFn: () => api.get<Event[]>(s.base + '/agenda') })
   const [edit, setEdit] = useState<Partial<Event> | null>(null)
+  const [poster, setPoster] = useState('')
   const can = s.can('podcasts')
   const st = s.overview?.station
   const tz = st?.timezone
@@ -40,6 +42,7 @@ export function EventsPage() {
             items={[
               can && { label: t('edit'), icon: <Pencil />, onClick: () => setEdit(x) },
               can && { label: t('duplicate'), icon: <Copy />, onClick: () => setEdit({ ...x, id: undefined, canceled: false, ...(over(x) && { starts_at: later(x.starts_at, x, tz), ends_at: later(x.ends_at, x, tz) }) }) },
+              { label: t('poster'), icon: <ImageIcon />, onClick: () => setPoster(`event-${x.id}`) },
               !!st?.enable_public_page && x.is_enabled && { label: t('open_its_page'), icon: <ExternalLink />, onClick: () => void window.open(`/${st.short_name}/event/${x.id}`, '_blank', 'noopener') },
               can && {
                 label: t('delete'),
@@ -101,6 +104,7 @@ export function EventsPage() {
           )}
         </>
       )}
+      {poster && <PosterDialog k={poster} onClose={() => setPoster('')} />}
       {edit && <EventForm x={edit} onClose={() => setEdit(null)} onSaved={again} />}
     </Page>
   )

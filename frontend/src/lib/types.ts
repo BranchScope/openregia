@@ -1450,3 +1450,82 @@ export interface FixedJoint {
   to_title: string
   to_artist: string
 }
+
+// ---------------------------------------------------------------- posters
+
+export type PosterShape = 'square' | 'portrait' | 'story' | 'screen' | 'wide'
+export type PosterStyle = 'split' | 'full' | 'words'
+export interface PosterSays {
+  title: string
+  line: string
+  when: string
+  style: PosterStyle
+  logo: boolean
+}
+/** A poster draws itself: what it says and, in usual, what it would say without corrections. */
+export interface Placard extends PosterSays {
+  key: string
+  kind: 'show' | 'episode' | 'event' | 'guest'
+  usual: PosterSays
+  own: { id: number; show_id: number | null; art_updated_at: number } | null
+  starts: string | null
+  url: string
+  caption: string
+  photo: boolean
+  version: string
+  canceled: boolean
+}
+
+// ---------------------------------------------------------------- posts
+
+export type Platform = 'youtube' | 'telegram' | 'mastodon'
+export type Visibility = '' | 'public' | 'unlisted' | 'private'
+export interface SocialAccount {
+  id: number
+  kind: Platform
+  name: string
+  place: string
+  link: string
+  client_id: string
+  visibility: Visibility
+  error: string
+}
+export type PartState = '' | 'waiting' | 'making' | 'sending' | 'sent' | 'error' | 'unsure'
+export interface PostPart {
+  id: number
+  account_id: number
+  kind: Platform
+  name: string
+  on: boolean
+  title: string
+  text: string
+  visibility: Visibility
+  with: 'video' | 'sound' | 'picture'
+  state: PartState
+  progress: number
+  error: string
+  url: string
+  next_at: string | null
+  sent_at: string | null
+}
+export interface Post {
+  id: number
+  about: string
+  title: string
+  lang: string
+  shape: PosterShape
+  state: 'draft' | 'ready' | 'done'
+  at: string | null
+  by: string
+  approved_by: string
+  approved_at: string | null
+  created_at: string
+  parts: PostPart[]
+}
+export interface PostView extends Post {
+  subject: { title: string; line: string; url: string; length: number; until: string | null; music: boolean; guests: string[] | null } | null
+  doubts: ('music' | 'guests')[]
+  ways: Record<number, PostPart['with'][]>
+  limits: Record<number, { text: number; link: number; error: string }>
+  gone: string
+}

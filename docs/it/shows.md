@@ -90,7 +90,7 @@ Prima di un programma OpenRegia disegna un'immagine con nome, giorno, ora e cond
 1. In **Integrazioni > Notifiche** apri il servizio e spunta **Un programma sta per iniziare**.
 2. Nel programma scegli quanto prima, in **Annuncialo con una locandina**. Di solito è mezz'ora; **Non annunciarlo** lascia fuori quel programma.
 
-**Locandina**, nel menu del programma, ti dà la stessa immagine quadrata, alta per le storie o larga, da scaricare e pubblicare dove vuoi.
+**Locandina**, nel menu del programma, ti dà la stessa immagine, da scaricare e pubblicare dove vuoi. Dalla versione 1.18.0 è in cinque formati, puoi correggerla, e ce l'hanno anche episodi, eventi e ospiti: vedi [Locandine e post](posts.md).
 
 ## Avvisi sul telefono
 
