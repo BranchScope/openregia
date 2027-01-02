@@ -13,6 +13,7 @@ def go(m,p,b,raw=None):
     try: r=c.req(m,p,b) if raw is None else c.req(m,p,raw=raw)
     except Exception as e: bad.append((m,p,str(b)[:60],repr(e)[:120])); return
     if c.status>=500 and c.status not in (501,502,503,504): bad.append((m,p,str(b)[:60],c.status,str(r)[:160]))
+check("a created row is described too, not only the plain answer",c.req("POST","/api/stations/"+N+"/streamers",{"username":"t30","password":"t30-secret-1"}) and c.status==201 and "2XX" in paths["/api/stations/{station}/streamers"]["post"]["responses"],(c.status,paths["/api/stations/{station}/streamers"]["post"]["responses"]))
 print("== every address")
 for p,ms in sorted(paths.items()):
     if SKIP.search(p): continue

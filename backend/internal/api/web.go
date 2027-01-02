@@ -168,7 +168,7 @@ func (s *Server) openapi(c *Ctx) error {
 			params = append(params, map[string]any{"name": m[1], "in": "path", "required": true, "schema": map[string]string{"type": "string"}})
 		}
 		op := map[string]any{"summary": r.Summary, "tags": []string{r.Group}, "parameters": params, "description": "Access: " + r.Access,
-			"responses": map[string]any{"200": map[string]any{"description": "OK"}, "default": map[string]any{"description": "Error", "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"$ref": "#/components/schemas/Error"}}}}}}
+			"responses": map[string]any{"2XX": map[string]any{"description": "OK"}, "default": map[string]any{"description": "Error", "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"$ref": "#/components/schemas/Error"}}}}}}
 		if r.Access != "public" {
 			op["security"] = []any{map[string]any{"apiKey": []string{}}}
 		}
