@@ -204,10 +204,10 @@ export function ShiftLog() {
   const q = useSheets()
   const [old, setOld] = useState<Sheet[]>([])
   const [more, setMore] = useState<boolean | null>(null)
+  const box = useRef<HTMLDivElement>(null)
   const d = q.data
   const can = s.can('profile')
   if (!d || (!d.days && !can)) return null
-  const box = useRef<HTMLDivElement>(null)
   const keep = (days: number) =>
     run('keep', async () => {
       await api.put(s.base + '/shift-log', { days })

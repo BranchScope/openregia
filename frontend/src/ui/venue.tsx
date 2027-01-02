@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, ExternalLink, Hand, MessageCircleOff, MoreVertical, Plus, Square, Trash2, Users, X } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
@@ -51,17 +51,25 @@ export function VenueDesk({ now }: { now: VenueNow }) {
   const { run, busy } = useAction()
   const [ask, setAsk] = useState(false)
   const q = now.question
-  const act = (key: string, path: string, body: object) => run(key, () => api.post(s.base + '/venue' + path, body).then(() => qc.invalidateQueries({ queryKey: [s.id, 'venue'] })))
+  const box = useRef<HTMLDivElement>(null)
+  const act = (key: string, path: string, body: object) => {
+    const part = document.activeElement?.closest('section') // what is pressed here goes away with what it was about: the keyboard stays in its part
+    return run(key, async () => {
+      await api.post(s.base + '/venue' + path, body)
+      await qc.invalidateQueries({ queryKey: [s.id, 'venue'] })
+      if (part && box.current?.contains(part)) setTimeout(() => (!document.activeElement || document.activeElement === document.body) && part.focus({ preventScroll: true }))
+    })
+  }
   const pass = (x: VenueLine, o: { yes?: boolean; quiet?: boolean }) => act(`${x.id}${!!o.yes}`, '/messages', { ids: [x.id], ...o })
   return (
-    <div className="grid gap-5">
+    <div ref={box} className="grid gap-5">
       <div className="grid gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <Users className="size-4 shrink-0" aria-hidden /> {plural(now.people, 'n_phones_in_the_room')}
         </p>
         <ApplauseBar a={now.applause} />
       </div>
-      <section aria-label={t('question_to_the_room')} className="grid gap-3">
+      <section tabIndex={-1} aria-label={t('question_to_the_room')} className="grid gap-3 outline-none">
         {q && (
           <>
             <p className="font-bold break-words">{q.text}</p>
@@ -85,7 +93,7 @@ export function VenueDesk({ now }: { now: VenueNow }) {
           )}
         </div>
       </section>
-      <section aria-label={t('messages_from_the_room')} className="grid gap-3">
+      <section tabIndex={-1} aria-label={t('messages_from_the_room')} className="grid gap-3 outline-none">
         <h3 className="text-sm font-bold">{now.waiting.length ? t('waiting_n', { n: now.waiting.length }) : t('messages_from_the_room')}</h3>
         {!now.waiting.length && <p className="text-sm text-muted">{now.write ? t('nothing_waits_for_your_yes') : t('messages_are_off')}</p>}
         <ul className="grid gap-3">
