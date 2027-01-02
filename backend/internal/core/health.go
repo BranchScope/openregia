@@ -41,8 +41,11 @@ func (e *Engine) Health() []Check {
 	db.Model(&model.Media{}).Where("storage_id = ?", st.MediaStorageID).Count(&media)
 	var all, pls []model.Playlist
 	db.Preload("Schedule").Where("station_id = ?", st.ID).Order("id").Find(&all)
+	spent := e.spent()
 	for i := range all { // as the special period going on wants them
-		wearPlaylist(&all[i], e.Seasons())
+		if all[i].IsEnabled || !slices.Contains(spent, all[i].ID) {
+			wearPlaylist(&all[i], e.Seasons())
+		}
 		if all[i].Dress(time.Now()); all[i].IsEnabled {
 			pls = append(pls, all[i])
 		}

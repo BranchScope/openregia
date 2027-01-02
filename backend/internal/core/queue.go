@@ -77,7 +77,10 @@ func (e *Engine) readPlaylists() (pls []*model.Playlist, err error) {
 func (e *Engine) playlistsIn(l []model.Season) (pls []*model.Playlist, err error) {
 	x, also := e.swap(), []uint(nil)
 	if len(l) > 0 {
-		also, _ = waking(l, time.Now())
+		if also, _ = waking(l, time.Now()); len(also) > 1 {
+			spent := e.spent()
+			also = slices.DeleteFunc(also, func(id uint) bool { return slices.Contains(spent, id) })
+		}
 	}
 	if x != nil && x.Kind == model.SwapPlaylist {
 		also = append(also, x.B)
