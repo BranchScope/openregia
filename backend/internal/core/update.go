@@ -3,6 +3,8 @@ package core
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -12,12 +14,16 @@ import (
 	"sync"
 	"time"
 
+	"openregia/internal/carry"
 	"openregia/internal/i18n"
 )
 
 // Updates. Once a day GitHub is asked which versions are out. Installing one is the job of a helper of its own
 // (./openregia.sh updates on): it is the only one that can touch Docker, and from here it accepts a version number and
 // nothing else, left in a folder that the two share.
+
+// filesURL is where what comes with a version can be read.
+const filesURL = "https://raw.githubusercontent.com/BranchScope/openregia/v%s/docker-compose.yml"
 
 const releasesURL = "https://api.github.com/repos/BranchScope/openregia/releases?per_page=30"
 
@@ -42,6 +48,8 @@ type Updates struct {
 	HTTP3     string     `json:"http3"` // and of that of HTTP/3
 	Log       string     `json:"log"`
 	Night     *Night     `json:"night"`
+	Cuts      bool       `json:"cuts"` // it replaces the carrier too: whoever is connected is disconnected, this once
+	Live      []string   `json:"live"` // the stations where somebody would lose something: a live show, a live video, a call
 }
 
 type updates struct {
@@ -50,6 +58,7 @@ type updates struct {
 	at   time.Time
 	err  error
 	why  string // it was not updated by itself: see night.go
+	cuts string // the version that brings another carrier
 }
 
 var numbered = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
@@ -86,11 +95,54 @@ func (a *App) checkUpdates() {
 func (a *App) CheckUpdates() error {
 	news, err := a.releases()
 	a.upd.mu.Lock()
-	defer a.upd.mu.Unlock()
 	if a.upd.at, a.upd.err = time.Now(), err; err == nil {
 		a.upd.news = news
 	}
+	a.upd.mu.Unlock()
+	if v := a.UpdateReady(); err == nil && v != "" {
+		cuts := ""
+		if n := a.carrierOf(v); n > 0 && n != carry.Protocol {
+			cuts = v
+		}
+		a.upd.mu.Lock()
+		a.upd.cuts = cuts
+		a.upd.mu.Unlock()
+	}
 	return err
+}
+
+var carrierName = regexp.MustCompile(`(?m)^\s*image:.*:carrier-(\d+)\s*$`)
+
+// carrierOf is the number of the carrier that comes with a version. 0: it is not known.
+func (a *App) carrierOf(v string) int {
+	r, err := http.NewRequestWithContext(a.ctx, http.MethodGet, fmt.Sprintf(cmp.Or(os.Getenv("FILES_URL"), filesURL), v), nil)
+	if err != nil {
+		return 0
+	}
+	r.Header.Set("User-Agent", "OpenRegia")
+	res, err := a.HTTP.Do(r)
+	if err != nil {
+		return 0
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	m := carrierName.FindSubmatch(b)
+	if m == nil || res.StatusCode != http.StatusOK {
+		return 0
+	}
+	n, _ := strconv.Atoi(string(m[1]))
+	return n
+}
+
+// LiveNow are the stations with somebody who would notice that the connections are closed: a live show, a live video or a call.
+func (a *App) LiveNow() []string {
+	l := []string{}
+	for _, e := range a.running() {
+		if e.Live() != nil || e.sendsVideo() || e.talks() {
+			l = append(l, e.Current().Name)
+		}
+	}
+	return l
 }
 
 func (a *App) releases() ([]News, error) {
@@ -153,8 +205,9 @@ func fresh(name string, within time.Duration) bool {
 
 // Updates says what is new and how an update is going.
 func (a *App) Updates() Updates {
-	u := Updates{Version: Version, Latest: a.UpdateReady(), News: []News{}, Way: "command"}
+	u := Updates{Version: Version, Latest: a.UpdateReady(), News: []News{}, Way: "command", Live: a.LiveNow()}
 	a.upd.mu.Lock()
+	u.Cuts = u.Latest != "" && a.upd.cuts == u.Latest
 	for _, n := range a.upd.news {
 		if u.Latest != "" && Newer(n.Version, Version) {
 			u.News = append(u.News, n)

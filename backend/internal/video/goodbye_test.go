@@ -48,10 +48,10 @@ func TestGoodbye(t *testing.T) {
 
 	url, look := platform(t)
 	o := Output{ID: "platform", URL: url}
-	first := newPush(o, x, nil, slog.Default(), nil)
+	first := newPush(o, x, nil, slog.Default(), nil, nil)
 	time.Sleep(7 * time.Second)
 	first.close()
-	second := newPush(o, x, nil, slog.Default(), first)
+	second := newPush(o, x, nil, slog.Default(), first, nil)
 	time.Sleep(5 * time.Second)
 	second.close()
 	<-second.gone

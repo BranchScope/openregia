@@ -36,7 +36,7 @@ out() { # out VERSION...: what is on "GitHub"
 up() {
   docker run -d --name "$N-registry" -p "$R:5000" registry:2 >/dev/null; docker run -d --init --name "$N-files" -p "$F:8000" -v "$W/www:/www" -v "$(w "$here/backend/livetest/install"):/s:ro" openregia-ci-tool python3 -u /s/outside.py >/dev/null
   docker build -q -t "$N-updater" "$(w "$here/updater")" >/dev/null || exit 1
-  docker tag openregia-carrier "$R/openregia:carrier-2"; docker push -q "$R/openregia:carrier-2" >/dev/null
+  docker tag openregia-carrier "$R/openregia:carrier-3"; docker push -q "$R/openregia:carrier-3" >/dev/null
   image 1.7.0; out 1.7.0; mkdir -p "$DIR/radio/nginx"; files "$DIR/radio"
   local inside; inside=$(w "$DIR/radio"); case "$inside" in [A-Z]:*) inside=/run/desktop/mnt/host/$(printf %s "${inside%%:*}" | tr A-Z a-z)${inside#*:} ;; esac
   printf '%s\n' "COMPOSE_PROJECT_NAME=$N" POSTGRES_PASSWORD=secret SETUP_CODE=off "TZ=${TZ_OF:-UTC}" OPENREGIA_VERSION=latest "HTTP_PORT=127.0.0.1:$P" "HTTPS_PORT=127.0.0.1:$((P+1))" "STREAM_PORT=127.0.0.1:$((P+2))" "SHOUTCAST_PORT=127.0.0.1:$((P+3))" "SFTP_PORT=127.0.0.1:$((P+4))" COMPOSE_PROFILES=updates "HERE=$(w "$DIR/radio")" "HERE_INSIDE=$inside" > "$DIR/radio/.env"

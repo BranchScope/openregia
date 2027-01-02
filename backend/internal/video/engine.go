@@ -20,11 +20,13 @@ import (
 
 	"openregia/internal/audio"
 	"openregia/internal/rate"
+	"openregia/internal/stream"
 )
 
 // Output is a place that receives the video.
 type Output struct {
 	ID      string
+	Station string // its short name
 	Quality Quality
 	URL     string // rtmp:// or rtmps://, key included
 	Dir     string // or a folder, for HLS
@@ -62,7 +64,13 @@ type Clip struct {
 type Engine struct {
 	// Listen starts following the sound of the station. It returns the pieces as they come, the format, and a way to stop.
 	Listen func() (sound <-chan []byte, format string, stop func(), ok bool)
-	Log    *slog.Logger
+	// Follow is the same for plain samples with their place in the broadcast, from one of them on: see stream.Mount. Listen is for when
+	// there are none.
+	Follow  func(from int64) (sound <-chan stream.Stretch, stop func(), ok bool)
+	Count   uint64            // says which count those places belong to. It is the same after an update
+	Shelves map[string]*Shelf // the pieces of each output with a folder. The program before this one may have left some
+	Back    time.Time         // when this program took the place of another one, which was making the same videos
+	Log     *slog.Logger
 
 	mu       sync.Mutex
 	look     Look
@@ -81,6 +89,8 @@ type Engine struct {
 	done     chan struct{}
 	far      *Far // the computer that makes the videos, if there is one
 	expects  atomic.Bool
+	placed   atomic.Bool          // the sound that arrives has its place
+	tape     atomic.Pointer[Tape] // the video runs ahead with this
 }
 
 func (e *Engine) Show(l Look, c Card, clip *Clip) {
@@ -143,7 +153,17 @@ func (e *Engine) Set(want []Output, watched bool) {
 			if o.Quality.Codec != "" {
 				newer = e.encoders[o.Quality]
 			}
-			e.outputs[o.ID] = newPush(o, e.encoders[o.Quality.plain()], newer, e.Log, e.leaving[o.ID])
+			var shelf *Shelf
+			if o.Dir != "" {
+				if shelf = e.Shelves[o.ID]; shelf == nil {
+					shelf = newShelf()
+				}
+				if e.Shelves == nil {
+					e.Shelves = map[string]*Shelf{}
+				}
+				e.Shelves[o.ID] = shelf
+			}
+			e.outputs[o.ID] = newPush(o, e.encoders[o.Quality.plain()], newer, e.Log, e.leaving[o.ID], shelf)
 		}
 	}
 	for q, x := range e.encoders {
@@ -274,25 +294,76 @@ func (e *Engine) Encoders() []EncoderFlow {
 
 // follow keeps the jar full: ffmpeg turns whatever the station sends into plain samples.
 func (e *Engine) follow(ctx context.Context, j *jar) {
-	for ctx.Err() == nil {
+	next := int64(-1)
+	for began := time.Now(); ctx.Err() == nil; {
+		if e.Follow != nil {
+			from := next
+			if from < 0 { // at once all that is needed, and some more to choose where to begin
+				from = -(together + masters*5/4)
+			}
+			if sound, stop, ok := e.Follow(from); ok {
+				next = e.pour(ctx, sound, next, j)
+				stop()
+				select {
+				case <-ctx.Done():
+				case <-time.After(100 * time.Millisecond):
+				}
+				began = time.Now()
+				continue
+			}
+			if time.Since(began) < 5*time.Second { // a station that starts: an address may be there a moment before
+				time.Sleep(100 * time.Millisecond)
+				continue
+			}
+		}
 		if sound, format, stop, ok := e.Listen(); ok {
-			e.decode(ctx, sound, format, j)
+			e.listen(ctx, sound, format, j)
 			stop()
 		}
 		select {
 		case <-ctx.Done():
-		case <-time.After(time.Second):
+		case <-time.After(300 * time.Millisecond):
 		}
 	}
 }
 
-func (e *Engine) decode(ctx context.Context, sound <-chan []byte, format string, j *jar) {
+func (e *Engine) listen(ctx context.Context, sound <-chan []byte, format string, j *jar) {
+	better := time.NewTicker(10 * time.Second) // it is only for when the other one is not there
+	defer better.Stop()
+	stopped := time.NewTimer(15 * time.Second)
+	defer stopped.Stop()
+	e.decode(ctx, []string{"-fflags", "nobuffer", "-probesize", "64k", "-analyzeduration", "500000", "-f", format}, j, -1, func(in io.Writer) {
+		for {
+			select {
+			case b, ok := <-sound:
+				if !ok {
+					return
+				}
+				if _, err := in.Write(b); err != nil {
+					return
+				}
+				stopped.Reset(15 * time.Second)
+			case <-better.C:
+				if e.Follow == nil {
+					continue
+				}
+				if _, stop, ok := e.Follow(-1); ok {
+					stop()
+					return
+				}
+			case <-stopped.C: // the station stopped: start again with a fresh decoder
+				return
+			case <-ctx.Done():
+				return
+			}
+		}
+	})
+}
+
+// decode turns what feed writes into the samples of the videos. at is the place of the first one, or -1.
+func (e *Engine) decode(ctx context.Context, from []string, j *jar, at int64, feed func(io.Writer)) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	from := []string{"-fflags", "nobuffer", "-probesize", "64k", "-analyzeduration", "500000", "-f", format}
-	if format == "pcm" { // see stream.Master
-		from = []string{"-fflags", "nobuffer", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", "44100", "-ac", "2"}
-	}
 	args := append([]string{"-v", "error"}, from...)
 	cmd := exec.CommandContext(ctx, "ffmpeg", append(args, "-i", "pipe:0", "-af", "aresample=filter_size=64:cutoff=0.98",
 		"-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-flush_packets", "1", "pipe:1")...)
@@ -307,21 +378,7 @@ func (e *Engine) decode(ctx context.Context, sound <-chan []byte, format string,
 	go func() {
 		defer cancel()
 		defer in.Close()
-		for {
-			select {
-			case b, ok := <-sound:
-				if !ok {
-					return
-				}
-				if _, err := in.Write(b); err != nil {
-					return
-				}
-			case <-time.After(15 * time.Second): // the station stopped: start again with a fresh decoder
-				return
-			case <-ctx.Done():
-				return
-			}
-		}
+		feed(in)
 	}()
 	e.beats.restart()
 	buf, s := make([]byte, 16384), make([]int16, 8192)
@@ -342,14 +399,20 @@ func (e *Engine) decode(ctx context.Context, sound <-chan []byte, format string,
 		for i := range n / 2 {
 			s[i] = int16(binary.LittleEndian.Uint16(buf[2*i:]))
 		}
-		j.put(s[:n/2])
-		e.beats.put(s[:n/2], time.Now())
+		j.put(s[:n/2], at)
+		if at >= 0 {
+			at += int64(n / 4)
+		}
+		if e.tape.Load() == nil { // otherwise it is for later
+			e.beats.put(s[:n/2], time.Now())
+		}
 	}
 	_ = cmd.Wait()
 }
 
 type tick struct {
 	n      int64
+	place  int64 // of its first sample in the broadcast. Below zero: nobody knows
 	pcm    []byte
 	levels *[Bands]float32
 	smooth [2]*[Bands]float32 // where the bars were one step ago and where they are now, for the videos with more pictures
@@ -428,9 +491,17 @@ func (e *Engine) work(ctx context.Context) {
 	defer caught()
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
-	j, m, quick := &jar{}, &meter{}, &meter{quick: true}
+	j, m, quick := newJar(), &meter{}, &meter{quick: true}
+	defer j.run(false)
 	go e.follow(ctx, j)
+	if e.Follow != nil { // the sound is there at once: the video begins with it, not with silence
+		for end := time.Now().Add(3 * time.Second); !j.full() && time.Now().Before(end) && ctx.Err() == nil; {
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
 	start := time.Now()
+	hurry := start.Add(3 * time.Second) // until then it may run, to keep in reserve only the sound it needs
+	var tape *Tape                      // it runs ahead, with this
 	pcm := make([]int16, PerTick)
 	heard := make([]float32, 0, past*2) // the last seconds of sound, at 4 kHz
 	var thin slower
@@ -442,12 +513,28 @@ func (e *Engine) work(ctx context.Context) {
 	tries := 0
 	late := float64(reserve) / (Rate * 2) // seconds between the broadcast and this picture
 	for n := int64(0); ctx.Err() == nil; n++ {
-		time.Sleep(time.Until(start.Add(time.Duration(n) * time.Second / FPS)))
+		if was := tape; e.tape.Load() != nil {
+			if tape = e.tape.Load(); was == nil {
+				j.run(true)
+			}
+			hurry = time.Time{}
+			e.notTooFar(ctx, start, n)
+		} else {
+			if !hurry.IsZero() && time.Now().Before(hurry) && j.held() > float64(reserve)/(Rate*2)+1.0/FPS {
+				start = time.Now().Add(-time.Duration(n) * time.Second / FPS)
+			} else {
+				hurry = time.Time{}
+			}
+			time.Sleep(time.Until(start.Add(time.Duration(n) * time.Second / FPS)))
+		}
+		runs := tape != nil || !hurry.IsZero()
 		if time.Since(start.Add(time.Duration(n)*time.Second/FPS)) > 5*time.Second { // the computer was asleep
 			start = time.Now().Add(-time.Duration(n) * time.Second / FPS)
 		}
-		late += (max(j.held(), 0.5) - late) / (3 * FPS)
-		j.take(pcm)
+		if tape == nil {
+			late += (max(j.held(), 0.5) - late) / (3 * FPS)
+		}
+		place, _ := j.take(pcm)
 		m.add(pcm)
 		if len(heard) >= past*2 {
 			heard = append(heard[:0], heard[len(heard)-past:]...)
@@ -458,7 +545,11 @@ func (e *Engine) work(ctx context.Context) {
 			levels = &v
 		}
 		e.mu.Lock()
-		if show == nil || show.version != e.version {
+		if tape != nil && show != nil {
+			if s := tape.scene(place, show, n); s != nil {
+				show = s
+			}
+		} else if show == nil || show.version != e.version {
 			old := show
 			show = &shown{version: e.version, look: e.look, card: e.card}
 			if e.clip != nil {
@@ -516,8 +607,12 @@ func (e *Engine) work(ctx context.Context) {
 			}
 		default:
 		}
-		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, smooth: smooth, at: time.Now().Add(-time.Duration(late * float64(time.Second))), show: show, camera: camera}
-		if n%(FPS/2) == 0 {
+		now := time.Now()
+		if tape != nil {
+			now = start.Add(time.Duration(n) * time.Second / FPS)
+		}
+		t := tick{n: n, place: place, pcm: make([]byte, 2*len(pcm)), levels: levels, smooth: smooth, at: now.Add(-time.Duration(late * float64(time.Second))), show: show, camera: camera}
+		if n%(FPS/2) == 0 && tape == nil {
 			if camera != nil {
 				camera.place(n, t.at)
 			}
@@ -529,6 +624,14 @@ func (e *Engine) work(ctx context.Context) {
 			binary.LittleEndian.PutUint16(t.pcm[2*i:], uint16(v))
 		}
 		for _, x := range list {
+			if runs {
+				select {
+				case x.ticks <- t:
+				case <-time.After(opening): // it has stopped
+				case <-ctx.Done():
+				}
+				continue
+			}
 			select {
 			case x.ticks <- t:
 			default: // sound and picture skip together, so they stay in step
@@ -561,7 +664,7 @@ func locate(ctx context.Context, c *Clip, piece []float32, n int64, guess float6
 
 func (e *Engine) newEncoder(q Quality) *encoder {
 	ctx, cancel := context.WithCancel(context.Background())
-	x := &encoder{q: q, long: longest, away: e.away, helper: e.Helper, expects: &e.expects, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
+	x := &encoder{q: q, long: longest, away: e.away, helper: e.Helper, expects: &e.expects, count: e.Count, back: e.Back, ahead: func() bool { return e.tape.Load() != nil }, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
 	x.asleep.Store(true)
 	go x.run(ctx)
 	return x

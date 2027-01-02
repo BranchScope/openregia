@@ -28,18 +28,19 @@ jobs:
       - id: v
         run: |
           bash .github/images.sh version >> "$GITHUB_OUTPUT"
-          bash .github/images.sh carrier >> "$GITHUB_OUTPUT"
+          bash .github/images.sh missing >> "$GITHUB_OUTPUT"
       - id: main
         uses: ./.github/actions/push
         with: { context: ., scope: buildkit, version: "${{ steps.v.outputs.version }}" }
       - id: bots
+        if: steps.v.outputs.bots
         uses: ./.github/actions/push
         with: { context: ./bots, scope: bots, version: "${{ steps.v.outputs.version }}" }
       - id: updater
         uses: ./.github/actions/push
         with: { context: ./updater, scope: updater, version: "${{ steps.v.outputs.version }}" }
       - id: carrier
-        if: steps.v.outputs.missing
+        if: steps.v.outputs.carrier
         uses: ./.github/actions/push
         with: { context: ., file: carrier/Dockerfile, scope: carrier, version: "${{ steps.v.outputs.version }}" }
       - id: made
@@ -48,4 +49,4 @@ jobs:
           BOTS: ${{ steps.bots.outputs.digest }}
           UPDATER: ${{ steps.updater.outputs.digest }}
           CARRIER: ${{ steps.carrier.outputs.digest }}
-        run: echo "$RUNNER_ARCH=main=$MAIN bots=$BOTS updater=$UPDATER${CARRIER:+ carrier=$CARRIER}" >> "$GITHUB_OUTPUT"
+        run: echo "$RUNNER_ARCH=main=$MAIN updater=$UPDATER${BOTS:+ bots=$BOTS}${CARRIER:+ carrier=$CARRIER}" >> "$GITHUB_OUTPUT"

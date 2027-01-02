@@ -19,7 +19,7 @@ up() {
   rm -rf "$DIR/web" "$DIR/locales"; cp -R "$here/frontend/dist" "$DIR/web"; cp -R "$here/locales" "$DIR/locales"
   printf 'FROM openregia-base\nCOPY openregia /usr/local/bin/openregia\nCOPY web /app/web\nCOPY locales /app/locales\nENV CERT_DIR=/certs\nHEALTHCHECK --interval=60s --start-interval=2s --start-period=60s --timeout=6s CMD ["openregia", "healthcheck"]\nENTRYPOINT ["openregia"]\nCMD ["serve"]\n' > "$DIR/Dockerfile"
   docker build -q -t "$N-app" "$W" >/dev/null && docker build -q -t "$N-ears" "$(w "$here/backend/livetest/together")" >/dev/null || exit 1
-  sed -e "s#ghcr.io/branchscope/openregia:carrier-2#openregia-carrier#; s#ghcr.io/branchscope/openregia:\${OPENREGIA_VERSION:-latest}#$N-app#; s#^name: openregia\$#name: $N#" "$here/docker-compose.yml" > "$DIR/radio/docker-compose.yml"
+  sed -e "s#ghcr.io/branchscope/openregia:carrier-3#openregia-carrier#; s#ghcr.io/branchscope/openregia:\${OPENREGIA_VERSION:-latest}#$N-app#; s#^name: openregia\$#name: $N#" "$here/docker-compose.yml" > "$DIR/radio/docker-compose.yml"
   printf 'services:\n  openregia:\n    environment:\n      PUBLIC_HTTP3_PORT: "443"\n' > "$DIR/radio/docker-compose.override.yml" # the port on this computer is another one
   sed 's#^signed() {#signed() { return 0; }; before() {#' "$here/openregia.sh" > "$DIR/radio/openregia.sh"; rm -rf "$DIR/radio/nginx"; cp -R "$here/nginx" "$DIR/radio/"
   { echo "POSTGRES_PASSWORD=$(cat "$DIR/pass")"; echo "SETUP_CODE=off"; echo "HTTP_PORT=127.0.0.1:$P"; echo "HTTPS_PORT=127.0.0.1:$((P+1))"; echo "STREAM_PORT=127.0.0.1:$((P+2))"; echo "SHOUTCAST_PORT=127.0.0.1:$((P+3))"; echo "SFTP_PORT=127.0.0.1:$((P+4))"; } > "$DIR/radio/.env"

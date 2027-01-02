@@ -44,6 +44,7 @@ type Station struct {
 	NextVote       NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
 	Audition       AuditionConfig  `gorm:"serializer:json;type:jsonb" json:"audition"`
 	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
+	Meanwhile      Meanwhile       `gorm:"serializer:json;type:jsonb" json:"meanwhile"`
 	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
 	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"`                      // it has a page of its own
 	Room           RoomConfig      `gorm:"serializer:json;type:jsonb" json:"-" file:"name=room"`     // this too
@@ -87,6 +88,14 @@ type NextVote struct {
 	Choices    int  `json:"choices"`                     // 2 to 4
 	Chat       bool `json:"chat"`                        // votes also arrive as comments of the live videos: 1, 2, 3
 	Video      bool `json:"video"`                       // the live video shows it
+}
+
+// Meanwhile is what people find while OpenRegia is away and the music cannot go on.
+type Meanwhile struct {
+	Play       string `json:"play"` // empty: the music of OpenRegia. track, playlist, emergency: the emergency track. off: nothing
+	MediaID    uint   `json:"media_id" file:"track"`
+	PlaylistID uint   `json:"playlist_id" file:"playlist"`
+	Words      string `json:"words"` // on the page that says so, in the place of the usual ones
 }
 
 // HostConfig is the synthetic voice that talks between the tracks.

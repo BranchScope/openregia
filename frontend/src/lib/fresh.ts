@@ -36,6 +36,8 @@ export const fresh = {
   told(build: string) {
     if (mine && build && build !== mine) theirs = build
   },
+  /** The server is not the one this page came from. */
+  old: () => !!theirs,
   /** A good moment to load the page again, if it is old. */
   now: renew,
 }

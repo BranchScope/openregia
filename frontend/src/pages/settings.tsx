@@ -34,7 +34,7 @@ export function SaveBar({ dirty, onSave, onReset, note }: { dirty: boolean; onSa
   )
 }
 
-type Part = 'broadcast' | 'branding' | 'access' | 'recommend' | 'next_vote' | 'host'
+type Part = 'broadcast' | 'branding' | 'access' | 'recommend' | 'next_vote' | 'meanwhile' | 'host'
 export function useStationForm() {
   const s = useStation()
   const qc = useQueryClient()

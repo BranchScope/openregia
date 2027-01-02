@@ -7,9 +7,11 @@ import { locale, plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { hour, int, listed } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
-import type { Broadcast, HlsStream, Mount, Relay } from '@/lib/types'
+import type { Broadcast, HlsStream, Meanwhile, Media, Mount, Relay } from '@/lib/types'
 import { Button, Choice, CopyText, Field, FilePick, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tabs, Tag, Textarea, confirm, cx, useAction, useForm } from '@/ui'
 import { SafetySettings } from '@/ui/safety'
+import { SongPicker, mediaTitle } from '@/ui/song-picker'
+import { usePlaylists } from '@/ui/tape'
 import { ByEar } from './ear'
 import { useStationForm } from './settings'
 
@@ -568,7 +570,54 @@ function LiveAndDelay({ f }: { f: Form }) {
         <Switch {...b.flag('silence_skip')} label={t('also_skip_to_the_next_track')} />
         <Fallback path={f.v.fallback_path} done={() => void f.refresh()} />
       </Section>
+      <Waiting f={f} />
     </Sections>
+  )
+}
+
+/** What people hear and read while OpenRegia is away. */
+function Waiting({ f }: { f: Form }) {
+  const s = useStation()
+  const m = f.sub('meanwhile')
+  const [pick, setPick] = useState(false)
+  const lists = usePlaylists().data?.filter((x) => x.source !== 'remote')
+  const song = useQuery({ queryKey: [s.id, 'media', 'one', m.v.media_id], enabled: !!m.v.media_id, queryFn: () => api.get<Media>(`${s.base}/media/${m.v.media_id}`) })
+  return (
+    <Section title={t('waiting_music')} intro={t('waiting_music_help')}>
+      <Field label={t('waiting_music')} className="max-w-sm">
+        <Select value={m.v.play} onChange={(e) => (m.set('play', e.target.value as Meanwhile['play']), e.target.value === 'track' && !m.v.media_id && setPick(true))}>
+          <option value="">{t('waiting_music_ours')}</option>
+          <option value="track">{t('track')}</option>
+          <option value="playlist">{t('playlist')}</option>
+          <option value="emergency">{t('emergency_track')}</option>
+          <option value="off">{t('waiting_music_nothing')}</option>
+        </Select>
+      </Field>
+      {m.v.play === 'track' && (
+        <div className="flex flex-wrap items-center gap-3">
+          {song.data && <p className="min-w-0 text-sm font-semibold break-words">{[song.data.artist, mediaTitle(song.data)].filter(Boolean).join(' - ')}</p>}
+          <Button onClick={() => setPick(true)}>{t('choose_a_track')}</Button>
+        </div>
+      )}
+      {m.v.play === 'playlist' && (
+        <Field label={t('playlist')} className="max-w-sm">
+          <Select value={m.v.playlist_id || ''} onChange={(e) => m.set('playlist_id', Number(e.target.value))}>
+            <option value="" disabled>
+              {t('choose_a_playlist')}
+            </option>
+            {lists?.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      <Field label={t('words_of_the_waiting_page')} help={t('words_of_the_waiting_page_help')}>
+        <Textarea rows={2} maxLength={300} placeholder={t('we_are_updating_the_radio')} {...m.text('words')} />
+      </Field>
+      {pick && <SongPicker title={t('choose_a_track')} closeAfter onClose={() => setPick(false)} actions={[{ label: t('choose_a_track'), run: (x) => m.set('media_id', x.id) }]} />}
+    </Section>
   )
 }
 

@@ -2,6 +2,7 @@ package stream
 
 import (
 	"bytes"
+	"math"
 	"os/exec"
 	"testing"
 	"time"
@@ -15,14 +16,14 @@ func TestOpus(t *testing.T) {
 	b := onAir(t, h)
 	time.Sleep(2 * time.Second)
 	o := &Opus{Master: func() *Mount { return b.master }}
-	take := func(ch <-chan []byte, pages int) (sound []byte) {
+	take := func(ch <-chan Said, pages int) (sound []byte) {
 		for range pages {
 			select {
 			case p, ok := <-ch:
 				if !ok {
 					t.Fatal("closed")
 				}
-				sound = append(sound, p...)
+				sound = append(sound, p.Page...)
 			case <-time.After(5 * time.Second):
 				t.Fatal("no sound")
 			}
@@ -71,5 +72,36 @@ func TestOpus(t *testing.T) {
 	} else {
 		take(again, 10)
 		leave()
+	}
+}
+
+// What is in a packet is what the station played at the place its number says: what an update prepared has to follow it.
+func TestOpusPlaces(t *testing.T) {
+	h := NewHub()
+	h.Sync(1, map[string]int{"s/.master": 1411})
+	b := onAir(t, h)
+	time.Sleep(2 * time.Second)
+	o := &Opus{Master: func() *Mount { return b.master }}
+	ch, leave, err := o.Join()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer leave()
+	var sound []byte
+	from := int64(-1)
+	for range 80 {
+		p := <-ch
+		if sound = append(sound, p.Page...); !p.At.IsZero() && from < 0 {
+			from = p.N*opusStep - b.first
+		}
+	}
+	got := decode(t, sound)
+	var same, a, c float64
+	for i := 2 * masterRate / 10; i < 2*masterRate; i++ {
+		x, y := float64(got[i]), float64(b.sound[2*from+int64(i)])
+		same, a, c = same+x*y, a+x*x, c+y*y
+	}
+	if alike := same / math.Sqrt(a*c); alike < 0.9 {
+		t.Errorf("another moment of the station: %.2f", alike)
 	}
 }

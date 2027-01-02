@@ -16,7 +16,8 @@ import (
 
 // Protocol goes in the name of the image. An update replaces the program only when this number changes, so change it only
 // when something in this package, or in the image, really has to change: that update interrupts the lives.
-const Protocol = 2
+// TestTheNumberOfTheCarrierNeverChangesByChance explains when.
+const Protocol = 3
 
 // Socket is where the program waits. Only the containers with that volume can get there.
 const Socket = "/carrier/lives.sock"
@@ -28,6 +29,8 @@ type Order struct {
 	Hold int    `json:"hold"` // for how many seconds the card may stay on air
 	FPS  int    `json:"fps"`
 	Rate int    `json:"rate"` // samples of sound per second
+
+	Station string `json:"station"` // the short name: it says what people hear if nothing was prepared. Empty: silence
 }
 
 // Event is what OpenRegia gets to know.
@@ -40,6 +43,8 @@ type Event struct {
 	Since  time.Time `json:"since,omitzero"`
 	Closed bool      `json:"closed,omitempty"`
 	Said   string    `json:"said,omitempty"` // by the platform, or by ffmpeg
+
+	Moment int64 `json:"moment,omitempty"`
 }
 
 const (
@@ -51,7 +56,17 @@ const (
 
 	stockIn  = 'P' // what the listeners hear meanwhile: see Porter
 	stockOut = 'G'
+
+	spareIn  = 'W' // what a station plays when nothing was prepared: see Spare
+	spareOut = 'X' // which ones are here
+	noticeIn = 'N' // what the pages show meanwhile: see Notice
+	voiceIn  = 'V' // the sound of a station for the calls: see Voice
+
+	ahead = 'F' // what follows is ahead of its time: each picture leaves when it is due
 )
+
+// forPorter are the messages for who looks after the doors.
+const forPorter = string(stockIn) + string(stockOut) + string(spareIn) + string(spareOut) + string(noticeIn) + string(voiceIn)
 
 const biggest = 32 << 20
 
@@ -161,3 +176,6 @@ func (l *Line) Card(tags []byte) error  { return l.send(card, tags) }
 // Bye ends the live. Leave leaves the platform with the card: OpenRegia is coming back.
 func (l *Line) Bye() error { return l.send(bye, nil) }
 func (l *Line) Leave()     { l.conn.Close() }
+
+// Ahead says that from now on the video runs: what comes is to be kept until its moment.
+func (l *Line) Ahead() error { return l.send(ahead, nil) }

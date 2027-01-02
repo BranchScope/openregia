@@ -1,12 +1,10 @@
 import asyncio
 import logging
-import re
 import time
 
 import aiohttp
 
 log = logging.getLogger("bots")
-AGENT = "OpenRegia-Bots"
 
 
 class Api:
@@ -31,25 +29,6 @@ class Api:
         """Hands a command written in a chat to OpenRegia, which decides and answers with the text to show."""
         r = await self.post("/api/bots/command", {"account": account, "command": name, "place": str(place), "title": title})
         return r.get("text", "")
-
-    async def pick(self, call: dict) -> str:
-        """The public address of the station if it can be reached from here, otherwise the internal one."""
-        for url in (call["url"], call["fallback"]):
-            try:
-                async with self.http.get(url, headers={"User-Agent": AGENT}, timeout=aiohttp.ClientTimeout(total=6)) as r:
-                    if r.status == 200:
-                        return url
-            except Exception:
-                pass
-        return call["fallback"]
-
-    async def together(self, url: str) -> str:
-        """The address of a video from a fixed point on: its sound and its picture are read apart, and must match."""
-        async with self.http.get(url, headers={"User-Agent": AGENT}, timeout=aiohttp.ClientTimeout(total=6)) as r:
-            r.raise_for_status()
-            text = await r.text()
-        first = re.search(r"#EXT-X-MEDIA-SEQUENCE:(\d+)", text)
-        return f"{url}?from={int(first[1]) + max(text.count('#EXTINF:') - 4, 0)}" if first else url
 
 
 class Problem(Exception):
@@ -85,7 +64,9 @@ class Account:
             if key not in wanted or self.calls[key].outdated(wanted[key]):
                 self.calls.pop(key).stop()
         for key, c in wanted.items():
-            if key not in self.calls:
+            if key in self.calls:
+                self.calls[key].update(c)
+            else:
                 self.calls[key] = Call(self, c)
 
     def state(self) -> dict:
@@ -143,17 +124,40 @@ class Account:
 
 
 class Call:
-    KEYS = ("place", "video", "quality", "frames", "volume", "url", "video_url")
-
     def __init__(self, account: Account, settings: dict):
         self.account, self.settings = account, settings
         self.status, self.error, self.detail, self.since = "connecting", "", "", 0
         self.gone = False  # somebody closed it or sent us away: it is not up to us to insist
-        self.ended = asyncio.Event()
+        self.ended, self.changed = asyncio.Event(), asyncio.Event()
         self.task = asyncio.create_task(self._run())
 
+    @property
+    def stream(self) -> tuple:
+        """What the call plays, whatever the volume."""
+        return tuple(self.settings.get(k) for k in ("url", "video", "video_url"))
+
     def outdated(self, new: dict) -> bool:
-        return any(new.get(k) != self.settings.get(k) for k in self.KEYS)
+        """Changing the place means leaving. So does anything else before we are in there: it tries again at once."""
+        return new["place"] != self.settings["place"] or self.status != "on_air" and self._differs(new)
+
+    def _differs(self, new: dict) -> bool:
+        return any(new.get(k) != self.settings.get(k) for k in ("url", "video", "video_url", "volume"))
+
+    def update(self, new: dict) -> None:
+        changed, self.settings = self._differs(new), new
+        if changed:
+            self.changed.set()
+
+    async def changes(self) -> bool:
+        """Waits for new settings. False: the call ended."""
+        waiting = [asyncio.create_task(e.wait()) for e in (self.ended, self.changed)]
+        try:
+            await asyncio.wait(waiting, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for t in waiting:
+                t.cancel()
+        self.changed.clear()
+        return not self.ended.is_set()
 
     def live(self) -> None:
         self.status, self.error, self.detail, self.since = "on_air", "", "", int(time.time())
@@ -170,6 +174,7 @@ class Call:
                     await asyncio.sleep(1)
                 started = time.monotonic()
                 self.ended.clear()
+                self.changed.clear()
                 try:
                     await self.account.play(self)
                     self.status = "connecting"

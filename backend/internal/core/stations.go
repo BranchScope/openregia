@@ -211,6 +211,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
 	n.Alexa = model.Alexa{} // a skill belongs to one station
 	n.FallbackPath = ""
+	n.Meanwhile = model.Meanwhile{Words: o.Meanwhile.Words}
 	n.AirLog = model.AirLog{}     // it takes room on the disk: the other station chooses for itself
 	n.Access.Invite.MediaID = nil // a recording of the other library
 	n.Words, n.Consent.Since = model.WordsHunt{}, nil

@@ -38,10 +38,10 @@ func (q Quality) ffmpeg(ownSound bool) []string {
 		x264 = "rc-lookahead=" + ahead(15) + ":mbtree=1:nal-hrd=cbr:force-cfr=1"
 		pictures = []string{"-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(q.fps())}
 	}
-	sound := []string{"-probesize", "32", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2"}
+	sound := []string{"-probesize", "32", "-itsoffset", q.before(0), "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2"}
 	made := []string{"-c:a", "aac", "-b:a", kbps(q.Audio), "-ar", strconv.Itoa(q.rate())}
 	if ownSound {
-		sound = []string{"-probesize", "2048", "-itsoffset", strconv.FormatFloat(-aacDelay/float64(q.rate()), 'f', 6, 64), "-f", "aac"}
+		sound = []string{"-probesize", "2048", "-itsoffset", q.before(aacDelay), "-f", "aac"}
 		made = []string{"-c:a", "copy"}
 	}
 	var args []string

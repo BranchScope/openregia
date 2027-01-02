@@ -337,11 +337,11 @@ func TestEnds(t *testing.T) {
 	if !gone(0) {
 		t.Error("it waits forever")
 	}
-	// It goes away before the card is ready: better to say goodbye than to freeze.
+	// It goes away before the card is ready: the last pictures are enough.
 	begin(Order{ID: "2", To: "a", Hold: 60, FPS: 30, Rate: 48000}, live, nil).Leave()
-	time.Sleep(200 * time.Millisecond)
-	if !gone(1) {
-		t.Error("frozen")
+	time.Sleep(500 * time.Millisecond)
+	if gone(1) {
+		t.Error("it gave up")
 	}
 	// It comes back with another address, or another quality: the platform starts over.
 	begin(Order{ID: "3", To: "a", Hold: 60, FPS: 30, Rate: 48000}, live, card).Leave()

@@ -104,9 +104,9 @@ func (q *quick) free(disk string) {
 func (e *Engine) VideoDir() string      { return e.app.quick.at(e.dir("video")) }
 func (e *Engine) CallsVideoDir() string { return e.app.quick.at(e.dir("calls")) }
 
-// quickVideo finds a place for the pieces of a video: there are eighteen of them, of two seconds at most, and one is being made.
+// quickVideo finds a place for the pieces of a video: twenty seconds of them, and before an update those of the next 45 too.
 func (e *Engine) quickVideo(name string, q video.Quality) string {
-	return e.app.quick.take(e.dir(name), int64(q.Video+q.Audio+100)*125*2*20*5/4)
+	return e.app.quick.take(e.dir(name), int64(q.Video+q.Audio+100)*125*70*5/4)
 }
 
 // readAhead reads a track before its time: when it plays, it does not need the disk any more.

@@ -228,6 +228,10 @@ func checkProfile(c *Ctx, old, st *model.Station) error {
 	if core.CheckNextVote(&st.NextVote); st.NextVote.PlaylistID > 0 && c.DB.Where("station_id = ?", st.ID).First(&model.Playlist{}, st.NextVote.PlaylistID).Error != nil {
 		st.NextVote.PlaylistID = 0
 	}
+	core.CheckMeanwhile(&st.Meanwhile)
+	if m := &st.Meanwhile; m.PlaylistID > 0 && c.DB.Where("station_id = ?", st.ID).First(&model.Playlist{}, m.PlaylistID).Error != nil || m.MediaID > 0 && c.DB.Where("storage_id = ?", st.MediaStorageID).First(&model.Media{}, m.MediaID).Error != nil {
+		m.Play, m.PlaylistID, m.MediaID = "", 0, 0
+	}
 	if admin && st.MediaStorageID != old.MediaStorageID && checkStore(c, st.MediaStorageID, model.StoreMedia) == 0 {
 		return bad("invalid_music_storage")
 	}

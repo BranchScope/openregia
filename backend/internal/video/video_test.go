@@ -39,21 +39,21 @@ func TestFindsAPieceOfSound(t *testing.T) {
 }
 
 func TestJarFillsGapsWithSilence(t *testing.T) {
-	j, out := &jar{}, make([]int16, PerTick)
-	if j.take(out) {
+	j, out := newJar(), make([]int16, PerTick)
+	if _, ok := j.take(out); ok {
 		t.Fatal("nothing to take yet")
 	}
 	s := make([]int16, reserve)
 	for i := range s {
 		s[i] = 7
 	}
-	j.put(s)
+	j.put(s, 5*PerTick/2)
 	for i := range FPS {
-		if !j.take(out) || out[0] != 7 {
+		if at, ok := j.take(out); !ok || out[0] != 7 || at != int64(5+i)*PerTick/2 {
 			t.Fatalf("missing sound at frame %d", i)
 		}
 	}
-	if j.take(out) || out[0] != 0 {
+	if at, ok := j.take(out); ok || out[0] != 0 || at >= 0 {
 		t.Fatal("an empty jar gives silence")
 	}
 }

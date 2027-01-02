@@ -22,6 +22,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -45,37 +46,16 @@ var (
 // Load reads the language files. A broken file is skipped.
 func Load(dir string) {
 	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-	for _, f := range files {
-		code := strings.TrimSuffix(filepath.Base(f), ".json")
-		raw, err := os.ReadFile(f)
-		var sections map[string]json.RawMessage
-		if err == nil {
-			err = json.Unmarshal(raw, &sections)
-		}
-		if err != nil {
-			slog.Warn("language file not readable", "file", f, "err", err)
+	read := make([]*language, len(files))
+	var wg sync.WaitGroup
+	for i, f := range files { // all together: everybody is waiting for the start
+		wg.Go(func() { read[i] = readFile(f) })
+	}
+	wg.Wait()
+	for i, f := range files {
+		code, l := codeOf(f), read[i]
+		if l == nil {
 			continue
-		}
-		l := &language{texts: map[string]string{}, plurals: map[string]map[string]string{}, fallback: "en"}
-		for name, sec := range sections {
-			if name == "_fallback" {
-				_ = json.Unmarshal(sec, &l.fallback)
-			}
-			var texts map[string]json.RawMessage
-			if strings.HasPrefix(name, "_") || json.Unmarshal(sec, &texts) != nil {
-				continue
-			}
-			for id, v := range texts {
-				var s string
-				var forms map[string]string
-				if json.Unmarshal(v, &s) == nil {
-					if s != "" {
-						l.texts[id] = s
-					}
-				} else if json.Unmarshal(v, &forms) == nil && forms[form(code, 2)] != "" {
-					l.plurals[id] = forms
-				}
-			}
 		}
 		langs[code] = l
 		if !slices.Contains(codes, code) {
@@ -87,6 +67,42 @@ func Load(dir string) {
 			legacy[s] = id
 		}
 	}
+}
+
+func codeOf(file string) string { return strings.TrimSuffix(filepath.Base(file), ".json") }
+
+func readFile(f string) *language {
+	raw, err := os.ReadFile(f)
+	var sections map[string]json.RawMessage
+	if err == nil {
+		err = json.Unmarshal(raw, &sections)
+	}
+	if err != nil {
+		slog.Warn("language file not readable", "file", f, "err", err)
+		return nil
+	}
+	l := &language{texts: map[string]string{}, plurals: map[string]map[string]string{}, fallback: "en"}
+	for name, sec := range sections {
+		if name == "_fallback" {
+			_ = json.Unmarshal(sec, &l.fallback)
+		}
+		var texts map[string]json.RawMessage
+		if strings.HasPrefix(name, "_") || json.Unmarshal(sec, &texts) != nil {
+			continue
+		}
+		for id, v := range texts {
+			var s string
+			var forms map[string]string
+			if json.Unmarshal(v, &s) == nil {
+				if s != "" {
+					l.texts[id] = s
+				}
+			} else if json.Unmarshal(v, &forms) == nil && forms[form(codeOf(f), 2)] != "" {
+				l.plurals[id] = forms
+			}
+		}
+	}
+	return l
 }
 
 // find looks for a text in a language and then in its fallbacks.
@@ -376,4 +392,19 @@ func JSON(lang string, doc []byte) []byte {
 func DecimalComma(lang string) bool {
 	base, _, _ := strings.Cut(lang, "-")
 	return !slices.Contains([]string{"en", "zh", "ja", "ko", "hi", "th", "he"}, base)
+}
+
+// Own is a text only if a language has it, and Then the language that comes after that one.
+func Own(lang, id string) string {
+	if l := langs[lang]; l != nil {
+		return l.texts[id]
+	}
+	return ""
+}
+
+func Then(lang string) string {
+	if l := langs[lang]; l != nil && lang != "en" {
+		return l.fallback
+	}
+	return ""
 }

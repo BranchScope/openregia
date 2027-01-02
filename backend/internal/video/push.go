@@ -28,10 +28,14 @@ type push struct {
 	newer *choice // when the live asked for a newer codec. Only run touches it, and comeBack while run waits for it
 	stop  context.CancelFunc
 	log   *slog.Logger
+	lead  atomic.Int64 // how far ahead it has run
 	sent  rate.Meter
 	times atomic.Int64
 	gone  chan struct{} // closed once it left
+	shelf *Shelf        // of the public page
 	hold  atomic.Bool   // it leaves because OpenRegia is about to start again: see carry
+	apart atomic.Bool   // who keeps the connection stays when this program goes
+	ahead atomic.Int64  // what comes now is ahead of its time, and this is how many bytes of it there is room for: see Engine.Ahead
 
 	mu      sync.Mutex
 	st      State
@@ -40,9 +44,9 @@ type push struct {
 
 // newPush starts sending to a platform, once the push that was there before has left. newer is the encoder of the codec that the live
 // asked for, when it is not the one of x.
-func newPush(o Output, x, newer *encoder, log *slog.Logger, before *push) *push {
+func newPush(o Output, x, newer *encoder, log *slog.Logger, before *push, shelf *Shelf) *push {
 	ctx, cancel := context.WithCancel(context.Background())
-	p := &push{out: o, stop: cancel, log: log, st: State{Status: Connecting, Since: time.Now()}, quality: x.q, gone: make(chan struct{})}
+	p := &push{out: o, stop: cancel, log: log, st: State{Status: Connecting, Since: time.Now()}, quality: x.q, gone: make(chan struct{}), shelf: shelf}
 	if newer != nil {
 		p.newer = &choice{x: newer}
 	}
@@ -138,6 +142,9 @@ func (p *push) run(ctx context.Context, x *encoder) {
 	if p.newer != nil {
 		p.newer.forget()
 	}
+	if p.shelf != nil {
+		p.shelf.empty()
+	}
 }
 
 // vanished is how long to stay away after a connection broke. The platform did not hear a goodbye, and keeps the old
@@ -159,13 +166,13 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 		args = append(args, "-map", "0:v:0", "-map", "0:a:0", "-c", "copy")
 	}
 	if p.out.Dir != "" {
-		_ = os.RemoveAll(p.out.Dir)
 		if err := os.MkdirAll(p.out.Dir, 0o755); err != nil {
 			return err.Error()
 		}
-		defer os.RemoveAll(p.out.Dir)
-		args = append(args, "-f", "hls", "-hls_time", "1", "-hls_list_size", "12", "-hls_delete_threshold", "6", "-hls_flags", "delete_segments+independent_segments+omit_endlist+temp_file",
-			"-hls_segment_filename", p.out.Dir+"/video"+strconv.FormatInt(time.Now().Unix(), 36)+"_%d.ts", p.out.Dir+"/video.m3u8")
+		// One at every complete picture.
+		run, first := p.shelf.open(p.out.Dir)
+		args = append(args, "-f", "hls", "-hls_time", "0.5", "-hls_list_size", "12", "-hls_flags", "independent_segments+omit_endlist+temp_file",
+			"-start_number", strconv.Itoa(first), "-hls_segment_filename", p.out.Dir+"/"+run+"_%d.ts", p.out.Dir+"/video.m3u8")
 	} else {
 		to := p.out.File
 		if fi, err := os.Stat(to); err == nil && fi.Size() > 0 { // the encoder started again: what is already there is not touched
@@ -203,9 +210,12 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 	p.times.Add(1)
 	var feed, pcm chan []byte
 	var leave func()
-	if sound == nil {
+	switch {
+	case sound == nil && p.shelf != nil:
+		feed, leave = x.joinMarked()
+	case sound == nil:
 		feed, leave = x.join()
-	} else {
+	default:
 		feed, pcm, leave = x.joinPlain()
 		go func() {
 			defer sound.Close()
@@ -221,9 +231,15 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 	slow := atomic.Bool{}
 	go func() {
 		defer in.Close()
+		var pieces <-chan []byte
+		if p.shelf != nil {
+			pieces = p.fill(ctx, feed)
+		} else {
+			pieces = p.asDue(ctx, feed)
+		}
 		for {
 			select {
-			case b, ok := <-feed:
+			case b, ok := <-pieces:
 				if !ok {
 					slow.Store(true)
 					return
@@ -260,12 +276,14 @@ const held = 10 * time.Minute
 
 // carry hands the video to who keeps the connection with the platform: see package carry.
 func (p *push) carry(ctx context.Context, x *encoder) string {
-	l, err := carry.Open(carry.Order{ID: p.out.ID, To: p.out.URL, Hold: int(held.Seconds()), FPS: x.q.fps(), Rate: x.q.rate()})
+	l, err := carry.Open(carry.Order{ID: p.out.ID, Station: p.out.Station, To: p.out.URL, Hold: int(held.Seconds()), FPS: x.q.fps(), Rate: x.q.rate()})
 	if err != nil {
 		return err.Error()
 	}
 	defer l.Leave()
 	p.times.Add(1)
+	p.apart.Store(l.Apart)
+	defer p.apart.Store(false)
 	over, stop := context.WithCancel(ctx)
 	defer stop()
 	fresh, tire := context.WithCancel(over) // until the connection is too old: see longest
@@ -350,12 +368,27 @@ func (p *push) feed(ctx context.Context, from *begun, l *carry.Line, back <-chan
 	now := *from
 	*from = begun{x: now.x} // the next time it starts over
 	if now.pieces == nil {
-		now.pieces, now.leave = now.x.join()
+		now.pieces, now.leave = now.x.joinMarked()
 	}
 	defer now.leave()
-	started := false
+	started, runs, size := false, false, 0
+	var since time.Time // it runs, from that piece on
+	var zero int64
 	pass := func(b []byte) error {
 		p.sent.Add(len(b))
+		if room := p.ahead.Load(); room > 0 {
+			if !runs {
+				runs, since, zero = true, time.Now(), flv.Tag(b).At()
+				if err := l.Ahead(); err != nil {
+					return err
+				}
+			}
+			if size += len(b); int64(size) > room { // enough: the last pictures repeat
+				p.lead.Store(int64(farthest))
+				return nil
+			}
+			p.lead.Store(int64(time.Duration(flv.Tag(b).At()-zero)*time.Millisecond - time.Since(since)))
+		}
 		if !started {
 			started = true
 			return l.Start(b[len(flv.Opening):])
@@ -462,4 +495,53 @@ func (q Quality) still(ctx context.Context, f *frame) ([]byte, error) {
 		return nil, err
 	}
 	return out.Bytes(), nil
+}
+
+// asDue hands over the pieces of a video as they come and, when it runs ahead, each at its moment: who watches from here knows nothing
+// of it. See Engine.Ahead.
+func (p *push) asDue(ctx context.Context, from <-chan []byte) <-chan []byte {
+	to := make(chan []byte)
+	go func() {
+		defer close(to)
+		var list [][]byte
+		var late time.Duration // from the moment of a piece to when it comes, usually
+		at := func(b []byte) time.Duration { return time.Duration(flv.Tag(b).At()) * time.Millisecond }
+		zero, first := time.Now(), true
+		for from != nil || len(list) > 0 {
+			var out chan []byte
+			var next []byte
+			var due <-chan time.Time
+			if len(list) > 0 {
+				if wait := at(list[0]) + late - time.Since(zero); p.ahead.Load() > 0 && wait > 0 {
+					due = time.After(wait)
+				} else {
+					out, next = to, list[0]
+				}
+			}
+			select {
+			case b, ok := <-from:
+				switch {
+				case !ok:
+					from = nil
+				case first: // how to read it, and the first picture
+					first = false
+					select {
+					case to <- b:
+					case <-ctx.Done():
+						return
+					}
+				default:
+					if list = append(list, b); p.ahead.Load() == 0 {
+						late += (time.Since(zero) - at(b) - late) / 30
+					}
+				}
+			case out <- next:
+				list = list[1:]
+			case <-due:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return to
 }

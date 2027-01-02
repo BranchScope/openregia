@@ -9,7 +9,10 @@ case "$a" in
   "ps -aq --filter label"*) cat $ST/other 2>/dev/null; true ;;
   "inspect -f {{index"*) cat $ST/other ;;
   "compose ps -q --status running openregia"|"compose ps -q openregia") [ "$(cat $ST/radio)" != on ] || echo abc ;;
-  "compose ps --services") [ "$(cat $ST/radio)" != on ] || printf 'nginx\ncarrier\nopenregia\npostgres\n' ;;
+  "compose ps -q carrier") [ ! -f $ST/carrier ] || echo car ;;
+  "inspect -f {{.Config.Image}} car") echo "r/openregia:carrier-$(cat $ST/carrier)" ;;
+  "compose exec -T openregia openregia on-air") cat $ST/live 2>/dev/null; true ;;
+  "compose ps --services") [ "$(cat $ST/radio)" != on ] || printf 'nginx\ncarrier\nbots\nopenregia\npostgres\n' ;;
   "compose ps -aq") echo abc ;;
   "inspect -f {{.Image}}"*) cat >/dev/null; echo "sha256:old ghcr.io/branchscope/openregia:latest" ;;
   "compose stop openregia") echo off > $ST/radio ;;

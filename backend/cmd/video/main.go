@@ -139,18 +139,25 @@ func main() {
 	}
 	video.FilmsFrom(d.film)
 	video.FontDir = filepath.Join(home, "fonts")
-	wanted := named(cfg.With)
-	codec, card := choose(ctx, wanted[flv.H264])
-	if codec == "" {
-		stop(fmt.Sprintf(words["pc_no_codec"], cfg.With))
+	can, ok := asBefore(cfg.With)
+	if !ok {
+		wanted := named(cfg.With)
+		can.Codec, can.Card = choose(ctx, wanted[flv.H264])
+		if can.Codec == "" {
+			stop(fmt.Sprintf(words["pc_no_codec"], cfg.With))
+		}
+		can.Newer = newer(ctx, wanted)
 	}
-	more := newer(ctx, wanted)
+	can.With = cfg.With
+	d.can = can
+	codec, card, more := can.Codec, can.Card, can.Newer
 	what := card + ", H.264"
 	for _, c := range slices.Sorted(maps.Keys(more)) {
 		what += ", " + flv.Names[c]
 	}
 	say("pc_which", what)
 	p := &program{cfg: &cfg, door: d, hello: video.FarHello{Protocol: video.FarProtocol, Version: Version, System: system(), Codec: codec, Card: card, Newer: more}}
+	lost := time.Time{}
 	for wait := time.Duration(0); ctx.Err() == nil; {
 		again, err := p.work(ctx)
 		if ctx.Err() != nil {
@@ -159,8 +166,11 @@ func main() {
 		if again > 0 {
 			wait = again
 		} else {
-			if wait = min(max(2*wait, 2*time.Second), 10*time.Second); p.served { // not longer: a live in HEVC or AV1 waits for it
-				wait = 2 * time.Second
+			// Not longer: a live in HEVC or AV1 waits for it. And after an update the server is back in a few seconds.
+			if wait = min(max(2*wait, 2*time.Second), 10*time.Second); p.served {
+				wait, lost = 300*time.Millisecond, time.Now()
+			} else if time.Since(lost) < time.Minute {
+				wait = time.Second
 			}
 			if err != nil && !p.served && p.said != "pc_lost" {
 				p.tell("pc_lost")

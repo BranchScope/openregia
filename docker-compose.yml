@@ -73,7 +73,7 @@ services:
   # Keeps the listeners, and the lives on the platforms, connected while OpenRegia is updated. It has a number of its own: an update
   # leaves it alone.
   carrier:
-    image: ghcr.io/branchscope/openregia:carrier-2
+    image: ghcr.io/branchscope/openregia:carrier-3
     restart: unless-stopped
     depends_on: [openregia] # which had the port of the streams up to 1.10
     ports:
@@ -90,11 +90,13 @@ services:
     stop_grace_period: 15s
     logging: *logs
 
-  bots: # optional: plays the station in the calls of Telegram and Discord. Turn it on with ./openregia.sh bots on
-    image: ghcr.io/branchscope/openregia:bots-${OPENREGIA_VERSION:-latest}
+  # Optional: plays the station in the calls of Telegram and Discord. Turn it on with ./openregia.sh bots on. Like the carrier, it has a
+  # number of its own: an update leaves it in the calls where it is. It waits for OpenRegia by itself and depends on nobody: if the
+  # carrier too has to be replaced, it does not stay off until this one has left.
+  bots:
+    image: ghcr.io/branchscope/openregia:calls-1
     profiles: [bots]
     restart: unless-stopped
-    depends_on: [openregia]
     volumes:
       - bots:/bots:ro # the secret it shares with OpenRegia
     read_only: true

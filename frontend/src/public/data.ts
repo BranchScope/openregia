@@ -95,6 +95,19 @@ export function useLive(short: string, first?: NowPlaying) {
   return now && shown && { ...now, np: shown, ballot, quiz, goal, match, thanks }
 }
 
+/** Who was listening from the page that says OpenRegia is away goes on listening. A browser that does not allow it shows the button. */
+export function useCarryOn(src?: Source) {
+  useEffect(() => {
+    if (!src) return
+    try {
+      if (sessionStorage.getItem('openregia-listening') === location.pathname) radio().play(src)
+      sessionStorage.removeItem('openregia-listening')
+    } catch {
+      /* private browsing */
+    }
+  }, [!src]) // eslint-disable-line
+}
+
 const opened = location.pathname
 
 /** CSS and code added by the station. */

@@ -25,6 +25,7 @@ const partName = (k: string) =>
     recommend: t('other_stations_on_the_page'),
     video: t('live_video'),
     next_vote: t('choose_the_next_track'),
+    meanwhile: t('waiting_music'),
     audition: t('listening_test'),
     host: t('automatic_host'),
     chart: t('weekly_chart'),

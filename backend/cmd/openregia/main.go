@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -83,6 +84,10 @@ func main() {
 		if err == nil {
 			fmt.Println("Restore complete: now start OpenRegia.")
 		}
+	case "prepare": // not for people: openregia.sh runs it with the new version, while the one before is still on air
+		err = core.Prepare(core.LoadConfig())
+	case "on-air": // not for people: openregia.sh asks who would lose something if the connections were closed
+		err = onAir()
 	case "heard": // not for people: openregia.sh asks whether the stations are on air again after an update by itself
 		err = core.WaitHeard()
 	case "clean": // not for people: the server runs it to clean a recording
@@ -283,6 +288,7 @@ func serve() error {
 	lctx, left := context.WithTimeout(context.Background(), 60*time.Second)
 	app.Leave(lctx) // while it is still on air
 	left()
+	web.SetKeepAlivesEnabled(false) // from now on nobody begins a request on a connection that is about to close
 	stopped := make(chan struct{})
 	go func() { app.Stop(); close(stopped) }()
 	select {
@@ -307,10 +313,27 @@ func serve() error {
 	return err
 }
 
-func healthcheck() error {
+func onAir() error {
+	r, err := knock()
+	if err != nil {
+		return err
+	}
+	r.Body.Close()
+	for _, n := range r.Header.Values("X-OpenRegia-Live") {
+		n, _ = url.QueryUnescape(n)
+		fmt.Println("live:", strings.ReplaceAll(n, "\n", " "))
+	}
+	return nil
+}
+
+func knock() (*http.Response, error) {
 	addr := core.LoadConfig().HTTPAddr
 	c := http.Client{Timeout: 5 * time.Second}
-	r, err := c.Get("http://127.0.0.1" + addr[strings.LastIndex(addr, ":"):] + "/healthz")
+	return c.Get("http://127.0.0.1" + addr[strings.LastIndex(addr, ":"):] + "/healthz")
+}
+
+func healthcheck() error {
+	r, err := knock()
 	if err != nil {
 		return err
 	}

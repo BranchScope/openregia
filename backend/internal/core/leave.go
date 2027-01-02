@@ -11,7 +11,6 @@ import (
 	"io"
 	"log/slog"
 	"math"
-	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -30,6 +29,7 @@ import (
 	"openregia/internal/model"
 	"openregia/internal/storage"
 	"openregia/internal/stream"
+	"openregia/internal/video"
 )
 
 // An update replaces this program, and its listeners must not notice. Before leaving it prepares the next minutes: the rest of the
@@ -45,18 +45,20 @@ const (
 
 // meanwhile is what OpenRegia writes to itself.
 type meanwhile struct {
-	Station   uint             `json:"station"`
-	Pos       int64            `json:"pos"`   // place in the broadcast of the first sample that it left in the file
-	At        time.Time        `json:"at"`    // when that one is on air
-	Cut       int64            `json:"cut"`   // where the carrier begins
-	Songs     []awaySong       `json:"songs"` // the first one was already on
-	Turns     []turn           `json:"turns"` // one for each mark of the stock
-	Listeners []stream.Guest   `json:"listeners"`
-	Begun     int              `json:"begun"` // the song that was on at the cut
-	On        *OnAir           `json:"on"`
-	OnID      uint             `json:"on_id"`
-	Visible   *OnAir           `json:"visible"`
-	Shift     map[string]int64 `json:"shift"` // see stream.HLS
+	Station   uint                  `json:"station"`
+	Pos       int64                 `json:"pos"`   // place in the broadcast of the first sample that it left in the file
+	At        time.Time             `json:"at"`    // when that one is on air
+	Cut       int64                 `json:"cut"`   // where the carrier begins
+	Songs     []awaySong            `json:"songs"` // the first one was already on
+	Turns     []turn                `json:"turns"` // one for each mark of the stock
+	Listeners []stream.Guest        `json:"listeners"`
+	Begun     int                   `json:"begun"` // the song that was on at the cut
+	On        *OnAir                `json:"on"`
+	OnID      uint                  `json:"on_id"`
+	Visible   *OnAir                `json:"visible"`
+	Shift     map[string]int64      `json:"shift"`   // see stream.HLS
+	Shelves   map[string]video.Left `json:"shelves"` // the videos in pieces, by output
+	Count     uint64                `json:"count"`   // which one Pos belongs to: see video.Engine
 }
 
 // awaySong is a track that plays meanwhile.
@@ -84,14 +86,22 @@ const meanwhileFile = "meanwhile.pcm"
 
 // Leave hands over the stations that somebody is listening to. It takes as long as it takes to prepare the sound, while they are on.
 func (a *App) Leave(ctx context.Context) {
+	a.tellPages("now")
 	if a.doors.Load() == nil {
 		return
 	}
 	var wg sync.WaitGroup
-	for _, e := range a.running() {
-		if n, _ := a.Hub.Count(e.id); n.Total == 0 && !e.sendsVideo() && !e.Current().AirLog.On {
-			continue
-		}
+	all := slices.DeleteFunc(a.running(), func(e *Engine) bool {
+		n, _ := a.Hub.Count(e.id)
+		return n.Total == 0 && !e.sendsVideo() && !e.talks() && !e.Current().AirLog.On
+	})
+	room := carry.StockRoom // in the carrier, for each of them
+	if v, err := mem.VirtualMemory(); err == nil {
+		room = min(room, max(int(v.Available/3), 48<<20))
+	}
+	room /= max(len(all), 1)
+	pictures := carry.LivesRoom / max(len(all), 1)
+	for _, e := range all {
 		wg.Go(func() {
 			defer func() {
 				if r := recover(); r != nil {
@@ -100,7 +110,7 @@ func (a *App) Leave(ctx context.Context) {
 			}()
 			e.settle(ctx)
 			began := time.Now()
-			if err := e.leave(ctx); err != nil {
+			if err := e.leave(ctx, room, pictures); err != nil {
 				slog.Warn("the listeners of a station have to connect again", "station", e.id, "err", err)
 				return
 			}
@@ -151,7 +161,7 @@ type prepared struct {
 // rendered is the file with the next minutes in one of the sounds of a station.
 func (p *prepared) rendered(id string) string { return filepath.Join(p.dir, "stock-"+id+".pcm") }
 
-func (e *Engine) leave(ctx context.Context) error {
+func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 	ctx = audio.Behind(ctx) // on a small server the radio needs the processor right now
 	st := e.Current()
 	master := e.app.Hub.Mount(st.ShortName + "/" + masterMount)
@@ -217,7 +227,7 @@ func (e *Engine) leave(ctx context.Context) error {
 	tape := make([]byte, (end-from)*4, int(end-from)*4+stream.TapeEnd)
 	copy(tape[max(place-from, 0)*4:], p.pcm[max(from-place, 0)*4:])
 	copy(tape, heard)
-	n := meanwhile{Station: e.id, Songs: p.songs}
+	n := meanwhile{Station: e.id, Songs: p.songs, Count: e.count}
 	var titles []string
 	var begins []int64
 	title := e.saying()
@@ -248,6 +258,7 @@ func (e *Engine) leave(ctx context.Context) error {
 		})
 	}
 	t := taped(tape)
+	e.runVideo(t, n.Songs, till, end, pictures)
 	sounds := map[string][]byte{} // of the addresses that have one of their own
 	for _, o := range owns {
 		if b := e.ownTape(o, tape, p, left, from, place, till); b != nil {
@@ -261,19 +272,17 @@ func (e *Engine) leave(ctx context.Context) error {
 			m.other = err != nil
 		}
 	}
-	if err := e.encodeAhead(ctx, st, mounts, n.Turns, till, end); err != nil {
+	lives, made := map[string][][]byte(nil), make(chan struct{})
+	go func() { lives = e.encodeLives(ctx, t, till, end); close(made) }()
+	err = e.encodeAhead(ctx, st, mounts, n.Turns, till, end)
+	if <-made; err != nil {
 		return err
 	}
-	lives := e.encodeLives(ctx, t, till, end)
+	var calls carry.Stock
+	e.prepareCalls(ctx, t, till, end, &calls)
 	hls, before := e.hls.Load(), stream.HLSPieces(nil)
 	var files []carry.File
 	now := time.Now()
-	for id, v := range lives { // they count from there
-		rate := e.video.Load().Lives()[id]
-		if rate > 0 {
-			lives[id] = v[min(max(int(now.Sub(t.When(till))*time.Duration(rate)/1024/time.Second), 0), len(v)):]
-		}
-	}
 	if hls != nil {
 		before, n.Shift = hls.Ready(), hls.Shift()
 		sound := t
@@ -290,8 +299,18 @@ func (e *Engine) leave(ctx context.Context) error {
 			}
 		}
 	}
+	if v := e.video.Load(); v != nil {
+		v.WaitAhead(ctx, 15*time.Second, 8*time.Second) // what a new version and a computer that makes the video need
+	}
 	// Time to go. From here on everything is ready, and it is a matter of milliseconds.
-	s := &carry.Stock{Station: st.ShortName, Began: now, Reels: map[string]*carry.Reel{}, Files: files, Lives: lives}
+	n.Shelves = map[string]video.Left{}
+	for id, path := range map[string]string{pageVideo: "/hls/" + st.ShortName + "/", callsVideo: e.app.botsVideoPath(e.id)} {
+		if s := e.shelf(id); s != nil {
+			l, pieces := s.Leave(now, path)
+			n.Shelves[id], files = l, append(files, pieces...)
+		}
+	}
+	s := &carry.Stock{Station: st.ShortName, Began: now, Reels: map[string]*carry.Reel{}, Files: files, Lives: lives, Voiced: placeTime(voicesFrom(till)), Calls: calls.Calls, CallsN: calls.CallsN, CallsAt: calls.CallsAt}
 	for _, x := range n.Turns {
 		s.Marks = append(s.Marks, t.When(x.Pos).Sub(now))
 	}
@@ -326,6 +345,8 @@ func (e *Engine) leave(ctx context.Context) error {
 	if s.Note, err = json.Marshal(n); err != nil {
 		return err
 	}
+	s.Shorten(room)
+	slog.Info("what a station leaves", "station", e.id, "mb", s.Size()>>20, "lasts", s.Length().Round(time.Second))
 	if err := carry.Store(s); err != nil {
 		for _, m := range mounts { // their players come back by themselves
 			m.hub.Part()
@@ -780,7 +801,7 @@ func (e *Engine) encodeAhead(ctx context.Context, st *model.Station, mounts []*l
 	return nil
 }
 
-// encodeLives is the same for the live videos: meanwhile the platforms see a card, and hear this.
+// encodeLives is the same for the live videos: the platforms hear this when the video that was ready is over.
 func (e *Engine) encodeLives(ctx context.Context, t *stream.Tape, till, end int64) map[string][][]byte {
 	v := e.video.Load()
 	if v == nil {
@@ -789,7 +810,7 @@ func (e *Engine) encodeLives(ctx context.Context, t *stream.Tape, till, end int6
 	out, made := map[string][][]byte{}, map[int][][]byte{}
 	for id, rate := range v.Lives() {
 		if made[rate] == nil {
-			b, err := stream.Raw(ctx, rate, 128, t.Samples(till, end))
+			b, err := stream.Raw(ctx, rate, 128, t.Samples(voicesFrom(till), end))
 			if err != nil {
 				slog.Warn("the live videos will be silent for a moment", "station", e.id, "err", err)
 				return nil
@@ -930,21 +951,12 @@ func (m *leavingMount) reel(began time.Time, turns []turn, meta stream.Meta) *ca
 			r.Marks = append(r.Marks, len(r.Pieces))
 		}
 	}
-	head := func(titled bool) string {
-		h := http.Header{}
-		stream.ListenHead(h, meta, m.watch.Kind, m.m.Bitrate, titled)
-		var b strings.Builder
-		b.WriteString("HTTP/1.1 200 OK\r\n")
-		_ = h.Write(&b)
-		b.WriteString("Connection: close\r\n\r\n")
-		return b.String()
-	}
 	if m.watch.Kind == "" { // it was asleep
 		m.watch.Kind = stream.LazyFormats[m.m.Format]
 	}
-	r.Head = head(false)
+	r.Head = listenHead(meta, m.watch.Kind, m.m.Bitrate, false)
 	if !m.ogg() {
-		r.Titled = head(true)
+		r.Titled = listenHead(meta, m.watch.Kind, m.m.Bitrate, true)
 	}
 	return r
 }

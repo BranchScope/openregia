@@ -25,27 +25,16 @@ func (s *Server) botRoutes() {
 	s.handle("POST", "/api/bots/speech/{id}", "public", "for_the_program_of_the_bots", s.botsSpoke)
 	s.mux.HandleFunc("GET /api/bots/voice/{token}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		p, ok := s.app.VoiceFile(r.PathValue("file"))
-		if !ok || !s.app.BotsAllowed(r.PathValue("token")) {
+		if !ok || !s.fromBots(r, r.PathValue("token")) {
 			http.NotFound(w, r)
 			return
 		}
 		http.ServeFile(w, r, p)
 	})
 	s.handle("POST", "/api/bots/command", "public", "for_the_program_of_the_bots", s.botsCommand)
-	for format, serve := range map[string]func(http.ResponseWriter, *http.Request, uint){"sound": s.app.ServeBotsSound, "opus": s.app.ServeBotsOpus} {
-		s.mux.HandleFunc("GET /api/bots/"+format+"/{token}/{station}", func(w http.ResponseWriter, r *http.Request) {
-			id, err := strconv.ParseUint(r.PathValue("station"), 10, 32)
-			if err != nil || !s.app.BotsAllowed(r.PathValue("token")) {
-				http.NotFound(w, r)
-				return
-			}
-			w.Header().Set("Cache-Control", "no-store")
-			serve(w, r, uint(id))
-		})
-	}
 	s.mux.HandleFunc("GET /api/bots/video/{token}/{station}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseUint(r.PathValue("station"), 10, 32)
-		if err != nil || !s.app.BotsAllowed(r.PathValue("token")) {
+		if err != nil || !s.fromBots(r, r.PathValue("token")) {
 			http.NotFound(w, r)
 			return
 		}
@@ -147,7 +136,13 @@ func botSignOut(c *Ctx) error {
 
 // ---- the program of the bots
 func (s *Server) botsAllowed(r *http.Request) bool {
-	return s.app.BotsAllowed(r.Header.Get("X-Bots-Token"))
+	return s.fromBots(r, r.Header.Get("X-Bots-Token"))
+}
+
+// fromBots is for what nobody else may ask. That program is next to us: who comes through nginx, from outside, is never it, whatever
+// secret they know.
+func (s *Server) fromBots(r *http.Request, token string) bool {
+	return r.Header.Get("X-Real-IP") == "" && r.Header.Get("X-Forwarded-For") == "" && s.app.BotsAllowed(token)
 }
 
 func (s *Server) botsSync(c *Ctx) error {

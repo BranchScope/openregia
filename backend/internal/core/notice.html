@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{name}}</title>
+    <style>
+      :root { color-scheme: light dark; --accent: {{accent}}; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 2rem; font: 17px/1.5 system-ui, sans-serif; background: light-dark(#f4f5f4, #12181a); color: light-dark(#14262b, #e9efee); }
+      main { max-width: 34rem; text-align: center; }
+      img { display: block; margin: 0 auto 1.5rem; max-width: 11rem; max-height: 7rem; object-fit: contain; border-radius: 12px; }
+      img[src="data:,"] { display: none; }
+      h1 { margin: 0 0 .5rem; font-size: 1.8rem; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+      p { margin: 0; opacity: .85; white-space: pre-line; text-wrap: pretty; overflow-wrap: anywhere; }
+      button { margin-top: 1.75rem; min-height: 3rem; padding: .6rem 1.6rem; border: 0; border-radius: 99px; font: inherit; font-weight: 600; cursor: pointer; background: light-dark(#14262b, #e9efee); color: light-dark(#fff, #14262b); }
+      button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+      [hidden] { display: none; }
+      i { display: block; width: 7rem; height: 3px; margin: 2rem auto 0; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent) 0 / 200% 100%; animation: go 1.8s linear infinite; }
+      @keyframes go { from { background-position: 200% 0; } }
+      @media (prefers-reduced-motion: reduce) { i { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="{{logo}}" alt="">
+      <h1>{{name}}</h1>
+      <p role="status">{{said}}</p>
+      <button hidden data-listen="{{listen}}" data-stop="{{stop}}">{{listen_now}}</button>
+      <i aria-hidden="true"></i>
+    </main>
+    <script>
+      const b = document.querySelector('button'), url = b.dataset.listen, play = b.textContent
+      let sound
+      if (url) b.hidden = false
+      b.onclick = () => {
+        if (sound) {
+          sound.src = ''
+          sound = undefined
+          b.textContent = play
+          return
+        }
+        sound = new Audio(url)
+        sound.onerror = () => sound && setTimeout(() => { if (sound) { sound.src = url; sound.play().catch(() => {}) } }, 1500)
+        sound.play().catch(() => {})
+        b.textContent = b.dataset.stop
+      }
+      // The answer arrives when OpenRegia is back, and not before: nobody has to ask again and again.
+      const ask = () =>
+        fetch('/healthz', { cache: 'no-store' }).then((r) => {
+          if (!r.ok) throw 0
+          try {
+            if (sound) sessionStorage.setItem('openregia-listening', location.pathname)
+          } catch {}
+          location.reload()
+        }).catch(() => setTimeout(ask, 2000))
+      ask()
+    </script>
+  </body>
+</html>

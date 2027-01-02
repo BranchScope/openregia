@@ -267,7 +267,7 @@ func (q Quality) aacOf(ctx context.Context, said io.Writer) (io.WriteCloser, <-c
 			if _, err := io.ReadFull(r, b[2:]); err != nil {
 				return
 			}
-			at := lead + (i*1024-delay)*1000/int64(q.rate())
+			at := lead + int64(math.Round(float64(i*1024-delay)*1000/float64(q.rate())-float64(q.pad)*1000/Rate))
 			if at < 0 {
 				continue
 			}

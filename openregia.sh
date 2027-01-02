@@ -227,6 +227,12 @@ heard() { # the new version listens to the stations that were on air. It waits f
   say "Listening to the stations…"; dc exec -T openregia openregia heard
 }
 
+cuts() { # the version that has arrived brings another carrier, and replacing it closes the connections it keeps
+  local id was new; id=$(dc ps -q carrier 2>/dev/null); [ -n "$id" ] || return 1
+  was=$($DOCKER inspect -f '{{.Config.Image}}' "$id"); new=$(sed -n 's/^ *image:.*:\(carrier-[0-9]*\) *$/\1/p' docker-compose.yml)
+  [ -n "$new" ] && [ "${was##*:}" != "$new" ]
+}
+
 cmd_update() {
   need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
   local id name a new='' alone=''
@@ -249,6 +255,16 @@ cmd_update() {
   moved; fetch "$v" keep; put OPENREGIA_VERSION "$v"; [ -z "$follows" ] || put OPENREGIA_FOLLOWS "$follows"
   if ! dc pull; then back; die "The new version did not arrive whole, and nothing was changed. The reason is above: no room left on the disk, perhaps, or no network."; fi
   if ! signed; then back; die "The new version was not installed, and nothing was changed. $WHY"; fi
+  if cuts; then
+    say "
+This update also replaces the part that keeps the connections: this once, listeners, live shows and calls stop for a few seconds. From here on they no longer will."
+    a=$(dc exec -T openregia openregia on-air 2>/dev/null | tr -d '\r' | awk 'sub(/^live: /, "") { printf "%s%s", s, $0; s = ", " }' || true)
+    if [ -z "$alone" ] && [ -n "$a" ] && ! ask "Somebody is live now on $a. Update anyway?"; then
+      back; say "Nothing was changed: run this again when the live is over."; exit 1
+    fi
+  fi
+  # What takes long is done now, while the version before is still on air. If it fails, the new version does it when it starts.
+  if [ -n "$IMAGES" ]; then say "Getting ready: the radio is still on air…"; dc run --rm --no-deps -T openregia prepare || true; fi
   STARTED=1; a="The new version did not start"
   if ! (up; front "$BEFORE") || { [ -n "$alone" ] && a="Not every station is heard with the new version" && ! heard; }; then
     if [ -z "$IMAGES" ]; then back; exit 1; fi
@@ -355,9 +371,9 @@ main() {
     update) shift; cmd_update "$@" ;;
     start) need_docker; moved; dc up -d --wait; finish ;;
     stop) need_docker; dc stop ;;
-    restart) # not the carrier and nginx, which keep listeners and lives connected
+    restart) # not the carrier, nginx and the bots, which keep listeners, lives and calls connected
       need_docker
-      if [ -n "$(dc ps -q openregia)" ]; then dc ps --services | grep -vx -e carrier -e nginx -e http3 | xargs $DOCKER compose restart; front; else dc up -d --wait; fi
+      if [ -n "$(dc ps -q openregia)" ]; then dc ps --services | grep -vx -e carrier -e nginx -e http3 -e bots | xargs $DOCKER compose restart; front; else dc up -d --wait; fi
       finish ;;
     status) need_docker; dc ps ;;
     logs) need_docker; dc logs -f --tail 100 ;;

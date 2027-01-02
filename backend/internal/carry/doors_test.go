@@ -226,17 +226,35 @@ func TestCardWithSound(t *testing.T) {
 	}
 	p := &Porter{}
 	p.Put(&Stock{Station: "demo", Began: time.Now().Add(-2 * time.Second), Lives: map[string][][]byte{"7": v}})
-	if p.voice("8", 48000, time.Now()) != nil {
+	if p.voice(Order{ID: "8", Rate: 48000}, time.Now()) != nil {
 		t.Fatal("a live that is not there has a sound")
 	}
-	got := p.voice("7", 48000, time.Now())
-	if n := len(v) - len(got); n < 92 || n > 95 {
+	first := func(at time.Time) int {
+		b := p.voice(Order{ID: "7", Rate: 48000}, at)()
+		if b == nil {
+			return -1
+		}
+		return int(b[2])<<8 | int(b[3])
+	}
+	if n := first(time.Now()); n < 92 || n > 95 {
 		t.Fatalf("after two seconds it starts from piece %d", n)
 	}
-	if got := p.voice("7", 48000, time.Now().Add(time.Hour)); len(got) != 0 {
+	if n := first(time.Now().Add(-time.Hour)); n != 0 {
+		t.Fatal("before the beginning there is nothing")
+	}
+	if p.voice(Order{ID: "7", Rate: 48000}, time.Now().Add(time.Hour)) != nil {
 		t.Fatal("it never ends")
 	}
-	if got := p.voice("7", 48000, time.Now().Add(-time.Hour)); len(got) != len(v) {
-		t.Fatal("before the beginning there is nothing")
+	// The spare music comes after it, round and round.
+	p.PutSpare(&Spare{Station: "demo", Lives: map[int][][]byte{48000: {{1}, {2}}}})
+	say := p.voice(Order{ID: "7", Rate: 48000, Station: "demo"}, time.Now().Add(19*time.Second))
+	got := ""
+	for range 60 {
+		if b := say(); len(b) == 1 {
+			got += string(rune('0' + b[0]))
+		}
+	}
+	if !strings.HasPrefix(got, "1212") {
+		t.Fatalf("%q", got)
 	}
 }

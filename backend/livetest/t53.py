@@ -1,4 +1,4 @@
-"""An update does not interrupt the lives: the platform keeps the same connection, sees the card for a while, then the live again."""
+"""An update does not interrupt the lives: the platform keeps the same connection, and the music never stops, not even after a crash. What people see is in t196."""
 from lib import *
 import re
 c=admin(); S="/api/stations/demo"; step=sys.argv[1] if len(sys.argv)>1 else "open"; KEEP="/tmp/t53.json"
@@ -35,8 +35,7 @@ if step=="end":
             t=[float(x) for x in subprocess.run(["ffprobe","-v","error","-select_streams",kind,"-show_entries","packet=pts_time","-of","csv=p=0",f],capture_output=True,text=True).stdout.replace(",","").split()]
             d=[b-a for a,b in zip(t,t[1:])]; check(f"{dict(v='pictures',a='sound')[kind]} without a hole in {t[-1]-t[0]:.0f} seconds",len(t)>1000 and max(d)<most and min(d)>0,(len(t),max(d),min(d)))
         o=[int(x) for x in re.findall(r"out_time_us=(\d+)",open(f"/tmp/{n}.progress").read())]; o=o[8:]; low=min(b-a for a,b in zip(o,o[4:])) if len(o)>8 else 0; check("and at the pace of a clock",low>1_000_000,low) # in two seconds, more than one goes by
-        p=subprocess.run(["ffmpeg","-hide_banner","-nostats","-i",f,"-vf","freezedetect=n=0.001:d=3","-af","silencedetect=n=-60dB:d=2","-f","null","-"],capture_output=True,text=True).stderr
+        p=subprocess.run(["ffmpeg","-hide_banner","-nostats","-i",f,"-vf","null","-af","silencedetect=n=-60dB:d=2","-f","null","-"],capture_output=True,text=True).stderr
         bad=[l for l in p.splitlines() if re.search(r"error|corrupt|invalid|non.?monoton|missing",l,re.I)]; check("a player has nothing to complain about",not bad,bad[:3])
-        s=[float(x) for x in re.findall(r"silence_duration: ([\d.]+)",p)]; print("   silent for",s); check("silent only after the crash: an update leaves the music on",len(s)==1,s)
-        for i,m in enumerate(re.findall(r"silence_start: ([\d.]+)",p)[:1]): subprocess.run(["ffmpeg","-v","error","-y","-ss",str(float(m)+1),"-i",f,"-frames:v","1",f"/tmp/{n}-card.png"])
+        s=[float(x) for x in re.findall(r"silence_duration: ([\d.]+)",p)]; print("   silent for",s); check("never silent: neither an update nor a crash stops the music",not s,s)
 done()

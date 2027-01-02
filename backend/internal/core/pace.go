@@ -53,14 +53,6 @@ func (e *Engine) pace(id, choice string) int {
 	return 0
 }
 
-// CallsPace is the one of the calls.
-func (e *Engine) CallsPace() int {
-	e.vmu.Lock()
-	defer e.vmu.Unlock()
-	_, frames, _ := e.botsVideo()
-	return e.pace(callsVideo, frames)
-}
-
 // keepUp brings the automatic videos back to 30 when more than a second of pictures was lost since the last look. With vmu held.
 func (e *Engine) keepUp(v *video.Engine) {
 	lost := map[video.Quality]int64{}

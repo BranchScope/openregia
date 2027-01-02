@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"openregia/internal/flv"
+	"openregia/internal/stream"
 )
 
 // wire is a connection inside this program. deaf makes everything that travels on it disappear, as a cable that was pulled out.
@@ -68,7 +69,7 @@ func (q Quality) name() string { return map[int]string{30: "30", 60: "60"}[q.fps
 func far(t *testing.T, q Quality) {
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
-	sound := make(chan []byte, 100)
+	sound := make(chan stream.Stretch, 100)
 	go func() { // a beep at the beginning of every second
 		began := time.Now()
 		for n := 0; ctx.Err() == nil; n++ {
@@ -81,11 +82,11 @@ func far(t *testing.T, q Quality) {
 				b = binary.LittleEndian.AppendUint16(b, uint16(int16(v)))
 				b = binary.LittleEndian.AppendUint16(b, uint16(int16(v)))
 			}
-			sound <- b
+			sound <- stream.Stretch{PCM: b, Pos: int64(n) * 4410}
 			time.Sleep(time.Until(began.Add(time.Duration(n) * 100 * time.Millisecond)))
 		}
 	}()
-	e := &Engine{Log: slog.Default(), Listen: func() (<-chan []byte, string, func(), bool) { return sound, "pcm", func() {}, true }}
+	e := &Engine{Log: slog.Default(), Follow: func(int64) (<-chan stream.Stretch, func(), bool) { return sound, func() {}, true }}
 	red := image.NewRGBA(image.Rect(0, 0, 200, 200))
 	for i := range red.Pix {
 		red.Pix[i] = map[int]uint8{0: 220, 1: 30, 2: 40, 3: 255}[i%4]

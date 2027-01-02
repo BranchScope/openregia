@@ -33,6 +33,7 @@ import (
 	"openregia/internal/liq"
 	"openregia/internal/model"
 	"openregia/internal/stream"
+	"openregia/internal/visitor"
 )
 
 func matchIP(rules []string, ip string) bool {
@@ -223,6 +224,7 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		return
 	}
 	st := a.StationByName(station)
+	a.WaitForAir(r, st, startsIn)
 	if st == nil || !st.IsEnabled {
 		http.Error(w, i18n.T(i18n.Lang(r), "station_not_found"), http.StatusNotFound)
 		return
@@ -327,6 +329,7 @@ var hlsName = regexp.MustCompile(`^[A-Za-z0-9_.-]+\.(m3u8|ts|aac|mp4|m4s)$`)
 
 func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file string) {
 	st := a.StationByName(station)
+	a.WaitForAir(r, st, startsIn)
 	if st != nil {
 		if e := a.Engine(st.ID); e.visitors.sites.Load() != nil {
 			if site := e.Stranger(r); site != "" || file == inviteFile {
@@ -362,59 +365,7 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 		return
 	}
 	e.watchedAt.Store(time.Now().UnixMilli())
-	a.serveHLS(w, r, st, e.VideoDir(), file)
-}
-
-// ServeBotsSound hands the sound of a station to the calls before anything compresses it, as an endless WAV file. Discord
-// gets it this way, because every channel has a quality of its own.
-func (a *App) ServeBotsSound(w http.ResponseWriter, r *http.Request, station uint) {
-	a.Engine(station).Arouse(r.Context(), true)
-	m := a.Engine(station).master()
-	if m == nil {
-		http.NotFound(w, r)
-		return
-	}
-	ch, stop := m.TapFrom(2)
-	defer stop()
-	w.Header().Set("Content-Type", stream.Master)
-	if _, err := w.Write(stream.MasterHead()); err != nil {
-		return
-	}
-	pass(w, r, ch)
-}
-
-// ServeBotsOpus hands the same sound already encoded, for the calls that can send it as it is.
-func (a *App) ServeBotsOpus(w http.ResponseWriter, r *http.Request, station uint) {
-	a.Engine(station).Arouse(r.Context(), true)
-	ch, stop, err := a.Engine(station).opus.Join()
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer stop()
-	w.Header().Set("Content-Type", "audio/ogg")
-	pass(w, r, ch)
-}
-
-// pass writes a sound that never ends, as long as it comes and somebody takes it.
-func pass(w http.ResponseWriter, r *http.Request, ch <-chan []byte) {
-	fl := http.NewResponseController(w)
-	for {
-		select {
-		case b, ok := <-ch:
-			if !ok {
-				return
-			}
-			_ = fl.SetWriteDeadline(time.Now().Add(20 * time.Second))
-			if _, err := w.Write(b); err != nil || fl.Flush() != nil {
-				return
-			}
-		case <-time.After(30 * time.Second): // the station stopped
-			return
-		case <-r.Context().Done():
-			return
-		}
-	}
+	a.serveShelf(w, r, st, pageVideo, e.VideoDir(), file)
 }
 
 // ServeBotsVideo hands the video to the calls, even when people cannot watch it on the public page.
@@ -425,37 +376,8 @@ func (a *App) ServeBotsVideo(w http.ResponseWriter, r *http.Request, station uin
 	}
 	e := a.Engine(station)
 	st := e.Station()
-	from, err := strconv.Atoi(r.URL.Query().Get("from"))
-	if err != nil || !strings.HasSuffix(file, ".m3u8") {
-		a.serveHLS(w, r, &st, e.CallsVideoDir(), file)
-		return
-	}
-	// A call reads sound and picture on their own: this way both start from the same piece.
-	b, err := os.ReadFile(filepath.Join(e.CallsVideoDir(), file))
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
-	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = io.WriteString(w, playlistFrom(string(b), from))
+	a.serveShelf(w, r, &st, callsVideo, e.CallsVideoDir(), file)
 }
-
-// playlistFrom drops the pieces of an HLS playlist that come before a number.
-func playlistFrom(list string, from int) string {
-	head, rest, _ := strings.Cut(list, "#EXTINF:")
-	m := mediaSequence.FindStringSubmatch(head)
-	if m == nil || rest == "" {
-		return list
-	}
-	first, _ := strconv.Atoi(m[1])
-	pieces := strings.Split(rest, "#EXTINF:")
-	drop := min(max(from-first, 0), len(pieces)-1)
-	head = strings.Replace(head, m[0], "#EXT-X-MEDIA-SEQUENCE:"+strconv.Itoa(first+drop), 1)
-	return head + "#EXTINF:" + strings.Join(pieces[drop:], "#EXTINF:")
-}
-
-var mediaSequence = regexp.MustCompile(`#EXT-X-MEDIA-SEQUENCE:(\d+)`)
 
 var hlsTypes = map[string]string{".m3u8": "application/vnd.apple.mpegurl", ".aac": "audio/aac", ".ts": "video/mp2t", ".mp4": "video/mp4", ".m4s": "video/iso.segment"}
 
@@ -503,8 +425,8 @@ func (a *App) StreamServer() *http.Server {
 
 func (a *App) streamHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Server", "OpenRegia")
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil && !near(host) { // no proxy in between: it is the visitor who wrote these
-		for _, h := range proxyHeads {
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil && !visitor.Near(host) { // no proxy in between: it is the visitor who wrote these
+		for _, h := range visitor.Heads {
 			r.Header.Del(h)
 		}
 	}

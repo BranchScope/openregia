@@ -52,6 +52,7 @@ func (s *Server) broadcastRoutes() {
 }
 
 func overview(c *Ctx) error {
+	c.App.WaitForAir(c.R, c.Station, 8*time.Second)
 	e := c.App.Engine(c.Station.ID)
 	n, per := c.App.Hub.Count(c.Station.ID)
 	return c.JSON(map[string]any{"station": stationView(c, c.Station), "status": e.Status(), "nowplaying": e.NowPlaying(), "on_air": e.OnAirNow(), "live": e.Live().View(), "listeners": n.Total, "unique": n.Unique, "mounts": per, "elsewhere": c.watchingNow()})

@@ -1,3 +1,4 @@
+import { away } from '@/lib/away'
 import { lang, t } from '@/lib/i18n'
 
 export class ApiError extends Error {
@@ -33,6 +34,10 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
     data = JSON.parse(text)
   } catch {
     /* text response */
+  }
+  if (data?.code === 'away' || (data === text && res.status > 501 && res.status < 505)) { // it did not arrive there
+    away.lost()
+    throw new ApiError(t('openregia_is_being_updated_try_again'), res.status, 'away')
   }
   if (!res.ok) throw new ApiError(data?.error || t('something_went_wrong'), res.status, data?.code)
   const id = res.headers.get('X-Change')

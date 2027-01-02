@@ -30,6 +30,7 @@ type door struct {
 	header string
 	here   net.Listener
 	at     string // http://127.0.0.1:port/secret
+	can    able
 }
 
 var itself = "openregia-video"
@@ -166,6 +167,7 @@ func update(ctx context.Context, d *door) error {
 	if d.here != nil {
 		d.here.Close() // the new one looks here to know whether it is alone
 	}
+	d.can.pass()
 	return restart(me)
 }
 

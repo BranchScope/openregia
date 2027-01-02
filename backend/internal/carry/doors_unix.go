@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/gob"
 	"encoding/json"
 	"errors"
@@ -14,11 +15,14 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
+
+	"openregia/internal/guard"
 )
 
 // The doors of OpenRegia are here: where the listeners come in. Whoever knocks is handed to OpenRegia together with their
@@ -50,12 +54,18 @@ const (
 	keep     = 'K' // a listener, in either direction
 	handBack = 'R' // give me the listeners of a station, at a moment of the stock
 	empty    = 'E' // these were all
+	onAir    = 'M' // the sound of a station is there, or nobody has to expect it
 )
 
 type back struct {
 	Station string `json:"station"`
 	Mark    int    `json:"mark"` // which one of the stock. Below zero: now
 	Held    bool   `json:"held"` // only those who wait in silence, and at once
+}
+
+type sounds struct {
+	Station string `json:"station"`
+	On      bool   `json:"on"`
 }
 
 const longest = 128 << 10
@@ -114,6 +124,10 @@ func take(c *net.UnixConn, buf []byte) (kind byte, body []byte, with net.Conn, e
 		}
 		return 0, nil, nil, io.EOF
 	}
+	if with != nil && with.RemoteAddr() == nil { // who was there has left while the connection changed hands: nobody knows who it was
+		with.Close()
+		with = nil
+	}
 	return buf[0], buf[1:n], with, nil
 }
 
@@ -125,15 +139,30 @@ type Porter struct {
 	app    *net.UnixConn // OpenRegia, when it is here
 	stocks map[string]*room
 	asleep map[*guest]struct{} // who waits in silence
+
+	spares map[string]*Spare
+	on     map[string]bool // the stations that are on air
+	lost   map[string]bool // those that were when OpenRegia went away, and are not yet again
+	notice *Notice
+	news   chan struct{}  // closed when somebody at the door may come in
+	line   map[string]int // who waits there, by address
+	booths map[string]*booth
+
+	tidying *time.Timer
+
+	waits, reads time.Duration // for the tests: 0 is the usual
 }
 
 // room is a station while its listeners are here.
 type room struct {
-	*Stock
+	*Stock // nil: it is over
+	name   string
 	guests map[*guest]struct{}
+	long   time.Duration // of a round, when it is the spare music
 	mark   int           // when they go back
 	to     *net.UnixConn // nil: not yet
 	change chan struct{} // closed when these change
+	end    *time.Timer   // when it goes, if nobody takes its listeners back. It keeps all of the sound in the memory: whoever ends it stops it
 }
 
 type guest struct {
@@ -152,7 +181,10 @@ func (p *Porter) Serve(at *net.UnixListener) error {
 		if err != nil {
 			return err
 		}
-		go p.handle(c)
+		go func() {
+			defer guard.Catch("OpenRegia", c)
+			p.handle(c)
+		}()
 	}
 }
 
@@ -168,17 +200,27 @@ func (p *Porter) handle(c *net.UnixConn) {
 		case attach:
 			p.mu.Lock()
 			p.app = c
+			p.tell()
 			p.mu.Unlock()
 		case keep:
 			var l Listener
 			if with != nil && json.Unmarshal(b, &l) == nil {
-				go p.keep(&guest{Listener: l, conn: with, gone: make(chan struct{})})
+				g := &guest{Listener: l, conn: with, gone: make(chan struct{})}
+				go func() {
+					defer guard.Catch("a listener", g.conn)
+					p.keep(g)
+				}()
 				with = nil
 			}
 		case handBack:
 			var o back
 			if json.Unmarshal(b, &o) == nil {
 				p.giveBack(c, o)
+			}
+		case onAir:
+			var o sounds
+			if json.Unmarshal(b, &o) == nil {
+				p.sounds(c, o)
 			}
 		}
 		if with != nil {
@@ -189,6 +231,7 @@ func (p *Porter) handle(c *net.UnixConn) {
 	defer p.mu.Unlock()
 	if p.app == c {
 		p.app = nil
+		p.lose()
 	}
 	for _, r := range p.stocks {
 		if r.to == c { // it went away before taking them
@@ -197,38 +240,98 @@ func (p *Porter) handle(c *net.UnixConn) {
 	}
 }
 
-// Put stores what a station plays meanwhile, in place of what was there.
-func (p *Porter) Put(s *Stock) {
+// Put stores what a station plays meanwhile, in place of what was there. False: there is no room for it.
+func (p *Porter) Put(s *Stock) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	all := s.Size()
+	for name, r := range p.stocks {
+		if name != s.Station && !r.Spare {
+			all += r.Size()
+		}
+	}
+	if all > StockRoom {
+		return false
+	}
+	p.put(s)
+	return true
+}
+
+// tidy gives back to the computer the memory of what has just gone: by itself this program would do it only when it needs some more.
+// With mu held.
+func (p *Porter) tidy() {
+	if p.tidying == nil {
+		p.tidying = time.AfterFunc(5*time.Second, debug.FreeOSMemory)
+	}
+	p.tidying.Reset(5 * time.Second)
+}
+
+func (p *Porter) put(s *Stock) *room { // with mu held
 	if p.stocks == nil {
 		p.stocks = map[string]*room{}
 	}
-	r := &room{Stock: s, guests: map[*guest]struct{}{}, change: make(chan struct{})}
-	p.stocks[s.Station] = r
-	time.AfterFunc(stay, func() {
+	if was := p.stocks[s.Station]; was != nil && len(was.guests) == 0 {
+		p.drop(was)
+	}
+	r := &room{Stock: s, name: s.Station, guests: map[*guest]struct{}{}, change: make(chan struct{})}
+	p.stocks[r.name] = r
+	r.end = time.AfterFunc(stay, func() {
 		p.mu.Lock()
 		defer p.mu.Unlock()
-		if p.stocks[s.Station] == r {
-			delete(p.stocks, s.Station)
+		if p.app == nil && len(r.guests) > 0 { // OpenRegia is not back yet, and there is somebody to keep company
+			r.end.Reset(stay)
+			return
 		}
-		for g := range r.guests {
+		if p.stocks[r.name] == r {
+			delete(p.stocks, r.name)
+		}
+		for g := range r.guests { // the last one who leaves drops it
 			g.conn.Close()
 		}
+		if len(r.guests) == 0 {
+			p.drop(r)
+		}
 	})
+	p.tell()
+	p.tidy()
+	return r
 }
 
-// stock takes one from OpenRegia, or gives all of them.
-func (p *Porter) stock(c net.Conn, r io.Reader, kind byte) {
+// serve takes something from OpenRegia, or tells what is here.
+func (p *Porter) serve(c net.Conn, r io.Reader, kind byte, head []byte) {
 	defer c.Close()
-	_ = c.SetDeadline(time.Now().Add(15 * time.Second))
-	if kind == stockOut {
-		_ = gob.NewEncoder(c).Encode(p.Stocks())
+	if kind == voiceIn {
+		p.listenTo(r, head)
 		return
 	}
-	s := &Stock{}
-	if gob.NewDecoder(r).Decode(s) == nil && s.Station != "" {
-		p.Put(s)
+	_ = c.SetDeadline(time.Now().Add(15 * time.Second))
+	done := false
+	switch kind {
+	case stockOut:
+		to := gob.NewEncoder(c)
+		for _, s := range p.Stocks() {
+			if s.send(to) != nil {
+				return
+			}
+		}
+		_ = to.Encode(&Stock{})
+	case spareOut:
+		_ = gob.NewEncoder(c).Encode(p.stamps())
+	case stockIn:
+		s, err := receiveStock(gob.NewDecoder(r))
+		done = err == nil && s.Station != "" && p.Put(s)
+	case spareIn:
+		s := &Spare{}
+		done = gob.NewDecoder(r).Decode(s) == nil && s.Station != "" && p.PutSpare(s)
+	case noticeIn:
+		n := &Notice{}
+		if done = gob.NewDecoder(r).Decode(n) == nil; done {
+			p.mu.Lock()
+			p.notice = n
+			p.mu.Unlock()
+		}
+	}
+	if done {
 		_, _ = c.Write([]byte{1})
 	}
 }
@@ -238,24 +341,11 @@ func (p *Porter) Stocks() (out []*Stock) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for _, r := range p.stocks {
-		out = append(out, r.Stock)
-	}
-	return out
-}
-
-// voice is what a live video says while OpenRegia is away. nil: nothing.
-func (p *Porter) voice(id string, rate int, at time.Time) [][]byte {
-	if p == nil {
-		return nil
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for _, r := range p.stocks {
-		if v := r.voice(id, rate, at); v != nil {
-			return v
+		if !r.Spare { // OpenRegia did not make it: there is nothing to go on from
+			out = append(out, r.Stock)
 		}
 	}
-	return nil
+	return out
 }
 
 func (r *room) set(mark int, to *net.UnixConn) { // with mu held
@@ -290,10 +380,29 @@ func (p *Porter) giveBack(c *net.UnixConn, o back) {
 
 // over ends a stock whose listeners went back. With mu held.
 func (p *Porter) over(r *room) {
-	if p.stocks[r.Station] == r {
-		delete(p.stocks, r.Station)
+	_ = pass(r.to, empty, back{Station: r.name}, nil)
+	p.drop(r)
+}
+
+// Bye tells OpenRegia that this program is about to end, while who listens through it can still be told.
+func (p *Porter) Bye() {
+	p.mu.Lock()
+	app := p.app
+	p.mu.Unlock()
+	if app != nil {
+		app.Close()
+		time.Sleep(300 * time.Millisecond)
 	}
-	_ = pass(r.to, empty, back{Station: r.Station}, nil)
+}
+
+// drop forgets a stock that nobody is hearing. With mu held.
+func (p *Porter) drop(r *room) {
+	if p.stocks[r.name] == r {
+		delete(p.stocks, r.name)
+	}
+	r.end.Stop()
+	r.Stock = nil // a timer that was stopped may go on holding the room, until its time comes
+	p.tidy()
 }
 
 // hand gives a listener to OpenRegia.
@@ -334,8 +443,12 @@ func (p *Porter) keep(g *guest) {
 	} else {
 		g.conn.Close()
 	}
-	if r.to != nil && len(r.guests) == 0 {
+	switch {
+	case len(r.guests) > 0 || r.Stock == nil:
+	case r.to != nil:
 		p.over(r)
+	case p.stocks[r.name] != r: // another one has its place already
+		p.drop(r)
 	}
 }
 
@@ -358,11 +471,15 @@ const early = 300 * time.Millisecond
 
 // play sends the sound when it is due. True: it is time to go back.
 func (r *room) play(p *Porter, g *guest, reel *Reel) bool {
+	turns := uint32(0) // how many times the sound began again
 	write := func(b []byte) (int, error) {
 		_ = g.conn.SetWriteDeadline(time.Now().Add(30 * time.Second))
 		return g.conn.Write(b)
 	}
 	send := func(x Piece) bool {
+		if turns > 0 && len(reel.Opens) > 0 {
+			x.Data = another(x.Data, turns)
+		}
 		var k int
 		var err error
 		if g.Titled {
@@ -392,17 +509,25 @@ func (r *room) play(p *Porter, g *guest, reel *Reel) bool {
 		}
 	}
 	length, turn := r.Length(), time.Duration(0)
+	if r.Spare {
+		length = r.long
+	}
 	for ; ; n++ {
-		if n >= len(reel.Pieces) { // nobody came back yet: better the same music again than silence
-			again := time.Duration(0)
-			if len(r.Marks) > 0 {
-				again = r.Marks[0]
+		if n >= len(reel.Pieces) { // nobody came back yet
+			turns++
+			if s := p.spare(g.Station); s != nil && s.Reels[g.Mount] != nil && s.Reels[g.Mount] != reel && !r.Spare {
+				turn, length, reel, n = turn+length, s.Long, s.Reels[g.Mount], 0
+			} else { // better the same music again than silence
+				again := time.Duration(0)
+				if len(r.Marks) > 0 && len(reel.Marks) > 0 {
+					again = r.Marks[0]
+				}
+				if length-again < 10*time.Second {
+					return false
+				}
+				turn += length - again
+				n = reel.at(again)
 			}
-			if length-again < 10*time.Second {
-				return false
-			}
-			turn += length - again
-			n = reel.at(again)
 		}
 		x := reel.Pieces[n]
 		for {
@@ -444,7 +569,7 @@ func (p *Porter) Answer(door byte, at net.Listener) error {
 			return err
 		}
 		p.mu.Lock()
-		app, alone := p.app, len(p.stocks) == 0
+		app, alone := p.app, len(p.stocks) == 0 && len(p.lost) == 0
 		p.mu.Unlock()
 		if app != nil && alone { // as always: a word, and they are in
 			if pass(app, door, nil, c.(syscall.Conn)) == nil {
@@ -452,42 +577,10 @@ func (p *Porter) Answer(door byte, at net.Listener) error {
 				continue
 			}
 		}
-		go p.meet(door, c)
-	}
-}
-
-// waiting is how long somebody can wait at the door for OpenRegia to come back.
-const waiting = 20 * time.Second
-
-// meet reads what somebody wants without taking it from the connection, and sees who can answer.
-func (p *Porter) meet(door byte, c net.Conn) {
-	raw := c.(syscall.Conn)
-	r := peek(c)
-	for end := time.Now().Add(waiting); ; time.Sleep(100 * time.Millisecond) {
-		p.mu.Lock()
-		app := p.app
-		var stock *Stock
-		if r != nil {
-			for _, x := range p.stocks {
-				if x.About(r.URL.Path) {
-					stock = x.Stock
-				}
-			}
-		}
-		p.mu.Unlock()
-		if stock != nil {
-			p.answer(stock, c, r)
-			return
-		}
-		if app != nil && pass(app, door, nil, raw) == nil {
-			c.Close()
-			return
-		}
-		listens := r != nil && (door == StreamDoor || strings.HasPrefix(r.URL.Path, "/listen/"))
-		if time.Now().After(end) || !listens && time.Now().After(end.Add(-waiting+2*time.Second)) { // nginx shows a page that says so
-			c.Close()
-			return
-		}
+		go func() {
+			defer guard.Catch("the door", c)
+			p.meet(door, c)
+		}()
 	}
 }
 
@@ -546,16 +639,29 @@ func (p *Porter) answer(s *Stock, c net.Conn, r *request) {
 		p.keep(&guest{Listener: Listener{Station: s.Station, Mount: name, Titled: r.Header.Get("Icy-MetaData") == "1", New: true, Since: time.Now(), Asked: r.head}, conn: c, gone: make(chan struct{})})
 		return
 	}
-	defer c.Close()
 	b, kind := s.Ask(context.Background(), r.URL)
-	_ = c.SetWriteDeadline(time.Now().Add(30 * time.Second))
 	if b == nil {
-		_, _ = io.WriteString(c, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+		say(c, "404 Not Found", nil)
 		return
 	}
-	_, _ = io.WriteString(c, "HTTP/1.1 200 OK\r\nContent-Type: "+kind+"\r\nContent-Length: "+strconv.Itoa(len(b))+
-		"\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n")
-	_, _ = c.Write(b)
+	say(c, "200 OK", b, "Content-Type: "+kind, "Access-Control-Allow-Origin: *", "Cache-Control: no-cache", "X-Content-Type-Options: nosniff")
+}
+
+// say answers a request whose head has been read, and hangs up.
+func say(c net.Conn, status string, body []byte, heads ...string) {
+	defer c.Close()
+	_ = c.SetWriteDeadline(time.Now().Add(30 * time.Second))
+	head := "HTTP/1.1 " + status + "\r\n"
+	for _, h := range heads {
+		head += h + "\r\n"
+	}
+	if _, err := c.Write(append([]byte(head+"Content-Length: "+strconv.Itoa(len(body))+"\r\nConnection: close\r\n\r\n"), body...)); err != nil {
+		return
+	}
+	if t, ok := c.(*net.TCPConn); ok && t.CloseWrite() == nil { // what it was still sending would tear the answer away
+		_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_, _ = io.CopyN(io.Discard, c, 1<<20)
+	}
 }
 
 // Ask finds a file, waiting for it if it is about to be there. nil: there is none.
@@ -624,6 +730,11 @@ func (d *Doors) GiveHeld(station string) error {
 	return d.pass(handBack, back{Station: station, Held: true}, nil)
 }
 
+// Sounds tells that a station is on air, and takes back who was hearing the spare music meanwhile. Off: nobody has to expect it.
+func (d *Doors) Sounds(station string, on bool) error {
+	return d.pass(onAir, sounds{station, on}, nil)
+}
+
 // Visitors is what arrives from the porter.
 type Visitors struct {
 	In   func(door byte, c net.Conn)
@@ -662,34 +773,95 @@ func (d *Doors) Run(v Visitors) error {
 }
 
 // Store leaves a stock with the program, before the listeners.
-func Store(s *Stock) error {
+func Store(s *Stock) error { return give(stockIn, s.send) }
+
+// StoreSpare leaves what a station plays when nothing was prepared.
+func StoreSpare(s *Spare) error { return leave(spareIn, s) }
+
+// Tell leaves the page that people see meanwhile.
+func Tell(n *Notice) error { return leave(noticeIn, n) }
+
+// Stored are the stocks that the program has: what people are hearing now.
+func Stored() (all []*Stock, err error) {
+	err = ask(stockOut, func(from *gob.Decoder) error {
+		for {
+			s, err := receiveStock(from)
+			if err != nil || s.Station == "" {
+				return err
+			}
+			all = append(all, s)
+		}
+	})
+	return
+}
+
+// Stamps says what the spare sounds it has were made from, by station. The page has no name.
+func Stamps() (all map[string]string, err error) {
+	err = ask(spareOut, func(from *gob.Decoder) error { return from.Decode(&all) })
+	return
+}
+
+func leave(kind byte, v any) error {
+	return give(kind, func(to *gob.Encoder) error { return to.Encode(v) })
+}
+
+func give(kind byte, write func(*gob.Encoder) error) error {
 	c, err := net.DialTimeout("unix", socket(), time.Second)
 	if err != nil {
 		return err
 	}
 	defer c.Close()
 	_ = c.SetDeadline(time.Now().Add(15 * time.Second))
-	if err := send(c, stockIn, nil); err != nil {
+	if err := send(c, kind, nil); err != nil {
 		return err
 	}
-	if err := gob.NewEncoder(c).Encode(s); err != nil {
+	w := bufio.NewWriterSize(c, 1<<16)
+	if err := errors.Join(write(gob.NewEncoder(w)), w.Flush()); err != nil {
 		return err
 	}
 	_, err = io.ReadFull(c, make([]byte, 1)) // it has it
 	return err
 }
 
-// Stored are the stocks that the program has: what people are hearing now.
-func Stored() (all []*Stock, err error) {
+func ask(kind byte, read func(*gob.Decoder) error) error {
+	c, err := net.DialTimeout("unix", socket(), time.Second)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(15 * time.Second))
+	if err := send(c, kind, nil); err != nil {
+		return err
+	}
+	return read(gob.NewDecoder(c))
+}
+
+// Voice is the sound of a station on its way to the calls.
+type Voice struct{ c net.Conn }
+
+// Speak begins to send it. The calls find it at the door for the programs next to us, at /voice/ and the key.
+func Speak(station, key string) (*Voice, error) {
 	c, err := net.DialTimeout("unix", socket(), time.Second)
 	if err != nil {
 		return nil, err
 	}
-	defer c.Close()
-	_ = c.SetDeadline(time.Now().Add(15 * time.Second))
-	if err := send(c, stockOut, nil); err != nil {
+	b, err := json.Marshal(booking{station, key})
+	if err == nil {
+		err = send(c, voiceIn, b)
+	}
+	if err != nil {
+		c.Close()
 		return nil, err
 	}
-	err = gob.NewDecoder(c).Decode(&all)
-	return all, err
+	return &Voice{c}, nil
 }
+
+// Say sends a piece of Opus, 20 milliseconds long. at is when it is on air, and n its number in the broadcast: the count goes on after
+// an update, so that what comes later takes the place of what was prepared at the same point of the music.
+func (v *Voice) Say(at time.Time, n int64, packet []byte) error {
+	_ = v.c.SetWriteDeadline(time.Now().Add(5 * time.Second))
+	b := binary.BigEndian.AppendUint64(make([]byte, 0, 16+len(packet)), uint64(at.UnixMicro()))
+	return send(v.c, piece, append(binary.BigEndian.AppendUint64(b, uint64(n)), packet...))
+}
+
+func (v *Voice) Close() { v.c.Close() }

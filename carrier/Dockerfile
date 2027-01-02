@@ -7,6 +7,8 @@ COPY backend/go.mod backend/go.sum ./
 COPY backend/cmd/carrier cmd/carrier
 COPY backend/internal/carry internal/carry
 COPY backend/internal/flv internal/flv
+COPY backend/internal/guard internal/guard
+COPY backend/internal/visitor internal/visitor
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /carrier ./cmd/carrier
 

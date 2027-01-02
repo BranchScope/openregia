@@ -28,6 +28,8 @@ export interface Updates {
   http3: '' | 'running' | 'done' | 'failed' // and of that of HTTP/3
   log: string
   night: Night | null
+  cuts: boolean // it disconnects whoever is listening or live, this once
+  live: string[] // the stations where somebody would notice
 }
 interface Night {
   version: string
@@ -130,7 +132,7 @@ export function UpdatesPage() {
   }, [u, going])
   if (!u) return q.error ? <ErrorBox error={q.error} /> : <Loading rows={6} />
   const start = async () => {
-    if (!(await confirm({ title: t('update_to_version', { version: u.latest }), body: t('a_backup_is_saved_first'), action: t('update') }))) return
+    if (!(await confirm({ title: t('update_to_version', { version: u.latest }), body: [t('a_backup_is_saved_first'), u.cuts && t('this_update_disconnects_once'), u.cuts && u.live.length > 0 && t('live_now_names', { names: u.live.join(', ') })].filter(Boolean).join(' '), action: t('update') }))) return
     await run('go', async () => {
       await api.post('/system/updates', { version: u.latest })
       setGoing(u.latest)

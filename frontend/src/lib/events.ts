@@ -1,3 +1,4 @@
+import { away } from './away'
 import { fresh } from './fresh'
 
 /**
@@ -13,12 +14,15 @@ export function listen(path: string, on: Record<string, (data: any) => void>, ba
   const open = () => {
     es = new EventSource('/api' + path)
     es.onopen = () => {
+      away.found()
       if (before) back?.()
       before = true
     }
     es.addEventListener('build', (e) => fresh.told(JSON.parse(e.data)))
+    es.addEventListener('away', (e) => away.told(JSON.parse(e.data).state))
     for (const [name, fn] of Object.entries(on)) es.addEventListener(name, (e) => fn(JSON.parse((e as MessageEvent).data || 'null')))
     es.onerror = () => {
+      away.lost()
       if (es?.readyState !== EventSource.CLOSED) return // the browser tries again by itself
       clearTimeout(timer)
       timer = window.setTimeout(open, 5000 + Math.random() * 5000) // a server that comes back does not find everybody at the door together

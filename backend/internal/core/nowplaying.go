@@ -121,7 +121,7 @@ func (e *Engine) readSongs() (airing, error) {
 	var cur *OnAir
 	var next model.QueueItem
 	var nowID uint
-	if e.Running() {
+	if e.onTheAir() {
 		e.locked(func() {
 			if cur = e.visible; e.now != nil && !e.now.Jingle {
 				cur = e.now
@@ -179,7 +179,7 @@ func (e *Engine) readSongs() (airing, error) {
 // for all of them, everything else is already in memory.
 func (e *Engine) NowPlaying() *NowPlaying {
 	st, a := e.st.Load(), e.app
-	np := &NowPlaying{Time: time.Now(), Online: e.Running(), Mounts: []MountView{}}
+	np := &NowPlaying{Time: time.Now(), Online: e.onTheAir(), Mounts: []MountView{}}
 	np.Station.ID, np.Station.Name, np.Station.ShortName, np.Station.Description = st.ID, st.Name, st.ShortName, st.Description
 	np.Station.Genre, np.Station.URL, np.Station.Timezone = st.Genre, st.URL, st.Timezone
 	np.PublicURL = a.URL("/" + st.ShortName)

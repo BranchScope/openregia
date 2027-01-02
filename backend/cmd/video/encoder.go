@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -192,4 +193,28 @@ func newer(ctx context.Context, wanted map[string]string) map[string]string {
 	}
 	all.Wait()
 	return out
+}
+
+// able is what this computer can make. To try every encoder takes some seconds, and whoever watches a live is waiting: the program that
+// takes the place of this one after an update gets to know it at once.
+type able struct {
+	With  string            `json:"with"`
+	Codec string            `json:"codec"`
+	Card  string            `json:"card"`
+	Newer map[string]string `json:"newer"`
+}
+
+const ableIn = "OPENREGIA_VIDEO_CAN"
+
+func (a able) pass() {
+	if b, err := json.Marshal(a); err == nil && a.Codec != "" {
+		_ = os.Setenv(ableIn, string(b))
+	}
+}
+
+// asBefore is what the program before this one left.
+func asBefore(with string) (a able, ok bool) {
+	s := os.Getenv(ableIn)
+	_ = os.Unsetenv(ableIn) // whoever starts from here has to try again
+	return a, s != "" && json.Unmarshal([]byte(s), &a) == nil && a.With == with && a.Codec != ""
 }

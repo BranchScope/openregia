@@ -1,12 +1,10 @@
 package core
 
 import (
-	"cmp"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
 	"log/slog"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,7 +16,6 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/vault"
-	"openregia/internal/video"
 )
 
 // The calls of Telegram and Discord are the job of another program (the bots folder), in its own optional container.
@@ -79,11 +76,8 @@ type BotCallWork struct {
 	ID       uint   `json:"id"`
 	Place    string `json:"place"`
 	Video    bool   `json:"video"`
-	Quality  string `json:"quality"`
 	Volume   int    `json:"volume"`
-	Frames   int    `json:"frames"` // pictures a second
 	URL      string `json:"url"`
-	Fallback string `json:"fallback"`
 	VideoURL string `json:"video_url"`
 }
 
@@ -117,6 +111,13 @@ func (a *App) BotsAllowed(token string) bool {
 	a.bots.mu.Lock()
 	defer a.bots.mu.Unlock()
 	return a.bots.token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(a.bots.token)) == 1
+}
+
+// botsVideoPath is where the calls find the video of a station.
+func (a *App) botsVideoPath(station uint) string {
+	a.bots.mu.Lock()
+	defer a.bots.mu.Unlock()
+	return "/api/bots/video/" + a.bots.token + "/" + strconv.Itoa(int(station)) + "/"
 }
 
 // BotsOn tells whether that program is running.
@@ -188,30 +189,23 @@ func (a *App) SyncBots(reports map[uint]*BotReport) ([]BotWork, error) {
 		if np.Online {
 			a.bots.on[st.ID] = time.Now()
 		}
-		back := st.IsEnabled && min(time.Since(a.bots.on[st.ID]), time.Since(a.Started)) < 20*time.Second // it is starting again: nobody leaves a call for that
+		patience := 20 * time.Second // it is starting again: nobody leaves a call for that
+		if r := reports[b.ID]; r != nil && len(r.Calls) > 0 {
+			patience = 2 * time.Minute // who is in there already has sound all the same: see the carrier
+		}
+		back := st.IsEnabled && min(time.Since(a.bots.on[st.ID]), time.Since(a.Started)) < patience
 		a.bots.mu.Unlock()
 		if np.Online || back {
-			listen, best := np.ListenURL, -1 // for when the sound of the station itself cannot be had
-			for _, m := range np.Mounts {
-				if r := soundRank(m.Format, m.Bitrate); m.Kind == "mount" && r > best {
-					listen, best = m.URL, r
-				}
-			}
-			sound := "sound"
-			if b.Kind == "telegram" { // it takes the sound already encoded
-				sound = "opus"
-			}
 			for _, c := range e.Calls() {
 				if c.AccountID != b.ID {
 					continue
 				}
-				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: inside + "/api/bots/" + sound + "/" + token + "/" + strconv.Itoa(int(st.ID)),
-					Fallback: inside + localPath(listen)}
+				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Volume: c.Volume, URL: voices + token + "/" + strconv.Itoa(int(st.ID))}
 				if x.Video {
-					x.Frames = cmp.Or(e.CallsPace(), video.FPS)
-					x.VideoURL = inside + "/api/bots/video/" + token + "/" + strconv.Itoa(int(st.ID)) + "/video.m3u8"
+					x.VideoURL = inside + a.botsVideoPath(st.ID) + "video.m3u8"
 				}
 				w.Calls = append(w.Calls, x)
+				e.talk(token + "/" + strconv.Itoa(int(st.ID)))
 			}
 		}
 		work = append(work, w)
@@ -219,14 +213,12 @@ func (a *App) SyncBots(reports map[uint]*BotReport) ([]BotWork, error) {
 	return work, nil
 }
 
-const inside = "http://openregia:8080" // this program, as the containers next to it see it
-
-func localPath(u string) string {
-	if x, err := url.Parse(u); err == nil {
-		return x.RequestURI()
-	}
-	return "/"
-}
+// How the bots see this program: through the carrier, which is there while OpenRegia is replaced. Who asks for something waits for
+// OpenRegia to be back, and the sound never stops.
+const (
+	inside = "http://carrier:8080"
+	voices = "http://carrier:8090/voice/"
+)
 
 // botsVideo tells whether some call shows the video of the station, and the best quality they ask for.
 func (e *Engine) botsVideo() (quality, frames string, on bool) {

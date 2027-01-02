@@ -7,7 +7,9 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -326,6 +328,12 @@ func New(app *core.App) *Server {
 			return
 		}
 		w.Header().Set("X-OpenRegia", app.Who())
+		w.Header().Set("X-OpenRegia-Build", s.build) // a page that was waiting learns whether it is an old one
+		if h, _, _ := net.SplitHostPort(r.RemoteAddr); net.ParseIP(h).IsLoopback() && r.Header.Get("X-Real-IP") == "" {
+			for _, n := range app.LiveNow() { // see "openregia on-air"
+				w.Header().Add("X-OpenRegia-Live", url.QueryEscape(n))
+			}
+		}
 		io.WriteString(w, "ok")
 	})
 	listen := func(w http.ResponseWriter, r *http.Request) {
@@ -352,6 +360,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/listen/") || strings.HasPrefix(p, "/hls/") || p == "/healthz" {
 		if !embeddable { // there are no pages in here: a file that claims to be one can neither run nor load anything
 			h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; frame-ancestors 'self'")
+		}
+		if r.Header.Get("Accept") == "text/event-stream" {
+			var end func()
+			r, end = s.app.WhileHere(r)
+			defer end()
 		}
 		s.mux.ServeHTTP(w, r)
 		return

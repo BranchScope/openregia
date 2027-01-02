@@ -14,7 +14,7 @@ import { cx } from '@/ui'
 import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule, Shows } from './blocks'
 import type { OthersData } from './blocks'
 import { useCover } from './cover'
-import { useExtras, useLive, usePub, useSources, usualID } from './data'
+import { useCarryOn, useExtras, useLive, usePub, useSources, usualID } from './data'
 import type { Pub } from './data'
 import Classic from './looks/classic'
 import { NextVote } from './nextvote'
@@ -273,6 +273,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
   // the radio comes back.
   const url = np.video_on_device && films.ok ? undefined : np.video_url
   const filmed = watch && !!url && !!np.video_on_device
+  useCarryOn(bar && np.online ? d.src : undefined)
   const was = useRef(false)
   useEffect(() => {
     if (was.current && !filmed && np.online && d.src && r.state === 'off') p.play(d.src)

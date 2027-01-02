@@ -1,7 +1,10 @@
 package carry
 
 import (
+	"encoding/gob"
 	"encoding/json"
+	"iter"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -18,6 +21,174 @@ type Stock struct {
 	Lives   map[string][][]byte // the sound of each live video while the card is on, one piece of AAC after the other
 	Marks   []time.Duration     // the moments between two tracks: the sound can change hands here
 	Note    json.RawMessage     // what OpenRegia writes to itself
+
+	Voiced  time.Time // the moment of the broadcast when the first piece of Lives is on air. Zero: Began
+	Calls   [][]byte  // the sound of the calls: pieces of Opus, one every 20 milliseconds
+	CallsAt time.Time // when the first one is on air
+	CallsN  int64     // its number in the broadcast, as in Voice.Say
+	Spare   bool      // nothing was prepared: this is the music of a Spare
+	More    bool      // on its way: the rest of it follows, see send
+}
+
+// StockRoom is how much memory all the stocks can take: OpenRegia makes them shorter when they would not fit.
+const StockRoom = 160 << 20
+
+// LivesRoom is the same for the pictures of the lives that wait for their moment.
+const LivesRoom = 96 << 20
+
+// Ceiling is how much memory the carrier takes at most: all this, the waiting music, and something to work with. Near it, what is not
+// needed any more goes at once.
+const Ceiling = (StockRoom + SpareRoom + LivesRoom) * 6 / 5
+
+// Size is how much memory it takes.
+func (s *Stock) Size() (n int) {
+	for _, r := range s.Reels {
+		n += r.size()
+	}
+	for _, x := range s.Files {
+		n += len(x.Data) + 96
+	}
+	for _, l := range s.Lives {
+		n += size(l)
+	}
+	return n + size(s.Calls)
+}
+
+func (r *Reel) size() (n int) {
+	for _, l := range [][]Piece{r.Before, r.Pieces} {
+		for _, x := range l {
+			n += len(x.Data) + 64
+		}
+	}
+	return
+}
+
+const stockLeast = time.Minute // an update takes less than this
+
+// Shorten takes away the last minutes of it, until it takes no more than that. It ends where the sound can change hands.
+func (s *Stock) Shorten(most int) {
+	size, length := s.Size(), s.Length()
+	if size <= most || length <= stockLeast {
+		return
+	}
+	end := max(time.Duration(float64(length)*float64(most)/float64(size)), stockLeast)
+	for _, m := range slices.Backward(s.Marks) {
+		if m <= end && m >= stockLeast {
+			end = m
+			break
+		}
+	}
+	n := len(s.Marks)
+	for n > 0 && s.Marks[n-1] > end {
+		n--
+	}
+	s.Marks = s.Marks[:n]
+	for _, r := range s.Reels {
+		r.Pieces = slices.Clone(r.Pieces[:r.at(end)]) // a copy, or what goes would stay in the memory
+		r.Marks = r.Marks[:min(n, len(r.Marks))]
+		for i := range r.Opens {
+			if i >= len(r.Pieces) {
+				delete(r.Opens, i)
+			}
+		}
+	}
+	s.Files = slices.DeleteFunc(s.Files, func(f File) bool { return f.From >= end })
+	share := float64(end) / float64(length)
+	for id, l := range s.Lives {
+		s.Lives[id] = slices.Clone(l[:int(float64(len(l))*share)])
+	}
+	if k := int(s.Began.Add(end).Sub(s.CallsAt) / (20 * time.Millisecond)); len(s.Calls) > k {
+		s.Calls = slices.Clone(s.Calls[:max(k, 0)])
+	}
+}
+
+const parcel = 4 << 20 // how much of a stock travels at once: whoever writes or reads it has as much again in the memory
+
+// send writes it a parcel at a time.
+func (s *Stock) send(to *gob.Encoder) error {
+	first := *s
+	first.Reels, first.Files, first.Lives, first.Calls, first.More = nil, nil, nil, nil, true
+	if err := to.Encode(&first); err != nil {
+		return err
+	}
+	for name, r := range s.Reels {
+		x := *r
+		x.Pieces = nil
+		for part := range parcels(r.Pieces, func(p Piece) int { return len(p.Data) }) {
+			x.Pieces = part
+			if err := to.Encode(&Stock{Reels: map[string]*Reel{name: &x}, More: true}); err != nil {
+				return err
+			}
+			x = Reel{}
+		}
+	}
+	for part := range parcels(s.Files, func(f File) int { return len(f.Data) }) {
+		if err := to.Encode(&Stock{Files: part, More: true}); err != nil {
+			return err
+		}
+	}
+	for id, l := range s.Lives {
+		for part := range parcels(l, func(b []byte) int { return len(b) }) {
+			if err := to.Encode(&Stock{Lives: map[string][][]byte{id: part}, More: true}); err != nil {
+				return err
+			}
+		}
+	}
+	for part := range parcels(s.Calls, func(b []byte) int { return len(b) }) {
+		if err := to.Encode(&Stock{Calls: part, More: true}); err != nil {
+			return err
+		}
+	}
+	return to.Encode(&Stock{})
+}
+
+// parcels cuts a list where enough has gathered. There is always one, perhaps with nothing in it.
+func parcels[T any](l []T, weight func(T) int) iter.Seq[[]T] {
+	return func(yield func([]T) bool) {
+		from, n := 0, 0
+		for i, x := range l {
+			if n += weight(x); n >= parcel && i < len(l)-1 {
+				if !yield(l[from : i+1]) {
+					return
+				}
+				from, n = i+1, 0
+			}
+		}
+		yield(l[from:])
+	}
+}
+
+// receiveStock puts the parcels together again.
+func receiveStock(from *gob.Decoder) (*Stock, error) {
+	s := &Stock{}
+	if err := from.Decode(s); err != nil {
+		return nil, err
+	}
+	for more := s.More; more; {
+		x := Stock{}
+		if err := from.Decode(&x); err != nil {
+			return nil, err
+		}
+		for name, r := range x.Reels {
+			if was := s.Reels[name]; was != nil {
+				was.Pieces = append(was.Pieces, r.Pieces...)
+				continue
+			}
+			if s.Reels == nil {
+				s.Reels = map[string]*Reel{}
+			}
+			s.Reels[name] = r
+		}
+		for id, l := range x.Lives {
+			if s.Lives == nil {
+				s.Lives = map[string][][]byte{}
+			}
+			s.Lives[id] = append(s.Lives[id], l...)
+		}
+		s.Files, s.Calls, more = append(s.Files, x.Files...), append(s.Calls, x.Calls...), x.More
+	}
+	s.More = false
+	return s, nil
 }
 
 // Reserve is how much of what has just been on air goes to who arrives now.
@@ -50,14 +221,17 @@ type File struct {
 	Data  []byte
 }
 
-// voice is the sound of a live video from a moment on.
+// voice is the sound of a live video from a moment of the broadcast on.
 func (s *Stock) voice(id string, rate int, at time.Time) [][]byte {
-	v := s.Lives[id]
+	v, from := s.Lives[id], s.Voiced
 	if len(v) == 0 {
 		return nil
 	}
-	n := int(max(at.Sub(s.Began), 0) * time.Duration(rate) / 1024 / time.Second)
-	return v[min(n, len(v)):]
+	if from.IsZero() {
+		from = s.Began
+	}
+	n := int(math.Round(at.Sub(from).Seconds() * float64(rate) / 1024))
+	return v[min(max(n, 0), len(v)):]
 }
 
 // Length is how long it lasts.

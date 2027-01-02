@@ -3,6 +3,8 @@ package stream
 import (
 	"bytes"
 	"encoding/binary"
+
+	"openregia/internal/carry"
 )
 
 // Each track of an Ogg stream is a new one chained to the last, with its own encoder. Opus writes a piece of sound as the
@@ -56,27 +58,5 @@ func (o *opusChain) page(p []byte) []byte {
 	return append(first, p...)
 }
 
-var oggTable = func() (t [256]uint32) {
-	for i := range t {
-		r := uint32(i) << 24
-		for range 8 {
-			if r&(1<<31) != 0 {
-				r = r<<1 ^ 0x04C11DB7
-			} else {
-				r <<= 1
-			}
-		}
-		t[i] = r
-	}
-	return
-}()
-
 // seal writes the checksum of a page that was changed.
-func seal(p []byte) {
-	clear(p[22:26])
-	sum := uint32(0)
-	for _, b := range p {
-		sum = sum<<8 ^ oggTable[byte(sum>>24)^b]
-	}
-	binary.LittleEndian.PutUint32(p[22:], sum)
-}
+func seal(p []byte) { carry.Seal(p) }

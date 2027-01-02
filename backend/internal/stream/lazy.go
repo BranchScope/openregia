@@ -137,6 +137,32 @@ func (m *Mount) follow(from int64) (<-chan *chunk, func()) {
 	}
 }
 
+// Stretch is some sound of the master, and the place of its first sample in the count of the broadcast.
+type Stretch struct {
+	PCM []byte
+	Pos int64
+}
+
+// Follow is follow for who works on plain samples. Below zero from counts back from now.
+func (m *Mount) Follow(from int64) (<-chan Stretch, func()) {
+	if from < 0 {
+		from += m.position()
+	}
+	sound, stop := m.follow(from)
+	out, done := make(chan Stretch), make(chan struct{})
+	go func() {
+		defer close(out)
+		for c := range sound {
+			select {
+			case out <- Stretch{c.data, c.begins()}:
+			case <-done:
+				return
+			}
+		}
+	}()
+	return out, sync.OnceFunc(func() { close(done); stop() })
+}
+
 // begins is the place of the first sample of a chunk of the master.
 func (c *chunk) begins() int64 { return c.till - int64(len(c.data)/masterBlock) }
 
@@ -273,6 +299,9 @@ func (l *Lazy) pour(ctx context.Context, kbps int, from int64, each func(b []byt
 // ---------------------------------------------------------------- an address
 
 // kind is the content type of what a listener gets.
+// Kind is the content type.
+func (m *Mount) Kind() string { return m.kind() }
+
 func (m *Mount) kind() string {
 	m.mu.Lock()
 	defer m.mu.Unlock()

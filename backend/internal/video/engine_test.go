@@ -78,7 +78,10 @@ func TestEngine(t *testing.T) {
 	if n := e.Late(); n > 0 {
 		t.Errorf("%d frames skipped", n)
 	}
-	pieces, _ := os.ReadFile(out + "/video.m3u8")
+	pieces := e.Shelf("page").File("video.m3u8")
+	if !strings.Contains(string(pieces), "#EXTINF:") {
+		t.Errorf("no pieces: %s", pieces)
+	}
 	for _, l := range strings.Split(string(pieces), "\n") {
 		if d, ok := strings.CutPrefix(l, "#EXTINF:"); ok && math.Abs(num(d)-1) > 0.05 {
 			t.Errorf("a piece lasts %s seconds, not one", d)
@@ -145,7 +148,7 @@ func inTime(t *testing.T, run func(...string) string, clip, all string) {
 		t.Fatal("the video of the track never showed up")
 	}
 	seen := num(after)
-	piece := run("sh", "-c", "ffmpeg -v error -ss 18 -t 4 -i "+clip+" -vn -f f32le -ac 1 -ar 4000 "+dir+"/p.raw; ffmpeg -v error -i "+all+" -vn -f f32le -ac 1 -ar 4000 "+dir+"/s.raw; ffprobe -v error -select_streams v -show_entries stream=start_time -of csv=p=0 "+all+"; ffprobe -v error -select_streams a -show_entries stream=start_time -of csv=p=0 "+all)
+	piece := run("sh", "-c", "ffmpeg -y -v error -ss 18 -t 4 -i "+clip+" -vn -f f32le -ac 1 -ar 4000 "+dir+"/p.raw; ffmpeg -y -v error -i "+all+" -vn -f f32le -ac 1 -ar 4000 "+dir+"/s.raw; ffprobe -v error -select_streams v -show_entries stream=start_time -of csv=p=0 "+all+"; ffprobe -v error -select_streams a -show_entries stream=start_time -of csv=p=0 "+all)
 	starts := strings.Fields(piece)
 	at, score := find(floats(dir+"/p.raw"), floats(dir+"/s.raw"))
 	heard := float64(at)/4000 + 2 + num(starts[1]) - num(starts[0])

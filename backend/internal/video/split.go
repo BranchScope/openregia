@@ -25,6 +25,7 @@ const (
 	lasting  = 8 * FPS                 // the last moments of the video: what this server needs to go on from where the computer stopped
 	behind   = 4                       // seconds: a computer that is later than this cannot keep up
 	retry    = 20 * time.Second        // before giving the work again to a computer that did not manage
+	soon     = 15 * time.Second        // how long a heavy video waits for it after an update
 )
 
 // trail are the last moments of the video, for more than one who draws them.
@@ -41,6 +42,9 @@ func newTrail() *trail { return &trail{more: make(chan struct{})} }
 func (l *trail) add(t tick) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.over {
+		return
+	}
 	if l.list = append(l.list, t); len(l.list) > lasting {
 		l.list, l.first = l.list[1:], l.first+1
 	}
@@ -197,7 +201,14 @@ func (x *encoder) encodeApart(outer context.Context) error {
 		return err
 	}
 	var said tail
-	in, sound, err := x.q.aacOf(ctx, &said)
+	var t tick // the one that says where the video begins in the broadcast
+	select {
+	case t = <-x.ticks:
+	case <-ctx.Done():
+		return nil
+	}
+	q := x.q.padded(t.place)
+	in, sound, err := q.aacOf(ctx, &said)
 	if err != nil {
 		return err
 	}
@@ -214,6 +225,7 @@ func (x *encoder) encodeApart(outer context.Context) error {
 	pcm := make(chan []byte, 4*FPS)
 	go func() {
 		defer in.Close()
+		_, _ = in.Write(make([]byte, 4*q.pad))
 		for {
 			select {
 			case b := <-pcm:
@@ -227,16 +239,17 @@ func (x *encoder) encodeApart(outer context.Context) error {
 		}
 	}()
 	go func() {
-		for {
+		for t := t; ; {
+			x.keepsUp(ctx, l.next())
+			x.remember(now, t) // before anybody can make the picture
+			l.add(t)
 			select {
-			case t := <-x.ticks:
-				l.add(t)
-				select {
-				case pcm <- t.pcm:
-					x.remember(now, t.pcm)
-				case <-ctx.Done():
-					return
-				}
+			case pcm <- t.pcm:
+			case <-ctx.Done():
+				return
+			}
+			select {
+			case t = <-x.ticks:
 			case <-ctx.Done():
 				return
 			}
@@ -273,12 +286,18 @@ type mix struct {
 }
 
 func (m *mix) run(ctx context.Context, sound <-chan flv.Tag) error {
+	from := int64(0)
+	// After an update the computer that was making it comes back in a few seconds, and meanwhile the platform has something to show: a
+	// video that would keep this server busy can wait for it.
+	for end := m.x.back.Add(soon); m.x.expects.Load() && m.x.q.heavy() && time.Now().Before(end) && m.x.helper() == nil && ctx.Err() == nil; from = max(0, m.l.next()-FPS) {
+		time.Sleep(50 * time.Millisecond)
+	}
 	if f := m.x.helper(); f != nil && f.makesIt(m.x.q) {
-		m.now = f.makes(ctx, m.x.q, m.l, 0, false)
+		m.now = f.makes(ctx, m.x.q, m.l, from, false)
 	} else if m.x.q.Codec != "" {
 		return errAway
 	} else {
-		m.now = m.x.here(ctx, m.l, 0)
+		m.now = m.x.here(ctx, m.l, m.x.q.pictureAt(from))
 	}
 	beat := time.NewTicker(100 * time.Millisecond)
 	defer beat.Stop()
@@ -327,6 +346,9 @@ func (m *mix) close() {
 	}
 }
 
+// heavy tells whether it asks a lot of this server.
+func (q Quality) heavy() bool { return q.Size.W*q.Size.H*q.fps() > 1920*1080*FPS }
+
 // due is the number of the picture that should be ready at about now.
 func (m *mix) due() int64 { return m.x.q.pictureAt(m.l.next()) }
 
@@ -365,6 +387,7 @@ func (m *mix) leave(p pic) {
 	m.waiting = m.waiting[i:]
 	m.x.share(dressed(p.tag, at, m.now.setup))
 	m.last = p.number
+	m.x.made.Store(m.x.q.step(p.number))
 }
 
 // prepare handles a picture of the computer before its turn has come.

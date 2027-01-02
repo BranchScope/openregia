@@ -30,6 +30,8 @@ type Quality struct {
 	Frames  int  // pictures per second. 0: as many as FPS
 
 	Codec string // flv.HEVC or flv.AV1: only a computer makes it. Empty: H.264
+
+	pad int // see padded
 }
 
 // codec is what its pictures are encoded with.

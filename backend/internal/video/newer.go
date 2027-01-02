@@ -36,7 +36,7 @@ type begun struct {
 // begin starts receiving from an encoder. Nothing if it does not manage in time.
 func (x *encoder) begin(ctx context.Context, limit time.Duration) *begun {
 	b := &begun{x: x}
-	b.pieces, b.leave = x.join()
+	b.pieces, b.leave = x.joinMarked()
 	select {
 	case p, ok := <-b.pieces:
 		if ok {

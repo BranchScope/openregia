@@ -1,13 +1,10 @@
 package core
 
 import (
-	"bufio"
-	"bytes"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,6 +14,7 @@ import (
 	"time"
 
 	"openregia/internal/carry"
+	"openregia/internal/guard"
 	"openregia/internal/model"
 	"openregia/internal/stream"
 )
@@ -93,6 +91,9 @@ func (e *Engine) resume() {
 	}
 	c.e = e
 	e.away.Store(c)
+	if c.note.Count != 0 {
+		e.count = c.note.Count
+	}
 	e.app.Hub.Elsewhere(e.id, c.note.Listeners)
 	if c.note.On != nil {
 		on := *c.note.On
@@ -496,6 +497,7 @@ func (d *Door) put(c net.Conn) {
 
 // OpenDoors receives who knocks at the carrier. Where there is none, everybody comes in from our own ports.
 func (a *App) OpenDoors(web, stream *Door) {
+	gone := make(chan struct{}, 1)
 	connect := func() bool {
 		d, err := carry.Knock()
 		if err != nil {
@@ -520,27 +522,47 @@ func (a *App) OpenDoors(web, stream *Door) {
 				},
 			})
 			a.doors.CompareAndSwap(d, nil)
+			a.carrierGone()
+			select {
+			case gone <- struct{}{}:
+			default:
+			}
 		}()
 		if err := d.Attach(); err != nil {
 			return false
 		}
+		a.RenewSpares() // this carrier may be another one, with nothing in its memory
 		return true
 	}
 	if connect() {
 		slog.Info("listeners come in through the carrier")
 	}
 	go func() {
-		for {
+		for since := time.Now(); ; {
+			wait := 3 * time.Second
+			if a.doors.Load() == nil && time.Since(since) < 30*time.Second { // it is being replaced: who listens is waiting
+				wait = 200 * time.Millisecond
+			}
 			select {
 			case <-a.ctx.Done():
 				return
-			case <-time.After(3 * time.Second):
+			case <-gone:
+				since = time.Now()
+			case <-time.After(wait):
 				if a.doors.Load() == nil {
 					connect()
 				}
 			}
 		}
 	}()
+}
+
+// carrierGone is for when the carrier is replaced, or falls, and this program stays. The connections that came through it are still
+// here but lead nowhere, and a player would wait in silence for a minute: once they are closed it comes back at once.
+func (a *App) carrierGone() {
+	if a.ctx.Err() == nil {
+		a.Hub.DropAll()
+	}
 }
 
 func (a *App) entrust(_ uint, l carry.Listener, c syscall.Conn) error {
@@ -568,36 +590,34 @@ func (a *App) callBack() {
 
 // welcomeBack looks after a listener who comes from the carrier.
 func (a *App) welcomeBack(l carry.Listener, conn net.Conn) {
+	defer guard.Catch("a listener who comes back", conn)
 	c := a.stored[l.Station]
 	m := a.Hub.Mount(l.Mount)
-	if c == nil || c.e == nil || m == nil {
+	if c == nil {
+		a.welcomeSpare(l, conn)
+		return
+	}
+	if c.e == nil || m == nil {
 		conn.Close()
 		return
 	}
 	var g stream.Guest
 	if l.New {
-		r, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(l.Asked)))
-		if err != nil {
+		x := a.asks(c.e.id, l, conn)
+		if x == nil {
 			conn.Close()
 			return
 		}
-		r.RemoteAddr = conn.RemoteAddr().String()
-		g = stream.Guest{IP: a.ClientIP(r), Agent: r.UserAgent(), Tag: r.URL.Query().Get("tag"), Started: l.Since}
-		if a.allowListener(c.e.id, g.IP, g.Agent) != nil {
-			conn.Close()
-			return
-		}
+		g = *x
 	} else if json.Unmarshal(l.Note, &g) != nil {
 		conn.Close()
 		return
 	}
-	var most time.Duration
-	if x := c.e.Mount(strings.TrimPrefix(l.Mount, l.Station+"/")); x != nil && x.MaxListenerHours > 0 {
-		most = max(time.Until(g.Started.Add(time.Duration(x.MaxListenerHours)*time.Hour)), time.Second)
-	}
+	most := longest(c.e.Mount(strings.TrimPrefix(l.Mount, l.Station+"/")), g.Started)
 	c.arriving.Add(1)
 	once := sync.OnceFunc(c.arriving.Done)
 	go func() {
+		defer guard.Catch("a listener who comes back", conn)
 		defer once()
 		if !l.Held {
 			select {

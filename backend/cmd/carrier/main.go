@@ -4,9 +4,12 @@ package main
 import (
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
+	"time"
 
 	"openregia/internal/carry"
 )
@@ -18,6 +21,8 @@ func main() {
 		}
 		return
 	}
+	debug.SetGCPercent(40) // little memory matters more than speed here
+	debug.SetMemoryLimit(carry.Ceiling)
 	_ = os.Remove(carry.Socket) // of the one that was here before
 	at, err := net.Listen("unix", carry.Socket)
 	if err == nil {
@@ -33,6 +38,7 @@ func main() {
 	signal.Notify(end, syscall.SIGTERM, syscall.SIGINT)
 	go func() {
 		<-end
+		s.Porter.Bye()
 		at.Close()
 	}()
 	slog.Info("the carrier is ready", "protocol", carry.Protocol)
@@ -60,4 +66,8 @@ func openDoors(p *carry.Porter) {
 		}
 		go func() { _ = p.Answer(door, l) }()
 	}
+	go func() { // for the programs next to this one
+		s := &http.Server{Addr: carry.BoothAddress, Handler: p.Voices(), ReadHeaderTimeout: 10 * time.Second}
+		slog.Error("the sound of the calls has no door", "err", s.ListenAndServe())
+	}()
 }

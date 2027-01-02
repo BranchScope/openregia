@@ -6,9 +6,33 @@ import time
 import discord
 from discord import app_commands
 
-from common import AGENT, Account, Problem
+from common import Account, Problem
+from relay import SILENCE, Sound
 
 PERMISSIONS = discord.Permissions(view_channel=True, send_messages=True, connect=True, speak=True, request_to_speak=True)
+
+
+if not discord.opus.is_loaded():
+    discord.opus.load_opus("libopus.so.0")
+
+
+class Radio(discord.AudioSource):
+    """The sound of the station, which never ends, at the quality of the channel. Discord asks for a packet at a time, from a thread of its own."""
+
+    def __init__(self, sound: Sound, quality: int):
+        self.sound = sound
+        self.ears = discord.opus.Decoder()
+        self.voice = discord.opus.Encoder(bitrate=max(64, min(384, quality // 1000)), fec=False, signal_type="music")
+
+    def volume(self, percent: int) -> None:
+        self.ears.set_volume(max(1, min(200, percent)) / 100)
+
+    def is_opus(self) -> bool:
+        return True
+
+    def read(self) -> bytes:
+        sound = self.ears.decode(self.sound.next() or SILENCE)
+        return self.voice.encode(sound, len(sound) // 4)
 
 
 class DiscordAccount(Account):
@@ -146,27 +170,41 @@ class DiscordAccount(Account):
                 await self._give_up(other)
         if channel.guild.voice_client:
             await channel.guild.voice_client.disconnect(force=True)
-        url = await self.api.pick(s)
+        sound = await self._listen(call)
         try:
-            voice = await channel.connect(timeout=20, self_deaf=True)
-        except asyncio.TimeoutError:
-            raise Problem("discord_does_not_answer") from None
-        if isinstance(channel, discord.StageChannel):
-            with contextlib.suppress(discord.HTTPException):
-                await channel.guild.me.edit(suppress=False)
-        source = discord.FFmpegOpusAudio(
-            url, bitrate=max(64, min(384, channel.bitrate // 1000)),
-            before_options=f"-user_agent {AGENT} -reconnect 1 -reconnect_at_eof 1 -reconnect_streamed 1 -reconnect_delay_max 3",
-            options=f"-af volume={max(1, min(200, s['volume'])) / 100}")
-        loop = asyncio.get_running_loop()
-        voice.play(source, after=lambda _: loop.call_soon_threadsafe(call.ended.set))
-        call.live()
-        await call.ended.wait()
+            try:
+                voice = await channel.connect(timeout=20, self_deaf=True)
+            except asyncio.TimeoutError:
+                raise Problem("discord_does_not_answer") from None
+            if isinstance(channel, discord.StageChannel):
+                with contextlib.suppress(discord.HTTPException):
+                    await channel.guild.me.edit(suppress=False)
+            radio, loop = Radio(sound, channel.bitrate), asyncio.get_running_loop()
+            radio.volume(s["volume"])
+            voice.play(radio, after=lambda _: loop.call_soon_threadsafe(call.ended.set))
+            call.live()
+            while await call.changes():  # it does not leave the channel for that
+                radio.volume(call.settings["volume"])
+                if call.settings["url"] != sound.url:
+                    with contextlib.suppress(Problem):
+                        old, sound = sound, await self._listen(call)
+                        radio.sound = sound
+                        await old.close()
+        finally:
+            await sound.close()
         if voice.is_connected():
             return
         await asyncio.sleep(1)  # the news that somebody sent us away may come a moment later
         if not call.gone:
             raise Problem("the_bot_was_sent_away")
+
+    async def _listen(self, call):
+        sound = Sound(self.api.http, call.settings["url"])
+        try:
+            await sound.open()
+        except TimeoutError:
+            raise Problem("the_station_cannot_be_heard") from None
+        return sound
 
     async def leave(self, call):
         channel = self.client and self.client.get_channel(int(call.settings["place"]))

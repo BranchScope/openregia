@@ -374,7 +374,7 @@ func (e *Engine) videoOutputs() []video.Output {
 			UsualQuality(&l)
 			q = inCodec(p.quality(l.Quality, l.Shape, pace(strconv.Itoa(int(l.ID)), l.Frames)), l.Codec)
 		}
-		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: q, URL: u, Secret: l.Key})
+		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Station: st.ShortName, Quality: q, URL: u, Secret: l.Key})
 	}
 	if st.EnablePublicPage && (st.Video.FromServer() || e.whole && e.watched(&st)) {
 		q := lightQuality(st.Video.PageQuality, pace(pageVideo, st.Video.PageFrames))
@@ -426,6 +426,7 @@ func (e *Engine) SyncVideo() {
 	e.lives.forget()
 	e.calls.forget()
 	e.computers.forget()
+	e.app.RenewSpares()
 	e.syncVideo()
 }
 
@@ -447,11 +448,11 @@ func (e *Engine) syncVideo() {
 	}
 	var want []video.Output
 	st := e.Station()
-	watched := e.Running() && e.watched(&st)
-	if e.Running() || !e.videoOff.IsZero() && time.Since(e.videoOff) < 2*time.Minute { // a restart does not end the live
+	watched := e.onTheAir() && e.watched(&st)
+	if e.onTheAir() || !e.videoOff.IsZero() && time.Since(e.videoOff) < 2*time.Minute { // a restart does not end the live
 		want = e.videoOutputs()
 	}
-	if e.Running() {
+	if e.onTheAir() {
 		e.videoOff = time.Now()
 	}
 	if len(want) > 0 || watched {
@@ -473,8 +474,14 @@ func (e *Engine) syncVideo() {
 // withVideo starts what makes the videos, if it is not there yet. With vmu held.
 func (e *Engine) withVideo() *video.Engine {
 	if e.video.Load() == nil {
-		e.video.Store(&video.Engine{Listen: e.videoSound, Log: slog.With("station", e.id)})
-		e.video.Load().Film(e.camera)
+		v := &video.Engine{Listen: e.videoSound, Follow: e.masterSound, Count: e.count, Log: slog.With("station", e.id)}
+		if c := e.away.Load(); c != nil {
+			v.Back = time.Now()
+			v.Shelves = c.shelves()
+		}
+		v.Film(e.camera)
+		v.Show(e.VideoScene()) // the first picture is already the right one
+		e.video.Store(v)
 		e.RefreshVideo()
 	}
 	return e.video.Load()
@@ -582,12 +589,18 @@ func (e *Engine) master() *stream.Mount {
 	return nil
 }
 
-// videoSound takes the audio as it leaves the station, or else from its best address.
-func (e *Engine) videoSound() (<-chan []byte, string, func(), bool) {
-	if m := e.master(); m != nil {
-		ch, stop := m.Tap()
-		return ch, "pcm", stop, true
+// masterSound is the sound as it leaves the station, with its place in the broadcast.
+func (e *Engine) masterSound(from int64) (<-chan stream.Stretch, func(), bool) {
+	m := e.master()
+	if m == nil {
+		return nil, nil, false
 	}
+	sound, stop := m.Follow(from)
+	return sound, stop, true
+}
+
+// videoSound is that of its best address, for when the other is not there.
+func (e *Engine) videoSound() (<-chan []byte, string, func(), bool) {
 	st := e.Station()
 	ms := slices.Clone(e.Mounts())
 	slices.SortStableFunc(ms, func(a, b model.Mount) int { return soundRank(b.Format, b.Bitrate) - soundRank(a.Format, a.Bitrate) })
@@ -653,7 +666,9 @@ func (a *App) address(st *model.Station) string {
 }
 
 // VideoScene describes what the video of a station shows right now.
-func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
+func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) { return e.sceneOf(e.NowPlaying()) }
+
+func (e *Engine) sceneOf(np *NowPlaying) (video.Look, video.Card, *video.Clip) {
 	st, a := e.Station(), e.app
 	l := video.Look{Station: st.Name, Tagline: st.Branding.Tagline, Accent: hexToColor(st.Branding.Accent), Bars: !st.Video.Still, Layouts: st.Video.Layouts}
 	if st.Branding.Logo != "" && len(l.Layouts) > 0 {
@@ -665,7 +680,6 @@ func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	if st.Branding.Background != "" {
 		l.Photo = openImage(a.BrandPath(&st, "background"))
 	}
-	np := e.NowPlaying()
 	if !np.Online || np.Now == nil {
 		return l, video.Card{Title: cmp.Or(st.Branding.OfflineMsg, a.T("well_be_right_back"))}, nil
 	}

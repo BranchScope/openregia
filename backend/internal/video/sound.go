@@ -22,17 +22,48 @@ type jar struct {
 	mu    sync.Mutex
 	buf   []int16
 	ready bool // false until the reserve is full, after silence too
+
+	next int64     // the place of the sample after the last one, in the count of the broadcast: see place. Below zero: nobody knows
+	runs bool      // the video runs ahead: who puts waits for who takes, and the other way around
+	over bool      // nobody comes any more
+	turn sync.Cond // something changed, while it runs
 }
 
-func (j *jar) put(s []int16) {
+func newJar() *jar {
+	j := &jar{}
+	j.turn.L = &j.mu
+	return j
+}
+
+// put adds some sound. at is the place of its first sample, or -1.
+func (j *jar) put(s []int16, at int64) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
+	for j.runs && !j.over && len(j.buf) >= reserve {
+		j.turn.Wait()
+	}
 	j.buf = append(j.buf, s...)
 	if len(j.buf) > most {
 		j.buf = append(j.buf[:0], j.buf[len(j.buf)-reserve:]...)
 	}
+	if j.next = -1; at >= 0 {
+		j.next = at + int64(len(s)/2)
+	}
 	j.ready = j.ready || len(j.buf) >= reserve
+	if j.runs {
+		j.turn.Broadcast()
+	}
 }
+
+// run changes the pace: from now on the two do not go by the clock. Without yes it is the end.
+func (j *jar) run(yes bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.runs, j.over = yes, !yes
+	j.turn.Broadcast()
+}
+
+func (j *jar) running() bool { j.mu.Lock(); defer j.mu.Unlock(); return j.runs && !j.over }
 
 // held tells how many seconds of sound are waiting.
 func (j *jar) held() float64 {
@@ -41,18 +72,36 @@ func (j *jar) held() float64 {
 	return float64(len(j.buf)) / (Rate * 2)
 }
 
-// take fills out and says whether it is real sound: otherwise it is silence.
-func (j *jar) take(out []int16) bool {
+func (j *jar) full() bool { j.mu.Lock(); defer j.mu.Unlock(); return j.ready }
+
+// take fills out and says whether it is real sound: otherwise it is silence. at is its place, or -1. Where the places are known, every
+// step begins at a multiple of its length: two programs that make the same video make the same pictures, and the same pieces of sound.
+func (j *jar) take(out []int16) (at int64, ok bool) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
+	for j.runs && !j.over && len(j.buf) < 2*len(out) {
+		j.turn.Wait()
+	}
+	j.ready = j.ready || j.runs && !j.over
+	if at = -1; j.ready && j.next >= 0 {
+		at = j.next - int64(len(j.buf)/2)
+		if odd := at % int64(len(out)/2); odd > 0 {
+			skip := int64(len(out)/2) - odd
+			at += skip
+			j.buf = append(j.buf[:0], j.buf[min(int(skip*2), len(j.buf)):]...)
+		}
+	}
 	if !j.ready || len(j.buf) < len(out) {
 		clear(out)
 		j.ready = false
-		return false
+		return -1, false
 	}
 	copy(out, j.buf)
 	j.buf = append(j.buf[:0], j.buf[len(out):]...)
-	return true
+	if j.runs {
+		j.turn.Broadcast()
+	}
+	return at, true
 }
 
 const window = 2048

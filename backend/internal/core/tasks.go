@@ -112,6 +112,7 @@ func (a *App) runScheduler() {
 		case <-a.ctx.Done():
 			return
 		case <-often.C:
+			a.lookAhead()
 			chats()
 			cards()
 		case <-minute.C:

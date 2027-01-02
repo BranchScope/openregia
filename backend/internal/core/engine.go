@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"os"
 	"os/exec"
 	"regexp"
@@ -45,6 +46,9 @@ type Engine struct {
 	joints    kept[map[[2]uint]model.Passage] // those that somebody fixed
 	lives     kept[[]model.LiveVideo]
 	opus      stream.Opus // the sound of the calls
+	line      voiceline
+	signMu    sync.Mutex
+	sign      airSign // what the carrier knows
 	calls     kept[[]model.BotCall]
 	computers kept[int64] // how many are registered to make the videos
 	relays    kept[[]model.Relay]
@@ -125,6 +129,7 @@ type Engine struct {
 	spans    map[uint]span     // by item too: what of its file goes on air
 	gone     atomic.Bool       // somebody else has its listeners: see leave
 	away     atomic.Pointer[comeback]
+	count    uint64 // which count the places in the broadcast belong to. It goes on after an update
 
 	// While nobody listens: see nap.go.
 	channel atomic.Pointer[Channel] // the test channel that is open
@@ -180,7 +185,7 @@ type OnAir struct {
 }
 
 func newEngine(a *App, id uint) *Engine {
-	e := &Engine{app: a, id: id, sent: map[uint]model.QueueItem{}, fired: map[uint]time.Time{}, quit: make(chan struct{}), looped: make(chan struct{})}
+	e := &Engine{app: a, id: id, sent: map[uint]model.QueueItem{}, fired: map[uint]time.Time{}, quit: make(chan struct{}), looped: make(chan struct{}), count: rand.Uint64() | 1}
 	e.st.Store(&model.Station{ID: id})
 	e.opus.Master = e.master
 	e.Reload()
@@ -223,6 +228,7 @@ func (e *Engine) Reload() {
 	if slices.ContainsFunc(mounts, func(m model.Mount) bool { return !introFits(m) }) {
 		go e.safely(func() { e.fitIntros(mounts) })
 	}
+	e.app.RenewSpares()
 	e.refused.Store(playersLike(st.Access.BannedAgents))
 	e.syncSites(&st)
 	e.relays.forget()
@@ -623,6 +629,9 @@ func (e *Engine) locked(f func()) {
 func (e *Engine) loop() {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
+	if e.away.Load() != nil { // who watches is waiting
+		e.safely(e.syncVideo)
+	}
 	for n := 0; ; n++ {
 		select {
 		case <-e.quit:
@@ -654,6 +663,7 @@ func (e *Engine) loop() {
 				e.safely(e.syncVideo)
 			}
 			e.safely(e.tendAir)
+			e.safely(e.tellAir)
 			if n%600 == 599 && e.on.Load() {
 				e.writeEmergency()
 			}

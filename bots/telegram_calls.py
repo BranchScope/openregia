@@ -3,34 +3,25 @@ import asyncio
 import contextlib
 import time
 
-import aiohttp
+from ntgcalls import Format, MediaSource
 from pyrogram import Client, enums, errors, filters, raw
 from pyrogram.types import BotCommand, Chat
 from pytgcalls import PyTgCalls
 from pytgcalls import exceptions as call_errors
 from pytgcalls import filters as call_filters
-from pytgcalls.types import ChatUpdate, GroupCallConfig, MediaStream
-from pytgcalls.types.raw import AudioParameters, VideoParameters
+from pytgcalls.types import ChatUpdate, GroupCallConfig
+from pytgcalls.types.raw import AudioParameters, AudioStream, Stream, VideoParameters, VideoStream
 
-from common import AGENT, Account, Problem
+from common import Account, Problem
+from relay import Relay
 
-SIZES = {"2160": (3840, 2160), "1440": (2560, 1440), "1080": (1920, 1080), "720": (1280, 720), "480": (854, 480), "360": (640, 360)}
-RATE, CHANNELS, BITRATE = 48000, 2, 510_000  # the most that Opus, the format of the calls, can do
+SOUND = AudioParameters(48000, 2, 510_000)  # the most that Opus, the format of the calls, can do
+# The picture travels as it is, but the library sets how fast it may leave from the size it is told. Up to 1080p it allows about 2.5 Mbit/s:
+# the complete picture of every second is heavier than the others, so it left too slowly and those behind it waited, a small freeze every
+# second. Told the largest size, it allows what the video really needs.
+PICTURE = VideoParameters(3840, 2160, 60)
 GONE = ChatUpdate.Status.KICKED | ChatUpdate.Status.LEFT_GROUP | ChatUpdate.Status.CLOSED_VOICE_CHAT
 WRONG_APP = (errors.ApiIdInvalid, errors.ApiIdPublishedFlood)
-
-
-class Picture(MediaStream):
-    """The video of the station, at the full speed of the connection.
-
-    The picture travels as it is, but the library sets how fast it may leave from the size it is told. Up to 1080p it
-    allows about 2.5 Mbit/s: the complete picture of every second is heavier than the others, so it left too slowly and
-    those behind it waited, a small freeze every second. Told the largest size, it allows what the video really needs.
-    """
-
-    async def check_stream(self):
-        await super().check_stream()
-        self._video_parameters.width, self._video_parameters.height = SIZES["2160"]
 
 
 class TelegramAccount(Account):
@@ -295,36 +286,64 @@ class TelegramAccount(Account):
 
     # ---------------------------------------------------------------- calls
 
+    async def _listen(self, call):
+        """The sound of the station, and its picture if the call shows it, ready to be sent."""
+        s = call.settings
+        relay = Relay(self.api.http, s["url"], s["video_url"] if s["video"] else "")
+        try:
+            await relay.open()
+        except TimeoutError:
+            raise Problem("the_station_cannot_be_heard") from None
+        return relay
+
+    async def _send(self, chat, relay):
+        """Joins the call, or changes what we send if we are in there already."""
+        sound = AudioStream(MediaSource.SHELL, relay.sound_command, SOUND, Format.OGG)
+        picture = VideoStream(MediaSource.SHELL, relay.picture_command, PICTURE, Format.MATROSKA) if relay.picture else None
+        await self.tg.play(chat, Stream(microphone=sound, camera=picture), GroupCallConfig(auto_start=True))
+
     async def play(self, call):
-        s, chat = call.settings, int(call.settings["place"])
+        chat = int(call.settings["place"])
         call.gone = False
-        sound = AudioParameters(RATE, CHANNELS, BITRATE)
-        if s["video"] and s["video_url"]:  # its sound comes along, in time with the picture, which is sent as it is
-            size = VideoParameters(*SIZES.get(s["quality"], SIZES["1080"]), s.get("frames") or 30, adjust_by_height=False)
-            try:
-                url = await self.api.together(s["video_url"])
-            except aiohttp.ClientError:
-                raise Problem("the_station_cannot_be_heard") from None
-            stream = Picture(url, sound, size, headers={"User-Agent": AGENT}, ffmpeg_parameters="-live_start_index 0")
-        else:
-            stream = MediaStream(await self.api.pick(s), sound, video_flags=MediaStream.Flags.IGNORE, headers={"User-Agent": AGENT})
-        for invited in (False, True):
-            try:
-                await self.tg.play(chat, stream, GroupCallConfig(auto_start=True))
-                break
-            except (errors.ChatAdminRequired, call_errors.NoActiveGroupCall):
-                raise Problem("start_the_call_or_make_the_account_admin") from None
-            except (errors.ChannelPrivate, errors.ChannelInvalid, errors.PeerIdInvalid, errors.UserNotParticipant, KeyError, ValueError):
-                if invited or not self.bot or not await self._invite(chat):
-                    raise Problem("the_account_is_not_in_the_group") from None
-            except (call_errors.NoAudioSourceFound, call_errors.NoVideoSourceFound):
-                raise Problem("the_station_cannot_be_heard") from None
-        with contextlib.suppress(Exception):
-            await self.tg.change_volume_call(chat, max(1, min(200, s["volume"])))
-        call.live()
-        await call.ended.wait()
+        relay = await self._listen(call)
+        try:
+            for invited in (False, True):
+                try:
+                    await self._send(chat, relay)
+                    break
+                except (errors.ChatAdminRequired, call_errors.NoActiveGroupCall):
+                    raise Problem("start_the_call_or_make_the_account_admin") from None
+                except (errors.ChannelPrivate, errors.ChannelInvalid, errors.PeerIdInvalid, errors.UserNotParticipant, KeyError, ValueError):
+                    if invited or not self.bot or not await self._invite(chat):
+                        raise Problem("the_account_is_not_in_the_group") from None
+                    await relay.close()  # it started at the first attempt
+                    relay = await self._listen(call)
+            call.live()
+            stream = call.stream
+            while True:
+                with contextlib.suppress(Exception):
+                    await self.tg.change_volume_call(chat, max(1, min(200, call.settings["volume"])))
+                if not await call.changes():
+                    break
+                if call.stream == stream:
+                    continue  # only the volume
+                try:
+                    new = await self._listen(call)
+                except Problem:  # the new sound or picture is not there yet: it goes on as it is
+                    await asyncio.sleep(5)
+                    call.changed.set()
+                    continue
+                relay, old, stream = new, relay, call.stream
+                try:
+                    await self._send(chat, new)
+                finally:
+                    await old.close()
+                if not call.gone:
+                    call.ended.clear()  # that was the end of the old one
+        finally:
+            await relay.close()
         if call.gone:
-            await self.api.command(self.id, "closed", s["place"])
+            await self.api.command(self.id, "closed", call.settings["place"])
             await asyncio.sleep(10)
 
     async def leave(self, call):

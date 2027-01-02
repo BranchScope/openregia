@@ -8,6 +8,7 @@ import { undone } from './lib/undo'
 import './lib/back'
 import { inPanel } from './lib/where'
 import { Overlays } from './ui'
+import { AwayLine } from './ui/away'
 
 const qc = new QueryClient({
   defaultOptions: { queries: { staleTime: 5_000, retry: (n, e) => n < 2 && !(e instanceof ApiError && e.status >= 400 && e.status < 500) } },
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </BrowserRouter>
       <Overlays />
+      <AwayLine />
     </QueryClientProvider>
   </StrictMode>,
 )

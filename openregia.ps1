@@ -245,6 +245,17 @@ function Update-Radio {
     if ($LASTEXITCODE -ne 0) { Stop-Script 'The new version did not arrive whole, and nothing was changed. The reason is above: no room left on the disk, perhaps, or no network.' }
     if (-not (Test-Signed)) { Stop-Script "The new version was not installed, and nothing was changed. $Why" }
     $arrived = $true
+    $new = [regex]::Match((Get-Content -Raw docker-compose.yml), '(?m)^\s*image:.*:(carrier-\d+)\s*$').Groups[1].Value
+    $id = docker compose ps -q carrier
+    if ($id -and $new -and -not (docker inspect -f '{{.Config.Image}}' $id).EndsWith(":$new")) {
+      Write-Host "`nThis update also replaces the part that keeps the connections: this once, listeners, live shows and calls stop for a few seconds. From here on they no longer will."
+      $on = @(docker compose exec -T openregia openregia on-air | Where-Object { $_ -match '^live: ' } | ForEach-Object { $_.Trim() -replace '^live: ' })
+      if ($on -and -not (Confirm-Choice "Somebody is live now on $($on -join ', '). Update anyway?")) { $arrived = $false; Stop-Script 'Nothing was changed: run this again when the live is over.' }
+    }
+    if ($images) { # what takes long is done now, while the version before is still on air. If it fails, the new version does it when it starts
+      Write-Host 'Getting ready: the radio is still on air...'
+      docker compose run --rm --no-deps -T openregia prepare
+    }
     docker compose up -d --wait --remove-orphans
     if ($LASTEXITCODE -eq 0) { Update-Front $before }
     if ($LASTEXITCODE -ne 0) {
@@ -389,9 +400,9 @@ switch ($Command) {
   'update' { Update-Radio }
   'start' { Assert-Docker; docker compose up -d --wait; Show-Address }
   'stop' { Assert-Docker; docker compose stop }
-  'restart' { # not the carrier and nginx, which keep listeners and lives connected
+  'restart' { # not the carrier, nginx and the bots, which keep listeners, lives and calls connected
     Assert-Docker
-    $on = @(docker compose ps --services | Where-Object { $_ -notin 'carrier', 'nginx', 'http3' })
+    $on = @(docker compose ps --services | Where-Object { $_ -notin 'carrier', 'nginx', 'http3', 'bots' })
     if ($on) { docker compose restart @on; Update-Front } else { docker compose up -d --wait }
     Show-Address
   }

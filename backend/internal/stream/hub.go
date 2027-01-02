@@ -148,6 +148,19 @@ func (h *Hub) Drop(station uint, id uint64) (found bool) {
 	return found
 }
 
+// DropAll closes the connections of everybody. Who listens by pieces has none.
+func (h *Hub) DropAll() {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for _, m := range h.mounts {
+		m.mu.Lock()
+		for c := range m.clients {
+			c.Kick()
+		}
+		m.mu.Unlock()
+	}
+}
+
 func (c *Client) Kick() { c.kickOnce.Do(func() { close(c.kick) }) }
 
 // SetRecord links the listener to their statistics row.

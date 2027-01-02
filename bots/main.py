@@ -25,8 +25,8 @@ async def main() -> None:
     for noisy in ("pyrogram", "discord", "pytgcalls", "ntgcalls"):
         logging.getLogger(noisy).setLevel(logging.ERROR)
     accounts: dict[str, object] = {}
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as http:
-        api = Api(http, os.environ.get("OPENREGIA_URL", "http://openregia:8080"), os.environ.get("BOTS_DIR", "/bots") + "/token")
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20, connect=5)) as http:
+        api = Api(http, os.environ.get("OPENREGIA_URL", "http://carrier:8080"), os.environ.get("BOTS_DIR", "/bots") + "/token")
         voices, reachable = Voices(api), None
         while True:
             asked = time.monotonic()

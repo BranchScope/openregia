@@ -32,6 +32,10 @@ type encoder struct {
 	by      atomic.Pointer[Far] // the one that is making them
 	apart   atomic.Bool         // the work is divided
 	again   atomic.Pointer[context.CancelFunc]
+	count   uint64       // see Engine.Count
+	ahead   func() bool  // the video runs: see Engine.Ahead
+	back    time.Time    // see Engine.Back
+	made    atomic.Int64 // while the work is divided, the moment of the last picture that left
 
 	mu    sync.Mutex
 	sent  rate.Meter
@@ -45,9 +49,10 @@ const silent = "FLV\x01\x01\x00\x00\x00\x09\x00\x00\x00\x00"
 
 // heard are the samples of the last pictures of a run, for who wants a sound made on its own.
 type heard struct {
-	pcm   [][]byte
-	first int64 // the number of the oldest
-	base  int64 // the time of picture 0, in milliseconds. -1: it has not come out yet
+	pcm    [][]byte
+	places []int64 // of each, in the broadcast. Below zero: nobody knows
+	first  int64   // the number of the oldest
+	base   int64   // the time of picture 0, in milliseconds. -1: it has not come out yet
 }
 
 // since gives the samples from that moment on. It is where a second begins, so a step begins there too.
@@ -61,19 +66,23 @@ func (p *heard) since(at int64) ([][]byte, bool) {
 
 type receiver struct {
 	going bool        // it received its first complete picture
+	marks bool        // it wants to know where the complete pictures are in the broadcast
 	pcm   chan []byte // where the samples that go with the pictures end up, for who does not take the sound that comes along
 }
 
 // remembered is how many pictures the samples are kept for: many more than those inside the encoder.
-const remembered = 4 * FPS
+const remembered = 8 * FPS
 
 func (x *encoder) close() { x.stop() }
 
 func (x *encoder) join() (chan []byte, func()) { return x.receive(&receiver{}) }
 
-// joinPlain gives the pictures alone, and the samples from the first of them on.
+// joinMarked is for the carrier: see Moment there.
+func (x *encoder) joinMarked() (chan []byte, func()) { return x.receive(&receiver{marks: true}) }
+
+// joinPlain gives the pictures alone, and the samples from the first of them on. The moments come along.
 func (x *encoder) joinPlain() (pictures, pcm chan []byte, leave func()) {
-	r := &receiver{pcm: make(chan []byte, 20*FPS)}
+	r := &receiver{pcm: make(chan []byte, 20*FPS), marks: true}
 	pictures, leave = x.receive(r)
 	return pictures, r.pcm, leave
 }
@@ -108,14 +117,15 @@ func (x *encoder) drop(ch chan []byte) {
 }
 
 // remember sets aside the samples of a picture, and hands them to who wants them plain.
-func (x *encoder) remember(p *heard, pcm []byte) {
+func (x *encoder) remember(p *heard, t tick) {
+	pcm := t.pcm
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	if p != x.heard {
 		return // another run has begun
 	}
-	if p.pcm = append(p.pcm, pcm); len(p.pcm) > remembered {
-		p.pcm, p.first = p.pcm[1:], p.first+1
+	if p.pcm, p.places = append(p.pcm, pcm), append(p.places, t.place); len(p.pcm) > remembered {
+		p.pcm, p.places, p.first = p.pcm[1:], p.places[1:], p.first+1
 	}
 	for ch, r := range x.out {
 		if r.pcm != nil && r.going {
@@ -134,6 +144,9 @@ func (x *encoder) run(ctx context.Context) {
 		err := x.encode(ctx)
 		if x.asleep.Load() {
 			continue
+		}
+		if ctx.Err() == nil {
+			x.log.Info("a video begins again", "after", time.Since(began).Round(time.Millisecond), "ahead", x.ahead())
 		}
 		if err != nil && ctx.Err() == nil && err != errAway {
 			x.log.Error("video encoder", "error", err)
@@ -233,16 +246,24 @@ func (x *encoder) encodeHere(outer context.Context) error {
 	x.mu.Lock()
 	x.heard = now
 	x.mu.Unlock()
-	s, err := startSender(ctx, x.q)
+	var begins tick // it says where the video begins in the broadcast
+	select {
+	case begins = <-x.ticks:
+	case <-ctx.Done():
+		return nil
+	}
+	s, err := startSender(ctx, x.q.padded(begins.place))
 	if err != nil {
 		return err
 	}
 	// Sound and pictures travel on their own: while it starts, ffmpeg wants a lot of one without taking the other.
 	pcm, frames := make(chan []byte, 4*FPS), make(chan tick, 2*FPS)
+	pad := x.q.padded(begins.place).pad
 	same := repeats{fps: x.q.fps()}
-	go x.split(ctx, frames, pcm, now)
+	go x.split(ctx, begins, frames, pcm, now)
 	go func() {
 		defer s.sound.Close()
+		_, _ = s.sound.Write(make([]byte, 4*pad))
 		for b := range pcm {
 			if _, err := s.sound.Write(b); err != nil {
 				cancel()
@@ -279,25 +300,25 @@ func (x *encoder) encodeHere(outer context.Context) error {
 }
 
 // split hands the sound and the pictures to who takes care of each.
-func (x *encoder) split(ctx context.Context, frames chan<- tick, pcm chan<- []byte, now *heard) {
+func (x *encoder) split(ctx context.Context, first tick, frames chan<- tick, pcm chan<- []byte, now *heard) {
 	defer close(pcm)
 	defer close(frames)
-	for {
+	for t := first; ; {
 		select {
+		case frames <- t:
 		case <-ctx.Done():
 			return
-		case t := <-x.ticks:
-			select {
-			case frames <- t:
-			case <-ctx.Done():
-				return
-			}
-			select {
-			case pcm <- t.pcm:
-				x.remember(now, t.pcm)
-			case <-ctx.Done():
-				return
-			}
+		}
+		select {
+		case pcm <- t.pcm:
+			x.remember(now, t)
+		case <-ctx.Done():
+			return
+		}
+		select {
+		case t = <-x.ticks:
+		case <-ctx.Done():
+			return
 		}
 	}
 }
@@ -367,6 +388,10 @@ func (x *encoder) share(b flv.Tag) {
 	if start && x.heard != nil && x.heard.base < 0 {
 		x.heard.base = b.At()
 	}
+	var mark flv.Tag
+	if start {
+		mark = x.marked(b)
+	}
 	for ch, r := range x.out {
 		p := b
 		if r.pcm != nil && b.Kind() == flv.Sound {
@@ -377,7 +402,11 @@ func (x *encoder) share(b flv.Tag) {
 				continue
 			}
 			if r.pcm == nil {
-				p = slices.Concat([]byte(flv.Opening), x.head[flv.Facts], x.head[flv.Picture], x.head[flv.Sound], b)
+				mark := mark
+				if !r.marks {
+					mark = nil
+				}
+				p = slices.Concat([]byte(flv.Opening), x.head[flv.Facts], x.head[flv.Picture], x.head[flv.Sound], mark, b)
 			} else {
 				pcm, ok := x.heard.since(b.At())
 				if !ok {
@@ -386,13 +415,19 @@ func (x *encoder) share(b flv.Tag) {
 				for _, s := range pcm {
 					r.pcm <- s
 				}
-				p = slices.Concat([]byte(silent), x.head[flv.Facts], x.head[flv.Picture], b)
+				p = slices.Concat([]byte(silent), x.head[flv.Facts], x.head[flv.Picture], mark, b)
 			}
 			r.going = true
+		} else if r.marks && mark != nil {
+			select {
+			case ch <- mark:
+			default:
+			}
 		}
 		select {
 		case ch <- p:
 		default: // the platform takes it too slowly: better to start over than to send broken pictures
+			x.log.Warn("a video goes out too slowly", "ahead", x.ahead())
 			x.drop(ch)
 		}
 	}

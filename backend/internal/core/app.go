@@ -172,7 +172,9 @@ type appState struct {
 	leaving    leaving
 	airSending sync.Mutex // the files of what goes on air leave one at a time
 	cutting    sync.Mutex
-	cut        []cutFile                   // with cutting held
+	cut        []cutFile // with cutting held
+	spares     spares
+	soon       atomic.Bool                 // an update is about to begin
 	doors      atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
 	stored     map[string]*comeback        // what people are hearing since OpenRegia left
 	Started    time.Time
@@ -256,8 +258,13 @@ func Migrate(db *gorm.DB) error {
 	replays := db.Migrator().HasTable("podcasts") && !db.Migrator().HasColumn("podcasts", "allow_download")
 	// Up to 1.12 an episode did not say which recording it was made from.
 	sources := db.Migrator().HasTable("episodes") && !db.Migrator().HasColumn("episodes", "recording_id")
-	if err := db.AutoMigrate(model.All()...); err != nil {
-		return err
+	if want := shape(); !shaped(db, want) {
+		if err := db.AutoMigrate(model.All()...); err != nil {
+			return err
+		}
+		if err := putRow(db, shapeRow, want); err != nil {
+			return err
+		}
 	}
 	if replays {
 		db.Exec("UPDATE stations SET enable_on_demand = false, enable_on_demand_download = false WHERE short_name = 'demo'")
@@ -400,6 +407,8 @@ func (a *App) Start() {
 		a.Engine(id)
 	}
 	a.callBack()
+	go a.watchAir()
+	go a.keepSpares()
 	a.tidyTrial()
 	a.Jobs.Start()
 	go a.runFinder()

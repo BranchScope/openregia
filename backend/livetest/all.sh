@@ -7,8 +7,8 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t99 t100 t101 t102 t103 t104 t105 t106 t108 t109 t110 t111 t112 t113 t114 t115 t116 t117 t118 t119 t120 t121 t122 t123 t124 t125 t126 t127 t128 t129 t130 t131 t132 t133 t134 t135 t136 t137 t138 t139 t140 t141 t142 t143 t144 t145 t147 t148 t149 t150 t191 t192 t193 t197)
-alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 t141 t142 t143 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t99 t100 t101 t102 t103 t104 t105 t106 t108 t109 t110 t111 t112 t113 t114 t115 t116 t117 t118 t119 t120 t121 t122 t123 t124 t125 t126 t127 t128 t129 t130 t131 t132 t133 t134 t135 t136 t137 t138 t139 t140 t141 t142 t143 t144 t145 t147 t148 t149 t150 t191 t192 t193 t194 t195 t196 t197)
+alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 t141 t142 t143 t194 t195 t196 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 together="t25 t48 t69|t141 t142 t143 t193|t18 t86" # they need the same big thing around them: in the same part
 if [ -n "${PART:-}" ]; then
@@ -65,6 +65,17 @@ one() { # one test, with what it needs around it
       try t17.py move; docker stop -t 2 "$N-sftp" >/dev/null; try t17.py down; docker start "$N-sftp" >/dev/null; sleep 25; try t17.py up ;;
     t72) # an update while people listen: when the test says so, the program is replaced
       for p in plain demand sounds sounds-demand; do during /tmp/t72.go "docker restart -t 90 $N-app" t72.py $p; done ;;
+    t194) # an update for everybody else: who listens, who reads a page, who writes in the control panel. Then a crash, a long absence, and the carrier itself
+      docker exec "$N-tool" rm -f /tmp/t194.go 2>/dev/null
+      ( while sleep .2; do w=$(docker exec "$N-tool" sh -c 'cat /tmp/t194.go && rm /tmp/t194.go' 2>/dev/null)
+          case $w in swap) bash swap.sh "$N-app" ;; kill) bash swap.sh "$N-app" kill ;; carrier) bash swap.sh "$N-carrier" ;; away) docker stop -t 90 "$N-app"; sleep 14; docker start "$N-app" ;; esac >/dev/null
+        done ) & a=$!
+      try t194.py; kill $a; wait $a 2>/dev/null ;;
+    t196) # the same for who watches a live: each time the container is replaced, as an update does, or falls
+      for p in "update times=3 keep" "crash keep" "update quality=1080 codec=hevc far"; do
+        docker exec "$N-tool" rm -f /tmp/t196.go 2>/dev/null; ( while sleep .3; do w=$(docker exec "$N-tool" sh -c 'cat /tmp/t196.go && rm /tmp/t196.go' 2>/dev/null); [ -z "$w" ] || bash swap.sh "$N-app" "$w"; done ) & a=$!
+        try t196.py $p; kill $a; wait $a 2>/dev/null
+      done ;;
     t81) for p in plain sounds; do try t81.py $p; done ;;
     t92) try t92.py; during /tmp/t92.go "docker restart -t 20 $N-app" t92.py app; healthy; during /tmp/t92.go "docker restart -t 20 $N-db" t92.py db; healthy ;;
     t118) for p in mp3 vorbis opus flac browser rtmp; do during /tmp/t118.go "bash killaudio.sh $N-app" t118.py $p; done; try t118.py noise ;;
@@ -98,6 +109,15 @@ one() { # one test, with what it needs around it
       [ "$1" = t69 ] && $keep 'mkdir -p /d/voices /v/st3 && cp -r /v/st3 /d/voices/ && chown -R 100:101 /d/voices'
       docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:test >/dev/null
       try "$1.py"; docker rm -f "$N-voice" >/dev/null; [ "$1" = t69 ] && $keep 'cp -u /d/voices/st3/* /v/st3/' ;;
+    t195) # the calls of Telegram and Discord, with their real program: the container is replaced as an update does, then it crashes
+      docker build -q -t openregia-bots:test ../../bots >/dev/null; try t195.py open
+      docker run -d --init --name "$N-calls" --network "openregia-test$L" --read-only --tmpfs /out:mode=1777 --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" -v "$(pwd -W 2>/dev/null || pwd)/install:/pretend:ro" --entrypoint python openregia-bots:test /pretend/calls.py >/dev/null
+      try t195.py ready
+      for p in "" kill; do
+        bash swap.sh "$N-app" "$p"; healthy; sleep 40; docker exec "$N-tool" rm -rf /tmp/out
+        docker exec "$N-calls" tar c -C / out 2>/dev/null | docker exec -i "$N-tool" tar x -C /tmp; try t195.py look "$([ "$p" = kill ] && echo crash || echo update)"
+      done
+      try t195.py end; docker rm -f "$N-calls" >/dev/null ;;
     t115|t116) # a voice that says notes, in the place of the real one: it only has to look downloaded
       docker run --rm --user 0 -v "$N-data:/d" --entrypoint sh openregia-base -c 'mkdir -p /d/voices; for f in en_US-joe-medium.onnx en_US-joe-medium.onnx.json; do [ -e /d/voices/$f ] || : > /d/voices/$f; done; chown -R 100:101 /d/voices'
       try "$1.py"; docker run --rm --user 0 -v "$N-data:/d" --entrypoint find openregia-base /d/voices -size 0 -delete ;;

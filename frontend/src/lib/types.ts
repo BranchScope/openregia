@@ -163,6 +163,7 @@ export interface Station {
   enable_voice_messages: boolean
   transcribe_messages: boolean
   next_vote: NextVote
+  meanwhile: Meanwhile
   audition: { enabled: boolean }
   chart: ChartConfig
   dedications: boolean
@@ -202,6 +203,13 @@ export interface Song {
   play?: string // past tracks only: the id to play it again, if the station allows it
 }
 /** The listeners choose the next track. */
+/** What people find while OpenRegia is away and the program cannot go on. */
+export interface Meanwhile {
+  play: '' | 'emergency' | 'track' | 'playlist' | 'off'
+  media_id: number
+  playlist_id: number
+  words: string
+}
 interface NextVote {
   enabled: boolean
   playlist_id: number

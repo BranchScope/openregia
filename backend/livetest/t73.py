@@ -95,7 +95,5 @@ if step in ("end","look"):
             p=subprocess.run(["ffmpeg","-hide_banner","-nostats","-i",f,"-af","silencedetect=n=-60dB:d=2","-enc_time_base:v","demux","-f","null","-"],capture_output=True,text=True).stderr; bad=[l for l in p.splitlines() if re.search(r"error|corrupt|invalid|non.?monoton|missing|could not",l,re.I)]; check("a player has nothing to complain about",not bad,bad[:3])
             quiet=[(float(a),float(b)) for a,b in zip(re.findall(r"silence_start: ([\d.]+)",p),re.findall(r"silence_duration: ([\d.]+)",p))]; print("     silent at",quiet)
             quiet=[x for x in quiet if x[1]>8] # shorter ones are in the music
-            if n==1: check("silent only after the crash: an update leaves the music on",len(quiet)==1,quiet)
-            for a,l in quiet[:1] if n==1 else []:
-                y=subprocess.run(["ffmpeg","-v","error","-ss",str(a+1),"-t","2","-i",f,"-vf","scale=64:36,format=gray","-fps_mode","passthrough","-f","rawvideo","-"],capture_output=True).stdout; s=[y[j:j+2304] for j in range(0,len(y)-2303,2304)]; same=max(sum(abs(p-q) for p,q in zip(a,b))/2304 for a,b in zip(s,s[1:])) if len(s)>1 else 99; check("the card stays still meanwhile",same<2 and sum(s[0])/2304>3,same); subprocess.run(["ffmpeg","-v","error","-y","-ss",str(a+1),"-i",f,"-frames:v","1",f"/tmp/t73-{name}-card.png"])
+            if n==1: check("never silent: neither an update nor a crash stops the music",not quiet,quiet)
 done()
