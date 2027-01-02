@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) ha mostrato che chiunque può tenere una radio sul proprio server, e OpenRegia si ispira a lui. L'idea è la stessa: una sola installazione, più stazioni, tutto dal browser. Il motore è nuovo, scritto in Go e React, e non contiene codice, testi o grafica di AzuraCast.
 
-Questa pagina confronta OpenRegia 1.18.0 con AzuraCast 0.24.5, com'erano a gennaio 2027. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
+Questa pagina confronta OpenRegia 1.19.0 con AzuraCast 0.24.5, com'erano a gennaio 2027. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
 
 ## Che cosa aggiunge OpenRegia
 
@@ -33,9 +33,11 @@ Questa pagina confronta OpenRegia 1.18.0 con AzuraCast 0.24.5, com'erano a genna
 | [Voce tra due brani](between-the-songs.md#la-tua-voce-tra-due-brani), registrata prima | Sì, sentendo la fine dell'uno e l'inizio dell'altro | No |
 | [Video brevi](shows.md#video-brevi-per-i-social) dalle registrazioni, con le parole scritte | Sì, tutto sul tuo server | No |
 | [Montare una registrazione dalle parole](shows.md#montare-una-registrazione-dalle-parole) | Cancelli una frase, e sparisce anche dal suono | No |
+| [Un banco di montaggio](desk.md#il-banco-di-montaggio) | Voce, musica ed effetti su 12 tracce al massimo, nel browser | No |
 | [Registrazioni che suonano bene da sole](going-live.md#registrazioni-che-suonano-bene-da-sole) | Via il rumore, voci allo stesso volume, musica più bassa sotto chi parla | No |
 | [Programmi in comune](shows.md#programmi-in-comune-con-altre-radio) fra due stazioni | Un link: la tua passa sull'altra quando il programma comincia davvero, e torna quando finisce | Una playlist che trasmette l'indirizzo di uno stream a orari fissi |
 | [Locandine](shows.md#locandine) prima di ogni programma | Sì, partono da sole | No |
+| [Un posto solo per pubblicare](posts.md) | Una puntata o un video breve su YouTube, Telegram e Mastodon insieme, dopo il tuo sì | Messaggi su ciò che è in onda |
 | [Telecomando](remote-control.md) su Telegram | Sì | No |
 | [Studio nel browser](studio.md) | Due piatti, microfono, pulsanti dei jingle, suoni per la voce, messaggi vocali degli ascoltatori | Due piatti e un microfono |
 | [Parlare fino all'attacco](studio.md#parlare-fino-allattacco) | I secondi che mancano al canto, per te e per il presentatore automatico | No |
@@ -44,8 +46,10 @@ Questa pagina confronta OpenRegia 1.18.0 con AzuraCast 0.24.5, com'erano a genna
 | [File che hanno qualcosa che non va](playlists.md#file-che-hanno-qualcosa-che-non-va) | Falsi 320 kbit/s, tagliati, distorti, con un canale muto | I file che non riesce a leggere |
 | [Dettagli che mancano](playlists.md#dettagli-che-mancano) | Anno, genere, copertina e codici da un'enciclopedia libera, da accettare | La copertina, da MusicBrainz o Last.fm |
 | [Cercare la musica](find-music.md) che non hai ancora | Da una ricerca o dal link di una playlist, se lo attivi | No |
+| [La posta degli artisti](artists.md) | Mandano i brani da una tua pagina e dichiarano di averne i diritti, e tu dici sì o no | No |
 | [Mix a tempo](playlists.md#mixare-come-un-dj) | Sì, con brani che stanno bene insieme | Dissolvenze in base al volume |
 | [Speaker automatico](between-the-songs.md#speaker-automatico) e [notizie](between-the-songs.md#notizie) | Sì | No |
+| [La redazione](between-the-songs.md#la-redazione) | Le vostre notizie su una pagina, ognuna con la sua scadenza, lette in onda all'ora giusta | No |
 | [Automazioni](automations.md) | Quando succede una cosa, ne fa un'altra anche nella stazione | Webhook verso altri servizi |
 | Voti di chi ascolta | Possono far tornare prima un brano, o [scegliere il prossimo](between-the-songs.md#il-pubblico-sceglie-il-prossimo-brano) | No |
 | [Obiettivi e grazie](goals.md) per chi sostiene la stazione | Una barra e i nomi, sulla pagina e nel video | No |
@@ -73,10 +77,12 @@ Questa pagina confronta OpenRegia 1.18.0 con AzuraCast 0.24.5, com'erano a genna
 | [Stazioni che dormono](sound.md#una-stazione-che-dorme) | Si spengono quando non ascolta nessuno, e si svegliano in meno di un secondo | No |
 | [Una registrazione di tutto quello che va in onda](reports.md#una-registrazione-di-tutto-quello-che-va-in-onda) | Privata, per tornare a qualsiasi minuto | No |
 | [Canale di prova](clock.md#il-canale-di-prova) | Un indirizzo nascosto per ascoltare quello che non è ancora in onda | No |
+| [Periodi speciali](clock.md#i-periodi-speciali) | La programmazione di Natale, preparata prima: comincia nel suo giorno e poi tutto torna com'era | Date su ogni playlist |
 | [Si aggiorna da solo, di notte](upkeep.md#da-solo-di-notte) | Nell'ora con meno ascoltatori, e torna indietro se una stazione non si sente | No |
 | [Aggiornamenti mentre sei in onda](upkeep.md#chi-ascolta-non-se-ne-accorge) | Ascoltatori, dirette video e chiamate vanno avanti, e le pagine aspettano qualche secondo | Il contenitore viene sostituito, e chi ascolta deve ricollegarsi |
 | [HTTP/3](upkeep.md#chi-cambia-rete-continua-ad-ascoltare) | Chi passa dal Wi-Fi al 5G non sente un buco | No |
 | [Un occhio da fuori](notifications.md#un-occhio-da-fuori) | Un computer su un'altra linea ti avvisa quando il server sparisce | No |
+| [Notifiche sul telefono](notifications.md#sul-telefono-senza-unapp-e-senza-telegram), senza un'app | Sì, e ognuno sceglie quali | No |
 | [Le impostazioni in un file](backups.md#le-impostazioni-in-un-file) | Un testo che si legge, da confrontare o copiare su un'altra stazione | No |
 | [Quali siti possono avere la tua stazione](listeners.md#sui-siti-degli-altri) | Lo scegli tu, e sugli altri si sente un invito a venire sul tuo | No |
 | [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
@@ -85,6 +91,8 @@ Questa pagina confronta OpenRegia 1.18.0 con AzuraCast 0.24.5, com'erano a genna
 | [Aspetto della pagina pubblica](themes.md) | Sei temi e un editor con i blocchi da trascinare | Immagini, più CSS e JavaScript scritti da te |
 | [Statistiche che danno consigli](statistics.md) | Che cosa fa andare via o restare la gente, e che cosa farci | I brani che fanno guadagnare e perdere più ascoltatori |
 | [Il mese in una pagina](statistics.md#il-mese-in-una-pagina) | Per te e per i tuoi sponsor, si manda da sola se vuoi | No |
+| [La storia dell'anno](statistics.md#la-storia-dellanno) | Per te, e una per ogni persona che ascolta | No |
+| [La memoria della stazione](memory.md) | Chi è stato ospite e di cosa avete parlato, puntata per puntata, e cosa andava in onda un anno fa | No |
 | [Un indirizzo tutto suo per chi ti sostiene](goals.md#un-indirizzo-tutto-suo-per-chi-dona) | Senza pubblicità, o con una qualità solo per lui | No |
 | [I tuoi numeri in una pagina, per gli sponsor](sponsors.md#la-pagina-per-i-nuovi-sponsor) | Sempre aggiornati, con un link privato | No |
 | [Spazi pubblicitari da vendere](sponsors.md#spazi-da-vendere) | Quelli liberi, i tuoi prezzi, e preventivi in PDF | No |
@@ -97,6 +105,10 @@ Questa pagina confronta OpenRegia 1.18.0 con AzuraCast 0.24.5, com'erano a genna
 | [Privacy](privacy.md) | L’informativa si scrive da sola, e i dati di una persona si trovano e si cancellano | Statistiche senza indirizzi |
 | Stazioni che si consigliano a vicenda | Sì, agli orari che scegli | Elenco delle stazioni |
 | [Annulla](undo.md) | Ogni modifica torna indietro con un pulsante, per 30 giorni | Un registro delle modifiche |
+| [In due sulla stessa pagina](control-panel.md#in-due-sulla-stessa-pagina) | Ciò che fa uno arriva all'altro, e nessuno cancella niente | No |
+| [Il tuo pannello](control-panel.md#il-tuo-pannello) | Ognuno sceglie cosa vedere, e una casella sola trova tutto e lo fa anche | Uguale per tutti |
+| [La guida di ogni pagina](control-panel.md#la-guida-accanto-a-te), dentro il programma | Anche senza internet, e chiedi con parole tue | Sul suo sito |
+| [I modelli](backups.md#i-modelli) | Un programma, un orologio o un tema va in un'altra stazione | Si può clonare una stazione intera |
 | [Backup che si provano da soli](backups.md#si-apre-davvero) | Una volta a settimana l'ultimo viene aperto davvero | No |
 | [Tornare a un certo minuto](backups.md#tornare-indietro) | Sì, con il backup continuo | All'ora di un backup |
 | [Server di riserva](standby-server.md) | Va in onda da solo se il primo si ferma | No |
@@ -136,14 +148,14 @@ Prima di puntare qui il dominio, lascia suonare i due server insieme per un gior
 
 Li abbiamo misurati sullo stesso computer, fianco a fianco, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
 
-| | OpenRegia 1.18.0 | AzuraCast 0.24.5 |
+| | OpenRegia 1.19.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
-| Processore, nessuno in ascolto | 2,6% | 7,2% |
-| Processore, 500 ascoltatori | 14,1% | 18,9% |
-| Memoria, nessuno in ascolto | 237 MB | 855 MB |
-| Memoria, 500 ascoltatori | 312 MB | 1.008 MB |
-| Dall'avvio alla prima canzone | 3,4 s | 12,1 s |
-| Da scaricare, tutto compreso | 586 MB | 861 MB |
+| Processore, nessuno in ascolto | 2,5% | 7,2% |
+| Processore, 500 ascoltatori | 13,2% | 17,0% |
+| Memoria, nessuno in ascolto | 260 MB | 847 MB |
+| Memoria, 500 ascoltatori | 288 MB | 902 MB |
+| Dall'avvio alla prima canzone | 3,4 s | 11,1 s |
+| Da scaricare, tutto compreso | 590 MB | 861 MB |
 
 Misurato il 2 gennaio 2027. Il tempo fino alla prima canzone è quello di mezzo fra tre avvii.
 
