@@ -12,10 +12,10 @@ alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 t141 t142 t143 t
 [ $# -gt 0 ] && all=("$@")
 together="t25 t48 t69 t173|t141 t142 t143|t18 t86" # they need the same big thing around them: in the same part
 if [ -n "${PART:-}" ]; then
-  mapfile -t all < <(printf '%s\n' "${all[@]}" | awk -v part="$PART" -v together="$together" '
+  mapfile -t all < <(printf '%s\n' "${all[@]}" | awk -v part="$PART" -v together="$together" -v alone="$alone" -v lanes="${LANES:-1}" '
     BEGIN { split(part, p, "/"); while ((getline l < "seconds.txt") > 0) { split(l, x, " "); sec[x[1]] = x[2] }
       g = split(together, t, "|"); for (i = 1; i <= g; i++) { k = split(t[i], x, " "); for (j = 1; j <= k; j++) of[x[j]] = "g" i } }
-    { name[NR] = $1; u = ($1 in of) ? of[$1] : $1; unit[NR] = u; if (!(u in sum)) list[++n] = u; sum[u] += ($1 in sec ? sec[$1] : 120) + 15 }
+    { name[NR] = $1; u = ($1 in of) ? of[$1] : $1; unit[NR] = u; if (!(u in sum)) list[++n] = u; s = ($1 in sec ? sec[$1] : 120) + 15; sum[u] += index(alone, " " $1 " ") ? s : s / lanes }
     END { for (i = 1; i <= n; i++) { best = ""; for (k = 1; k <= n; k++) if (!(list[k] in put) && (best == "" || sum[list[k]] > sum[best])) best = list[k] # the longest first, where there is less
         m = 1; for (k = 2; k <= p[2]; k++) if (load[k] + 0 < load[m] + 0) m = k; put[best] = m; load[m] += sum[best] }
       for (i = 1; i <= NR; i++) if (put[unit[i]] == p[1]) print name[i] }')
