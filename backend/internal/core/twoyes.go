@@ -228,7 +228,7 @@ func crewNow(db *gorm.DB) (crew, error) {
 		UNION ALL SELECT 'roles', to_jsonb(t) FROM roles t UNION ALL SELECT 'role_permissions', to_jsonb(t) FROM role_permissions t`).Scan(&l).Error; err != nil {
 		return nil, err
 	}
-	c := crew{}
+	c := crew{"users": {}, "user_roles": {}, "roles": {}, "role_permissions": {}}
 	for _, r := range l {
 		if err := c.put(r.Tbl, nil, r.New); err != nil {
 			return nil, err
