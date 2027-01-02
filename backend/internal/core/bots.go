@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -15,6 +16,7 @@ import (
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/stream"
 	"openregia/internal/vault"
 )
 
@@ -76,6 +78,8 @@ type BotCallWork struct {
 	ID       uint   `json:"id"`
 	Place    string `json:"place"`
 	Video    bool   `json:"video"`
+	Sound    int    `json:"sound"`  // kbps
+	Joined   bool   `json:"joined"` // the same sound on the left and on the right
 	Volume   int    `json:"volume"`
 	URL      string `json:"url"`
 	VideoURL string `json:"video_url"`
@@ -200,7 +204,7 @@ func (a *App) SyncBots(reports map[uint]*BotReport) ([]BotWork, error) {
 				if c.AccountID != b.ID {
 					continue
 				}
-				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Volume: c.Volume, URL: voices + token + "/" + strconv.Itoa(int(st.ID))}
+				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Sound: callSound(c.Sound), Joined: c.Sound == "light", Volume: c.Volume, URL: voices + token + "/" + strconv.Itoa(int(st.ID))}
 				if x.Video {
 					x.VideoURL = inside + a.botsVideoPath(st.ID) + "video.m3u8"
 				}
@@ -219,6 +223,24 @@ const (
 	inside = "http://carrier:8080"
 	voices = "http://carrier:8090/voice/"
 )
+
+// callSounds are the qualities of the sound in a call of Telegram, in kbps. The apps of Telegram play one channel: at the lightest one
+// the two are joined before they are compressed, and the bits are enough for what is heard.
+var callSounds = map[string]int{"best": stream.OpusKbps, "balanced": 256, "light": 128}
+
+func callSound(choice string) int { return cmp.Or(callSounds[choice], stream.OpusKbps) }
+
+// botsSounds are the sounds that go next to the video in the calls, in kbps, from the best one: each call has its own.
+func (e *Engine) botsSounds() []int {
+	l := []int{}
+	for _, c := range e.Calls() {
+		if c.Video {
+			l = append(l, callSound(c.Sound))
+		}
+	}
+	slices.SortFunc(l, func(a, b int) int { return b - a })
+	return slices.Compact(l)
+}
 
 // botsVideo tells whether some call shows the video of the station, and the best quality they ask for.
 func (e *Engine) botsVideo() (quality, frames string, on bool) {
@@ -261,6 +283,9 @@ func CheckBotCall(c *model.BotCall) error {
 		c.Quality = "1080"
 	}
 	c.Frames = CleanFrames(c.Frames)
+	if callSounds[c.Sound] == 0 {
+		c.Sound = "best"
+	}
 	return nil
 }
 

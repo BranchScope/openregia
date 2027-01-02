@@ -10,10 +10,12 @@ import math
 import os
 import pathlib
 import random
+import struct
 import subprocess
 import sys
 import tempfile
 import time
+import zlib
 
 import aiohttp
 import numpy as np
@@ -21,7 +23,33 @@ from aiohttp import web
 
 import relay
 
-LONG, FPS, W, H = 60, 30, 640, 360
+_mirror = bytes(int(f"{i:08b}"[::-1], 2) for i in range(256))
+
+
+def checksum(page: bytes) -> int:
+    """The one of Ogg has the same polynomial as the one of zlib, with the bits in the other order."""
+    return int(f"{zlib.crc32(page.translate(_mirror), 0xFFFFFFFF) ^ 0xFFFFFFFF:032b}"[::-1], 2)
+
+
+class Ogg:
+    """Writes one packet on each page."""
+
+    def __init__(self):
+        self.pages = self.samples = 0
+
+    def page(self, packet: bytes, flags: int = 0) -> bytes:
+        self.samples += 0 if packet[:4] == b"Opus" else relay.samples(packet)
+        laces = bytes([255] * (len(packet) // 255) + [len(packet) % 255])
+        head = struct.pack("<4sBBqII", b"OggS", 0, flags, self.samples, 1, self.pages)
+        tail = bytes([len(laces)]) + laces + packet
+        self.pages += 1
+        return head + struct.pack("<I", checksum(head + bytes(4) + tail)) + tail
+
+    def opening(self) -> bytes:
+        return self.page(b"OpusHead" + struct.pack("<BBHIhB", 1, 2, 312, 48000, 0, 0), 2) + self.page(b"OpusTags" + struct.pack("<I", 9) + b"OpenRegia" + bytes(4))
+
+
+LONG, FPS, W, H = 100, 30, 640, 360
 OPUS = "-c:a libopus -b:a 510k -vbr off -application audio -frame_duration 20"
 HERE = pathlib.Path(tempfile.mkdtemp())
 
@@ -73,10 +101,11 @@ class Station:
 
     LATE = 1.5  # how long a piece takes to be ready
 
-    def __init__(self, n, leaves, back, how):
+    def __init__(self, n, leaves, back, how, long):
         self.n, self.leaves, self.back, self.how, self.zero = n, leaves, back, how, time.time() - 11
+        self.asked = {}  # what came with the last request of the sound
         self.turn = round(leaves) if how == "ahead" else 0  # the carrier had the video too
-        self.second = film(f"b{n}", self.turn or back + 1.3, math.ceil(back) + 16 - self.turn if self.turn else 14, "960:540" if n % 4 == 0 else f"{W}:{H}", relay.TURN - 5.5 if n % 4 == 1 else 0)  # somebody changed the quality too, or it has been on for a day
+        self.second = film(f"b{n}", self.turn or back + 1.3, math.ceil(back) + long + 2 - self.turn if self.turn else long, "960:540" if n % 4 == 0 else f"{W}:{H}", relay.TURN - 5.5 if n % 4 == 1 else 0)  # somebody changed the quality too, or it has been on for a day
         self.cut = leaves if how == "carrier" else 1e9  # the carrier is replaced with the rest, and takes two seconds
 
     @property
@@ -90,10 +119,11 @@ class Station:
     async def voice(self, request):
         if self.cut < time.time() - self.zero < self.cut + 2:
             raise web.HTTPServiceUnavailable
+        self.asked = dict(request.query)
         date = self.zero - 0.7 if time.time() - self.zero > self.cut else self.zero  # another carrier has another date for the same sound
         r = web.StreamResponse(headers={"X-Zero": str(round(date * 1000))})
         await r.prepare(request)
-        ogg, now = relay.Ogg(), time.time() - self.zero
+        ogg, now = Ogg(), time.time() - self.zero
         first = max(round((now - float(request.query.get("back", 2))) * 50), 0)
         await r.write(ogg.opening())
         ogg.samples = first * 960
@@ -134,7 +164,7 @@ class Station:
 
 
 async def drink(command, to):
-    """Reads like the library: at once, and writes down when."""
+    """Reads the picture like the library: at once, and writes down when."""
     p, arrived = await asyncio.create_subprocess_shell(command, stdout=asyncio.subprocess.PIPE), []
     with open(to, "wb") as f:
         while b := await p.stdout.read(1 << 16):
@@ -149,17 +179,20 @@ def probe(file, kind):
 
 
 async def call(http, port, s):
-    files = HERE / f"{s.n}.ogg", HERE / f"{s.n}.mkv"
+    file, sound = HERE / f"{s.n}.mkv", []
+
+    async def push(packet):
+        sound.append((time.monotonic(), packet))
+
     r = relay.Relay(http, f"http://127.0.0.1:{port}/{s.n}/voice", f"http://127.0.0.1:{port}/{s.n}/video.m3u8")
     await r.open()
-    readers = [asyncio.create_task(drink(c, f)) for c, f in zip((r.sound_command, r.picture_command), files)]
+    reader = asyncio.create_task(drink(r.picture_command, file))
+    r.start(push, lambda: sound.append((0, b"over")))
     await asyncio.sleep(0.2)
-    first = r.start - s.zero
+    first = r.first - s.zero
     await asyncio.sleep(s.back + 14 - (time.time() - s.zero))
-    end = time.time() - s.zero
     await r.close()
-    await asyncio.gather(*readers)
-    await asyncio.to_thread(look, s, files, first, end, [max(np.diff(x.result())) for x in readers])
+    await asyncio.to_thread(look, s, file, [p for _, p in sound], first, sound[-1][0] - sound[0][0], [max(np.diff(x)) for x in ([t for t, _ in sound], await reader)])
 
 
 async def ear(http, port, s):
@@ -175,20 +208,16 @@ async def ear(http, port, s):
     assert not wrong, (s.n, "the sound for Discord", len(got), first, wrong[:5], len(wrong))
 
 
-def look(s, files, first, end, holes):
-    sound, bad = probe(files[0], "a")
-    at = [float(p["pts_time"]) for p in sound["packets"]]
-    assert not bad and max(np.diff(at)) < 0.0201 and min(np.diff(at)) > 0.0199, (s.n, bad, max(np.diff(at)))
-    got = [p for _, p in relay.Pages().feed(files[0].read_bytes())]
+def look(s, file, got, first, long, holes):
     n = round(first * 50)
-    wrong = [i for i, p in enumerate(got) if p != s.packet(n + i)]
-    assert not wrong and len(got) > (end - first - 6) * 50, (s.n, "the sound is not the one of the station", len(got), (end - first) * 50, n, wrong[:5], len(wrong))
-    film_, bad = probe(files[1], "v")
+    wrong = [i for i, x in enumerate(got) if x != s.packet(n + i)]
+    assert not wrong and abs(len(got) - long * 50) < 25, (s.n, "the sound is not the one of the station", len(got), long * 50, n, wrong[:5], len(wrong))
+    film_, bad = probe(file, "v")
     at = np.array([float(p["pts_time"]) for p in film_["packets"]])
     steps = np.diff(at)
     assert not bad and film_["streams"][0]["width"] == W and film_["streams"][0]["height"] == H, (s.n, bad, film_["streams"])
     assert steps.min() > 0.005 and steps.max() < 0.2, (s.n, steps.min(), steps.max())
-    d = subprocess.run(f"ffmpeg -v error -i {files[1]} -fps_mode passthrough -vf crop=iw:ih/2:0:0,scale=16:1:flags=area,format=gray -f rawvideo pipe:1", shell=True, capture_output=True)
+    d = subprocess.run(f"ffmpeg -v error -i {file} -fps_mode passthrough -vf crop=iw:ih/2:0:0,scale=16:1:flags=area,format=gray -f rawvideo pipe:1", shell=True, capture_output=True)
     assert not d.stderr, (s.n, d.stderr[-300:])
     seen = np.frombuffer(d.stdout, np.uint8).reshape(-1, 16) > 110
     assert len(seen) == len(at), (s.n, len(seen), len(at))
@@ -202,7 +231,7 @@ def look(s, files, first, end, holes):
     assert len(still) == (s.how != "ahead"), (s.n, s.how, still)
     a, b = still[0] if still else (0, 0)
     print(f"call {s.n}: {s.how}, away {s.back - s.leaves:.1f} s, picture still for {b - a:.1f} s, {steps.max() * 1000:.0f} ms at most between two; nothing arrived for {holes[0] * 1000:.0f} ms of sound, {holes[1] * 1000:.0f} ms of picture")
-    assert max(holes) < 0.8, (s.n, holes)  # everything leaves a second before its moment
+    assert holes[0] < 0.3 and holes[1] < 0.8, (s.n, holes)  # the picture leaves a second before its moment
 
 
 def spans(x):
@@ -210,13 +239,13 @@ def spans(x):
     return [(a, b - 1) for a, b in zip(e[::2], e[1::2])]
 
 
-async def serve(calls, seed=3):
-    """The stations, and the address where they answer."""
+async def serve(calls, seed=3, long=14):
+    """The stations, and the address where they answer. long: how many seconds of video they have when they are back."""
     app, r = web.Application(), random.Random(seed)
     stations = []
     for n in range(calls):
         leaves = r.uniform(17, 20)
-        stations.append(Station(n, leaves, leaves + (r.uniform(2, 9)), ("update", "crash", "carrier", "ahead")[n % 4]))
+        stations.append(Station(n, leaves, leaves + (r.uniform(2, 9)), ("update", "crash", "carrier", "ahead")[n % 4], long))
     for s in stations:
         s.zero = time.time() - 11
         app.router.add_get(f"/{s.n}/voice", s.voice)

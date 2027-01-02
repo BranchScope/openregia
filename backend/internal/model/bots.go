@@ -41,8 +41,9 @@ type BotCall struct {
 	Title     string `json:"title"`
 	Video     bool   `json:"video"`
 	Quality   string `json:"quality"`
-	Frames    string `json:"frames"` // of the video, as in LiveVideo
-	Volume    int    `json:"volume"` // percent
+	Frames    string `json:"frames"`                           // of the video, as in LiveVideo
+	Sound     string `gorm:"not null;default:''" json:"sound"` // of a call of Telegram: best (the same as nothing), balanced, light
+	Volume    int    `json:"volume"`                           // percent
 	IsEnabled bool   `json:"is_enabled"`
 	Asked     bool   `json:"asked"` // from there, with a command: it waits for a yes
 

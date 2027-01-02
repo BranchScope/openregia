@@ -9,19 +9,30 @@ from pyrogram.types import BotCommand, Chat
 from pytgcalls import PyTgCalls
 from pytgcalls import exceptions as call_errors
 from pytgcalls import filters as call_filters
-from pytgcalls.types import ChatUpdate, GroupCallConfig
+from pytgcalls.types import ChatUpdate, Device, GroupCallConfig
 from pytgcalls.types.raw import AudioParameters, AudioStream, Stream, VideoParameters, VideoStream
 
 from common import Account, Problem
-from relay import Relay
+from relay import BEST, Relay
 
-SOUND = AudioParameters(48000, 2, 510_000)  # the most that Opus, the format of the calls, can do
+SOUND = AudioParameters(48000, 2, BEST * 1000)
 # The picture travels as it is, but the library sets how fast it may leave from the size it is told. Up to 1080p it allows about 2.5 Mbit/s:
 # the complete picture of every second is heavier than the others, so it left too slowly and those behind it waited, a small freeze every
 # second. Told the largest size, it allows what the video really needs.
 PICTURE = VideoParameters(3840, 2160, 60)
 GONE = ChatUpdate.Status.KICKED | ChatUpdate.Status.LEFT_GROUP | ChatUpdate.Status.CLOSED_VOICE_CHAT
 WRONG_APP = (errors.ApiIdInvalid, errors.ApiIdPublishedFlood)
+
+
+class Library(PyTgCalls):
+    """It joins a call again by itself when the connection breaks. The picture, which it reads, goes on from where it was, while the sound
+    did not wait: somebody has to know."""
+
+    back = staticmethod(lambda chat: None)
+
+    async def _rejoin_call(self, chat_id):
+        await super()._rejoin_call(chat_id)
+        self.back(chat_id)
 
 
 class TelegramAccount(Account):
@@ -133,7 +144,8 @@ class TelegramAccount(Account):
             raise Problem("the_account_signed_out") from None
         self.user = " ".join(x for x in (self.me.me.first_name, self.me.me.last_name) if x)
         self.need, self.session = "", ""
-        self.tg = PyTgCalls(self.me)
+        self.tg = Library(self.me)
+        self.tg.back = self._back
 
         @self.tg.on_update(call_filters.chat_update(GONE))
         async def gone(_, update):
@@ -286,10 +298,14 @@ class TelegramAccount(Account):
 
     # ---------------------------------------------------------------- calls
 
-    async def _listen(self, call):
+    def _back(self, chat):
+        for c in self.calls.values():
+            if str(chat) == c.settings["place"] and c.settings["video"]:
+                c.again()
+
+    async def _listen(self, s):
         """The sound of the station, and its picture if the call shows it, ready to be sent."""
-        s = call.settings
-        relay = Relay(self.api.http, s["url"], s["video_url"] if s["video"] else "")
+        relay = Relay(self.api.http, s["url"], s["video_url"] if s["video"] else "", s.get("sound"), bool(s.get("joined")))
         try:
             await relay.open()
         except TimeoutError:
@@ -298,14 +314,16 @@ class TelegramAccount(Account):
 
     async def _send(self, chat, relay):
         """Joins the call, or changes what we send if we are in there already."""
-        sound = AudioStream(MediaSource.SHELL, relay.sound_command, SOUND, Format.OGG)
+        sound = AudioStream(MediaSource.EXTERNAL, "", SOUND, Format.OGG)  # we hand over the packets
         picture = VideoStream(MediaSource.SHELL, relay.picture_command, PICTURE, Format.MATROSKA) if relay.picture else None
         await self.tg.play(chat, Stream(microphone=sound, camera=picture), GroupCallConfig(auto_start=True))
 
     async def play(self, call):
         chat = int(call.settings["place"])
-        call.gone = False
-        relay = await self._listen(call)
+        call.gone = call.behind = False
+        push = lambda packet: self.tg.send_frame(chat, Device.MICROPHONE, packet)
+        s = call.settings  # they can change at any moment: what is sent and what we believe to be sending come from the same ones
+        relay = await self._listen(s)
         try:
             for invited in (False, True):
                 try:
@@ -317,29 +335,34 @@ class TelegramAccount(Account):
                     if invited or not self.bot or not await self._invite(chat):
                         raise Problem("the_account_is_not_in_the_group") from None
                     await relay.close()  # it started at the first attempt
-                    relay = await self._listen(call)
+                    relay = await self._listen(s)
+            relay.start(push, call.ended.set)
             call.live()
-            stream = call.stream
             while True:
                 with contextlib.suppress(Exception):
                     await self.tg.change_volume_call(chat, max(1, min(200, call.settings["volume"])))
                 if not await call.changes():
                     break
-                if call.stream == stream:
-                    continue  # only the volume
+                old, s = s, call.settings
+                if call.sound(s) != call.sound(old):
+                    relay.tune(s.get("sound"), bool(s.get("joined")))
+                if call.stream(s) == call.stream(old) and not call.behind:
+                    continue
                 try:
-                    new = await self._listen(call)
+                    new = await self._listen(s)
                 except Problem:  # the new sound or picture is not there yet: it goes on as it is
                     await asyncio.sleep(5)
-                    call.changed.set()
+                    call.again()
                     continue
-                relay, old, stream = new, relay, call.stream
+                call.behind = False
+                relay, last = new, relay
                 try:
                     await self._send(chat, new)
                 finally:
-                    await old.close()
+                    await last.close()
                 if not call.gone:
                     call.ended.clear()  # that was the end of the old one
+                new.start(push, call.ended.set)
         finally:
             await relay.close()
         if call.gone:

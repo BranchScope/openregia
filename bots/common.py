@@ -124,29 +124,39 @@ class Account:
 
 
 class Call:
+    STREAM = ("url", "video", "video_url")  # what it takes another sound or picture for, without leaving
+    SOUND = ("sound", "joined")  # the quality of the sound
+
     def __init__(self, account: Account, settings: dict):
         self.account, self.settings = account, settings
         self.status, self.error, self.detail, self.since = "connecting", "", "", 0
+        self.behind = False  # the sound and the picture are to be sent from the beginning, with the same settings
         self.gone = False  # somebody closed it or sent us away: it is not up to us to insist
         self.ended, self.changed = asyncio.Event(), asyncio.Event()
         self.task = asyncio.create_task(self._run())
 
-    @property
-    def stream(self) -> tuple:
-        """What the call plays, whatever the volume."""
-        return tuple(self.settings.get(k) for k in ("url", "video", "video_url"))
+    def stream(self, s: dict) -> tuple:
+        """What the call plays, whatever the volume and the quality."""
+        return tuple(s.get(k) for k in self.STREAM)
+
+    def sound(self, s: dict) -> tuple:
+        return tuple(s.get(k) for k in self.SOUND)
 
     def outdated(self, new: dict) -> bool:
         """Changing the place means leaving. So does anything else before we are in there: it tries again at once."""
         return new["place"] != self.settings["place"] or self.status != "on_air" and self._differs(new)
 
     def _differs(self, new: dict) -> bool:
-        return any(new.get(k) != self.settings.get(k) for k in ("url", "video", "video_url", "volume"))
+        return any(new.get(k) != self.settings.get(k) for k in (*self.STREAM, *self.SOUND, "volume"))
 
     def update(self, new: dict) -> None:
         changed, self.settings = self._differs(new), new
         if changed:
             self.changed.set()
+
+    def again(self) -> None:
+        self.behind = True
+        self.changed.set()
 
     async def changes(self) -> bool:
         """Waits for new settings. False: the call ended."""

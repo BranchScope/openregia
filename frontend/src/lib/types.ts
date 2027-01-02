@@ -445,7 +445,7 @@ export interface Transmission {
     device: boolean
     watchers: number
     late: number
-    outputs: { name: string; page: boolean; calls: boolean; status: string; error: string; since: string; w: number; h: number; fps: number; codec: string; picture: number; sound: number; kbps: number; peak: number; times: number; by: string }[]
+    outputs: { name: string; page: boolean; calls: boolean; status: string; error: string; since: string; w: number; h: number; fps: number; codec: string; picture: number; sound: number; sounds?: number[] | null; kbps: number; peak: number; times: number; by: string }[]
   }
   server: { cpu: number; cores: number; memory: number; total: number; in: number; out: number }
 }
@@ -521,6 +521,7 @@ export interface BotCall {
   video: boolean
   quality: string
   frames?: string
+  sound: '' | 'best' | 'balanced' | 'light' // nothing is best
   volume: number
   is_enabled: boolean
   asked: boolean
