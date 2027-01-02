@@ -182,7 +182,11 @@ Who asks goes on working: the others get a message, and whoever has the same per
 
 It holds for the API and for Telegram too, and a program with an API key can never say the second yes: it takes a person who signed in. An account that the person who asks made or changed in the last 7 days doesn't count either.
 
-Nobody gets locked out: if there is no second person, one yes is enough, and the log says so. The exception is who took the permission away from the last person who could say yes: for 7 days from then they can't do these things alone, and the answer tells them why. It doesn't count if the other person left by themselves, or agreed with a second yes. To turn one of these off takes two yeses too, and the second one is of somebody who could say it to what you turn off; if the second person can't answer any more, or you can't wait those 7 days, whoever has the terminal of the server runs `./openregia.sh one-yes`. That also tells you the limits: it protects from a mistake and from a stolen account, not from who has the terminal. Tracks deleted over the file transfer or directly in the storage don't pass from here, and neither does what the [standby server](standby-server.md) does by itself. And who prepares a second account more than 7 days before can answer themselves: look at **Who comes in now, and until when** every now and then.
+Nobody gets locked out: if there is no second person, one yes is enough, and the log says so. To turn one of these off takes two yeses too, and the second one has to come from somebody who could say yes to the very thing you turn off.
+
+_From version 1.20.1._ Whoever takes the permission away from the only other person who could say yes can't go on alone at once: for 7 days these things are refused, and the answer says why. This doesn't apply if the other person left by themselves, or if a second yes agreed to it. A request that was already answered can't be opened again.
+
+If the second person can't answer any more, or you can't wait those 7 days, whoever has the terminal of the server runs `./openregia.sh one-yes`. That also tells you the limits: it protects from a mistake and from a stolen account, not from who has the terminal. Tracks deleted over the file transfer or directly in the storage don't pass from here, and neither does what the [standby server](standby-server.md) does by itself. And who prepares a second account more than 7 days before can answer themselves: look at **Who comes in now, and until when** every now and then.
 
 ## Updates
 
@@ -215,7 +219,7 @@ Good to know:
 - The update **to** 1.11.0 is the last one that stops the sound: the carrier and nginx have to change too.
 - The update **to** 1.15.0 is the last one that disturbs: it replaces the carrier, so this once listeners, live videos and calls stop for a few seconds and then connect again. The pages do not answer for about ten seconds. Do it when nobody is live.
 - It can happen again only if the carrier itself has to change, which is rare. From 1.15.0 on, the command and the button tell you before they start. If somebody is live, the command also asks whether to go on.
-- If a DJ is live at that moment, listeners hear the [waiting music](#the-waiting-music) until the DJ's program connects again, by itself, when the new version is there. Better to update when nobody is live.
+- If a DJ is live at that moment, listeners hear the [waiting music](#the-waiting-music) until the DJ's program connects again, by itself, when the new version is there. From version 1.20.1 a show that begins in those moments [waits instead of being refused](going-live.md#if-the-server-restarts-while-you-go-live). Better to update when nobody is live.
 - Listeners stay connected on all the addresses of port 8000, on HTTPS and on the public page. Those on the Shoutcast port and on relays of other stations connect again, as before.
 - If the program crashes, nothing could be prepared. Listeners are disconnected for a moment, and their player connects again by itself. From version 1.15.0 it finds somebody at once: the [waiting music](#the-waiting-music) plays until the station is back, on the same connection. The automatic quality (HLS) is not covered: it stops for those seconds.
 - What was prepared stays in the memory of the carrier, and goes a few seconds after everybody is back. All the stations together have 160 MB, or a third of the memory that is free if that is less: if it does not fit, fewer minutes are prepared, but never less than one. With the waiting music and the lives the carrier stays under 400 MB; most of the time it takes a few tens.
@@ -285,7 +289,7 @@ _From version 1.17.0._ The smallest and cheapest servers have 1 GB of memory. Op
 
 What changes:
 
-- **The heavy jobs are done one at a time**: new tracks are measured one after the other, and the words of a recording, the cleaning of its sound, the search for duplicates and the trial of the backups wait for their turn.
+- **The heavy jobs are done one at a time**: new tracks are [measured](control-panel.md#music) one after the other, and the words of a recording, the cleaning of its sound, the search for duplicates and the trial of the backups wait for their turn.
 - **The database keeps to about 30 MB**, and OpenRegia gives memory back sooner.
 - **The features that weigh say what they take before you turn them on**: the live video, the automatic quality, the words and the natural voices. The whole list is in **System > Server status > What each feature costs**.
 

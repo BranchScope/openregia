@@ -29,6 +29,8 @@ Dal telefono vai in diretta come dal computer: dallo **Studio** se gestisci la s
 | Può cadere: 4 secondi di riserva | La scelta abituale sui telefoni |
 | Cade spesso: 10 secondi di riserva | In treno, in mezzo alla folla |
 
+Dalla versione 1.20.1 le tue prime parole escono circa 3 secondi prima. Nella nostra prova, con 3 secondi di riserva, si sono sentite dopo 4,6 secondi invece di 7,8.
+
 Se la linea cade per meno della riserva, nessuno se ne accorge. Se cade più a lungo, la gente sente la musica della stazione e poi di nuovo te. Continua a parlare: il telefono tiene quello che dici e lo manda quando la linea torna, così **nella registrazione non manca niente**. Se chiudi la pagina troppo presto, la volta dopo ti dice che un pezzo di puntata è ancora su quel telefono, e **Manda quel che manca** lo spedisce.
 
 La pagina deve restare davanti: i telefoni fermano il microfono di una pagina che lasci.
@@ -62,6 +64,15 @@ sudo ufw allow 8000/udp
 ```
 
 Se il server è dietro un router, inoltra anche la porta 8000 UDP. Se ha un indirizzo interno e non riesce a riconoscere da solo quello pubblico, scrivilo nel file `.env` come `PUBLIC_IP=`, poi lancia `./openregia.sh restart`.
+
+## Se il server si riavvia mentre vai in diretta
+
+_Dalla versione 1.20.1._ Una diretta che comincia mentre OpenRegia si sta avviando, per esempio durante un [aggiornamento](upkeep.md#chi-ascolta-non-se-ne-accorge), non viene rifiutata e non sparisce.
+
+- **Dal browser**, lascia aperta la pagina e continua a parlare: si ricollega da sola e manda quello che hai detto nel frattempo. Se la diretta viene interrotta prima che qualcuno l'abbia sentita, la trovi lo stesso nell'elenco, con la sua registrazione se la stazione registra le dirette.
+- **Da un altro programma**, come BUTT, Mixxx oppure OBS, anche con RTMP, SRT e WHIP, chi si collega mentre la stazione si avvia la aspetta, fino a 40 secondi, e poi va in onda. Una diretta già in onda perde il collegamento quando il server si ferma: accendi la riconnessione automatica nel tuo programma, così torna da sola.
+
+Resta meglio aggiornare quando nessuno è in diretta: finché non torni, la gente sente la [musica d'attesa](upkeep.md#la-musica-dattesa).
 
 ## Il tasto che ti salva
 

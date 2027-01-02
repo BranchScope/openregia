@@ -940,8 +940,8 @@
     "name_is_on_air_now": "{name}さんに切り替わりました。あなたの生放送は終わりです。",
     "nobody_is_ready_to_take_over": "引き継ぐ準備のできた人がいません",
     "name_is_ready_already": "すでに{name}さんが引き継ぐ準備をしています。一度に1人だけです",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "返事ができるのは、放送中の{name}さんだけです。ご本人の場合は、いったん終了し、生放送に使っているユーザー名で入り直してください。",
+    "only_name_from_the_studio_can_answer": "返事ができるのは、スタジオから放送中の{name}さんだけです。ご本人の場合は、この端末で管理画面にログインしてから、いったん終了し、ユーザー名を空欄にして入り直してください。"
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "ログインをキャンセルしました",
@@ -3658,7 +3658,7 @@
     "what_the_server_wants_it": "{what}（サーバーの設定で全ステーションに必要）",
     "from_how_many_tracks": "何曲から",
     "also_a_few_at_a_time_within_an_hour": "1時間以内に少しずつ削除した分も数えます。",
-    "to_ask_for_less_takes_two_yeses_too": "これらをオフにするときも、2人の承認が必要です。2人目がいなくなった場合は、1人の承認で足ります。",
+    "to_ask_for_less_takes_two_yeses_too": "これらをオフにするときも、2人の承認が必要です。2人目がいなくなった場合は、1人の承認で足ります。ただし、あなたがその人の権限を外してから7日間は除きます。",
     "there_is_no_second_person_yet": "ほかに承認できる人がいません。まず、もう1人にアカウントを用意してください。",
     "who_comes_in": "誰が",
     "who_asked_for_a_second_yes": "<b>{who}</b>が2人目の承認を依頼しました：{what}",
@@ -4873,8 +4873,8 @@
     "a_new_password_for_name": "{name}さんの新しいパスワード",
     "name_without_two_step_verification": "{name}さんの2段階認証をオフ",
     "people_two_yeses": "2人の承認での依頼と回答",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "過去7日間に、2人目として承認できる人の権限をあなたが外したため、まだ1人では実行できません。この制限は、外してから7日後に自動で終わります。それより前に解除するには、サーバーで ./openregia.sh one-yes を実行すると、2人の承認がオフになります",
+    "nobody_can_say_yes_to_all_of_these": "これらすべてをまとめて承認できる人がほかにいません。1つずつオフにしてください"
   },
   "api_reference": {
     "change_the_settings": "設定を変更する",
@@ -10733,6 +10733,13 @@
     "less_movement": "動きを減らす",
     "less_movement_help": "スライド、点滅、回転はしません。",
     "as_it_was_before": "元に戻す",
-    "this_browser_remembers_it": "このブラウザに保存されます。管理画面にログインすると、アカウントにも保存されます。"
+    "this_browser_remembers_it": "このブラウザに保存されます。管理画面にログインすると、アカウントにも保存されます。",
+    "best_for_a_call": "最高",
+    "balanced_for_a_call": "バランス",
+    "light_for_a_call": "軽量",
+    "the_most_a_call_can_carry": "通話で送れる最大の音質です。映像の画質は問いません。",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "データ量は半分です。当方の測定では、失われる分は耳で気づけるレベルを下回っています。",
+    "left_and_right_together_for_weak_connections": "弱い回線向けです。左右が1つにまとまり、音の密な音楽は少し劣化します。",
+    "telegram_decides_how_its_app_plays_it": "聞こえ方は、聴く人のTelegramアプリにも左右されます。ラジオをいちばん良い音で聴けるのは、やはりラジオ自身のページです。"
   }
 }

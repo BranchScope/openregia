@@ -31,7 +31,7 @@ Gli amministratori trovano un pulsante con un'onda sonora in alto, in ogni pagin
 - **Il brano in onda**: formato, bitrate, frequenza, volume percepito e picco più alto del file, e di quanto viene cambiato il suo volume.
 - **La stazione**: livelli e volume del suono mentre esce, e se qualcosa lo cambia lungo la strada.
 - **Ogni indirizzo**: il bitrate davvero misurato, gli ascoltatori, la banda che usano.
-- **Ogni video**: dimensioni, bitrate previsto e misurato, il secondo più pesante, i ricollegamenti, le immagini saltate.
+- **Ogni video**: dimensioni, bitrate previsto e misurato, il secondo più pesante, i ricollegamenti, le immagini saltate. Dalla versione 1.20.1, per le chiamate di Telegram, anche il suono che entra davvero in ognuna.
 - **Il server**: processore, memoria e rete.
 
 Sul computer può restare in una finestra a parte mentre fai altro.
@@ -40,7 +40,7 @@ Sul computer può restare in una finestra a parte mentre fai altro.
 
 Un DJ con un programma come BUTT o Mixxx manda un flusso già compresso: anche lì scegli 320 kbit/s. Lo studio nel browser manda Opus a 256 kbit/s.
 
-La diretta video, Telegram e Discord prendono il suono della stazione prima che un indirizzo lo comprima. La diretta video e Telegram lo comprimono una volta sola, Discord un'altra volta, alla qualità di ogni canale.
+La diretta video, Telegram e Discord prendono il suono della stazione prima che un indirizzo lo comprima. La diretta video e Telegram lo comprimono una volta sola (una chiamata con un [suono più leggero](calls.md#il-suono-di-una-chiamata-telegram) una volta in più), Discord un'altra volta, alla qualità di ogni canale.
 
 ## Il suono della stazione, regolato a orecchio
 

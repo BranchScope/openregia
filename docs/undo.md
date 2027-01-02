@@ -16,6 +16,7 @@ Administrators also have it for the whole server, in **System > Activity log**.
 
 - If somebody changed the same thing afterwards, OpenRegia says what and asks before going on.
 - Inside a page of settings only what that change touched goes back. What others changed later stays.
+- _From version 1.20.1._ Putting a change back gives nobody a permission that you could not give by hand today. In that case **Put back** is not there.
 - Changes can be put back for 30 days. Beyond that they stay in the list, as a memory.
 
 ## What is deleted waits in a bin

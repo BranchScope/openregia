@@ -966,8 +966,8 @@
     "name_is_on_air_now": "L'antenne est maintenant à {name}. Votre direct est terminé.",
     "nobody_is_ready_to_take_over": "Personne n'est prêt à prendre le relais",
     "name_is_ready_already": "{name} attend déjà pour prendre le relais : une personne à la fois",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "Seule la personne à l'antenne, {name}, peut répondre. Si c'est vous, quittez cette page et entrez de nouveau avec le nom d'utilisateur de votre direct.",
+    "only_name_from_the_studio_can_answer": "Seule la personne à l'antenne depuis le Studio, {name}, peut répondre. Si c'est vous, connectez-vous au panneau de gestion sur cet appareil, puis quittez cette page et entrez de nouveau en laissant le nom d'utilisateur vide."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Connexion annulée",
@@ -3765,7 +3765,7 @@
     "what_the_server_wants_it": "{what} (le serveur le veut pour toutes les stations)",
     "from_how_many_tracks": "À partir de combien de titres",
     "also_a_few_at_a_time_within_an_hour": "Ça compte aussi si c'est peu à la fois, en une heure.",
-    "to_ask_for_less_takes_two_yeses_too": "Pour désactiver une de ces choses, il faut aussi un double oui. S'il n'y a plus de deuxième personne, un seul oui suffit.",
+    "to_ask_for_less_takes_two_yeses_too": "Pour désactiver une de ces choses, il faut aussi un double oui. S'il n'y a plus de deuxième personne, un seul oui suffit, mais pas dans les 7 jours après que vous lui avez retiré la permission.",
     "there_is_no_second_person_yet": "Personne d'autre ne pourrait dire oui : donnez d'abord un compte à une deuxième personne.",
     "who_comes_in": "Qui",
     "who_asked_for_a_second_yes": "<b>{who}</b> a demandé un deuxième oui : {what}",
@@ -4987,8 +4987,8 @@
     "a_new_password_for_name": "Un nouveau mot de passe pour {name}",
     "name_without_two_step_verification": "{name} sans vérification en deux étapes",
     "people_two_yeses": "Ce qu'ils ont demandé ou répondu dans le double oui",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "Ces 7 derniers jours, vous avez retiré la permission à la personne qui pouvait donner le deuxième oui : vous ne pouvez donc pas encore faire cela sans quelqu'un d'autre. Cela prend fin tout seul 7 jours après ce retrait. Avant, sur le serveur, ./openregia.sh one-yes désactive le double oui",
+    "nobody_can_say_yes_to_all_of_these": "Personne d'autre ne peut dire oui à toutes ces choses ensemble : désactivez-les une par une"
   },
   "api_reference": {
     "change_the_settings": "Modifier les réglages",
@@ -10939,6 +10939,13 @@
     "less_movement": "Moins de mouvement",
     "less_movement_help": "Rien ne glisse, ne clignote ni ne tourne.",
     "as_it_was_before": "Comme avant",
-    "this_browser_remembers_it": "Ce navigateur s'en souvient, et votre compte aussi si vous vous connectez au panneau de gestion."
+    "this_browser_remembers_it": "Ce navigateur s'en souvient, et votre compte aussi si vous vous connectez au panneau de gestion.",
+    "best_for_a_call": "Le meilleur",
+    "balanced_for_a_call": "Équilibré",
+    "light_for_a_call": "Léger",
+    "the_most_a_call_can_carry": "Le maximum qu'un appel peut transporter, avec n'importe quelle qualité de vidéo.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "La moitié des données. Dans nos mesures, ce qui manque reste en dessous de ce qu'une oreille peut remarquer.",
+    "left_and_right_together_for_weak_connections": "Pour les connexions faibles : la gauche et la droite ne font plus qu'un, et la musique dense perd un peu.",
+    "telegram_decides_how_its_app_plays_it": "Le rendu dépend aussi de l'application Telegram de la personne qui écoute : le meilleur moyen d'écouter la radio reste sa propre page."
   }
 }

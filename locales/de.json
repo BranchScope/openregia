@@ -966,8 +966,8 @@
     "name_is_on_air_now": "Jetzt ist {name} auf Sendung. Deine Sendung ist zu Ende.",
     "nobody_is_ready_to_take_over": "Niemand ist bereit zu übernehmen",
     "name_is_ready_already": "{name} steht schon zur Übernahme bereit: immer nur eine Person",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "Nur {name} ist auf Sendung und kann antworten. Wenn du das bist, geh hinaus und tritt mit dem Benutzernamen wieder ein, mit dem du live bist.",
+    "only_name_from_the_studio_can_answer": "Nur {name} ist aus dem Studio auf Sendung und kann antworten. Wenn du das bist, melde dich auf diesem Gerät in der Verwaltung an, geh dann hier hinaus und tritt mit leerem Benutzernamen wieder ein."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Anmeldung abgebrochen",
@@ -3765,7 +3765,7 @@
     "what_the_server_wants_it": "{what} (der Server verlangt es für jeden Sender)",
     "from_how_many_tracks": "Ab wie vielen Titeln",
     "also_a_few_at_a_time_within_an_hour": "Es zählt auch, wenn es immer nur wenige sind, innerhalb einer Stunde.",
-    "to_ask_for_less_takes_two_yeses_too": "Auch um eines davon auszuschalten, braucht es ein doppeltes Ja. Gibt es keine zweite Person mehr, reicht ein Ja.",
+    "to_ask_for_less_takes_two_yeses_too": "Auch um eines davon auszuschalten, braucht es ein doppeltes Ja. Gibt es keine zweite Person mehr, reicht ein Ja, aber nicht in den 7 Tagen, nachdem du ihr die Berechtigung entzogen hast.",
     "there_is_no_second_person_yet": "Es gibt sonst niemanden, der Ja sagen könnte: Gib zuerst einer zweiten Person ein Konto.",
     "who_comes_in": "Wer",
     "who_asked_for_a_second_yes": "<b>{who}</b> hat um ein zweites Ja gebeten: {what}",
@@ -4987,8 +4987,8 @@
     "a_new_password_for_name": "Ein neues Passwort für {name}",
     "name_without_two_step_verification": "{name} ohne Bestätigung in zwei Schritten",
     "people_two_yeses": "Was sie beim doppelten Ja gefragt oder geantwortet haben",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "In den letzten 7 Tagen hast du der Person, die das zweite Ja geben konnte, die Berechtigung entzogen, deshalb kannst du das noch nicht allein tun. Das endet von selbst 7 Tage danach. Vorher schaltet ./openregia.sh one-yes auf dem Server das doppelte Ja aus",
+    "nobody_can_say_yes_to_all_of_these": "Niemand sonst kann zu all dem zusammen Ja sagen: Schalte sie einzeln aus"
   },
   "api_reference": {
     "change_the_settings": "Einstellungen ändern",
@@ -10939,6 +10939,13 @@
     "less_movement": "Weniger Bewegung",
     "less_movement_help": "Nichts gleitet, blinkt oder dreht sich.",
     "as_it_was_before": "So wie vorher",
-    "this_browser_remembers_it": "Dieser Browser merkt es sich, und dein Konto auch, wenn du dich in der Verwaltung anmeldest."
+    "this_browser_remembers_it": "Dieser Browser merkt es sich, und dein Konto auch, wenn du dich in der Verwaltung anmeldest.",
+    "best_for_a_call": "Am besten",
+    "balanced_for_a_call": "Ausgewogen",
+    "light_for_a_call": "Leicht",
+    "the_most_a_call_can_carry": "Das Höchste, was ein Anruf übertragen kann, mit jeder Videoqualität.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "Die Hälfte der Daten. In unseren Messungen bleibt das, was fehlt, unter dem, was ein Ohr bemerken kann.",
+    "left_and_right_together_for_weak_connections": "Für schwache Verbindungen: Links und rechts werden eins, und dichte Musik verliert ein wenig.",
+    "telegram_decides_how_its_app_plays_it": "Wie es klingt, hängt auch von der Telegram-App der Hörer ab: Am besten hört man das Radio immer noch auf seiner eigenen Seite."
   }
 }

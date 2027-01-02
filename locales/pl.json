@@ -992,8 +992,8 @@
     "name_is_on_air_now": "Teraz antenę ma {name}. Twoja audycja się skończyła.",
     "nobody_is_ready_to_take_over": "Nikt nie czeka, by przejąć antenę",
     "name_is_ready_already": "{name} już czeka, by przejąć antenę: po jednej osobie naraz",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "Odpowiedzieć może tylko {name}, czyli osoba na antenie. Jeśli to ty, wyjdź i wejdź ponownie z nazwą użytkownika, z którą nadajesz na żywo.",
+    "only_name_from_the_studio_can_answer": "Odpowiedzieć może tylko {name}, czyli osoba na antenie ze Studia. Jeśli to ty, zaloguj się do panelu na tym urządzeniu, a potem wyjdź stąd i wejdź ponownie, zostawiając pustą nazwę użytkownika."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Logowanie anulowane",
@@ -3872,7 +3872,7 @@
     "what_the_server_wants_it": "{what} (serwer wymaga tego w każdej stacji)",
     "from_how_many_tracks": "Od ilu utworów",
     "also_a_few_at_a_time_within_an_hour": "Liczy się też usuwanie po kilka, w ciągu godziny.",
-    "to_ask_for_less_takes_two_yeses_too": "Wyłączenie jednej z tych rzeczy też wymaga dwóch zgód. Jeśli nie ma już drugiej osoby, wystarczy jedna.",
+    "to_ask_for_less_takes_two_yeses_too": "Wyłączenie jednej z tych rzeczy też wymaga dwóch zgód. Jeśli nie ma już drugiej osoby, wystarczy jedna, ale nie przez 7 dni od odebrania jej uprawnienia przez ciebie.",
     "there_is_no_second_person_yet": "Nie ma nikogo innego, kto mógłby się zgodzić: najpierw utwórz konto drugiej osobie.",
     "who_comes_in": "Kto",
     "who_asked_for_a_second_yes": "<b>{who}</b> – prośba o drugą zgodę: {what}",
@@ -5101,8 +5101,8 @@
     "a_new_password_for_name": "Nowe hasło dla {name}",
     "name_without_two_step_verification": "{name} bez weryfikacji dwuetapowej",
     "people_two_yeses": "O co prosili lub co odpowiedzieli przy dwóch zgodach",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "W ciągu ostatnich 7 dni osoba, która mogła dać drugą zgodę, straciła uprawnienie z twojej decyzji, więc nie możesz jeszcze zrobić tego bez kogoś innego. To minie samo po 7 dniach od tamtej chwili. Wcześniej, na serwerze, ./openregia.sh one-yes wyłącza dwie zgody",
+    "nobody_can_say_yes_to_all_of_these": "Nikt inny nie może zgodzić się na to wszystko naraz: wyłączaj po jednej rzeczy"
   },
   "api_reference": {
     "change_the_settings": "Zmień ustawienia",
@@ -11145,6 +11145,13 @@
     "less_movement": "Mniej ruchu",
     "less_movement_help": "Nic się nie przesuwa, nie miga i nie obraca.",
     "as_it_was_before": "Tak jak było",
-    "this_browser_remembers_it": "Pamięta to ta przeglądarka, a także twoje konto, jeśli logujesz się do panelu."
+    "this_browser_remembers_it": "Pamięta to ta przeglądarka, a także twoje konto, jeśli logujesz się do panelu.",
+    "best_for_a_call": "Najlepsze",
+    "balanced_for_a_call": "Zrównoważone",
+    "light_for_a_call": "Lekkie",
+    "the_most_a_call_can_carry": "Najwięcej, ile może przenieść rozmowa, przy każdej jakości wideo.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "Połowa danych. W naszych pomiarach to, czego brakuje, jest poniżej tego, co ucho może zauważyć.",
+    "left_and_right_together_for_weak_connections": "Do słabych połączeń: lewy i prawy kanał łączą się w jeden, a gęsta muzyka trochę traci.",
+    "telegram_decides_how_its_app_plays_it": "Brzmienie zależy też od aplikacji Telegram osoby, która słucha: radia nadal najlepiej słuchać na jego własnej stronie."
   }
 }

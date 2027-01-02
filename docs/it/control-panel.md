@@ -62,6 +62,8 @@ Se qualcosa richiede attenzione, dice cosa fare. Per guardare più a fondo premi
 - **La matita** cambia titolo, artista, copertina, testo e dove il brano comincia e finisce.
 - **Selezionane più di uno** per spostarli, metterli in una playlist o modificarli insieme.
 
+**Quando carichi molti brani di fila**, sono subito tutti nella libreria. Quello che richiede più tempo è misurarli: il volume, e il silenzio all'inizio e alla fine. Dalla versione 1.20.1 si fa un brano alla volta, e ci si ferma mentre viene creata una voce, così gli annunci non arrivano in ritardo e non saltano. Con molti brani ci vuole il doppio o il triplo di prima su un server con 8 processori, e ancora di più su uno sempre occupato.
+
 Per cercare musica che non hai ancora, vedi [Trovare musica nuova](find-music.md).
 
 ### Mettere in ordine la libreria

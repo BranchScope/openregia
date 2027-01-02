@@ -29,6 +29,8 @@ Go live from the phone as from the computer: the **Studio** for those who manage
 | It may drop: 4 seconds of reserve | The usual choice on phones |
 | It drops often: 10 seconds of reserve | On a train, in the middle of a crowd |
 
+From version 1.20.1 your first words go out about 3 seconds sooner. In our test, with 3 seconds of reserve, they were heard after 4.6 seconds instead of 7.8.
+
 If the line drops for less than the reserve, nobody hears it. If it drops for longer, people hear the music of the station, then you again. Go on talking: the phone keeps what you say and sends it when the line is back, so **nothing is missing from the recording**. If you close the page too early, the next time it says that part of a show is still on that phone, and **Send what is missing** sends it.
 
 The page has to stay in front: phones stop the microphone of a page that you leave.
@@ -62,6 +64,15 @@ sudo ufw allow 8000/udp
 ```
 
 If the server is behind a router, forward port 8000 UDP as well. If it has an internal address that it cannot recognize by itself, write the public one in the `.env` file as `PUBLIC_IP=`, then run `./openregia.sh restart`.
+
+## If the server restarts while you go live
+
+_From version 1.20.1._ A show that begins while OpenRegia is starting, for example during an [update](upkeep.md#who-is-listening-does-not-notice), is not refused and does not disappear.
+
+- **From the browser**, leave the page open and go on talking: it connects again by itself and sends what you said in the meantime. If the show is cut before anybody heard it, you still find it in the list, with its recording if the station records the live shows.
+- **From another program**, such as BUTT, Mixxx or OBS, over RTMP, SRT and WHIP too, whoever connects while the station is starting waits for it, up to 40 seconds, and then goes on air. A show that was already on air loses its connection when the server leaves: turn on the automatic reconnection in your program, so that it comes back by itself.
+
+It is still better to update when nobody is live: until you are back, people hear the [waiting music](upkeep.md#the-waiting-music).
 
 ## The key that saves you
 

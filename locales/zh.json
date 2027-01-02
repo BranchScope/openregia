@@ -940,8 +940,8 @@
     "name_is_on_air_now": "现在由 {name} 直播。你的直播已结束。",
     "nobody_is_ready_to_take_over": "还没有人准备好接替",
     "name_is_ready_already": "{name} 已在准备接替：一次只能一位",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "只有正在播出的 {name} 可以回复。如果就是你，请先离开，再用你直播时的用户名进入。",
+    "only_name_from_the_studio_can_answer": "只有正在从直播间播出的 {name} 可以回复。如果就是你，请先在此设备上登录控制面板，然后离开此页面，再将用户名留空进入。"
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "已取消登录",
@@ -3658,7 +3658,7 @@
     "what_the_server_wants_it": "{what}（服务器对所有电台都有此要求）",
     "from_how_many_tracks": "从多少首曲目起",
     "also_a_few_at_a_time_within_an_hour": "一小时内分几次少量删除也会计入。",
-    "to_ask_for_less_takes_two_yeses_too": "关闭其中一项也需要两人同意。如果已没有第二个人，一人同意即可。",
+    "to_ask_for_less_takes_two_yeses_too": "关闭其中一项也需要两人同意。如果已没有第二个人，一人同意即可，但在你取消对方权限后的 7 天内不行。",
     "there_is_no_second_person_yet": "没有其他人可以同意：请先给第二个人开一个账号。",
     "who_comes_in": "谁",
     "who_asked_for_a_second_yes": "<b>{who}</b> 请求第二个人同意：{what}",
@@ -4873,8 +4873,8 @@
     "a_new_password_for_name": "{name} 的新密码",
     "name_without_two_step_verification": "{name} 不使用两步验证",
     "people_two_yeses": "两人同意中的请求和答复",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "最近 7 天内，你取消了能够给出第二个同意的人的权限，因此暂时不能独自执行此操作。取消权限满 7 天后，此限制会自动结束。在此之前，可在服务器上运行 ./openregia.sh one-yes 关闭两人同意",
+    "nobody_can_say_yes_to_all_of_these": "没有其他人能同时同意所有这些：请逐项关闭"
   },
   "api_reference": {
     "change_the_settings": "更改设置",
@@ -10733,6 +10733,13 @@
     "less_movement": "减少动态效果",
     "less_movement_help": "没有滑动、闪烁或旋转。",
     "as_it_was_before": "恢复原样",
-    "this_browser_remembers_it": "此浏览器会记住；如果你登录控制面板，你的账号也会记住。"
+    "this_browser_remembers_it": "此浏览器会记住；如果你登录控制面板，你的账号也会记住。",
+    "best_for_a_call": "最佳",
+    "balanced_for_a_call": "均衡",
+    "light_for_a_call": "轻量",
+    "the_most_a_call_can_carry": "通话所能传输的最高音质，可搭配任何视频画质。",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "数据量减半。根据我们的测量，损失的部分低于耳朵能察觉的程度。",
+    "left_and_right_together_for_weak_connections": "适合弱网络：左右声道合为一个，密集的音乐会略有损失。",
+    "telegram_decides_how_its_app_plays_it": "实际听感还取决于听众的 Telegram 应用：收听电台的最佳方式仍然是它自己的页面。"
   }
 }

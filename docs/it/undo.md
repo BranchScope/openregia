@@ -16,6 +16,7 @@ Chi amministra ce l'ha anche per tutto il server, in **Sistema > Registro attivi
 
 - Se dopo qualcuno ha cambiato la stessa cosa, OpenRegia dice che cosa e chiede prima di andare avanti.
 - In una pagina di impostazioni torna indietro solo quello che quella modifica aveva toccato. Ciò che altri hanno cambiato dopo resta.
+- _Dalla versione 1.20.1._ Riportare indietro una modifica non dà a nessuno un permesso che oggi non potresti dare a mano. In quel caso **Rimetti com'era** non c'è.
 - Le modifiche si possono riportare indietro per 30 giorni. Dopo restano nell'elenco, per memoria.
 
 ## Quello che cancelli aspetta in un cestino

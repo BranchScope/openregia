@@ -182,7 +182,11 @@ Chi chiede continua a lavorare: gli altri ricevono un messaggio, e chi ha lo ste
 
 Vale anche per l'API e per Telegram, e un programma con una chiave API non può mai dare il secondo sì: serve una persona che ha fatto l'accesso. Non conta nemmeno un account che chi chiede ha creato o cambiato negli ultimi 7 giorni.
 
-Nessuno resta chiuso fuori: se non c'è una seconda persona basta un sì, e il registro lo dice. Fa eccezione chi ha tolto il permesso all'ultima persona che poteva dire di sì: per 7 giorni da quel momento non può fare queste cose da solo, e la risposta gli dice perché. Non conta se l'altra persona se n'è andata da sé, o se era d'accordo con un secondo sì. Anche per spegnere una di queste servono due sì, e il secondo è di chi potrebbe darlo per quello che spegni; se la seconda persona non può più rispondere, o non puoi aspettare quei 7 giorni, chi ha il terminale del server esegue `./openregia.sh one-yes`. Questo dice anche i limiti: protegge da un errore e da un account rubato, non da chi ha il terminale. I brani eliminati con il trasferimento dei file o direttamente nell'archivio non passano da qui, e nemmeno quello che il [server di riserva](standby-server.md) fa da solo. E chi prepara un secondo account più di 7 giorni prima può rispondersi da solo: ogni tanto guarda **Chi entra adesso, e fino a quando**.
+Nessuno resta chiuso fuori: se non c'è una seconda persona basta un sì, e il registro lo dice. Anche per spegnere una di queste servono due sì, e il secondo deve darlo qualcuno che potrebbe dire di sì proprio a quello che spegni.
+
+_Dalla versione 1.20.1._ Chi toglie il permesso all'unica altra persona che poteva dire di sì non può andare avanti subito da solo: per 7 giorni queste cose vengono rifiutate, e la risposta dice perché. Non vale se l'altra persona se n'è andata da sé, o se un secondo sì era d'accordo. Una richiesta che ha già avuto risposta non si può riaprire.
+
+Se la seconda persona non può più rispondere, o non puoi aspettare quei 7 giorni, chi ha il terminale del server esegue `./openregia.sh one-yes`. Questo dice anche i limiti: protegge da un errore e da un account rubato, non da chi ha il terminale. I brani eliminati con il trasferimento dei file o direttamente nell'archivio non passano da qui, e nemmeno quello che il [server di riserva](standby-server.md) fa da solo. E chi prepara un secondo account più di 7 giorni prima può rispondersi da solo: ogni tanto guarda **Chi entra adesso, e fino a quando**.
 
 ## Aggiornamenti
 
@@ -215,7 +219,7 @@ Buono a sapersi:
 - L'aggiornamento **alla** 1.11.0 è l'ultimo che ferma il suono: devono cambiare anche il carrier e nginx.
 - L'aggiornamento **alla** 1.15.0 è l'ultimo che disturba: sostituisce il carrier, quindi per questa volta ascoltatori, dirette video e chiamate si fermano per qualche secondo e poi si ricollegano. Le pagine non rispondono per una decina di secondi. Fallo quando nessuno è in diretta.
 - Può ricapitare solo se deve cambiare proprio il carrier, e succede di rado. Dalla 1.15.0 in poi il comando e il pulsante te lo dicono prima di cominciare. Se qualcuno è in diretta, il comando ti chiede anche se andare avanti.
-- Se in quel momento un DJ è in diretta, chi ascolta sente la [musica d'attesa](#la-musica-dattesa) finché il programma del DJ non si ricollega, da solo, appena c'è la versione nuova. Meglio aggiornare quando nessuno è in diretta.
+- Se in quel momento un DJ è in diretta, chi ascolta sente la [musica d'attesa](#la-musica-dattesa) finché il programma del DJ non si ricollega, da solo, appena c'è la versione nuova. Dalla versione 1.20.1 una diretta che comincia in quei momenti [aspetta invece di essere rifiutata](going-live.md#se-il-server-si-riavvia-mentre-vai-in-diretta). Meglio aggiornare quando nessuno è in diretta.
 - Restano collegati gli ascoltatori di tutti gli indirizzi della porta 8000, dell'HTTPS e della pagina pubblica. Quelli della porta Shoutcast e dei ripetitori di altre stazioni si ricollegano, come prima.
 - Se il programma si blocca di colpo, non ha potuto preparare niente. Chi ascolta si scollega per un attimo, e il suo lettore si ricollega da solo. Dalla versione 1.15.0 trova subito qualcuno: la [musica d'attesa](#la-musica-dattesa) suona finché la stazione non torna, sullo stesso collegamento. La qualità automatica (HLS) resta fuori: in quei secondi si ferma.
 - Quello che è stato preparato resta nella memoria del carrier, e se ne va pochi secondi dopo che tutti sono tornati. Tutte le stazioni insieme hanno 160 MB, o un terzo della memoria libera se è meno: se non ci sta, i minuti preparati sono di meno, ma mai meno di uno. Con la musica d'attesa e le dirette il carrier resta sotto i 400 MB; per quasi tutto il tempo ne usa qualche decina.
@@ -285,7 +289,7 @@ _Dalla versione 1.17.0._ I server più piccoli ed economici hanno 1 GB di memori
 
 Cosa cambia:
 
-- **I lavori pesanti si fanno uno alla volta**: i brani nuovi vengono misurati uno dopo l'altro, e le parole di una registrazione, la pulizia del suo suono, la ricerca dei doppioni e la prova dei backup aspettano il loro turno.
+- **I lavori pesanti si fanno uno alla volta**: i brani nuovi vengono [misurati](control-panel.md#musica) uno dopo l'altro, e le parole di una registrazione, la pulizia del suo suono, la ricerca dei doppioni e la prova dei backup aspettano il loro turno.
 - **Il database sta in circa 30 MB**, e OpenRegia restituisce prima la memoria.
 - **Le funzioni che pesano dicono quanto consumano prima che tu le accenda**: la diretta video, la qualità automatica, le parole e le voci naturali. L'elenco completo è in **Sistema > Stato del server > Quanto costa ogni funzione**.
 

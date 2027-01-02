@@ -966,8 +966,8 @@
     "name_is_on_air_now": "{name} is nu in de lucht. Jouw uitzending is voorbij.",
     "nobody_is_ready_to_take_over": "Niemand staat klaar om over te nemen",
     "name_is_ready_already": "{name} staat al klaar om over te nemen: één tegelijk",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "Alleen {name} is in de lucht en kan antwoorden. Ben jij dat, ga dan weg en kom weer binnen met de gebruikersnaam waarmee je live bent.",
+    "only_name_from_the_studio_can_answer": "Alleen {name} is in de lucht vanuit de Studio en kan antwoorden. Ben jij dat, log dan op dit apparaat in het beheer in, ga hier weg en kom weer binnen met een lege gebruikersnaam."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Inloggen geannuleerd",
@@ -3765,7 +3765,7 @@
     "what_the_server_wants_it": "{what} (de server wil het voor elke zender)",
     "from_how_many_tracks": "Vanaf hoeveel nummers",
     "also_a_few_at_a_time_within_an_hour": "Het telt ook als het er telkens een paar zijn, binnen een uur.",
-    "to_ask_for_less_takes_two_yeses_too": "Ook om een van deze uit te zetten is twee keer ja nodig. Is er geen tweede persoon meer, dan is één ja genoeg.",
+    "to_ask_for_less_takes_two_yeses_too": "Ook om een van deze uit te zetten is twee keer ja nodig. Is er geen tweede persoon meer, dan is één ja genoeg, maar niet in de 7 dagen nadat jij die persoon het recht hebt afgenomen.",
     "there_is_no_second_person_yet": "Er is niemand anders die ja kan zeggen: geef eerst een tweede persoon een account.",
     "who_comes_in": "Wie",
     "who_asked_for_a_second_yes": "<b>{who}</b> heeft om een tweede ja gevraagd: {what}",
@@ -4987,8 +4987,8 @@
     "a_new_password_for_name": "Een nieuw wachtwoord voor {name}",
     "name_without_two_step_verification": "{name} zonder tweestapsverificatie",
     "people_two_yeses": "Wat ze bij twee keer ja hebben gevraagd of geantwoord",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "In de afgelopen 7 dagen heb je het recht afgenomen van wie het tweede ja kon geven, dus je kunt dit nog niet alleen doen. Dat houdt vanzelf op, 7 dagen daarna. Eerder kan ook: op de server zet ./openregia.sh one-yes het twee keer ja uit",
+    "nobody_can_say_yes_to_all_of_these": "Niemand anders kan ja zeggen tegen dit alles samen: zet ze een voor een uit"
   },
   "api_reference": {
     "change_the_settings": "De instellingen wijzigen",
@@ -10939,6 +10939,13 @@
     "less_movement": "Minder beweging",
     "less_movement_help": "Niets schuift, knippert of draait.",
     "as_it_was_before": "Zoals het was",
-    "this_browser_remembers_it": "Deze browser onthoudt het, en je account ook als je in het beheer inlogt."
+    "this_browser_remembers_it": "Deze browser onthoudt het, en je account ook als je in het beheer inlogt.",
+    "best_for_a_call": "Beste",
+    "balanced_for_a_call": "In balans",
+    "light_for_a_call": "Licht",
+    "the_most_a_call_can_carry": "Het meeste wat een gesprek aankan, met elke videokwaliteit.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "De helft van de gegevens. In onze metingen blijft wat ontbreekt onder wat een oor kan merken.",
+    "left_and_right_together_for_weak_connections": "Voor zwakke verbindingen: links en rechts worden één, en volle muziek verliest een beetje.",
+    "telegram_decides_how_its_app_plays_it": "Hoe het klinkt hangt ook af van de Telegram-app van wie luistert: de beste manier om naar de radio te luisteren is nog steeds de eigen pagina van de radio."
   }
 }

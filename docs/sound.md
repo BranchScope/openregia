@@ -31,7 +31,7 @@ Administrators find a button with a sound wave at the top of every page of the s
 - **The track on air**: format, bitrate, sample rate, loudness and highest peak of the file, and by how much its volume is changed.
 - **The station**: levels and loudness of the sound as it goes out, and whether something changes it on the way.
 - **Every address**: the bitrate really measured, the listeners, the bandwidth they use.
-- **Every video**: size, planned and measured bitrate, the heaviest second, connections opened again, skipped pictures.
+- **Every video**: size, planned and measured bitrate, the heaviest second, connections opened again, skipped pictures. From version 1.20.1, for the Telegram calls, also the sound that really goes into each one.
 - **The server**: processor, memory and network.
 
 On a computer it can stay in a window of its own while you do something else.
@@ -40,7 +40,7 @@ On a computer it can stay in a window of its own while you do something else.
 
 A DJ on a program such as BUTT or Mixxx sends its own compressed stream: choose 320 kbit/s there too. The studio in the browser sends Opus at 256 kbit/s.
 
-Live video, Telegram and Discord take the sound of the station before any address compresses it. Live video and Telegram compress it only once, and Discord once more, to the quality of each channel.
+Live video, Telegram and Discord take the sound of the station before any address compresses it. Live video and Telegram compress it only once (a call with a [lighter sound](calls.md#the-sound-of-a-telegram-call) once more), and Discord once more, to the quality of each channel.
 
 ## The sound of the station, set by ear
 

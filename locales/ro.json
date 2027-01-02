@@ -992,8 +992,8 @@
     "name_is_on_air_now": "Acum legătura e la {name}. Emisiunea ta s-a terminat.",
     "nobody_is_ready_to_take_over": "Nimeni nu e gata să preia",
     "name_is_ready_already": "{name} e deja gata să preia: câte unul pe rând",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "Doar {name}, care e în emisie, poate răspunde. Dacă ești tu, ieși și intră din nou cu numele de utilizator cu care ești live.",
+    "only_name_from_the_studio_can_answer": "Doar {name}, care e în emisie din Studio, poate răspunde. Dacă ești tu, conectează-te la panoul de control pe acest dispozitiv, apoi ieși de aici și intră din nou lăsând gol numele de utilizator."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Conectare anulată",
@@ -3872,7 +3872,7 @@
     "what_the_server_wants_it": "{what} (serverul cere asta pentru fiecare stație)",
     "from_how_many_tracks": "De la câte piese",
     "also_a_few_at_a_time_within_an_hour": "Se numără și dacă sunt câte puține, într-o oră.",
-    "to_ask_for_less_takes_two_yeses_too": "Și ca să oprești una dintre ele e nevoie de două acorduri. Dacă nu mai există o a doua persoană, ajunge unul singur.",
+    "to_ask_for_less_takes_two_yeses_too": "Și ca să oprești una dintre ele e nevoie de două acorduri. Dacă nu mai există o a doua persoană, ajunge unul singur, dar nu în cele 7 zile după ce i-ai luat tu permisiunea.",
     "there_is_no_second_person_yet": "Nu mai e nimeni care să-și poată da acordul: fă întâi un cont pentru o a doua persoană.",
     "who_comes_in": "Cine",
     "who_asked_for_a_second_yes": "<b>{who}</b> a cerut un al doilea acord: {what}",
@@ -5101,8 +5101,8 @@
     "a_new_password_for_name": "O parolă nouă pentru {name}",
     "name_without_two_step_verification": "{name} fără verificare în doi pași",
     "people_two_yeses": "Ce au cerut sau au răspuns la cele două acorduri",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "În ultimele 7 zile i-ai luat permisiunea celui care putea da al doilea acord, așa că încă nu poți face asta fără altcineva. Se termină de la sine la 7 zile după aceea. Până atunci, pe server, ./openregia.sh one-yes oprește cele două acorduri",
+    "nobody_can_say_yes_to_all_of_these": "Nimeni altcineva nu-și poate da acordul pentru toate acestea împreună: oprește-le pe rând"
   },
   "api_reference": {
     "change_the_settings": "Schimbă setările",
@@ -11145,6 +11145,13 @@
     "less_movement": "Mai puțină mișcare",
     "less_movement_help": "Nimic nu alunecă, nu clipește și nu se rotește.",
     "as_it_was_before": "Cum era înainte",
-    "this_browser_remembers_it": "Acest browser ține minte, și contul tău la fel, dacă te conectezi la panoul de control."
+    "this_browser_remembers_it": "Acest browser ține minte, și contul tău la fel, dacă te conectezi la panoul de control.",
+    "best_for_a_call": "Cel mai bun",
+    "balanced_for_a_call": "Echilibrat",
+    "light_for_a_call": "Ușor",
+    "the_most_a_call_can_carry": "Maximul pe care îl poate duce un apel, cu orice calitate a imaginii video.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "Jumătate din date. În măsurătorile noastre, ce lipsește rămâne sub ce poate observa o ureche.",
+    "left_and_right_together_for_weak_connections": "Pentru conexiuni slabe: stânga și dreapta devin una, iar muzica densă pierde puțin.",
+    "telegram_decides_how_its_app_plays_it": "Cum se aude depinde și de aplicația Telegram a celui care ascultă: cel mai bine asculți radioul tot pe pagina lui."
   }
 }

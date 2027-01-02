@@ -966,8 +966,8 @@
     "name_is_on_air_now": "Ahora está en antena {name}. Tu programa ha terminado.",
     "nobody_is_ready_to_take_over": "Nadie está listo para tomar el relevo",
     "name_is_ready_already": "{name} ya está esperando para tomar el relevo: de uno en uno",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "Solo puede responder {name}, que está en el aire. Si eres tú, sal y vuelve a entrar con el nombre de usuario con el que estás en directo.",
+    "only_name_from_the_studio_can_answer": "Solo puede responder {name}, que está en el aire desde el Estudio. Si eres tú, entra en el panel de control en este dispositivo, luego sal de aquí y vuelve a entrar con el nombre de usuario vacío."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Acceso cancelado",
@@ -3765,7 +3765,7 @@
     "what_the_server_wants_it": "{what} (el servidor lo quiere para todas las emisoras)",
     "from_how_many_tracks": "A partir de cuántas canciones",
     "also_a_few_at_a_time_within_an_hour": "También cuenta si son pocas cada vez, en una hora.",
-    "to_ask_for_less_takes_two_yeses_too": "Para desactivar una de estas también hace falta un doble sí. Si ya no hay una segunda persona, basta con un sí.",
+    "to_ask_for_less_takes_two_yeses_too": "Para desactivar una de estas también hace falta un doble sí. Si ya no hay una segunda persona, basta con un sí, pero no en los 7 días siguientes a que le quitaras el permiso.",
     "there_is_no_second_person_yet": "No hay nadie más que pueda decir que sí: primero dale una cuenta a una segunda persona.",
     "who_comes_in": "Quién",
     "who_asked_for_a_second_yes": "<b>{who}</b> ha pedido un segundo sí: {what}",
@@ -4987,8 +4987,8 @@
     "a_new_password_for_name": "Una contraseña nueva para {name}",
     "name_without_two_step_verification": "{name} sin verificación en dos pasos",
     "people_two_yeses": "Lo que pidieron o respondieron en el doble sí",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "En los últimos 7 días le quitaste el permiso a quien podía dar el segundo sí, así que todavía no puedes hacer esto sin otra persona. Termina solo a los 7 días de aquello. Antes, en el servidor, ./openregia.sh one-yes desactiva el doble sí",
+    "nobody_can_say_yes_to_all_of_these": "Nadie más puede decir que sí a todas estas juntas: desactívalas de una en una"
   },
   "api_reference": {
     "change_the_settings": "Cambiar los ajustes",
@@ -10939,6 +10939,13 @@
     "less_movement": "Menos movimiento",
     "less_movement_help": "Nada se desliza, parpadea ni gira.",
     "as_it_was_before": "Como estaba antes",
-    "this_browser_remembers_it": "Lo recuerda este navegador, y también tu cuenta si entras en el panel de control."
+    "this_browser_remembers_it": "Lo recuerda este navegador, y también tu cuenta si entras en el panel de control.",
+    "best_for_a_call": "El mejor",
+    "balanced_for_a_call": "Equilibrado",
+    "light_for_a_call": "Ligero",
+    "the_most_a_call_can_carry": "Lo máximo que puede llevar una llamada, con cualquier calidad del vídeo.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "La mitad de los datos. En nuestras mediciones, lo que falta queda por debajo de lo que un oído puede notar.",
+    "left_and_right_together_for_weak_connections": "Para conexiones débiles: izquierda y derecha se unen en una sola, y la música densa pierde un poco.",
+    "telegram_decides_how_its_app_plays_it": "Cómo suena depende también de la aplicación de Telegram de quien escucha: la mejor forma de escuchar la radio sigue siendo su propia página."
   }
 }

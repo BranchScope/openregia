@@ -62,6 +62,8 @@ If something needs attention, it says what to do. To look deeper, press **Check-
 - **The pencil** changes title, artist, cover, lyrics and where the track begins and ends.
 - **Select more than one** to move them, put them in a playlist or change them together.
 
+**When you upload many songs in a row**, they are all in the library at once. What takes longer is their measuring: the loudness, and the silence at the beginning and at the end. From version 1.20.1 it goes one song at a time and stops while a voice is being made, so that announcements are not late or skipped. For many songs it takes two or three times longer than before on a server with 8 processors, and longer still on one that is always busy.
+
 To look for music you don't have yet, see [Finding new music](find-music.md).
 
 ### Tidy up the library

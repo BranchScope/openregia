@@ -2,6 +2,22 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.20.1
+
+**Telegram calls that hold when the server is busy, and shows that survive a restart**
+
+- 📞 [Telegram calls](docs/calls.md#the-sound-of-a-telegram-call) no longer stutter when the server is busy, for example while many songs are being uploaded. Before, pieces of the sound were lost; in our tests they no longer are
+- 🎚️ Each Telegram call now has its own quality of the sound: **Best**, **Balanced** or **Light**, next to the one of the video. You change it without leaving the call. In **Integrations > Calls**
+- 📢 [Uploading many songs](docs/control-panel.md#music) in a row no longer makes announcements arrive late or get skipped. The songs are in the library at once; measuring many of them takes longer than before, two or three times on a server with 8 processors
+- 🎙️ Whoever [goes live from the browser](docs/going-live.md#from-your-phone-on-a-line-that-comes-and-goes) on a line that drops is heard about 3 seconds sooner: in our test, after 4.6 seconds instead of 7.8
+- 🔄 A show that begins [while the server restarts](docs/going-live.md#if-the-server-restarts-while-you-go-live) is no longer refused: OBS and the other programs wait, then go on air. A show from the browser that is cut at once stays in the list, with its recording
+- 🎵 On small servers, an update no longer leaves holes in the automatic quality, and whoever listens in Opus no longer hears a click when it begins
+- 🎧 [Cues from the control room](docs/studio.md#the-directors-headset): while somebody is on air, only they can answer. The others read who can. Before, another DJ with the page open could answer in their place
+- 🔑 [Putting a change back](docs/undo.md#later) no longer gives anybody a permission that you could not give by hand
+- 🤝 [Two yeses](docs/upkeep.md#two-yeses): whoever takes the permission away from the only other person waits 7 days before going on alone, and a request already answered stays answered. To turn the rule off takes the yes of somebody who could give it. If you get stuck, `./openregia.sh one-yes` on the server still gets you out
+- 📊 [Live transmission data](docs/sound.md#what-is-going-out-right-now), the button with the sound wave at the top, shows the sound that really goes into the Telegram calls
+- 🔁 With this update the calls leave and come back by themselves, once
+
 ## 1.20.0
 
 **The complete control room: direct a show from far away, a week that stands by itself, the station outside the studio, and the past of before**

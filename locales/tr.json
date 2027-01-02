@@ -966,8 +966,8 @@
     "name_is_on_air_now": "Yayın artık {name} elinde. Programın bitti.",
     "nobody_is_ready_to_take_over": "Devralmaya hazır kimse yok",
     "name_is_ready_already": "{name} devralmaya zaten hazır: birer birer",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "Yalnızca yayında olan {name} yanıt verebilir. Bu sensen çık ve canlı yayında kullandığın kullanıcı adıyla yeniden gir.",
+    "only_name_from_the_studio_can_answer": "Yalnızca Stüdyo'dan yayında olan {name} yanıt verebilir. Bu sensen bu cihazda kontrol paneline giriş yap, sonra buradan çık ve kullanıcı adını boş bırakarak yeniden gir."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Giriş iptal edildi",
@@ -3765,7 +3765,7 @@
     "what_the_server_wants_it": "{what} (sunucu bunu her istasyon için istiyor)",
     "from_how_many_tracks": "Kaç parçadan itibaren",
     "also_a_few_at_a_time_within_an_hour": "Bir saat içinde azar azar silmek de sayılır.",
-    "to_ask_for_less_takes_two_yeses_too": "Bunlardan birini kapatmak da iki onay ister. Artık ikinci bir kişi yoksa tek onay yeter.",
+    "to_ask_for_less_takes_two_yeses_too": "Bunlardan birini kapatmak da iki onay ister. Artık ikinci bir kişi yoksa tek onay yeter, ama iznini sen kaldırdıysan sonraki 7 gün boyunca yetmez.",
     "there_is_no_second_person_yet": "Onay verebilecek başka kimse yok: önce ikinci bir kişiye hesap aç.",
     "who_comes_in": "Kim",
     "who_asked_for_a_second_yes": "<b>{who}</b> ikinci onay istedi: {what}",
@@ -4987,8 +4987,8 @@
     "a_new_password_for_name": "{name} için yeni parola",
     "name_without_two_step_verification": "{name}, iki adımlı doğrulama olmadan",
     "people_two_yeses": "İki onayda istedikleri ya da yanıtladıkları",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "Son 7 günde, ikinci onayı verebilecek kişinin iznini kaldırdın; bu yüzden bunu henüz tek başına yapamazsın. Bu, izni kaldırmandan 7 gün sonra kendiliğinden biter. Daha önce, sunucuda ./openregia.sh one-yes iki onayı kapatır",
+    "nobody_can_say_yes_to_all_of_these": "Bunların hepsine birden onay verebilecek başka kimse yok: teker teker kapat"
   },
   "api_reference": {
     "change_the_settings": "Ayarları değiştir",
@@ -10939,6 +10939,13 @@
     "less_movement": "Daha az hareket",
     "less_movement_help": "Hiçbir şey kaymaz, yanıp sönmez ya da dönmez.",
     "as_it_was_before": "Eskisi gibi",
-    "this_browser_remembers_it": "Bunu bu tarayıcı hatırlar; kontrol paneline giriş yaparsan hesabın da hatırlar."
+    "this_browser_remembers_it": "Bunu bu tarayıcı hatırlar; kontrol paneline giriş yaparsan hesabın da hatırlar.",
+    "best_for_a_call": "En iyi",
+    "balanced_for_a_call": "Dengeli",
+    "light_for_a_call": "Hafif",
+    "the_most_a_call_can_carry": "Bir aramanın taşıyabileceği en yüksek kalite, her video kalitesiyle.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "Verinin yarısı. Ölçümlerimizde eksilen, kulağın fark edebileceğinin altında kalıyor.",
+    "left_and_right_together_for_weak_connections": "Zayıf bağlantılar için: sol ve sağ birleşir, yoğun müzik biraz kaybeder.",
+    "telegram_decides_how_its_app_plays_it": "Nasıl duyulduğu, dinleyenin Telegram uygulamasına da bağlıdır: radyoyu dinlemenin en iyi yolu hâlâ kendi sayfasıdır."
   }
 }

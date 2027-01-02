@@ -966,8 +966,8 @@
     "name_is_on_air_now": "Agora a transmissão é de {name}. Seu programa acabou.",
     "nobody_is_ready_to_take_over": "Ninguém está a postos para assumir",
     "name_is_ready_already": "{name} já está a postos para assumir: um de cada vez",
-    "only_name_who_is_on_air_can_answer": "",
-    "only_name_from_the_studio_can_answer": ""
+    "only_name_who_is_on_air_can_answer": "Só {name}, que está no ar, pode responder. Se for você, saia e entre de novo com o nome de usuário com que está ao vivo.",
+    "only_name_from_the_studio_can_answer": "Só {name}, que está no ar pelo Estúdio, pode responder. Se for você, entre no painel neste dispositivo, depois saia daqui e entre de novo com o nome de usuário vazio."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Acesso cancelado",
@@ -3765,7 +3765,7 @@
     "what_the_server_wants_it": "{what} (o servidor exige isso para todas as estações)",
     "from_how_many_tracks": "A partir de quantas faixas",
     "also_a_few_at_a_time_within_an_hour": "Também conta se forem poucas de cada vez, dentro de uma hora.",
-    "to_ask_for_less_takes_two_yeses_too": "Desligar uma destas também precisa de dois sins. Se não houver mais uma segunda pessoa, um sim basta.",
+    "to_ask_for_less_takes_two_yeses_too": "Desligar uma destas também precisa de dois sins. Se não houver mais uma segunda pessoa, um sim basta, mas não nos 7 dias depois de você tirar a permissão dela.",
     "there_is_no_second_person_yet": "Não há mais ninguém que possa dizer sim: primeiro dê uma conta a uma segunda pessoa.",
     "who_comes_in": "Quem",
     "who_asked_for_a_second_yes": "<b>{who}</b> pediu um segundo sim: {what}",
@@ -4987,8 +4987,8 @@
     "a_new_password_for_name": "Uma nova senha para {name}",
     "name_without_two_step_verification": "{name} sem verificação em duas etapas",
     "people_two_yeses": "O que pediram ou responderam nos dois sins",
-    "you_took_it_from_who_could_say_yes": "",
-    "nobody_can_say_yes_to_all_of_these": ""
+    "you_took_it_from_who_could_say_yes": "Nos últimos 7 dias você tirou a permissão de quem podia dar o segundo sim, por isso ainda não pode fazer isto sem outra pessoa. Isso acaba sozinho 7 dias depois. Antes disso, no servidor, ./openregia.sh one-yes desliga os dois sins",
+    "nobody_can_say_yes_to_all_of_these": "Ninguém mais pode dizer sim a todas estas juntas: desligue uma de cada vez"
   },
   "api_reference": {
     "change_the_settings": "Mudar as configurações",
@@ -10939,6 +10939,13 @@
     "less_movement": "Menos movimento",
     "less_movement_help": "Nada desliza, pisca ou gira.",
     "as_it_was_before": "Como era antes",
-    "this_browser_remembers_it": "Este navegador lembra disso, e a sua conta também, se você entrar no painel."
+    "this_browser_remembers_it": "Este navegador lembra disso, e a sua conta também, se você entrar no painel.",
+    "best_for_a_call": "Melhor",
+    "balanced_for_a_call": "Equilibrado",
+    "light_for_a_call": "Leve",
+    "the_most_a_call_can_carry": "O máximo que uma chamada pode levar, com qualquer qualidade do vídeo.",
+    "half_the_data_and_what_is_missing_cannot_be_heard": "Metade dos dados. Nas nossas medições, o que falta fica abaixo do que um ouvido pode notar.",
+    "left_and_right_together_for_weak_connections": "Para conexões fracas: esquerda e direita viram uma só, e a música densa perde um pouco.",
+    "telegram_decides_how_its_app_plays_it": "O som também depende do aplicativo do Telegram de quem ouve: a melhor forma de ouvir a rádio ainda é a própria página dela."
   }
 }
