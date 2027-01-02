@@ -519,7 +519,7 @@ func isClosed(c <-chan struct{}) bool {
 func (l *Line) air(ready func(*Live)) (live *Live, err error) {
 	ctx, cancel := context.WithCancel(l.e.app.ctx)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", l.now.Hz.String(), "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1")
+	cmd := exec.CommandContext(ctx, "ffmpeg", lateEncoder(l.now.Hz.String())...)
 	r := &lineReader{l: l, ctx: ctx, began: time.Now()}
 	l.mu.Lock()
 	after, wants := l.after, l.Late
