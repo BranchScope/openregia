@@ -109,9 +109,9 @@ one() { # one test, with what it needs around it
     t25|t48|t69|t173) # the synthetic voice lives with the bots; the natural ones are 400 MB, downloaded once for all the runs
       local keep="docker run --rm --user 0 -v $N-data:/d -v openregia-ci-voices:/v --entrypoint sh openregia-base -c"
       docker build -q -t openregia-bots:test ../../bots >/dev/null
-      [ "$1" = t69 ] && $keep 'mkdir -p /d/voices /v/st3 && cp -r /v/st3 /d/voices/ && chown -R 100:101 /d/voices'
+      [[ $1 = t69 || $1 = t173 ]] && $keep 'mkdir -p /d/voices /v/st3 && cp -r /v/st3 /d/voices/ && chown -R 100:101 /d/voices'
       docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:test >/dev/null
-      try "$1.py"; docker rm -f "$N-voice" >/dev/null; [ "$1" = t69 ] && $keep 'cp -u /d/voices/st3/* /v/st3/' ;;
+      try "$1.py"; docker rm -f "$N-voice" >/dev/null; [[ $1 = t69 || $1 = t173 ]] && $keep 'cp -u /d/voices/st3/* /v/st3/' ;;
     t195) # the calls of Telegram and Discord, with their real program: the container is replaced as an update does, then it crashes
       docker build -q -t openregia-bots:test ../../bots >/dev/null; try t195.py open
       docker run -d --init --name "$N-calls" --network "openregia-test$L" --read-only --tmpfs /out:mode=1777 --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" -v "$(pwd -W 2>/dev/null || pwd)/install:/pretend:ro" --entrypoint python openregia-bots:test /pretend/calls.py >/dev/null

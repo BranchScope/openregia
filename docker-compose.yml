@@ -95,7 +95,7 @@ services:
   # number of its own: an update leaves it in the calls where it is. It waits for OpenRegia by itself and depends on nobody: if the
   # carrier too has to be replaced, it does not stay off until this one has left.
   bots:
-    image: ghcr.io/branchscope/openregia:calls-1
+    image: ghcr.io/branchscope/openregia:calls-2
     profiles: [bots]
     restart: unless-stopped
     volumes:
