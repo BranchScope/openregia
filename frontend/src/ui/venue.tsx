@@ -18,7 +18,7 @@ export function Answers({ q, big }: { q: VenueQuestion; big?: boolean }) {
         const share = q.total ? q.votes[i] / q.total : 0
         const first = !q.open && !!q.total && q.votes[i] === most
         return (
-          <li key={i} className={cx('relative isolate flex items-center justify-between overflow-hidden rounded-ctl border', big ? 'gap-[2vmin] border-white/30 px-[2.5vmin] py-[1.8vmin] text-[clamp(1.1rem,4vmin,4rem)] leading-tight' : 'gap-3 border-line px-3 py-2', first && (big ? 'border-white' : 'border-brand'))}>
+          <li key={i} className={cx('relative isolate flex items-center justify-between overflow-hidden rounded-ctl border', big ? 'gap-[2vmin] border-white/30 px-[2.5vmin] py-[min(1.8vmin,1vw)] text-[clamp(1.1rem,min(4vmin,2.3vw),4rem)] leading-tight' : 'gap-3 border-line px-3 py-2', first && (big ? 'border-white' : 'border-brand'))}>
             <span className={cx('absolute inset-y-0 left-0 -z-10 transition-[width] duration-500', big ? 'bg-white/20' : 'bg-brand-soft')} style={{ width: `${share * 100}%` }} aria-hidden />
             <span className={cx('min-w-0 break-words', first ? 'font-extrabold' : 'font-semibold')}>{c}</span>
             <span className="num shrink-0 font-semibold">{t('share_and_votes', { share: Math.round(share * 100), votes: q.votes[i] })}</span>

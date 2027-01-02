@@ -177,7 +177,7 @@ _From version 1.20.0._ For an evening with people in front of you, in a pub, a t
 
 **During the evening**
 
-- **Votes.** Press **Ask the room**, write a question and from two to six answers. The bars move on the screen while people vote. **Close the vote** leaves the result there, **Take it off the screen** removes it. A [quiz](listeners.md#quizzes-and-prizes), and the vote for the next track if you use it, appear on the screen and on the phones by themselves.
+- **Votes.** Press **Ask the room**, write a question and from two to six answers. The bars move on the screen while people vote. **Close the vote** leaves the result there, **Take it off the screen** removes it. A long question with many answers takes the place of the messages, which come back after it. A [quiz](listeners.md#quizzes-and-prizes), and the vote for the next track if you use it, appear on the screen and on the phones by themselves.
 - **Applause.** Each phone has a large button. The bar grows with how many people are clapping at that moment, not with how fast one of them taps: when everybody claps it is full.
 - **Messages.** Each one waits for you: it goes on the screen only when you press **On the screen**. Up to three from the same phone can wait. If somebody overdoes it, the menu next to the message has **No more messages from this phone**. You can turn messages off with **They can write**.
 
