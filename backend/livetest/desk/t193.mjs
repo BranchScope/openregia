@@ -13,6 +13,7 @@ await api('PUT', '/me', { locale: 'en' })
 const st = (await api('GET', '/stations'))[0], home = `/station/${st.uuid}`
 async function open(path = home, b = br) {
   const p = await b.newPage(); await p.setViewport({ width: 1280, height: 900 }); await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  p.on('dialog', (d) => d.accept().catch(() => {})) // "Leave without saving?"
   p.on('pageerror', (e) => errors.set(e.message, p.url()))
   await p.goto(B + path); await p.waitForSelector('main h1', { timeout: 30000 }); return p
 }
@@ -55,9 +56,13 @@ await p.keyboard.press('Escape'); await p.keyboard.down('Control'); await p.keyb
 const url = (await files())
 const all = await p.evaluate(async (urls) => { for (const u of urls) { const m = await import(u); if (m.settings) return m.settings.map((s, i) => ({ i, ...s, to: m.addressOf(s, location.pathname.split('/')[2]) })) } return [] }, url)
 check('the index is there', all.length > 500, [all.length, url]); await p.close()
-const list = all.filter((s) => s.to.includes(only)), queue = list.toSorted((a, b) => (a.i % 17) - (b.i % 17)), ways = { here: [], by: [], inside: [], near: [], no: [] }
+const list = all.filter((s) => s.to.includes(only)), queue = [...list], last = new Map(), ways = { here: [], by: [], inside: [], near: [], no: [] }
 async function look(p, s) {
-  await p.evaluate(() => { history.pushState({ key: 'away' + Math.random(), idx: 1 }, '', '/account/api'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })) }); await p.waitForFunction(() => location.pathname === '/account/api' && document.querySelector('main h1') && !document.querySelector('dialog[open]'), { timeout: 15000 })
+  // From another page, or from the same one when nothing was opened in it: people do both.
+  const was = last.get(p), here = was === s.page && !s.steps.length && s.kind; last.set(p, s.steps.length ? '' : s.page)
+  if (here) await p.evaluate(() => document.querySelectorAll('[data-lit]').forEach((e) => delete e.dataset.lit))
+  else if (was === '') { await p.goto(B + '/account/api'); await p.waitForSelector('main h1', { timeout: 15000 }) } // something is open: its page may ask before leaving
+  else await p.evaluate(() => { history.pushState({ key: 'away' + Math.random(), idx: 1 }, '', '/account/api'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })) }).then(() => p.waitForFunction(() => location.pathname === '/account/api' && document.querySelector('main h1') && !document.querySelector('dialog[open]'), { timeout: 15000 }))
   await p.evaluate((to) => { for (const b of document.querySelectorAll('[popover] button')) b.click(); history.pushState({ key: 'k' + Math.random(), idx: 1 }, '', to); dispatchEvent(new PopStateEvent('popstate', { state: history.state })) }, s.to)
   if (!s.kind) return (await p.waitForFunction((n, path) => location.pathname === path && document.querySelector('main h1') && !document.querySelector('main [aria-busy=true]'), { timeout: 15000 }, s.name, s.to).then(() => 'here', () => 'no'))
   const e = await p.waitForSelector('[data-lit]', { timeout: 15000 }).catch(() => null)
@@ -76,15 +81,16 @@ async function look(p, s) {
 }
 const t0 = Date.now()
 await Promise.all(Array.from({ length: WINDOWS }, async () => {
-  const b = await inside(await browser()) // a browser each: what is behind another window is not drawn
-  let p = await open('/account/api', b)
-  for (let s; (s = queue.shift()); ) {
+  // A browser each: what is behind another window is not drawn. And a new one now and then: they grow.
+  let b, p
+  for (let s, n = 0; (s = queue.shift()); n++) {
+    if (n % 120 === 0) { await b?.close(); b = await inside(await browser()); p = await open('/account/api', b) }
     let how = await look(p, s).catch((e) => 'no: ' + e.message.slice(0, 80))
     if (how.startsWith('no')) { await p.close().catch(() => {}); p = await open('/account/api', b); how = await look(p, s).catch((e) => 'no: ' + e.message.slice(0, 80)) } // once more, in a new window: the computer may have been busy
     ;(ways[how.split(':')[0]] ?? ways.no).push(Object.assign(s, { how }))
     if (process.env.LIST) console.log('    ', how.padEnd(7), s.to.replace(home, '~'), '|', [...s.way, s.name].join(' > '))
   }
-  await b.close()
+  await b?.close()
 }))
 const say = (l) => l.slice(0, 40).map((s) => `\n       ${s.to.replace(home, '~')} | ${[...s.way, s.name].join(' > ')} | ${s.how}`).join('')
 console.log(`     ${list.length} settings and pages in ${((Date.now() - t0) / 1000).toFixed(0)} s: ${ways.here.length} lit, ${ways.by.length} on what makes them appear, ${ways.inside.length} on the list they are in, ${ways.near.length} on the nearest thing`)
