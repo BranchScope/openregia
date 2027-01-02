@@ -35,7 +35,7 @@ type Server struct {
 	limit   core.Limiter
 	lists   sync.Map // the beginning of the public lists of tracks: see publicSongs
 	rooms   rooms
-	booths booths
+	booths  booths
 	films   filmSets
 	roads   roads
 	here    hub
