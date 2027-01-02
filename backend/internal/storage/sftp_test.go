@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"io"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -26,6 +27,9 @@ type shelf struct {
 	files  sftp.Handlers
 	refuse func(r *sftp.Request) bool
 	open   atomic.Int32 // connections
+	deny   string       // a file that nobody may read
+	cut    atomic.Bool  // the line drops when somebody looks into /b
+	drop   atomic.Bool  // the line drops, once, while a file arrives
 }
 
 func (s *shelf) Filecmd(r *sftp.Request) error {
@@ -33,6 +37,45 @@ func (s *shelf) Filecmd(r *sftp.Request) error {
 		return errors.New("no")
 	}
 	return s.files.FileCmd.Filecmd(r)
+}
+
+// reading and looking are what two of its clerks do.
+type reading struct{ *shelf }
+
+func (s reading) Fileread(r *sftp.Request) (io.ReaderAt, error) {
+	if r.Filepath == s.deny {
+		return nil, sftp.ErrSSHFxPermissionDenied
+	}
+	return s.files.FileGet.Fileread(r)
+}
+
+type looking struct {
+	*shelf
+	line net.Conn
+}
+
+func (s looking) Filelist(r *sftp.Request) (sftp.ListerAt, error) {
+	if r.Method == "List" && r.Filepath == "/b" && s.cut.Load() {
+		s.line.Close()
+	}
+	return s.files.FileList.Filelist(r)
+}
+
+func (s looking) Filewrite(r *sftp.Request) (io.WriterAt, error) {
+	w, err := s.files.FilePut.Filewrite(r)
+	return writing{s, w}, err
+}
+
+type writing struct {
+	looking
+	to io.WriterAt
+}
+
+func (w writing) WriteAt(b []byte, at int64) (int, error) {
+	if at > 0 && w.drop.CompareAndSwap(true, false) {
+		w.line.Close()
+	}
+	return w.to.WriteAt(b, at)
 }
 
 func (s *shelf) PosixRename(r *sftp.Request) error { return sftp.ErrSSHFxOpUnsupported }
@@ -77,7 +120,7 @@ func (s *shelf) serve(t *testing.T) model.StorageLocation {
 					}()
 					go func() {
 						h := s.files
-						h.FileCmd = s
+						h.FileCmd, h.FileGet, h.FileList, h.FilePut = s, reading{s}, looking{s, c}, looking{s, c}
 						_ = sftp.NewRequestServer(ch, h).Serve()
 					}()
 				}
@@ -222,4 +265,34 @@ func TestTrimTogether(t *testing.T) {
 			t.Fatalf("%d copies are left out of the 150 that fit", len(l))
 		}
 	}
+}
+
+// One file that cannot be read, or that somebody is still sending, does not take the others away: the storage is there.
+func TestOneBadFile(t *testing.T) {
+	s := &shelf{deny: "/closed.mp3"}
+	l := s.serve(t)
+	d, _ := newSFTP(&l, &cache{dir: t.TempDir()})
+	for _, n := range []string{"closed.mp3", "song.mp3"} {
+		if err := d.Put(n, write(t, n)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := d.Local("closed.mp3"); !errors.Is(err, fs.ErrPermission) {
+		t.Error("closed:", err)
+	}
+	if f, err := d.Local("song.mp3"); err != nil || Down(d) {
+		t.Errorf("the others went with it: %q, %v", f, err)
+	}
+	if _, err := (&cache{dir: t.TempDir()}).fetch(growing{d}, "song.mp3"); !onlyThis(err) {
+		t.Error("still arriving:", err)
+	}
+}
+
+// growing is a storage where a file gets longer after one has looked.
+type growing struct{ Driver }
+
+func (g growing) Stat(p string) (Info, error) {
+	i, err := g.Driver.Stat(p)
+	i.Size--
+	return i, err
 }

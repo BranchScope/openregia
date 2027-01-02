@@ -59,6 +59,15 @@ func Missing(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || minio.ToErrorResponse(err).StatusCode == http.StatusNotFound
 }
 
+// errChanging: somebody is still writing it.
+var errChanging = errors.New("the file is not as long as it was a moment ago")
+
+// onlyThis tells whether the trouble is with one file, and not with the storage: it may not be read, somebody is writing it, or it is in the
+// part of an S3 where files have to be asked for hours before.
+func onlyThis(err error) bool {
+	return errors.Is(err, errChanging) || errors.Is(err, fs.ErrPermission) || minio.ToErrorResponse(err).Code == "InvalidObjectState"
+}
+
 func (c *cache) get(d Driver, p string) (string, error) {
 	p = Clean(p)
 	c.mu.Lock()
@@ -79,7 +88,9 @@ func (c *cache) get(d Driver, p string) (string, error) {
 	c.mu.Unlock()
 
 	b.path, b.err = c.fetch(d, p)
-	if b.err != nil && !Missing(b.err) {
+	if b.err != nil && onlyThis(b.err) { // the storage answers: the others can be had
+		b.path, b.err = c.last(p, b.err)
+	} else if b.err != nil && !Missing(b.err) {
 		c.mu.Lock()
 		c.down = time.Now().Add(downFor)
 		c.bad = true
@@ -145,7 +156,7 @@ func (c *cache) fetch(d Driver, p string) (string, error) {
 		err = e
 	}
 	if err == nil && n != info.Size {
-		err = io.ErrUnexpectedEOF
+		err = errChanging
 	}
 	if err == nil {
 		_ = os.Chmod(tmp.Name(), 0o644)
