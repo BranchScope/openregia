@@ -99,7 +99,7 @@ func (a *App) serveShelf(w http.ResponseWriter, r *http.Request, st *model.Stati
 	b := s.File(file)
 	switch {
 	case b != nil:
-		if a.countHLS(w, r, st, file, int64(len(b))) {
+		if a.countHLS(w, r, st, file, "", int64(len(b))) {
 			w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 			_, _ = w.Write(b)
 		}
