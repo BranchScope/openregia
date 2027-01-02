@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Cable, Clapperboard, Copy, MoreVertical, Pencil, Plus, Trash2, Upload, UserRound } from 'lucide-react'
 import { useState } from 'react'
+import { useOpen } from '@/lib/open'
 import type { ReactNode } from 'react'
 import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
@@ -26,6 +27,7 @@ export function DjsPage() {
   const [edit, setEdit] = useState<Partial<Streamer> | null>(null)
   const [obs, setObs] = useState(0)
   const can = s.can('streamers')
+  useOpen(q.data, (x) => can && setEdit(x))
   const again = () => {
     for (const k of ['streamers', 'calendar', 'health']) void qc.invalidateQueries({ queryKey: [s.id, k] })
   }

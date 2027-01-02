@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useOpen } from '@/lib/open'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { day } from '@/lib/format'
@@ -28,6 +29,7 @@ export function UsersPage() {
   const [u, setU] = useState<Partial<User> | null>(null)
   const [r, setR] = useState<Partial<Role> | null>(null)
   const [fresh, setFresh] = useState<Fresh | null>(null)
+  useOpen(users.data, setU)
   const again = () => {
     void qc.invalidateQueries({ queryKey: ['users'] })
     void qc.invalidateQueries({ queryKey: ['roles'] })

@@ -33,10 +33,14 @@ func (b *Bus) Subscribe() (chan Event, func()) {
 	}
 }
 
-func (b *Bus) Publish(station uint, typ string, data any, public bool) { b.send(station, typ, data, public, "") }
+func (b *Bus) Publish(station uint, typ string, data any, public bool) {
+	b.send(station, typ, data, public, "")
+}
 
 // Tell says something to one page.
-func (b *Bus) Tell(station uint, typ string, data any, to string) { b.send(station, typ, data, false, to) }
+func (b *Bus) Tell(station uint, typ string, data any, to string) {
+	b.send(station, typ, data, false, to)
+}
 
 func (b *Bus) send(station uint, typ string, data any, public bool, to string) {
 	j, err := json.Marshal(data)

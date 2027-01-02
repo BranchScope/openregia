@@ -145,7 +145,7 @@ type Engine struct {
 	localMu  sync.Mutex        // one at a time prepares them
 	spans    map[uint]span     // by item too: what of its file goes on air
 	gone     atomic.Bool       // somebody else has its listeners: see leave
-	offAt    atomic.Int64      // since when it is silent by itself: see tellAir
+	offAt    atomic.Int64      // since when it is silent by itself: see tellTeam
 	away     atomic.Pointer[comeback]
 	count    uint64 // which count the places in the broadcast belong to. It goes on after an update
 
@@ -596,7 +596,7 @@ func (e *Engine) announce(trigger string) {
 		e.app.Bus.Publish(e.id, "status", e.Status(), false)
 		e.publish()
 		e.app.Fire(e.id, trigger, nil)
-		e.tellAir(trigger)
+		e.tellTeam(trigger)
 	}()
 }
 

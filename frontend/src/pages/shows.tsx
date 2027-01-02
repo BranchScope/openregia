@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clapperboard, ExternalLink, ImageIcon, Megaphone, Mic2, MoreVertical, Pencil, Plus, Scissors, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
+import { useOpen } from '@/lib/open'
 import { Link } from 'react-router'
 import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
@@ -29,6 +30,7 @@ export function ShowsPage() {
   const other = useElsewhere('show')
   const can = s.can('podcasts')
   const st = s.overview?.station
+  useOpen(q.data, (x) => can && setEdit(x))
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'shows'] })
   return (
     <Page

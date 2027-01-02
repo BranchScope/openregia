@@ -99,7 +99,7 @@ func goRundown(c *Ctx, m *model.Rundown) error {
 		return err
 	}
 	defer lockRow("rundowns", m.ID)()
-	c.quiet = true // there is an event for it
+	c.quiet = true                                    // there is an event for it
 	if err := c.DB.First(m, m.ID).Error; err != nil { // somebody may be writing in it
 		return err
 	}

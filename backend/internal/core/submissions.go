@@ -84,11 +84,6 @@ func (a *App) SubmissionFile(x *model.Submission, light bool) string {
 	return ""
 }
 
-func isFile(p string) bool {
-	fi, err := os.Stat(p)
-	return err == nil && fi.Mode().IsRegular()
-}
-
 // SubmitPart is how the pieces of a file are called until they are all here. who is the hash of their network.
 func SubmitPart(station uint, who string) string {
 	return "artist" + utoa(station) + "." + who[:min(16, len(who))]

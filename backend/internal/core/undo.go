@@ -159,9 +159,9 @@ var undoTables = map[string][]string{
 	"shows": {"announced_for", "alerted_at"}, "smart_homes": nil, "stations": {"local_ads", "year_shown"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "support_plans": nil, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme", "panel"}, "webhooks": {"last_error", "last_sent"},
-	"seasons": {"told"},
-	"templates": nil,
-	"year_pages": nil,
+	"seasons":     {"told"},
+	"templates":   nil,
+	"year_pages":  nil,
 	"submissions": {"mailed_at", "size", "problem", "kind", "kbps", "rate", "bits", "length", "sum"},
 }
 

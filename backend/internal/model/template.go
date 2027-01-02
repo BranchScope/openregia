@@ -10,7 +10,7 @@ type Template struct {
 	From      string            `gorm:"column:from_name" json:"from"` // the name of that station
 	Kind      string            `json:"kind"`                         // playlist, clock, show, theme, period
 	Name      string            `json:"name"`
-	Data      string            `json:"-"`                                     // a piece of the station in a file. A theme: as it is in the branding
+	Data      string            `json:"-"`                                      // a piece of the station in a file. A theme: as it is in the branding
 	With      []TemplatePart    `gorm:"serializer:json;type:jsonb" json:"with"` // what it needs, and goes along
 	Tracks    map[string][]uint `gorm:"serializer:json;type:jsonb" json:"-"`    // of its playlists, by name
 	CreatedAt time.Time         `json:"created_at"`

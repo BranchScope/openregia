@@ -76,7 +76,7 @@ export function NotificationsPage() {
               <Button variant="primary" className="justify-self-start" icon={<BellRing className="size-4" />} busy={busy === 'on'} onClick={() => void turnOn()}>
                 {t('turn_them_on_here')}
               </Button>
-              {blocked && <Notice tone="warn">{t('the_browser_blocks_the_alerts')}</Notice>}
+              {blocked && <Notice tone="amber">{t('the_browser_blocks_the_alerts')}</Notice>}
             </>
           )}
         </Section>

@@ -98,6 +98,13 @@ export interface Who {
 const may = (need: string[][], { me, station }: Who) =>
   need.every((any) => any.some((x) => (x === 'admin' ? me.user.is_admin : x.startsWith('g:') ? me.global.includes(x.slice(2)) : station?.permissions.includes(x))))
 
+/** From 0 to 1: how well a name answers to what was written. Every word has to be there. */
+export function named(text: string, name: string) {
+  const words = split(text)
+  const own = split(name)
+  return words.length ? Math.min(...words.map((w) => own.reduce((a, x) => Math.max(a, like(w, x)), 0))) : 0
+}
+
 /** What somebody can open, the best first. */
 export function search(text: string, who: Who): Setting[] {
   const words = [...new Set(split(text))].slice(0, 8)

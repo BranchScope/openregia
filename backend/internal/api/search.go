@@ -23,10 +23,10 @@ type foundTrack struct {
 }
 
 type foundThing struct {
-	Kind  string  `json:"kind"` // playlist, dj, show, podcast, rundown, user
-	ID    uint    `json:"id"`
-	Name  string  `json:"name"`
-	More  string  `json:"more"`
+	Kind  string `json:"kind"` // playlist, dj, show, podcast, rundown, user
+	ID    uint   `json:"id"`
+	Name  string `json:"name"`
+	More  string `json:"more"`
 	score float64
 }
 
@@ -57,7 +57,9 @@ func searchStation(c *Ctx) error {
 const foundTracks, foundThings = 6, 10
 
 func findTracks(db *gorm.DB, storage uint, text string, words []string) ([]foundTrack, error) {
-	of := func() *gorm.DB { return db.Model(&model.Media{}).Select("id", "title", "artist").Where("storage_id = ?", storage) }
+	of := func() *gorm.DB {
+		return db.Model(&model.Media{}).Select("id", "title", "artist").Where("storage_id = ?", storage)
+	}
 	l := []foundTrack{}
 	first := core.Like(text) + "%"
 	err := searchMedia(of(), text).Clauses(clause.OrderBy{Expression: clause.Expr{SQL: "CASE WHEN title ILIKE ? THEN 0 WHEN artist ILIKE ? THEN 1 ELSE 2 END, lower(title), id", Vars: []any{first, first}}}).Limit(foundTracks).Find(&l).Error
@@ -68,7 +70,7 @@ func findTracks(db *gorm.DB, storage uint, text string, words []string) ([]found
 	q := of()
 	for _, w := range words {
 		one := db.Session(&gorm.Session{NewDB: true})
-		for _, p := range core.Pieces(w) {
+		for _, p := range core.Shards(w) {
 			one = one.Or("(title || ' ' || artist) ILIKE ?", "%"+core.Like(p)+"%")
 		}
 		q = q.Where(one)
@@ -79,7 +81,7 @@ func findTracks(db *gorm.DB, storage uint, text string, words []string) ([]found
 	}
 	score := map[uint]float64{}
 	for _, x := range near {
-		if n := core.Found(words, x.Title+" "+x.Artist); n > 0 {
+		if n := core.Alike(words, x.Title+" "+x.Artist); n > 0 {
 			score[x.ID], l = n, append(l, x)
 		}
 	}
@@ -92,7 +94,7 @@ func (c *Ctx) findThings(words []string) ([]foundThing, error) {
 	var err error
 	add := func(kind string, rows []foundThing) {
 		for _, x := range rows {
-			if x.score = max(core.Found(words, x.Name), 0.8*core.Found(words, x.Name+" "+x.More)); x.score > 0 {
+			if x.score = max(core.Alike(words, x.Name), 0.8*core.Alike(words, x.Name+" "+x.More)); x.score > 0 {
 				x.Kind = kind
 				l = append(l, x)
 			}

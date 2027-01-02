@@ -450,7 +450,8 @@
     "one_more_track": "Add a track",
     "with_guests_of_the_memory": "With",
     "it_is_in_the_folder_on_this_day": "It's in your music, in the folder On this day",
-    "make_the_piece_again": "Make it again"
+    "make_the_piece_again": "Make it again",
+    "find_tracks_people_and_playlists": "Find tracks, people and playlists by name"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "The browser isn't allowed to use the microphone. Allow it from the icon next to the address.",
@@ -7810,8 +7811,7 @@
     "who_listens_from_outside_says_what_it_hears": "A computer that listens from outside says what it hears"
   },
   "search_of_the_settings": {
-    "find_a_setting": "Find a setting",
-    "write_what_you_look_for": "Write what you are looking for, for example: volume, logo, password.",
+    "a_page_a_song_a_person_or_what_to_do": "A page, a song, a person, or what to do",
     "nothing_has_that_name": "Nothing has that name. Try another word.",
     "open_a_station_to_find_its_settings": "To find the settings of a station, open it first.",
     "name_shows_up_when_you_change_this": "“{name}” shows up when you change this",

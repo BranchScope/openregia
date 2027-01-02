@@ -12,7 +12,6 @@ import (
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
-	"openregia/internal/schedule"
 )
 
 // Before each show OpenRegia draws a poster and hands it to the integrations that want to know.

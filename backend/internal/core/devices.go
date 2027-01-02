@@ -166,7 +166,7 @@ func (a *App) deviceMessage(n *TeamNews, text, lang string) PushMessage {
 		}
 	}
 	m.Body = Clip(strings.TrimSpace(text), 600) // a message of the browsers can be of 4 KB in all
-	if n.more > 0 && n.Kind == "messages" { // the others say how many they are by themselves
+	if n.more > 0 && n.Kind == "messages" {     // the others say how many they are by themselves
 		m.Body += "\n" + i18n.Plural(lang, float64(n.more), "and_n_more_like_this", "n", n.more)
 	}
 	return m
@@ -327,8 +327,8 @@ const (
 	airBack = time.Minute      // and one that falls again at once has not come back
 )
 
-// tellAir tells when a station stops and does not come back by itself, and then when it is back for good.
-func (e *Engine) tellAir(trigger string) {
+// tellTeam tells when a station stops and does not come back by itself, and then when it is back for good.
+func (e *Engine) tellTeam(trigger string) {
 	if trigger != "station_offline" && trigger != "station_online" || !e.app.anyDevice() {
 		return
 	}

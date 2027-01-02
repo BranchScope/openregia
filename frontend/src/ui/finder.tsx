@@ -1,7 +1,11 @@
-import { ChevronRight, Search } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { ChevronRight, ListMusic, Mic, Music, Podcast, Radio, Search, Settings, TableProperties, UserRound, Users, Zap } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router'
+import { api } from '@/lib/api'
+import { useCommands } from '@/lib/do'
 import { plural, t } from '@/lib/i18n'
+import type { TextId } from '@/lib/i18n'
 import { useMe } from '@/lib/station'
 import { cx, toast } from '.'
 
@@ -12,8 +16,15 @@ let show = () => {}
 export const FindButton = () => (
   <button type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" onClick={() => show()} className="mx-2 mb-2 flex min-h-10 items-center gap-2.5 rounded-ctl border border-rail-line bg-white/5 px-3 text-left text-sm text-rail-muted hover:bg-white/10 hover:text-rail-ink">
     <Search className="size-4 shrink-0" />
-    <span className="min-w-0 flex-1 truncate">{t('find_a_setting')}</span>
+    <span className="min-w-0 flex-1 truncate">{t('search')}</span>
     <kbd aria-hidden className="font-sans text-xs max-lg:hidden">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+  </button>
+)
+
+/** The same on a phone, where the menu is closed. */
+export const FindIcon = ({ className }: { className?: string }) => (
+  <button type="button" aria-haspopup="dialog" aria-label={t('search')} title={t('search')} onClick={() => show()} className={cx('grid size-9 shrink-0 place-items-center rounded-ctl transition', className)}>
+    <Search className="size-4.5" />
   </button>
 )
 
@@ -22,7 +33,7 @@ type Find = typeof import('@/lib/find')
 const done = new Set<string>()
 let last = ''
 
-/** The search of the settings, over any page, and what happens when an address says ?find=… */
+/** The search, over any page, and what happens when an address says ?find=… */
 export function Finder() {
   const me = useMe().data!
   const at = useLocation()
@@ -69,13 +80,80 @@ export function Finder() {
   return open ? <Palette who={{ me, station }} onClose={() => setOpen(false)} /> : null
 }
 
+const KINDS = {
+  playlist: { icon: ListMusic, name: 'playlist', to: (id) => `playlists/${id}` },
+  dj: { icon: Mic, name: 'dj', to: (id) => `djs?open=${id}` },
+  show: { icon: Users, name: 'show', to: (id) => `shows?open=${id}` },
+  podcast: { icon: Podcast, name: 'podcast', to: (id) => `podcasts/${id}` },
+  rundown: { icon: TableProperties, name: 'rundown', to: (id) => `rundowns/${id}` },
+  user: { icon: UserRound, name: 'user', to: (id) => `/system/users?open=${id}` },
+} satisfies Record<string, { icon: typeof Music; name: TextId; to: (id: number) => string }>
+
+interface Answer {
+  tracks: { id: number; title: string; artist: string }[]
+  things: { kind: keyof typeof KINDS; id: number; name: string; more: string }[]
+}
+interface Row {
+  id: string
+  icon: typeof Music
+  name: string
+  way: string[] // where it is, or what it is
+  to?: string
+  run?: () => unknown
+}
+
+/** What was written, once the fingers have stopped for a moment. */
+function useCalm(text: string) {
+  const [calm, setCalm] = useState(text)
+  useEffect(() => {
+    const k = setTimeout(() => setCalm(text), 180)
+    return () => clearTimeout(k)
+  }, [text])
+  return calm
+}
+
+/** Settings, pages, tracks, people and what can be done, in one list: what answers best by its name comes first. */
+function useRows(text: string, find: Find | undefined, who: import('@/lib/find').Who) {
+  const { me, station } = who
+  const commands = useCommands(station)
+  const ask = text.trim()
+  const calm = useCalm(ask)
+  const there = [...ask].length > 1 && !!station?.permissions.includes('view')
+  const q = useQuery({
+    queryKey: [station?.id, 'search', calm],
+    enabled: there && [...calm].length > 1,
+    staleTime: 20_000,
+    placeholderData: (x?: Answer) => x,
+    queryFn: ({ signal }) => api.get<Answer>(`/stations/${station!.uuid}/search?q=${encodeURIComponent(calm)}`, signal),
+  })
+  const at = `/station/${station?.uuid}/`
+  const doing = (x: (typeof commands)[number]): Row => ({ id: 'do-' + x.id, icon: Zap, name: x.name, way: station ? [station.name] : [], run: x.run })
+  const found = useMemo(() => find?.search(text, who) ?? [], [find, text]) // eslint-disable-line
+  if (!ask || !find) return { rows: ask ? [] : commands.map(doing), busy: !!ask }
+  const settings = found.map<Row>((s) => ({ id: s.page + s.key, icon: Settings, name: s.name, way: s.way, to: find.addressOf(s, station?.uuid) }))
+  const sure = found.length > 0 && find.named(text, found[0].name) > 0.5
+  const d = there ? q.data : undefined
+  const here: Row[] = [
+    ...(d?.things ?? []).map((x) => ({ id: x.kind + x.id, icon: KINDS[x.kind].icon, name: x.name, way: [t(KINDS[x.kind].name) + (x.more && x.more !== x.name ? ': ' + x.more : '')], to: KINDS[x.kind].to(x.id).replace(/^(?!\/)/, at) })),
+    ...(d?.tracks ?? []).map((x) => ({ id: 'track' + x.id, icon: Music, name: x.title || t('untitled'), way: [x.artist || t('unknown_artist')], to: `${at}music/track/${x.id}` })),
+  ]
+  const rows: Row[] = [
+    ...commands.filter((x) => find.named(text, x.name + ' ' + x.also) > 0.5).map(doing),
+    ...(me.stations.length > 1 ? me.stations.filter((x) => x.id !== station?.id && find.named(text, x.name) > 0.5).map((x) => ({ id: 'station' + x.id, icon: Radio, name: x.name, way: [t('station')], to: `/station/${x.uuid}` })) : []),
+    ...(sure ? settings : here),
+    ...(sure ? here : settings),
+  ]
+  return { rows, busy: there && (ask !== calm || q.isFetching) }
+}
+
 function Palette({ who, onClose }: { who: import('@/lib/find').Who; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const id = useId()
   const [find, setFind] = useState<Find>()
   const [text, setText] = useState('')
-  const [on, setOn] = useState(0)
+  const [chosen, setChosen] = useState('') // the row, by its name: others may arrive above it
+  const pressed = useRef(false) // Enter, before the answer was there
   useLayoutEffect(() => {
     const d = box.current!
     d.showModal()
@@ -83,16 +161,25 @@ function Palette({ who, onClose }: { who: import('@/lib/find').Who; onClose: () 
     return () => d.close()
   }, [])
   useEffect(() => void import('@/lib/find').then((f) => f.ready.then(() => setFind(f))), [])
-  const found = useMemo(() => find?.search(text, who) ?? [], [find, text]) // eslint-disable-line
+  const { rows, busy } = useRows(text, find, who)
+  const asked = !!text.trim()
+  const on = Math.max(rows.findIndex((x) => x.id === chosen), asked ? 0 : -1)
+  const row = (i: number) => list.current?.children[i] as HTMLElement | undefined
   const move = (to: number) => {
-    setOn(to)
-    list.current?.children[to]?.scrollIntoView({ block: 'nearest' })
+    setChosen(rows[to].id)
+    row(to)?.scrollIntoView({ block: 'nearest' })
   }
-  const empty = !!text.trim() && !!find && !found.length
+  useEffect(() => {
+    if (!pressed.current || busy) return
+    pressed.current = false
+    row(on)?.click()
+  })
+  const empty = asked && !!find && !busy && !rows.length
+  const label = t('a_page_a_song_a_person_or_what_to_do')
   return (
     <dialog
       ref={box}
-      aria-label={t('find_a_setting')}
+      aria-label={label}
       onCancel={(e) => (e.preventDefault(), onClose())}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       onKeyDown={(e) => {
@@ -108,31 +195,33 @@ function Palette({ who, onClose }: { who: import('@/lib/find').Who; onClose: () 
         <input
           type="text"
           role="combobox"
-          aria-label={t('find_a_setting')}
+          aria-label={label}
           aria-autocomplete="list"
-          aria-expanded={found.length > 0}
-          aria-controls={found.length ? id : undefined}
-          aria-activedescendant={found.length ? `${id}${on}` : undefined}
+          aria-expanded={rows.length > 0}
+          aria-controls={rows.length ? id : undefined}
+          aria-activedescendant={on < 0 || !rows.length ? undefined : `${id}${on}`}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
           enterKeyHint="go"
-          placeholder={t('find_a_setting')}
+          placeholder={label}
           className="min-h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
           value={text}
           onChange={(e) => {
             setText(e.target.value)
-            setOn(0)
+            setChosen('')
+            pressed.current = false
             list.current?.scrollTo(0, 0)
           }}
           onKeyDown={(e) => {
-            if (!found.length || e.nativeEvent.isComposing) return
-            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (e.nativeEvent.isComposing) return
+            if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) {
               e.preventDefault()
-              move((on + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length)
+              move((on + (e.key === 'ArrowDown' ? 1 : on < 0 ? 0 : -1) + rows.length) % rows.length)
             } else if (e.key === 'Enter') {
               e.preventDefault()
-              ;(list.current!.children[on] as HTMLElement).click()
+              if (busy && !chosen) pressed.current = true // what it finds first may still change
+              else row(on)?.click()
             }
           }}
         />
@@ -140,36 +229,56 @@ function Palette({ who, onClose }: { who: import('@/lib/find').Who; onClose: () 
           {t('close')}
         </button>
       </div>
-      {found.length > 0 && (
-        <div ref={list} id={id} role="listbox" aria-label={t('find_a_setting')} className="min-h-0 overflow-y-auto overscroll-contain p-2">
-          {found.map((s, i) => (
-            // A link, so that a page with something not saved can ask first. See lib/leave.ts.
-            <Link
-              key={s.page + s.key}
-              id={`${id}${i}`}
-              role="option"
-              aria-selected={i === on}
-              tabIndex={-1}
-              to={find!.addressOf(s, who.station?.uuid)}
-              onPointerMove={() => i !== on && setOn(i)}
-              onClick={onClose}
-              className={cx('block rounded-ctl px-3 py-2', i === on && 'bg-brand-soft')}
-            >
-              <span className="block text-sm font-semibold wrap-anywhere">{s.name}</span>
-              <span className={cx('flex flex-wrap items-center gap-x-1 text-note', i === on ? 'text-ink' : 'text-muted')}>
-                {s.way.map((x, j) => (
-                  <Fragment key={j}>
-                    {j > 0 && <ChevronRight aria-hidden className="size-3 shrink-0" />}
-                    <span className="wrap-anywhere">{x}</span>
-                  </Fragment>
-                ))}
-              </span>
-            </Link>
-          ))}
+      {rows.length > 0 && (
+        <div ref={list} id={id} role="listbox" aria-label={label} className="min-h-0 overflow-y-auto overscroll-contain p-2">
+          {rows.map((x, i) => {
+            const common = {
+              id: `${id}${i}`,
+              role: 'option',
+              'aria-selected': i === on,
+              tabIndex: -1,
+              onPointerMove: () => i !== on && setChosen(x.id),
+              className: cx('flex w-full items-center gap-3 rounded-ctl px-3 py-2 text-left', i === on && 'bg-brand-soft'),
+            }
+            const inside = (
+              <>
+                <x.icon aria-hidden className={cx('size-4.5 shrink-0', x.run ? 'text-brand-ink' : 'text-muted')} />
+                <span className="min-w-0 flex-1" data-words>
+                  <span className="block text-sm font-semibold wrap-anywhere">{x.name}</span>
+                  <span className={cx('flex flex-wrap items-center gap-x-1 text-note', i === on ? 'text-ink' : 'text-muted')}>
+                    {x.way.map((w, j) => (
+                      <Fragment key={j}>
+                        {j > 0 && <ChevronRight aria-hidden className="size-3 shrink-0" />}
+                        <span className="wrap-anywhere">{w}</span>
+                      </Fragment>
+                    ))}
+                  </span>
+                </span>
+              </>
+            )
+            return x.run ? (
+              <button
+                key={x.id}
+                type="button"
+                {...common}
+                onClick={() => {
+                  onClose()
+                  void x.run!()
+                }}
+              >
+                {inside}
+              </button>
+            ) : (
+              // A link, so that a page with something not saved can ask first. See lib/leave.ts.
+              <Link key={x.id} {...common} to={x.to!} onClick={onClose}>
+                {inside}
+              </Link>
+            )
+          })}
         </div>
       )}
-      <p role="status" className={cx('px-4 py-4 text-sm text-muted', found.length > 0 && 'sr-only')}>
-        {found.length ? plural(found.length, 'n_found') : empty ? `${t('nothing_has_that_name')} ${who.station ? '' : t('open_a_station_to_find_its_settings')}` : t('write_what_you_look_for')}
+      <p role="status" className={cx('px-4 py-4 text-sm text-muted', !empty && 'sr-only')}>
+        {empty ? `${t('nothing_has_that_name')} ${who.station ? '' : t('open_a_station_to_find_its_settings')}` : asked && !busy ? plural(rows.length, 'n_found') : ''}
       </p>
     </dialog>
   )

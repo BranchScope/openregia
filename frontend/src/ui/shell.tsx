@@ -87,7 +87,7 @@ import { clearUploads, useUploads } from '@/lib/upload'
 import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
-import { FindButton } from './finder'
+import { FindButton, FindIcon } from './finder'
 import { Guide, GuideButton, useAside, useFrame } from './guide'
 import { ChooseLink, MenuSwitches, useMenu } from './my-panel'
 import { useDesk } from './room'
@@ -325,7 +325,8 @@ function OnAirBar({ menu }: { menu: () => void }) {
               <AudioWaveform className="size-4.5" />
             </BarButton>
           )}
-          <GuideButton className="hover:bg-white/10" />
+          <FindIcon className="hover:bg-white/10 lg:hidden" />
+          <GuideButton className="hover:bg-white/10 max-sm:hidden" />
           <SizeButton className="hover:bg-white/10 max-sm:hidden" />
           <ThemeButton className="hover:bg-white/10" />
         </div>

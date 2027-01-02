@@ -167,7 +167,7 @@ func listTemplates(c *Ctx) error {
 	return c.JSON(l)
 }
 
-func template(c *Ctx) (*model.Template, error) {
+func oneTemplate(c *Ctx) (*model.Template, error) {
 	var m model.Template
 	if err := c.DB.First(&m, c.ID("id")).Error; err != nil {
 		return nil, err
@@ -189,7 +189,7 @@ func templateName(s string) (string, error) {
 }
 
 func renameTemplate(c *Ctx) error {
-	m, err := template(c)
+	m, err := oneTemplate(c)
 	if err != nil {
 		return err
 	}
@@ -209,7 +209,7 @@ func renameTemplate(c *Ctx) error {
 }
 
 func deleteTemplate(c *Ctx) error {
-	m, err := template(c)
+	m, err := oneTemplate(c)
 	if err != nil {
 		return err
 	}

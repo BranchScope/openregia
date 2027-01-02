@@ -101,7 +101,7 @@ export function YearView() {
                   {v.is_public && (
                     <a className={btn('soft')} href={link} target="_blank" rel="noreferrer">
                       <ExternalLink className="size-4" />
-                      {t('open_it')}
+                      {t('open')}
                     </a>
                   )}
                   {may && (

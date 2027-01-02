@@ -5,8 +5,8 @@ import "strings"
 // Words are the words of a text as people look for them: without accents, signs and capitals.
 func Words(s string) []string { return strings.Fields(string(bare(nil, s))) }
 
-// Found says from 0 to 1 how well a name answers the words that were written. A word that is not there in any way makes it 0.
-func Found(words []string, name string) float64 {
+// Alike says from 0 to 1 how well a name answers the words that were written. A word that is not there in any way makes it 0.
+func Alike(words []string, name string) float64 {
 	l := Words(name)
 	if len(words) == 0 || len(l) == 0 {
 		return 0
@@ -15,7 +15,7 @@ func Found(words []string, name string) float64 {
 	for _, w := range words {
 		best := 0.0
 		for _, x := range l {
-			best = max(best, alike(w, x))
+			best = max(best, wordLike(w, x))
 		}
 		if best == 0 {
 			return 0
@@ -26,8 +26,8 @@ func Found(words []string, name string) float64 {
 	return sum / float64(len(words)) * (0.9 + 0.1*min(1, float64(len(words))/float64(len(l))))
 }
 
-// alike is how much a word of a name is the one that was written, also when it is not finished, or has a letter or two wrong.
-func alike(w, x string) float64 {
+// wordLike is how much a word of a name is the one that was written, also when it is not finished, or has a letter or two wrong.
+func wordLike(w, x string) float64 {
 	if w == x {
 		return 1
 	}
@@ -89,8 +89,8 @@ func astray(a, b []rune) int {
 	return best
 }
 
-// Pieces are the parts of a word to ask the database for when the whole word is nowhere: with one letter wrong, one of them is still right.
-func Pieces(word string) []string {
+// Shards are the parts of a word to ask the database for when the whole word is nowhere: with one letter wrong, one of them is still right.
+func Shards(word string) []string {
 	r := []rune(word)
 	if mistakes(len(r)) == 0 {
 		return []string{word}

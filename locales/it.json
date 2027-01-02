@@ -450,7 +450,8 @@
     "one_more_track": "Aggiungi una traccia",
     "with_guests_of_the_memory": "Con",
     "it_is_in_the_folder_on_this_day": "È nella tua musica, nella cartella On this day",
-    "make_the_piece_again": "Rifallo"
+    "make_the_piece_again": "Rifallo",
+    "find_tracks_people_and_playlists": "Trova brani, persone e playlist per nome"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "Il browser non ha il permesso di usare il microfono. Consentilo dall'icona accanto all'indirizzo.",
@@ -7810,8 +7811,7 @@
     "who_listens_from_outside_says_what_it_hears": "Un computer che ascolta da fuori dice che cosa sente"
   },
   "search_of_the_settings": {
-    "find_a_setting": "Trova un'impostazione",
-    "write_what_you_look_for": "Scrivi che cosa cerchi, per esempio: volume, logo, password.",
+    "a_page_a_song_a_person_or_what_to_do": "Una pagina, un brano, una persona o cosa fare",
     "nothing_has_that_name": "Niente ha questo nome. Prova con un'altra parola.",
     "open_a_station_to_find_its_settings": "Per trovare le impostazioni di una radio, prima aprila.",
     "name_shows_up_when_you_change_this": "“{name}” compare quando cambi questo",
