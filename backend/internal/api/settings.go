@@ -154,7 +154,7 @@ func twoSettings(c *Ctx, b []byte) error {
 	}
 	kind, what := "", []string{}
 	add := func(k, note string) {
-		if need, _ := c.App.NeedsTwo(k, 0); need || c.again() != nil {
+		if need, _ := c.App.NeedsTwo(k, 0); need { // also when it is done: what takes one yes was not in what they were asked
 			kind, what = k, append(what, note)
 		}
 	}

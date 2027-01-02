@@ -5,10 +5,10 @@ import "time"
 // MemoryEntry is a live show, an episode or a piece of an old tape as the station remembers it, also after the recording is gone. See core/memory.go.
 type MemoryEntry struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
-	StationID uint      `gorm:"uniqueIndex:idx_memory_of,priority:1" json:"-"`
-	SessionID uint      `gorm:"uniqueIndex:idx_memory_of,priority:2" json:"session"` // one of the three
-	EpisodeID uint      `gorm:"uniqueIndex:idx_memory_of,priority:3" json:"episode"`
-	PieceID   uint      `gorm:"uniqueIndex:idx_memory_of,priority:4;not null;default:0" json:"piece"` // of an old tape
+	StationID uint      `gorm:"uniqueIndex:idx_memory,priority:1" json:"-"`
+	SessionID uint      `gorm:"uniqueIndex:idx_memory,priority:2" json:"session"` // one of the three
+	EpisodeID uint      `gorm:"uniqueIndex:idx_memory,priority:3" json:"episode"`
+	PieceID   uint      `gorm:"uniqueIndex:idx_memory,priority:4;not null;default:0" json:"piece"` // of an old tape
 	At        time.Time `gorm:"index" json:"at"`
 	Length    float64   `json:"length"`
 	Title     string    `json:"title"` // written by hand. Empty: that of the episode, or who was there
