@@ -9,6 +9,7 @@ import type { EarTrial } from '@/lib/ear'
 import { useStation } from '@/lib/station'
 import type { Ear, Mount, Station } from '@/lib/types'
 import { Button, Choice, Dialog, Field, Fold, Loading, Notice, Panel, Segmented, Select, Switch, confirm, cx, toast, useAction } from '@/ui'
+import { AsHeard } from '@/ui/as-heard'
 import { PhoneLink } from '@/ui/qr'
 import { SaveBar } from './settings'
 
@@ -238,6 +239,7 @@ export function ByEar() {
           <Switch checked={d.ear.even} onChange={(x) => set({ even: x })} label={t('even_out_slowly')} help={t('even_out_slowly_help')} />
         </Fold>
       </div>
+      <AsHeard quiet={playing} onPlay={stop} />
       <SaveBar dirty={dirty.length > 0} onSave={save} note={t('only_you_hear_it_until_you_save')} onReset={() => { setDrafts({}); player.current?.change({ target: at, ...saved(at) }) }} />
       <Dialog open={!!address} onClose={() => setAddress('')} title={t('hear_it_on_the_test_channel')} size="sm">
         {address && <PhoneLink url={address} label={t('this_sound_for_an_hour')} />}

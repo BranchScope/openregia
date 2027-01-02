@@ -62,6 +62,31 @@ Good to know:
 - Three people on a server can try a sound at the same time, each for half an hour. It works at low priority, and ends when you leave the page.
 - It replaces the choice made in **Audio > Sound**: a station has one or the other.
 
+## How it sounds to them
+
+_From version 1.20.0._
+
+You make the radio with good headphones. Most people hear it from a phone on a table, in a car, or from the ceiling of a shop. At the bottom of **Audio > By ear**, **How it sounds to them** lets you hear it as they do.
+
+1. Choose **What is on air now** or **A track** of your library, and press **Listen**.
+2. Press one of the eight ways: **As it is**, **The speaker of a phone**, **A laptop**, **A kitchen radio**, **A car on the highway**, **Cheap earbuds**, **The ceiling of a shop**, **In mono**. The sound changes at once, without starting again.
+3. After 8 seconds, **What is lost** says it in words. The longer you listen, the more it knows.
+
+What it tells you:
+
+- **In mono**: by how many dB the voice and the bass go down when the two sides become one. It happens with a cable whose wires are swapped, or with an effect that makes a voice wide. Phones, kitchen radios and shops are in mono, so those people lose it for real.
+- **On a phone**: how much of what you hear is bass, which a phone does not have. A jingle made only of bass does not exist there.
+- **In a car**: for how much of the time the road covers the sound, because the quiet parts are too far below the loud ones.
+- **In cheap earbuds**: whether the sound is already sharp between 2 and 5 kHz, where they add more.
+
+Good to know:
+
+- Only you hear it, and nothing changes on air. It works in your browser: the server does nothing more than send you the sound, and nothing is downloaded.
+- Listen with headphones or good speakers. From the speaker of a phone, everything sounds like a phone.
+- They are typical devices, drawn with filters, and not a model that you can buy. They show what goes away, and not exactly how each one sounds.
+- A track is heard as it is in the library, without the sound of the station. To judge both together, choose **What is on air now**.
+- The numbers are measured on what you listened to, and only on that: a talk show and a song give different answers.
+
 ## 44.1 or 48 kHz
 
 The sample rate says how many times a second the sound is measured. CDs and most MP3s use 44.1 kHz, video and most recordings made on a computer or a phone use 48. OpenRegia works at 44.1. In **Audio > Sound**, under **Sample rate**, you can bring the whole chain to 48: mixing, live shows, every address, HLS, Opus, video, calls and recordings. It counts from the next start of the station.
