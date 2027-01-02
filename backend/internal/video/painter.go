@@ -47,7 +47,7 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 			p.film.close()
 			p.film = nil
 			if c != nil && !c.mute {
-				p.film = newFilm(ctx, c, p.box(), t, p.fps)
+				p.film = newFilm(ctx, c, p.box(), t, p.fps, old == nil)
 			}
 		}
 		changed = old == nil || old.version != t.show.version

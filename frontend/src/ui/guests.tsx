@@ -91,9 +91,11 @@ export function Guests({ url, link, creds, mixer, m, live, far, golive, room, be
     }
     return ref.current
   }
-  const open = (renew = false) => make().open(renew)
+  const open = (renew = false) => make().invite(renew)
+  const directed = !!m?.booth?.directors.length && !far
+  useEffect(() => void (directed && guestsSupported() && make().listen()), [directed])
   if (!guestsSupported()) return null
-  const on = far ? !!far.token : near?.state === 'open' || !!near?.guests.length
+  const on = far ? !!far.token : (near?.state === 'open' && !near.quiet) || !!near?.guests.length
   const address = r?.token ? `${link}#${r.token}` : ''
   const people = r?.guests ?? []
   const ready = people.filter((g) => g.state === 'in')
@@ -128,20 +130,20 @@ export function Guests({ url, link, creds, mixer, m, live, far, golive, room, be
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted">{t('people_in_the_call', { n: people.length + 1, air: heard })}</span>
             {!far && (
-              <Button small icon={<X className="size-4" />} onClick={() => ref.current?.close()}>
+              <Button small icon={<X className="size-4" />} onClick={() => (ref.current?.close(), directed && ref.current?.listen())}>
                 {t('close_to_guests')}
               </Button>
             )}
           </div>
         ) : (
-          <Button small variant="primary" busy={near?.state === 'connecting'} icon={<UserPlus className="size-4" />} onClick={() => open()}>
+          <Button small variant="primary" busy={near?.state === 'connecting' && !near.quiet} icon={<UserPlus className="size-4" />} onClick={() => open()}>
             {t('invite_a_guest')}
           </Button>
         )}
         </>
       }
     >
-      {!far && near?.state === 'error' && <Notice tone="lamp">{near.error}</Notice>}
+      {!far && near?.state === 'error' && !near.quiet && <Notice tone="lamp">{near.error}</Notice>}
       <div className="grid gap-5">
         {!on ? (
           <ol className="grid max-w-[68ch] list-decimal gap-1.5 pl-5 text-sm text-muted">

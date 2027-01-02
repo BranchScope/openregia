@@ -98,6 +98,46 @@ The seconds are in the memory of the page, about 5 MB, and nowhere else: closing
 
 In a show with [seconds of safety](going-live.md#the-key-that-saves-you), **Backspace** throws away what was just said, and to play something again you press the button. What you throw away is gone from here too: the seconds start again from there.
 
+## Your buttons
+
+_From version 1.20.0._ Everything you do on the desk with the mouse can have a real button: a key of a MIDI controller, a pedal, a Stream Deck, or any key of the keyboard. In **Live shows > Studio** open **Your buttons** under the decks.
+
+1. Press **Add a button**, then the real button.
+2. Choose what it does: turn the microphone on and off, keep it on or off only while you hold the button, start and pause the decks, play the next track, a jingle, a camera, the key that saves you, a call to the control room, or a knob of the mixer.
+3. Press it. That's all: there is nothing to turn on before a show.
+
+**A pedal** that types a key is a keyboard for the computer, so it works as it is. If its program lets you choose the key, take one from **F13** to **F24**: no keyboard has them, and they work even while you write in a field.
+
+**A Stream Deck** talks with this page by itself, without its program. Close that program first, or the two of them draw on the same keys. Press **Connect a Stream Deck** and choose it in the window of the browser. Its keys appear on the page: touch one to choose what the real one does, its name and its color. **Fill the free keys for me** puts the microphone, the decks, your jingles and the rest in a good order. A key is dark while what it does is not happening, and bright with a frame while it is: you see from the table whether the microphone is on. It works with the models of 6, 15 and 32 keys, with the **Stream Deck +**, whose dials turn the volumes, and with the **Pedal**.
+
+**Lights.** On a MIDI controller that turns on its lights when it gets back its own note, the lights follow too.
+
+What to expect:
+
+- A Stream Deck and a MIDI controller need Chrome or Edge, on a computer. Firefox has MIDI and not the Stream Deck; Safari has neither. The keyboard and the pedals that type a key work everywhere.
+- The keyboard is heard only while this page is in front. A MIDI controller and a Stream Deck are heard even while you look at another window.
+- The buttons are kept in this browser, because they are plugged in here. On another computer you choose them again.
+- While a window of the page is open, such as the one to choose a track, the buttons do nothing.
+- We tried the messages of the Stream Deck with an imitation, and not with a real one of each model.
+
+The keys given out with **MIDI keys**, and those of the single jingles, go on working and are listed here too.
+
+## The director's headset
+
+_From version 1.20.0._ Somebody else of the team can follow your live show from another computer, or from a phone, and talk in your headphones while you are on air. The listeners never hear them.
+
+1. Who directs opens **Live shows > Direct a show** and presses **Put the headset on**. They hear the studio as it is at that moment, before it goes on air: the host, the music, the guests and the phone calls.
+2. They hold the big button, or the space bar, and talk. You hear them in your headphones, the show goes down a little while they talk, and the desk says who it is. When they let go, it is over.
+3. With **The guests hear me too**, the guests hear them as well. Their page tells them that it is not on air.
+
+**Cues.** With one button they send **Wrap up**, **Thirty seconds**, **Guest on the line** and a few others, or some words of their own. The cue appears large on your desk, and the ones with a countdown show the seconds that are left. You answer with one click: **Got it** or **In a moment**. If you turn on **A short tone when a cue comes**, you also hear two short notes, in the headphones only. Under **Your own cues** the station adds those it uses every day. **Call the control room**, on the desk, tells who directs to look at you.
+
+**If you go live with another program**, such as BUTT or Mixxx, the cues still reach you, the voice does not. On a phone, or beside your program, open the address of your public page followed by `/cues`: the page of who directs has it ready to copy. It asks for the user name and password of the DJ, or for nothing if you are signed in to the control panel.
+
+**Why it cannot go on air.** The voice of who directs reaches your browser on a line of its own, and is played by a part of the page that has no way to the mixer. So it is not in the show, in its recording, in the separate voices or in the video. Keep your headphones on, though: from the loudspeakers it would go back into your microphone, as anything else you play in the room.
+
+Anybody who may use the Studio of the station can direct, up to four people at the same time. Nothing that is said or sent is kept: when the show ends the cues are gone.
+
 ## The practice studio
 
 From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.

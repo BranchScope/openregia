@@ -4,6 +4,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -115,6 +116,7 @@ func (c *client) connect(role Role) {
 	voices := []*webrtc.RTPTransceiver{get(), get(), get()}
 	phone := get()
 	_ = phone.SetCodecPreferences([]webrtc.RTPCodecParameters{mulaw})
+	ear := get()
 	pc.OnTrack(func(tr *webrtc.TrackRemote, r *webrtc.RTPReceiver) {
 		place := ""
 		for _, y := range pc.GetTransceivers() {
@@ -146,7 +148,7 @@ func (c *client) connect(role Role) {
 		t.Fatal(err)
 	}
 	<-ready
-	l := Layout{Sound: order[0].Mid(), Voices: []string{voices[0].Mid(), voices[1].Mid(), voices[2].Mid()}, Phones: []string{phone.Mid()}}
+	l := Layout{Sound: order[0].Mid(), Voices: []string{voices[0].Mid(), voices[1].Mid(), voices[2].Mid()}, Phones: []string{phone.Mid()}, Ears: []string{ear.Mid()}}
 	if role == Desk {
 		l.Mic, l.Calls = order[1].Mid(), []string{order[2].Mid()}
 	}
@@ -277,6 +279,31 @@ func TestHall(t *testing.T) {
 		return same(ann.hears(), map[string]byte{"host": 1, "eve": 4}) && same(eve.hears(), map[string]byte{"host": 1, "ann": 2})
 	})
 
+	// Who directs hears everybody, and is heard only in the headphones, and only while they hold the button.
+	dir2 := join(t, h, "dir", Booth, 9)
+	soon(t, "who directs hears everybody", func() bool {
+		return same(dir2.hears(), map[string]byte{"host": 1, "ann": 2, "eve": 4})
+	})
+	time.Sleep(300 * time.Millisecond)
+	if host.hears()["dir"] != 0 || ann.hears()["dir"] != 0 {
+		t.Error("who directs is heard without holding the button")
+	}
+	dir2.seat.Talk(true, false)
+	soon(t, "the host hears who directs", func() bool { return host.hears()["dir"] == 9 })
+	time.Sleep(300 * time.Millisecond)
+	if ann.hears()["dir"] != 0 {
+		t.Error("a guest hears what was said to the host")
+	}
+	dir2.seat.Talk(true, true)
+	soon(t, "the guests hear them when they want so", func() bool { return ann.hears()["dir"] == 9 && eve.hears()["dir"] == 9 })
+	for _, c := range []*client{host, ann, eve} {
+		c.mu.Lock()
+		if i := slices.Index(c.slots, "dir"); i != 4 {
+			t.Errorf("%s has who directs in the place %d, among the voices of the show", c.seat.ID, i)
+		}
+		c.mu.Unlock()
+	}
+
 	h.Stop(tape)
 	took := time.Since(tape.begun)
 	names := map[string]string{}
@@ -287,6 +314,9 @@ func TestHall(t *testing.T) {
 		if names["Name of "+who] == "" {
 			t.Errorf("no recording of %s: %v", who, names)
 		}
+	}
+	if p := names["Name of dir"]; p != "" {
+		t.Error("who directs is in the recordings:", p)
 	}
 	if !strings.HasSuffix(names["Someone"], ".wav") {
 		t.Error("no recording of who is on the phone")

@@ -30,24 +30,27 @@ import (
 // desk is what the page of who is live says of itself, and how a key outside of it gets there.
 type desk struct {
 	mu    sync.Mutex
-	open  *Live // the show with the microphone open
-	press func(do string, pad uint)
-	turn  int
+	open  *Live              // the show with the microphone open
+	pages map[uint]*deskPage // by who is there: somebody else may be getting ready
 }
 
+type deskPage struct{ tell func(any) }
+
 // AtDesk is called when the page of somebody live is connected. Two connections can overlap when a line drops: the last one counts.
-func (e *Engine) AtDesk(press func(do string, pad uint)) (leave func()) {
+func (e *Engine) AtDesk(dj uint, tell func(any)) (leave func()) {
 	d := &e.desk
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.turn++
-	mine := d.turn
-	d.press = press
+	if d.pages == nil {
+		d.pages = map[uint]*deskPage{}
+	}
+	p := &deskPage{tell}
+	d.pages[dj] = p
 	return func() {
 		d.mu.Lock()
 		defer d.mu.Unlock()
-		if d.turn == mine {
-			d.press = nil
+		if d.pages[dj] == p {
+			delete(d.pages, dj)
 		}
 	}
 }
@@ -74,15 +77,31 @@ func (e *Engine) MicOpen() bool {
 	return l != nil && e.Live() == l
 }
 
-func (e *Engine) toDesk(do string, pad uint) bool {
-	e.desk.mu.Lock()
-	press := e.desk.press
-	e.desk.mu.Unlock()
-	if press == nil || !e.isLive() {
-		return false
+// deskPage is the page of who is live, if they are live from the Studio.
+func (e *Engine) deskPage() *deskPage {
+	l := e.Live()
+	if l == nil {
+		return nil
 	}
-	press(do, pad)
-	return true
+	e.desk.mu.Lock()
+	defer e.desk.mu.Unlock()
+	return e.desk.pages[l.StreamerID]
+}
+
+// DeskOpen tells whether who is live is at the desk of the Studio.
+func (e *Engine) DeskOpen() bool { return e.deskPage() != nil }
+
+// TellDesk writes to that page.
+func (e *Engine) TellDesk(v any) bool {
+	p := e.deskPage()
+	if p != nil {
+		p.tell(v)
+	}
+	return p != nil
+}
+
+func (e *Engine) toDesk(do string, pad uint) bool {
+	return e.TellDesk(map[string]any{"type": "press", "do": do, "pad": pad})
 }
 
 // Press does what a key outside of the control panel asks. now: a jingle cuts the track that is playing.

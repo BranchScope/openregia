@@ -35,6 +35,7 @@ type Server struct {
 	limit  core.Limiter
 	lists  sync.Map // the beginning of the public lists of tracks: see publicSongs
 	rooms  rooms
+	booths booths
 	films  filmSets
 	roads  roads
 	here   hub
@@ -345,6 +346,7 @@ func New(app *core.App) *Server {
 	s.archiveRoutes()
 	s.eventRoutes()
 	s.guestRoutes()
+	s.boothRoutes()
 	s.consentRoutes()
 	s.privacyRoutes()
 	s.remoteRoutes()

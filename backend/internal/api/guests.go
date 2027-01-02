@@ -56,6 +56,7 @@ type room struct {
 	hall    *rtc.Hall // nil when this server cannot do it
 	desk    *rtc.Seat
 	guests  map[string]*person
+	entered time.Time
 	left    time.Time // when the host went away
 	chair   bool      // another host may sit beside this one
 	deaf    bool      // it does not take phone calls
@@ -114,6 +115,7 @@ type roomMsg struct {
 	Data     json.RawMessage   `json:"data,omitempty"`
 	User     string            `json:"user,omitempty"`
 	Password string            `json:"password,omitempty"`
+	As       string            `json:"as,omitempty"` // in the booth: what they come to do
 	Token    string            `json:"token,omitempty"`
 	Station  string            `json:"station,omitempty"`
 	Message  string            `json:"message,omitempty"`
@@ -177,7 +179,7 @@ func (r *rooms) enter(owner, name string, station, dj uint, host *seat, renew bo
 		x.host.send(roomMsg{Type: "moved"}) // the studio has been opened somewhere else
 		x.host.leave()
 	}
-	x.host = host
+	x.host, x.entered = host, time.Now()
 	if x.hall != nil && x.desk == nil {
 		x.desk = x.hall.Sit("host", name, rtc.Desk, r.told(x, func() *seat { return x.host }))
 	}
@@ -436,6 +438,7 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, err
 		s.rooms.link1(x, true)
 		s.rooms.present(x)
 		s.rooms.mu.Unlock()
+		go s.booths.look(c.Station.ID)
 		return nil
 	}, func(m roomMsg) {
 		if side != nil {
@@ -523,6 +526,7 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, err
 	if gone {
 		x.host, x.left = nil, time.Now()
 		time.AfterFunc(awayLasts, func() { // the voices go on for a while: they may be only a few seconds away
+			defer s.booths.look(x.station)
 			s.rooms.mu.Lock()
 			defer s.rooms.mu.Unlock()
 			if x.host != nil || time.Since(x.left) < awayLasts-time.Second {

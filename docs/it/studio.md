@@ -98,6 +98,46 @@ I secondi stanno nella memoria della pagina, circa 5 MB, e in nessun altro posto
 
 In una diretta con i [secondi di sicurezza](going-live.md#il-tasto-che-ti-salva), **Backspace** butta via quello che hai appena detto, e per riascoltare si usa il pulsante. Quello che butti via sparisce anche da qui: i secondi ricominciano da lì.
 
+## I tuoi pulsanti
+
+_Dalla versione 1.20.0._ Tutto quello che fai sul banco con il mouse può avere un pulsante vero: un tasto di un controller MIDI, un pedale, uno Stream Deck o un tasto qualsiasi della tastiera. In **Dirette > Studio** apri **I tuoi pulsanti** sotto i piatti.
+
+1. Premi **Aggiungi un pulsante**, poi il pulsante vero.
+2. Scegli cosa fa: accendere e spegnere il microfono, tenerlo acceso o spento solo finché premi, avviare e mettere in pausa i piatti, mandare il brano successivo, un jingle, una telecamera, il tasto che ti salva, una chiamata alla regia, o una manopola del mixer.
+3. Premilo. È tutto: prima di una diretta non c'è niente da accendere.
+
+**Un pedale** che scrive un tasto per il computer è una tastiera, quindi funziona così com'è. Se il suo programma ti lascia scegliere il tasto, prendine uno da **F13** a **F24**: nessuna tastiera li ha, e funzionano anche mentre scrivi in un campo.
+
+**Uno Stream Deck** parla con questa pagina da solo, senza il suo programma. Prima chiudi quel programma, o disegnano in due sugli stessi tasti. Premi **Collega uno Stream Deck** e sceglilo nella finestra del browser. I suoi tasti compaiono nella pagina: toccane uno per scegliere cosa fa quello vero, il nome e il colore. **Riempi i tasti liberi per me** mette in un buon ordine il microfono, i piatti, i tuoi jingle e il resto. Un tasto è scuro finché quello che fa non sta succedendo, e luminoso con una cornice mentre succede: dal tavolo vedi se il microfono è acceso. Funziona con i modelli da 6, 15 e 32 tasti, con lo **Stream Deck +**, le cui manopole regolano i volumi, e con il **Pedal**.
+
+**Luci.** Su un controller MIDI che accende le sue luci quando riceve indietro la sua nota, anche le luci seguono.
+
+Cosa aspettarti:
+
+- Uno Stream Deck e un controller MIDI vogliono Chrome o Edge, su un computer. Firefox ha il MIDI e non lo Stream Deck; Safari nessuno dei due. La tastiera e i pedali che scrivono un tasto funzionano ovunque.
+- La tastiera si sente solo mentre questa pagina è davanti. Un controller MIDI e uno Stream Deck si sentono anche mentre guardi un'altra finestra.
+- I pulsanti restano in questo browser, perché sono collegati qui. Su un altro computer li scegli di nuovo.
+- Mentre è aperta una finestra della pagina, come quella per scegliere un brano, i pulsanti non fanno niente.
+- Abbiamo provato i messaggi dello Stream Deck con un'imitazione, e non con uno vero di ogni modello.
+
+I tasti assegnati con **Tasti MIDI**, e quelli dei singoli jingle, continuano a funzionare e sono elencati anche qui.
+
+## La cuffia della regia
+
+_Dalla versione 1.20.0._ Un'altra persona della squadra può seguire la tua diretta da un altro computer, o da un telefono, e parlarti in cuffia mentre sei in onda. Chi ascolta la radio non la sente mai.
+
+1. Chi fa la regia apre **Dirette > Regia della diretta** e preme **Metti la cuffia**. Sente lo studio com'è in quel momento, prima che vada in onda: chi conduce, la musica, gli ospiti e le telefonate.
+2. Tiene premuto il pulsante grande, o la barra spaziatrice, e parla. Tu lo senti in cuffia, la trasmissione si abbassa un po' mentre parla e il banco dice chi è. Quando lascia, è finita.
+3. Con **Mi sentono anche gli ospiti** lo sentono pure gli ospiti. La loro pagina li avvisa che non è in onda.
+
+**Segnali.** Con un pulsante manda **Chiudi**, **Trenta secondi**, **Ospite in linea** e qualche altro, oppure poche parole sue. Il segnale compare grande sul tuo banco, e quelli con il conto alla rovescia mostrano i secondi che restano. Rispondi con un clic: **Ricevuto** o **Tra poco**. Se accendi **Un breve suono quando arriva un segnale** senti anche due note brevi, solo in cuffia. In **I vostri segnali** la radio aggiunge quelli che usa tutti i giorni. **Chiama la regia**, sul banco, avvisa chi è in regia di guardarti.
+
+**Se vai in diretta con un altro programma**, come BUTT o Mixxx, i segnali ti arrivano lo stesso, la voce no. Sul telefono, o accanto al programma, apri l'indirizzo della tua pagina pubblica seguito da `/cues`: la pagina della regia lo ha pronto da copiare. Chiede nome utente e password del DJ, oppure niente se hai già fatto l'accesso al pannello.
+
+**Perché non può andare in onda.** La voce della regia arriva al tuo browser su una linea tutta sua, e la suona una parte della pagina che non ha nessuna strada verso il mixer. Quindi non è nella trasmissione, nella registrazione, nelle voci separate né nel video. Tieni però le cuffie: dalle casse tornerebbe nel microfono, come qualunque altra cosa suoni nella stanza.
+
+Può fare la regia chiunque possa usare lo Studio della radio, fino a quattro persone insieme. Di quello che si dice e si manda non resta niente: a fine diretta i segnali spariscono.
+
 ## Lo studio di prova
 
 Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.

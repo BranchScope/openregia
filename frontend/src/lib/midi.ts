@@ -32,6 +32,14 @@ export async function connectMidi(): Promise<string[]> {
     throw e
   }
 }
+/** Turns on the light of a key, on the controllers that have some. Only what we also hear gets it: another output may be a piano. */
+export function lightMidi(k: number, on: boolean) {
+  void access?.then((a) => {
+    const [n, ch] = [k % 256 || 256, Math.floor((k - 1) / 256)]
+    const names = new Set([...a.inputs.values()].map((i) => i.name))
+    a.outputs?.forEach((o) => names.has(o.name) && o.send([(n > 128 ? 0xb0 : 0x90) | ch, n - (n > 128 ? 129 : 1), on ? 127 : 0]))
+  }, () => undefined)
+}
 /** Calls back at every key pressed or released. Who asks to be first hears it before the others. */
 export function onMidi(f: Hear, first = false) {
   ears = first ? [f, ...ears] : [...ears, f]

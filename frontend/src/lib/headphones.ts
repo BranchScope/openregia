@@ -42,6 +42,10 @@ export class Phones {
     this.ramp(this.taps[k], on ? 1 : 0)
     void this.place()
   }
+  /** The show goes down for as long as somebody talks in the headphones. */
+  dim(on: boolean) {
+    this.ramp(this.program, on ? 0.3 : 1)
+  }
   setVolume(v: number) {
     this.volume = v
     this.ramp(this.cue, v)

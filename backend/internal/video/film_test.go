@@ -10,6 +10,29 @@ import (
 	"time"
 )
 
+// Who begins while a film is on shows it from the first picture, and at the right point: the card would be seen for a moment.
+func TestFilmAlreadyOn(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "film.mkv") // black, and white from the fifth second
+	if out, err := exec.Command(FFmpeg, "-v", "error", "-f", "lavfi", "-i", "color=black:s=320x180:r=30:d=5", "-f", "lavfi", "-i", "color=white:s=320x180:r=30:d=5", "-filter_complex", "concat", "-c:v", "libx264", "-g", "30", file).CombinedOutput(); err != nil {
+		t.Skip("no ffmpeg: ", string(out))
+	}
+	size := Size{W: 320, H: 180}
+	show := func(s *shown) *tick { return &tick{n: 300, at: time.Now(), show: s} }
+	p := painter{size: size, fps: FPS}
+	defer p.close()
+	f := p.paint(t.Context(), show(&shown{clip: &located{path: file, at: 6, n: 300}}))
+	if y := f.pix[size.W*size.H/4+size.W/2]; y < 200 {
+		t.Errorf("the first picture is not the film where it should be: %d", y)
+	}
+	q := painter{size: size, fps: FPS}
+	defer q.close()
+	at := time.Now()
+	_ = q.paint(t.Context(), show(&shown{clip: &located{path: file + ".gone", at: 6, n: 300}}))
+	if time.Since(at) > filmOpens {
+		t.Error("a film that is not there keeps the video waiting for", time.Since(at))
+	}
+}
+
 // The pictures of a film are filled again and again: each must stay as it is as long as somebody holds it.
 func TestFilmUsesPicturesAgain(t *testing.T) {
 	const w, h, many = 64, 32, 150

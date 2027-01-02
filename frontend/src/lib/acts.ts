@@ -45,6 +45,8 @@ export const useLearning = () =>
     (f) => (subs.add(f), () => void subs.delete(f)),
     () => now,
   )
+/** What is on the page now. */
+export const shown = () => [...acts.keys()]
 /** Does it, if it is on the page. */
 export function act(id: string, down = true) {
   const f = acts.get(id)

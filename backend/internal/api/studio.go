@@ -312,7 +312,8 @@ type helloMsg struct {
 	Total    int64   // with stop: how many pieces the show is made of
 	Safety   float64 // seconds late that the host wants to be: see core.Rescue
 	Upto     int64   // with rescue: the last piece recorded when the key was pressed
-	On       bool    // with mic: it is open
+	On       bool    // with mic: it is open. With answer: yes
+	Cue      string  // with answer: see booth.go
 }
 
 // dj finds the DJ who signs in with their own name and password. Whoever keeps guessing has to wait. The check says
@@ -335,7 +336,7 @@ func (s *Server) liveDJ(c *Ctx) func(helloMsg) (*model.Streamer, error) {
 }
 
 // fromDesk does what the host asks during the show.
-func fromDesk(ctx context.Context, ws *websocket.Conn, e *core.Engine, d *model.Streamer, m helloMsg) {
+func (s *Server) fromDesk(ctx context.Context, ws *websocket.Conn, e *core.Engine, d *model.Streamer, m helloMsg) {
 	l := e.Live()
 	if l == nil || l.StreamerID != d.ID {
 		return
@@ -351,6 +352,8 @@ func fromDesk(ctx context.Context, ws *websocket.Conn, e *core.Engine, d *model.
 		e.Mic(l, m.On)
 	case "after":
 		_ = tell(ctx, ws, map[string]any{"type": "after", "back": e.AfterLive(l, m.After != "next")})
+	case "answer", "call":
+		s.booths.fromDesk(d.StationID, m)
 	case "rescue":
 		if gone, err := e.Rescue(m.Upto); err == nil {
 			_ = tell(ctx, ws, map[string]any{"type": "rescued", "gone": gone})
@@ -379,7 +382,8 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 	conn, have, fresh := l.Join(hi.After, hi.Safety)
 	defer l.Leave(conn)
 	if !hi.Late {
-		defer e.AtDesk(presser(ctx, ws))()
+		defer e.AtDesk(d.ID, presser(ctx, ws))()
+		s.booths.say(c.Station.ID)
 	}
 	if tell(ctx, ws, map[string]any{"type": "go", "have": have, "fresh": fresh && !hi.Late}) != nil {
 		return nil
@@ -460,7 +464,7 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 			}
 			continue
 		}
-		fromDesk(ctx, ws, e, d, m)
+		s.fromDesk(ctx, ws, e, d, m)
 	}
 }
 
@@ -479,7 +483,7 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 	}
 	say := func(typ, msg string) error { return tell(ctx, ws, map[string]string{"type": typ, "message": msg}) }
 	e := c.App.Engine(c.Station.ID)
-	defer e.AtDesk(presser(ctx, ws))()
+	defer e.AtDesk(d.ID, presser(ctx, ws))()
 	pr, pw := io.Pipe()
 	go func() {
 		for {
@@ -503,7 +507,7 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 				pw.Close()
 				return
 			}
-			fromDesk(ctx, ws, e, d, m)
+			s.fromDesk(ctx, ws, e, d, m)
 		}
 	}()
 	if hi.Again {
@@ -535,11 +539,9 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 	return nil
 }
 
-// presser brings to the page of who is live what was pressed elsewhere: see core/home.go.
-func presser(ctx context.Context, ws *websocket.Conn) func(string, uint) {
-	return func(do string, pad uint) {
-		go func() { _ = tell(ctx, ws, map[string]any{"type": "press", "do": do, "pad": pad}) }()
-	}
+// presser brings to the page of who is live what was pressed or said elsewhere: see core/home.go and booth.go.
+func presser(ctx context.Context, ws *websocket.Conn) func(any) {
+	return func(v any) { go func() { _ = tell(ctx, ws, v) }() }
 }
 
 func tell(ctx context.Context, ws *websocket.Conn, v any) error {

@@ -1,5 +1,6 @@
 import { t } from '@/lib/i18n'
 import type { Side } from './camera'
+import { Earpiece } from './booth'
 import { Hall } from './hall'
 import { loudest } from './meter'
 import type { Mixer } from './mixer'
@@ -127,6 +128,7 @@ export class Room implements Call {
   private waiting = new Map<string, number>()
   private voices = new Map<string, MediaStream>() // from the server
   chair = false // another host may sit beside, from another place
+  quiet = false // open only for who directs: nobody was invited
   /** The number that brings people here, if the station has one. */
   phone: { number: string; works: boolean } | null = null
   answers = true
@@ -144,8 +146,20 @@ export class Room implements Call {
     private creds?: () => { user: string; password: string },
   ) {}
 
+  /** The line with the server, for who directs the show. */
+  listen() {
+    if (this.state !== 'off' && this.state !== 'error') return
+    this.quiet = true
+    this.open()
+  }
   /** Opens the studio to guests. `renew` makes a new link and leaves out whoever had the old one. */
-  open(renew = false) {
+  invite(renew = false) {
+    const there = this.quiet && this.state === 'open'
+    this.quiet = false
+    if (there && !renew) this.onchange()
+    else this.open(renew)
+  }
+  private open(renew = false) {
     clearTimeout(this.timer)
     const old = this.ws
     this.ws = undefined
@@ -250,6 +264,7 @@ export class Room implements Call {
       else this.voices.delete(id)
       if (v && this.guests.some((g) => g.id === id) && !this.direct.has(id)) this.plug(id, v)
     }
+    h.onear = (id, v) => this.mixer.ear.voice(id, v)
     h.onface = (id, v) => {
       if (this.direct.has(id)) return
       if (v) this.films.set(id, v)
@@ -406,8 +421,9 @@ export class Room implements Call {
   /** Keeps a chair free for another host, or takes it back. */
   offer(on: boolean) {
     this.chair = on
+    this.quiet &&= !on
     if (this.state === 'open') this.send({ type: 'chair', on })
-    else if (on) this.open()
+    else if (on) this.invite()
     this.onchange()
   }
   /** Tells who sits beside how the desk is, a moment after it changed. */
@@ -490,6 +506,9 @@ export class Room implements Call {
 
 /** The guest's side: a microphone to send, and what the host sends back. */
 export class Visit {
+  /** Who directs the show is talking to them, and the listeners do not hear it. */
+  directed = ''
+  private ear = new Earpiece()
   state: 'off' | 'connecting' | 'waiting' | 'in' | 'over' | 'error' = 'off'
   error = ''
   air = false
@@ -624,6 +643,10 @@ export class Visit {
         this.air = !!m.on
         this.onchange()
         break
+      case 'ear':
+        this.directed = m.on ? (m.name ?? '') : ''
+        this.onchange()
+        break
       case 'signal': {
         if (m.data?.tunnel) return this.dig(m.data.tunnel)
         if (m.data?.sdp) {
@@ -668,6 +691,7 @@ export class Visit {
       }
       if (id === 'host') this.set(v ? 'in' : 'waiting')
     }
+    h.onear = (id, v) => this.ear.voice(id, v)
     if (this.camera) void h.film(this.camera.getVideoTracks()[0], FACE)
     void h.open()
   }
@@ -775,6 +799,8 @@ export class Visit {
     this.camera?.getTracks().forEach((x) => x.stop())
     this.camera = undefined
     this.meter = undefined
+    this.ear.close()
+    this.directed = ''
     this.sound.srcObject = null
     void this.ctx?.close()
     this.ctx = undefined

@@ -1,4 +1,6 @@
 import { t } from '@/lib/i18n'
+import { dated } from './booth'
+import type { Booth } from './booth'
 import type { Call, Guest, Room } from './guests'
 import { Hall } from './hall'
 import type { LineView } from './line'
@@ -22,6 +24,7 @@ interface Seen {
   pads: [number, number][] // which ones play, and how much of them is left
   guests: Guest[]
   token: string
+  booth?: Booth
 }
 
 /** Where the tracks come from: a deck opens only what is on this server. */
@@ -50,6 +53,7 @@ export function describe(m: Mixer, r: Room, pads: Pad[]): Seen {
     pads: pads.filter((p) => m.isPlaying(p.id)).map((p) => [p.id, m.padLeft(p.id)]),
     guests: r.guests,
     token: r.token,
+    booth: m.booth && { ...m.booth, cues: m.booth.cues.map((c) => ({ ...c, ago: (Date.now() - c.at) / 1000 })) },
   }
 }
 
@@ -101,6 +105,12 @@ export function obey(m: Mixer, r: Room, id: string, x: any, live: () => void) {
       break
     case 'rescue':
       m.rescue()
+      break
+    case 'answer':
+      m.answer(Number(x.id), !!x.on)
+      break
+    case 'summon':
+      m.summon()
       break
     case 'stop':
       m.stop()
@@ -186,6 +196,7 @@ export class Beside implements Table, Call {
         break
       case 'desk':
         this.seen = m.data
+        if (this.seen.booth) this.seen.booth = dated(this.seen.booth)
         this.when = Date.now()
         this.onchange()
         break
@@ -218,6 +229,7 @@ export class Beside implements Table, Call {
       if (id === 'host') this.heard = !!v
       this.onchange()
     }
+    h.onear = (id, v) => this.mixer.ear.voice(id, v)
     h.onface = (id, v) => {
       if (v) this.faces.set(id, v)
       else this.faces.delete(id)
@@ -369,6 +381,15 @@ export class Beside implements Table, Call {
   }
   rescue() {
     this.ask('rescue')
+  }
+  get booth() {
+    return this.seen.booth
+  }
+  answer(id: number, on: boolean) {
+    this.ask('answer', { id, on })
+  }
+  summon() {
+    this.ask('summon')
   }
   live() {
     this.ask('live')
