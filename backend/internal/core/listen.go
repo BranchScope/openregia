@@ -196,7 +196,18 @@ func (a *App) KickListener(station uint, id uint64) bool {
 
 // ---------------------------------------------------------------- listening
 
+// StationByName finds a station by the name in its addresses. The doors open a moment before the stations are loaded: who comes in then is
+// not told that there is no such station, because many programs would not try again.
 func (a *App) StationByName(name string) *model.Station {
+	for end := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		all := a.known.Load() || time.Now().After(end)
+		if st := a.stationCalled(name); st != nil || all {
+			return st
+		}
+	}
+}
+
+func (a *App) stationCalled(name string) *model.Station {
 	a.emu.RLock()
 	for _, e := range a.engines {
 		if st := e.Station(); st.ShortName == name {

@@ -324,3 +324,26 @@ func TestFeedWhileTheStationStarts(t *testing.T) {
 		}
 	}
 }
+
+// A program that comes back while OpenRegia is loading its stations is not told that its own does not exist.
+func TestStationAskedForBeforeItIsLoaded(t *testing.T) {
+	a, e := trial(t)
+	a.emu.Lock()
+	all := a.engines
+	a.engines = map[uint]*Engine{}
+	a.emu.Unlock()
+	t.Cleanup(func() { a.known.Store(true) })
+	found := make(chan *model.Station, 1)
+	go func() { found <- a.StationByName(e.Current().ShortName) }()
+	time.Sleep(100 * time.Millisecond)
+	a.emu.Lock()
+	a.engines = all
+	a.emu.Unlock()
+	if st := <-found; st == nil || st.ID != e.id {
+		t.Error("it is not there: ", st)
+	}
+	a.known.Store(true)
+	if start := time.Now(); a.StationByName("nobody") != nil || time.Since(start) > time.Second {
+		t.Error("a station that does not exist is looked for a long time")
+	}
+}
