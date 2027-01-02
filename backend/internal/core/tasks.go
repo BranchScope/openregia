@@ -39,7 +39,7 @@ func (a *App) runScheduler() {
 	music := guard("scan", a.SyncAll)
 	chats := guard("chat", a.followChats)
 	plans := guard("plan B", a.plansB)
-	cards := guard("quizzes", func() { a.quizzes(); a.freshCards() })
+	cards := guard("quizzes", func() { a.quizzes(); a.venues(); a.freshCards() })
 	relays := guard("relay", a.pollRelays)
 	status := guard("how it is doing", a.watchStatus)
 	jobs := []struct {

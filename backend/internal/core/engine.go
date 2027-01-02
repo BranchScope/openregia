@@ -126,6 +126,7 @@ type Engine struct {
 
 	quiz     quiz
 	room     room
+	venue    venue
 	goals    goals
 	support  support
 	card     card    // what the video shows over the picture. See cards.go

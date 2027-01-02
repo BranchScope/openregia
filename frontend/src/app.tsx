@@ -30,6 +30,8 @@ const EmbedPage = later(pub, 'EmbedPage')
 const PublicDj = later(() => allTexts().then(() => import('./pages/dj')), 'PublicDj')
 const PrompterPage = later(() => allTexts().then(() => import('./pages/prompter')), 'PrompterPage')
 const CuesPage = later(() => allTexts().then(() => import('./pages/cues')), 'CuesPage')
+const HerePage = later(() => allTexts().then(() => import('./pages/here')), 'HerePage')
+const ScreenPage = later(() => allTexts().then(() => import('./pages/screen')), 'ScreenPage')
 const GuestPage = later(() => allTexts().then(() => import('./pages/guest')), 'GuestPage')
 const PersonOpen = later(() => allTexts().then(() => import('./pages/person-open')), 'PersonOpen')
 const MyPage = later(() => allTexts().then(() => import('./pages/person-open')), 'MyPage')
@@ -100,6 +102,8 @@ export function App() {
         <Route path="/:station/interpreter" element={<InterpreterPage />} />
         <Route path="/:station/prompter" element={<PrompterPage />} />
         <Route path="/:station/cues" element={<CuesPage />} />
+        <Route path="/:station/here" element={<HerePage />} />
+        <Route path="/:station/screen" element={<ScreenPage />} />
         <Route path="/:station/podcast/:id" element={<PublicPodcast />} />
         <Route path="/:station/show/:id" element={<PublicShow />} />
         <Route path="/:station/event/:id" element={<EventPage />} />

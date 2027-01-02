@@ -9,7 +9,7 @@ import { Field, Input, cx } from '@/ui'
 import { say } from './data'
 
 /** The question of the station: it is on the page while people can answer, and a moment after with who won. */
-export function Quiz({ short, q, skew }: { short: string; q: PublicQuiz; skew: number }) {
+export function Quiz({ short, q, skew, send: sendTo }: { short: string; q: PublicQuiz; skew: number; send?: (o: { text: string; name: string }) => Promise<{ won: boolean }> }) {
   const key = 'openregia-quiz-' + short
   const id = `${q.id}|${q.asked}` // the same one can be asked again
   const [sent, setSent] = useState(() => remember.read(key, '') === id)
@@ -27,7 +27,7 @@ export function Quiz({ short, q, skew }: { short: string; q: PublicQuiz; skew: n
     setBusy(true)
     setError('')
     try {
-      const r = await api.post<{ won: boolean }>(`/public/${short}/quiz/${q.id}`, { text, name, contact })
+      const r = await (sendTo?.({ text, name }) ?? api.post<{ won: boolean }>(`/public/${short}/quiz/${q.id}`, { text, name, contact }))
       remember.write(key, id)
       remember.write('openregia-name', name)
       setSent(true)

@@ -165,6 +165,32 @@ The time comes from your shift, under **Live shows > DJs and recordings**. Witho
 - If the station goes out some seconds late, the last words of the first host still go out, all of them, and then the new ones.
 - If the first host disappears, because their line dropped or somebody disconnected them, nothing passes by itself: they may be about to come back. Who is ready finds the **Go live** button.
 
+## The audience in the room
+
+_From version 1.20.0._ For an evening with people in front of you, in a pub, a theater or a square. They point their phone at a screen of the venue and they are in, with nothing to install: they vote, applaud and write, and everything appears on that screen, and in your **Studio**, as it happens.
+
+**Before they arrive**
+
+1. Open **Live shows > Audience in the room** and press **Begin the evening**.
+2. On the computer of the projector press **Open the screen**, then the button at the top right for the full screen. If nobody is signed in on that computer, send it the link that is under the button. That link shows the code, so give it only to who runs the projector. It stops working when the evening ends.
+3. The screen shows a large QR code, the address of the page and a code of six letters and numbers, for who prefers to type it.
+
+**During the evening**
+
+- **Votes.** Press **Ask the room**, write a question and from two to six answers. The bars move on the screen while people vote. **Close the vote** leaves the result there, **Take it off the screen** removes it. A [quiz](listeners.md#quizzes-and-prizes), and the vote for the next track if you use it, appear on the screen and on the phones by themselves.
+- **Applause.** Each phone has a large button. The bar grows with how many people are clapping at that moment, not with how fast one of them taps: when everybody claps it is full.
+- **Messages.** Each one waits for you: it goes on the screen only when you press **On the screen**. Up to three from the same phone can wait. If somebody overdoes it, the menu next to the message has **No more messages from this phone**. You can turn messages off with **They can write**.
+
+All of this is beside the mixer in **Live shows > Studio** too, for as long as the evening lasts.
+
+**Only who is there.** The code changes every 30 seconds, and each one is good for a minute and a half at most. Whoever has come in stays in until the end, without writing it again. To let people at home take part as well, turn on **From home too**: your public page invites them, and no code is asked.
+
+**One phone, one vote.** The phones of a venue are often all on the same Wi-Fi, so OpenRegia counts each phone and not each connection. Who comes in again from a private window, or with a second phone, counts twice: it is a game for an evening, not an election.
+
+**What is kept.** When you press **End the evening**, the messages, the names, who voted for what and who answered the quizzes are deleted for good. Only the totals stay, under **Past evenings**: how many phones, the most at the same time, the votes, the most people clapping together, the messages, and the result of each question. During the evening all this is in a file of your server, outside the database and the [backups](backups.md). Only the answers to a quiz are in the database, so a backup made in those hours has them. An evening that nobody ends is ended after 12 hours.
+
+**What to know.** The screen and the phones need the internet, and the phones reach your server at its public address: try it from the venue before the evening, with your phone on their network. An evening takes up to 3,000 phones.
+
 ## The practice studio
 
 From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.

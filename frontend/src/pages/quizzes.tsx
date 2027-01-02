@@ -161,7 +161,7 @@ function QuizCard({ x, edit, small }: { x: Quiz; edit?: () => void; small?: bool
   )
 }
 
-const placeOf = (a: QuizAnswer) => (a.place === 'page' ? t('the_page') : a.place[0].toUpperCase() + a.place.slice(1))
+const placeOf = (a: QuizAnswer) => (a.place === 'page' ? t('the_page') : a.place === 'room' ? t('the_room_of_the_venue') : a.place[0].toUpperCase() + a.place.slice(1))
 
 function Answers({ x, onClose }: { x: Quiz; onClose: () => void }) {
   const s = useStation()

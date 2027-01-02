@@ -134,7 +134,7 @@ var nobody = []string{"analytics", "announcements", "auditions", "automations", 
 	"events", "experiments", "feeds", "fetches", "gift_doors", "given_shows", "goals", "hls_streams", "instead_plays", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs",
 	"media_points", "media_singings", "media_sounds", "media_xrays", "memory_visits", "month_pages", "mounts", "music_sources", "news_desks", "pads", "passages", "plan_runs", "past_credits", "past_marks", "past_mornings", "playlist_folders",
 	"playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items", "seasons", "serials", "setting_rows", "shop_places", "shop_says", "smart_homes", "social_accounts", "song_histories", "status_stops", "status_works",
-	"storage_locations", "support_plans", "taken_shows", "templates", "track_lyrics", "two_rules", "unprocessable_media", "viewer_samples", "vitals", "webhooks", "year_pages"}
+	"storage_locations", "support_plans", "taken_shows", "templates", "track_lyrics", "two_rules", "unprocessable_media", "venue_nights", "viewer_samples", "vitals", "webhooks", "year_pages"}
 
 // ---------------------------------------------------------------- who is looked for
 

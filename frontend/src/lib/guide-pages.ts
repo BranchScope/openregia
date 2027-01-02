@@ -46,6 +46,7 @@ export const GUIDE: Record<string, string> = {
   '~/inbox': 'listeners#Song requests',
   '~/room': "listeners#The listeners' room",
   '~/quizzes': 'listeners#Quizzes and prizes',
+  '~/venue': 'studio#The audience in the room',
   '~/matches': 'live-sports',
   '~/goals': 'goals',
   '~/supporters': 'goals#Gifts that arrive by themselves',

@@ -292,6 +292,14 @@ dialog::backdrop {
 dialog[open] {
   animation: pop 0.16s ease-out;
 }
+.clap {
+  animation: clap 0.18s ease-out;
+}
+@keyframes clap {
+  from {
+    transform: scale(1.35) rotate(-12deg);
+  }
+}
 @keyframes pop {
   from {
     opacity: 0;

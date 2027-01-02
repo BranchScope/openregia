@@ -165,6 +165,32 @@ L'ora viene dal tuo turno, in **Dirette > DJ e registrazioni**. Se non ne hai un
 - Se la radio va in onda con qualche secondo di ritardo, le ultime parole del primo escono comunque, tutte, e poi arrivano quelle nuove.
 - Se il primo sparisce, perché gli è caduta la linea o perché qualcuno lo ha scollegato, non passa niente da solo: potrebbe tornare subito. Chi è pronto trova il pulsante **Vai in diretta**.
 
+## Il pubblico in sala
+
+_Dalla versione 1.20.0._ Per una serata con la gente davanti, in un locale, in un teatro o in piazza. Inquadrano con il telefono uno schermo del locale e sono dentro, senza installare niente: votano, applaudono e scrivono, e tutto compare su quello schermo, e nel tuo **Studio**, mentre succede.
+
+**Prima che arrivino**
+
+1. Apri **Dirette > Pubblico in sala** e premi **Comincia la serata**.
+2. Sul computer del proiettore premi **Apri lo schermo**, poi il pulsante in alto a destra per lo schermo intero. Se su quel computer nessuno ha fatto l'accesso, mandagli il link che trovi sotto il pulsante. Quel link mostra il codice: dallo solo a chi si occupa del proiettore. Smette di funzionare quando la serata finisce.
+3. Lo schermo mostra un grande codice QR, l'indirizzo della pagina e un codice di sei lettere e cifre, per chi preferisce scriverlo.
+
+**Durante la serata**
+
+- **Voti.** Premi **Chiedi alla sala**, scrivi una domanda e da due a sei risposte. Le barre si muovono sullo schermo mentre la gente vota. **Chiudi il voto** lascia lì il risultato, **Togli dallo schermo** lo fa sparire. Un [quiz](listeners.md#quiz-e-premi), e il voto per il prossimo brano se lo usi, compaiono da soli sullo schermo e sui telefoni.
+- **Applausi.** Ogni telefono ha un grande pulsante. La barra cresce con quante persone stanno applaudendo in quel momento, non con la velocità di chi tocca: quando applaudono tutti è piena.
+- **Messaggi.** Ognuno aspetta te: va sullo schermo solo quando premi **Sullo schermo**. Dallo stesso telefono ne possono aspettare al massimo tre. Se qualcuno esagera, il menu accanto al messaggio ha **Basta messaggi da questo telefono**. Con **Possono scrivere** i messaggi si spengono.
+
+Tutto questo si trova anche accanto al mixer in **Dirette > Studio**, finché dura la serata.
+
+**Solo chi c'è.** Il codice cambia ogni 30 secondi, e ognuno vale al massimo un minuto e mezzo. Chi è entrato resta dentro fino alla fine, senza riscriverlo. Per far partecipare anche chi è a casa accendi **Anche da casa**: la tua pagina pubblica lo invita, e non si chiede nessun codice.
+
+**Un telefono, un voto.** I telefoni di un locale sono spesso tutti sullo stesso Wi-Fi, quindi OpenRegia conta ogni telefono e non ogni connessione. Chi rientra da una finestra privata, o con un secondo telefono, conta due volte: è un gioco per una serata, non un'elezione.
+
+**Cosa resta.** Quando premi **Chiudi la serata**, i messaggi, i nomi, chi ha votato cosa e chi ha risposto ai quiz si cancellano per sempre. Restano solo i totali, in **Serate passate**: quanti telefoni, quanti al massimo insieme, i voti, quante persone al massimo hanno applaudito insieme, i messaggi e il risultato di ogni domanda. Durante la serata tutto questo sta in un file del tuo server, fuori dal database e dalle [copie di sicurezza](backups.md). Solo le risposte a un quiz sono nel database, quindi una copia fatta in quelle ore le contiene. Una serata che nessuno chiude si chiude da sola dopo 12 ore.
+
+**Cosa sapere.** Lo schermo e i telefoni hanno bisogno di internet, e i telefoni raggiungono il tuo server al suo indirizzo pubblico: provalo dal locale prima della serata, con il tuo telefono sulla loro rete. Una serata accetta fino a 3.000 telefoni.
+
 ## Lo studio di prova
 
 Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.

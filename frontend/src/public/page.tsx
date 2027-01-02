@@ -29,6 +29,7 @@ import type { Gives } from './supporter'
 import { LiveMatch } from './match'
 import { LanguageChoice } from './languages'
 import { Quiz } from './quiz'
+import { VenueInvite } from './venue'
 import { Chart } from './chart'
 import { usePast } from './past'
 import { Bar, Screen } from './player'
@@ -345,6 +346,7 @@ export function PageView({ d, theme: given, player, arrange, bar }: { d: PageDat
                 )}
                 <LanguageChoice np={np} src={d.src} pick={d.pick} usual={usualID(d.list)} />
                 {d.match && <LiveMatch m={d.match} skew={d.clock} />}
+                {pub.venue && <VenueInvite short={short} />}
                 {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
                 {pub.gives && (

@@ -68,6 +68,7 @@ const GoalsPage = page(() => import('./pages/goals'), 'GoalsPage')
 const MatchesPage = page(() => import('./pages/matches'), 'MatchesPage')
 const LanguagesPage = page(() => import('./pages/languages'), 'LanguagesPage')
 const QuizzesPage = page(() => import('./pages/quizzes'), 'QuizzesPage')
+const VenuePage = page(() => import('./pages/venue'), 'VenuePage')
 const ChartPage = page(() => import('./pages/chart'), 'ChartPage')
 const ListenersPage = page(() => import('./pages/listeners'), 'ListenersPage')
 const StatsPage = page(() => import('./pages/stats'), 'StatsPage')
@@ -327,6 +328,7 @@ export function Manage() {
           <Route path="matches" element={<MatchesPage />} />
           <Route path="languages" element={<LanguagesPage />} />
           <Route path="quizzes" element={<QuizzesPage />} />
+          <Route path="venue" element={<VenuePage />} />
           <Route path="chart" element={<ChartPage />} />
           <Route path="listeners" element={<ListenersPage />} />
           <Route path="stats/:view?" element={<StatsPage />} />

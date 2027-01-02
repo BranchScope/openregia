@@ -45,6 +45,7 @@ export interface Pub {
   messages: boolean
   voice_messages: boolean
   next_vote: boolean
+  venue?: boolean // who is at home can take part in the evening
   auditions: Tried[] | null
   dedications: boolean
   chart: boolean
