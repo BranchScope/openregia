@@ -11,8 +11,8 @@ const COSTS = {
   aac: { name: () => t('cost_aac'), memory: 48, cpu: 1 },
   hls: { name: () => t('cost_hls'), memory: 30, cpu: 2 },
   hundred: { name: () => t('cost_hundred'), memory: 10, cpu: 6 },
-  video: { name: () => t('cost_video_720'), memory: 95, cpu: 12 },
-  video1080: { name: () => t('cost_video_1080'), memory: 235, cpu: 22 },
+  video: { name: () => t('cost_video_720'), memory: 90, cpu: 12 },
+  video1080: { name: () => t('cost_video_1080'), memory: 210, cpu: 22 },
   words: { name: () => t('cost_words'), memory: 220, cpu: 100 },
   voices: { name: () => t('cost_voices'), memory: 1000, cpu: 150 },
 } as const

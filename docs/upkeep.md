@@ -236,8 +236,8 @@ The sound does not change, and nothing is taken away: what you turn on works, if
 | One more AAC address | 48 MB | 1% |
 | The automatic quality (HLS) | 30 MB | 2% |
 | A hundred listeners | 10 MB | 6% |
-| A live video at 720p | 95 MB | 12% |
-| A live video at 1080p | 235 MB | 22% |
+| A live video at 720p | 90 MB | 12% |
+| A live video at 1080p | 210 MB | 22% |
 | The words of a recording, while it listens | 220 MB | one core, and it gives way to everything else |
 | The natural voices, while they read | 1 GB | one or two cores |
 

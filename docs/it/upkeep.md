@@ -236,8 +236,8 @@ Il suono non cambia, e non viene tolto niente: quello che accendi funziona, se c
 | Un altro indirizzo AAC | 48 MB | 1% |
 | La qualità automatica (HLS) | 30 MB | 2% |
 | Cento ascoltatori | 10 MB | 6% |
-| Una diretta video a 720p | 95 MB | 12% |
-| Una diretta video a 1080p | 235 MB | 22% |
+| Una diretta video a 720p | 90 MB | 12% |
+| Una diretta video a 1080p | 210 MB | 22% |
 | Le parole di una registrazione, mentre ascolta | 220 MB | un core, e lascia passare tutto il resto |
 | Le voci naturali, mentre leggono | 1 GB | uno o due core |
 
