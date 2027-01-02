@@ -1,6 +1,6 @@
 # Ideas for version 1.23.0: who listens, and then the leap
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.20.0](ideas.md) to [1.22.0](ideas-1.22.md). After it comes [2.0.0](ideas-2.0.md).
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.20.0](ideas.md) to [1.22.0](ideas-1.22.md). Then [1.24.0](ideas-1.24.md).
 
 It is the last of three steps: after the music and the people, who listens and the passage to 2.0.0. At the end everything has been tried, and only the click is missing.
 
