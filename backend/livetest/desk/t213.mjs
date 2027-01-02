@@ -1,0 +1,28 @@
+// Who comes in for a time, and two yeses, in the browser: the end is chosen in two clicks, the list says who leaves first, and a page that is open closes at the end.
+import { B, browser, check, done, sleep } from './lib.mjs'
+import { Person, colleague, errors, fits, press, says, until, words } from './panel.mjs'
+const br = await browser(), boss = await Person.enter(br), id = (await boss.ask('GET', '/me')).user.id
+const clean = async () => { for (const u of await boss.ask('GET', '/users')) if (/^t213/.test(u.email)) await boss.ask('DELETE', '/users/' + u.id) }
+await clean(); const gina = await colleague(br, boss, 'Gina213', ['view', 'playlists'])
+const pick = (p, name, value) => p.evaluate((n, v) => { const e = [...document.querySelectorAll('dialog[open] label')].find((x) => x.innerText.trim().startsWith(n)).control; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, v); e.dispatchEvent(new Event('change', { bubbles: true })) }, name, value)
+
+const p = await boss.open('/system/users'); await says(p, 'Who comes in now, and until when'); await press(p, 'New user'); await p.waitForSelector('dialog[open] input[type=email]')
+await p.type('dialog[open] input[type=email]', 't213guest@example.test'); await p.type('dialog[open] input[autocomplete=off]', 'quite a long one'); await press(p, 'For Gina213', 'dialog[open]')
+check('the role asks when it counts', await says(p, 'When “For Gina213” counts')); await pick(p, 'When “For Gina213” counts', 'sunday'); check('until Sunday, in two clicks', await until(p, () => /Until .*8:00 PM/.test(document.querySelector('dialog[open]').innerText)), await words(p, 'dialog[open] p'))
+await p.setViewport({ width: 360, height: 800 }); await fits(p, 'it fits on a phone'); await p.setViewport({ width: 1280, height: 900 }); await press(p, 'Create the user', 'dialog[open]'); await says(p, 'Send this now'); await p.keyboard.press('Escape')
+const made = (await boss.ask('GET', '/users')).find((u) => u.email === 't213guest@example.test'), end = new Date(Object.values(made.access)[0].until); check('the server has the end', end > new Date() && end - new Date() < 8 * 864e5, made.access)
+check('the list says it', await until(p, () => [...document.querySelectorAll('tr')].some((r) => /t213guest/.test(r.innerText) && /8:00 PM/.test(r.innerText))), await words(p, 'td')); await press(p, 'Everybody'); check('and everybody, when asked', await until(p, () => /Without an end/.test(document.body.innerText)))
+
+const k = await boss.open('/account/keys'); await press(k, 'New key'); await k.waitForSelector('dialog[open] input'); await k.type('dialog[open] input', 't213 key'); await pick(k, 'When it works', 'week'); await press(k, 'Create', 'dialog[open]'); await says(k, 'Copy the key now'); await press(k, 'Done', 'dialog[open]'); check('a key for a week', await until(k, () => [...document.querySelectorAll('tr')].some((r) => /t213 key/.test(r.innerText) && /Until /.test(r.innerText))), await words(k, 'td'))
+for (const x of await boss.ask('GET', '/me/keys')) if (x.comment === 't213 key') await boss.ask('DELETE', '/me/keys/' + x.id)
+
+const g = await gina.open('playlists'), who = (await boss.ask('GET', '/users')).find((u) => u.email === 'gina213@example.test'), role = who.roles[0].id; await boss.ask('PUT', '/users/' + who.id, { role_ids: [role], access: { [role]: { until: new Date(Date.now() + 5000).toISOString() } } })
+await g.reload(); check('who leaves within a day reads it', await says(g, 'Your access ends on'), await words(g, 'section')); check('at the end the page goes to the door by itself', await g.waitForFunction(() => location.pathname === '/login', { timeout: 25000, polling: 200 }).then(() => true, () => false), g.url())
+
+const t = await boss.open('/system/two-yeses'); check('alone, it says that somebody else is needed', (await says(t, 'There is nobody else who could say yes')) && (await t.evaluate(() => [...document.querySelectorAll('main form input[type=checkbox]')].every((x) => x.disabled))), await words(t, 'main p'))
+const ask = { id: 7, kind: 'station', what: 'Delete the station “Old one”', user_name: 'Eva', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 864e5).toISOString(), result: '', error: '', second_name: '', done_at: null, mine: false, can: true, why: '' } // an account made now cannot ask for two yeses: see t213.py for the real thing
+let said; await t.setRequestInterception(true); t.on('request', (r) => { const u = new URL(r.url()).pathname, json = (x) => r.respond({ contentType: 'application/json', body: JSON.stringify(x) }); if (u === '/api/two-yeses') json({ rule: { kinds: ['station', 'admins'], many: 50 }, server: [], kinds: ['station', 'tracks', 'backup', 'restore', 'admins'], can: { station: true, tracks: true, backup: true, restore: true, admins: true }, rows: said ? [{ ...ask, result: 'yes', second_name: 'You', done_at: ask.created_at }] : [ask] }); else if (u === '/api/two-yeses/7') { said = r.postData(); json({ ok: true }) } else r.continue() })
+await t.reload(); await says(t, 'Delete the station “Old one”'); await press(t, 'Say yes'); check('it asks before the second yes', await says(t, 'It is done right away')); check('nothing is said yet', !said); await press(t, 'Yes, do it', 'dialog[open]'); check('said, and it moves below', (await says(t, 'In the last 30 days')) && said === '{"yes":true}', said)
+await press(t, 'Delete many tracks'); check('from how many', await says(t, 'From how many tracks')); await t.setViewport({ width: 360, height: 800 }); await fits(t, 'and it fits on a phone')
+
+await gina.bye(); await clean(); check('no errors', errors.size === 0, [...errors]); await done(br)

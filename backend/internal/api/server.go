@@ -26,21 +26,22 @@ import (
 )
 
 type Server struct {
-	page   []byte // the application, as built
-	run    string // the scripts a browser may run inside it
-	build  string // which pages this program serves: whoever has others loads them again
-	app    *core.App
-	mux    *http.ServeMux
-	routes []Route
-	limit  core.Limiter
-	lists  sync.Map // the beginning of the public lists of tracks: see publicSongs
-	rooms  rooms
+	page    []byte // the application, as built
+	run     string // the scripts a browser may run inside it
+	build   string // which pages this program serves: whoever has others loads them again
+	app     *core.App
+	mux     *http.ServeMux
+	routes  []Route
+	limit   core.Limiter
+	lists   sync.Map // the beginning of the public lists of tracks: see publicSongs
+	rooms   rooms
 	booths booths
-	films  filmSets
-	roads  roads
-	here   hub
-	remote remote
-	asking sync.Mutex // one request of a track at a time: two that arrive together would both find that nobody has asked for it
+	films   filmSets
+	roads   roads
+	here    hub
+	remote  remote
+	removed tally      // tracks taken away by each person: see two.go
+	asking  sync.Mutex // one request of a track at a time: two that arrive together would both find that nobody has asked for it
 }
 
 // Route describes an endpoint: the list also feeds the documentation.
@@ -85,7 +86,7 @@ func (s *Server) handle(method, p, access, summary string, h Handler) {
 	}
 	s.routes = append(s.routes, Route{method, p, access, i18n.Note(summary), group})
 	s.mux.HandleFunc(method+" "+p, func(w http.ResponseWriter, r *http.Request) {
-		c := &Ctx{W: w, R: r, S: s, App: s.app, DB: s.app.DB.WithContext(r.Context())}
+		c := &Ctx{W: w, R: r, S: s, App: s.app, DB: s.app.DB.WithContext(r.Context()), access: access}
 		defer func() {
 			if v := recover(); v != nil {
 				if v == http.ErrAbortHandler {
@@ -98,6 +99,17 @@ func (s *Server) handle(method, p, access, summary string, h Handler) {
 		if err := s.authorize(c, access); err != nil {
 			s.fail(w, r, err)
 			return
+		}
+		if c.User != nil && access != "public" && (len(c.User.Access) > 0 || c.key != "" || strings.Contains(r.Header.Get("Accept"), "text/event-stream") || r.Header.Get("Upgrade") != "") {
+			session := ""
+			if c.Session != nil {
+				session = c.Session.ID
+			}
+			var end func()
+			c.held, end = s.app.Hold(r.Context(), c.User.ID, c.key, session)
+			defer end()
+			r = r.WithContext(c.held)
+			c.R = r
 		}
 		if err := checkWords(w, r); err != nil {
 			s.fail(w, r, err)
@@ -167,7 +179,12 @@ func (s *Server) identify(c *Ctx) error {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return &Error{401, i18n.Err("invalid_api_key"), ""}
 		}
+		var closed *i18n.Message
+		if errors.As(err, &closed) {
+			return &Error{401, closed, ""}
+		}
 		c.User = u
+		c.key, _, _ = strings.Cut(key, ":")
 		return err
 	}
 	ck, err := c.R.Cookie(cookieName)
@@ -189,10 +206,18 @@ func (s *Server) identify(c *Ctx) error {
 		return &Error{403, i18n.Err("request_refused_the_x_openregia_header"), ""}
 	}
 	u, err := c.App.UserByID(ses.UserID)
-	if c.User = u; errors.Is(err, gorm.ErrRecordNotFound) {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
+	} else if err != nil {
+		return err
 	}
-	return err
+	if ses.Air > 0 {
+		c.App.StillOnAir(u, ses.Air)
+	}
+	if c.App.Barred(u) == nil {
+		c.User = u
+	}
+	return nil
 }
 
 func (s *Server) authorize(c *Ctx, access string) error {

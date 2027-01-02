@@ -55,6 +55,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
           if (!hello || (was && was.nowplaying.now?.started_at !== np.now?.started_at)) again('overview', 'queue')
           hello = false
         },
+        door: () => void qc.invalidateQueries({ queryKey: ['me'] }), // what they may do here has changed
         listeners: () => again('overview'),
         queue: () => again('queue', 'overview'),
         status: () => again('overview', 'health'),

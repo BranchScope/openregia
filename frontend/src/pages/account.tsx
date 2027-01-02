@@ -1,16 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Fingerprint, KeyRound, Plus, Send, Trash2 } from 'lucide-react'
+import { Clock, Download, Fingerprint, KeyRound, Plus, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { LANGUAGES, rich, setLanguage, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { ago, day } from '@/lib/format'
+import { ago, dateTime, day } from '@/lib/format'
 import { passkeyCreate, passkeyError, passkeySupported } from '@/lib/passkey'
 import { useMe } from '@/lib/station'
 import { EaseFields } from '@/public/easy-dialog'
 import { SIZES, applySize, usualSize, useSize } from '@/lib/size'
 import { applyTheme } from '@/lib/theme'
 import type { Theme } from '@/lib/theme'
-import { Button, CopyText, Dialog, Empty, Field, FormDialog, IconButton, Input, Loading, Notice, Page, Panel, SearchInput, Section, Sections, Segmented, Select, Table, Tag, btn, confirm, toast, useAction } from '@/ui'
+import { Button, CopyText, Dialog, Empty, Field, FormDialog, IconButton, Input, Loading, Notice, Page, Panel, SearchInput, Section, Sections, Segmented, Select, Table, Tag, btn, confirm, cx, toast, useAction } from '@/ui'
+import { SpanPicker, spanText } from '@/ui/span'
+import type { Span } from '@/lib/types'
 
 export function AccountPage() {
   const me = useMe().data!.user
@@ -392,6 +394,8 @@ interface Key {
   comment: string
   created_at: string
   last_used: string | null
+  starts_at: string | null
+  ends_at: string | null
   secret?: string
 }
 export function KeysPage() {
@@ -399,13 +403,22 @@ export function KeysPage() {
   const { run } = useAction()
   const [add, setAdd] = useState(false)
   const [comment, setComment] = useState('')
+  const [when, setWhen] = useState<Span>({})
+  const [edit, setEdit] = useState<Key | null>(null)
   const [made, setMade] = useState('')
   return (
     <Page
       title={t('api_keys')}
       intro={t('they_let_a_program_use_openregia')}
       actions={
-        <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
+        <Button
+          variant="primary"
+          icon={<Plus className="size-4" />}
+          onClick={() => {
+            setWhen({})
+            setAdd(true)
+          }}
+        >
           {t('new_key')}
         </Button>
       }
@@ -418,13 +431,23 @@ export function KeysPage() {
             {t('you_need_one_to_connect_scripts')}
           </Empty>
         ) : (
-          <Table head={[t('what_its_for'), t('created_key'), t('last_used'), '']}>
+          <Table head={[t('what_its_for'), { label: t('created_key'), className: 'max-md:hidden' }, { label: t('last_used'), className: 'max-sm:hidden' }, t('until_when'), '']}>
             {q.data.map((k) => (
               <tr key={k.id} className="row-hover">
                 <td className="font-semibold">{k.comment || t('no_name')}</td>
-                <td>{day(k.created_at)}</td>
-                <td>{k.last_used ? ago(k.last_used) : t('never')}</td>
-                <td className="text-right">
+                <td className="max-md:hidden">{day(k.created_at)}</td>
+                <td className="max-sm:hidden">{k.last_used ? ago(k.last_used) : t('never')}</td>
+                <td className={cx(k.ends_at && Date.parse(k.ends_at) < Date.now() && 'text-muted')}>{k.ends_at && Date.parse(k.ends_at) < Date.now() ? t('ended_at_time', { time: dateTime(k.ends_at) }) : spanText({ from: k.starts_at, until: k.ends_at }) || t('goes_on_without_an_end')}</td>
+                <td className="text-right whitespace-nowrap">
+                  <IconButton
+                    label={t('change_when_comment_works', { comment: k.comment })}
+                    onClick={() => {
+                      setWhen({ from: k.starts_at, until: k.ends_at })
+                      setEdit(k)
+                    }}
+                  >
+                    <Clock className="size-4" />
+                  </IconButton>
                   <IconButton
                     label={t('delete_comment', { comment: k.comment })}
                     onClick={async () => {
@@ -447,7 +470,7 @@ export function KeysPage() {
           action={t('create')}
           onClose={() => setAdd(false)}
           onSubmit={async () => {
-            const k = await api.post<Key>('/me/keys', { comment })
+            const k = await api.post<Key>('/me/keys', { comment, starts_at: when.from || null, ends_at: when.until || null })
             setAdd(false)
             setComment('')
             setMade(k.secret!)
@@ -457,6 +480,23 @@ export function KeysPage() {
           <Field label={t('what_its_for')}>
             <Input autoFocus required placeholder={t('station_website')} value={comment} onChange={(e) => setComment(e.target.value)} />
           </Field>
+          <SpanPicker label={t('when_it_works')} value={when} onChange={setWhen} />
+        </FormDialog>
+      )}
+      {edit && (
+        <FormDialog
+          open
+          size="sm"
+          title={edit.comment || t('no_name')}
+          onClose={() => setEdit(null)}
+          onSubmit={async () => {
+            await api.put(`/me/keys/${edit.id}`, { starts_at: when.from || null, ends_at: when.until || null })
+            toast(t('saved'))
+            setEdit(null)
+            void q.refetch()
+          }}
+        >
+          <SpanPicker label={t('when_it_works')} value={when} onChange={setWhen} />
         </FormDialog>
       )}
       <Dialog

@@ -39,6 +39,7 @@ const usage = `OpenRegia %s
   openregia restore <file>                restore a backup (with the server stopped)
   openregia restore "2026-12-31 09:42"    go back to a moment of the continuous backup (with the server stopped)
   openregia recovery-code                 make a new code that opens the secrets if the key gets lost
+  openregia one-yes                       turn off the two yeses, when the second person is not there any more
   openregia unlock                        open the secrets with a recovery code, a password or a key
   openregia decrypt <file> <to>           turn an encrypted backup into a normal .tar.gz
   openregia healthcheck                   check that the server responds
@@ -95,6 +96,8 @@ func main() {
 		err = core.CleanApart(context.Background(), os.Stdin, os.Stdout)
 	case "tape": // not for people: the server runs it to mend an old recording
 		err = core.MendApart(context.Background(), os.Stdin, os.Stdout)
+	case "one-yes":
+		err = oneYes()
 	case "recovery-code":
 		err = recoveryCode()
 	case "unlock":
@@ -342,6 +345,18 @@ func healthcheck() error {
 	if r.StatusCode != http.StatusOK {
 		return fmt.Errorf("status %d", r.StatusCode)
 	}
+	return nil
+}
+
+func oneYes() error {
+	a, err := core.Attach(core.LoadConfig())
+	if err != nil {
+		return err
+	}
+	if err := a.OneYes(); err != nil {
+		return err
+	}
+	fmt.Println("One yes is enough again, on the server and in every station.")
 	return nil
 }
 

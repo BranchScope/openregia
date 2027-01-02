@@ -65,6 +65,11 @@ func goBack(c *Ctx) error {
 		return err
 	}
 	in.Who = c.User
+	if !in.File {
+		if err := c.two("restore", 0, i18n.Note("take_the_server_back_to_time", "time", in.At.UTC().Format("2006-01-02 15:04:05 UTC"))); err != nil {
+			return err
+		}
+	}
 	if err := c.App.GoBack(in); err != nil {
 		return err
 	}
@@ -297,6 +302,13 @@ func deleteStorage(c *Ctx) error {
 		if err != nil {
 			return err
 		}
+		kind := "tracks"
+		if l.Type == model.StoreBackup {
+			kind = "backup"
+		}
+		if err := c.two(kind, 0, i18n.Note("delete_the_storage_name_and_its_files", "name", l.Name)); err != nil {
+			return err
+		}
 		files, err := d.List("")
 		if err != nil {
 			return err
@@ -356,6 +368,9 @@ func downloadBackup(c *Ctx) error { // it contains the password hashes: administ
 func deleteBackup(c *Ctx) error {
 	d, p, err := chosenBackup(c)
 	if err != nil {
+		return err
+	}
+	if err := c.two("backup", 0, i18n.Note("delete_the_backup_name", "name", p)); err != nil {
 		return err
 	}
 	if err := d.Delete(p); err != nil {

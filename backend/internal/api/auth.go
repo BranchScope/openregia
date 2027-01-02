@@ -28,6 +28,11 @@ func (c *Ctx) setSession(token string, ttl time.Duration) {
 }
 
 func (c *Ctx) login(u *model.User, full bool) error {
+	if all, err := c.App.UserByID(u.ID); err != nil {
+		return err
+	} else if err := c.App.Barred(all); err != nil {
+		return &Error{403, err, "ended"}
+	}
 	t, err := c.App.NewSession(u, c.IP(), c.R.UserAgent(), full)
 	if err != nil {
 		return err

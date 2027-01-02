@@ -28,6 +28,9 @@ func (s *Server) homeRoutes() {
 	register(s, deckKeys)
 	s.handle("POST", station+"/keys/{id}/again", "station:webhooks", "another_address_for_a_key", func(c *Ctx) error {
 		k, err := deckKeys.find(c)
+		if err == nil {
+			err = c.lasting("webhooks")
+		}
 		if err != nil {
 			return err
 		}
@@ -106,6 +109,9 @@ var deckKeys = resource[model.DeckKey]{
 	defaults: func(_ *Ctx, k *model.DeckKey) { k.Do = "mic" },
 	check: func(c *Ctx, old, k *model.DeckKey) error {
 		if old == nil {
+			if err := c.lasting("webhooks"); err != nil {
+				return err
+			}
 			var n int64
 			if c.DB.Model(&model.DeckKey{}).Where("station_id = ?", c.Station.ID).Count(&n); n >= maxDeckKeys {
 				return bad("there_are_already_n_keys", "n", maxDeckKeys)

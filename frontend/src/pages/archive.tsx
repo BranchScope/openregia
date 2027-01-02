@@ -8,6 +8,7 @@ import { plural, t } from '@/lib/i18n'
 import { preview, usePreview } from '@/lib/player'
 import { seconds } from '@/lib/reel'
 import { useStation } from '@/lib/station'
+import { textId } from '@/lib/text-id'
 import { Button, Checkbox, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Meter, Names, Notice, Page, Panel, SearchInput, Switch, Tag, Textarea, btn, confirm, cx, useAction, useForm } from '@/ui'
 import { PastDay, pastDay } from '@/ui/past-day'
 
@@ -242,7 +243,7 @@ export function ArchiveItemPage() {
   return <Piece key={id} d={q.data} back={back} />
 }
 
-const KIND = { music: 'music', both: 'talk_over_music', song: 'a_track_played', hand: 'left_out_by_you' } as const
+const KIND = { music: textId('music'), both: textId('talk_over_music'), song: textId('a_track_played'), hand: textId('left_out_by_you') }
 
 function Piece({ d, back }: { d: One; back: React.ReactNode }) {
   const s = useStation()

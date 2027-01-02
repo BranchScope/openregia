@@ -102,6 +102,8 @@ Controlla per primo il **fuso orario**: ci contano il palinsesto, i report e la 
 
 Un **ruolo** è un elenco di permessi, per alcune stazioni o per tutte. Crea prima il ruolo, per esempio "Conduttori" con lo Studio e i messaggi, e poi dallo alle persone. Chi va solo in diretta con un programma non ha bisogno di un account: è un [DJ](#dj).
 
+Un ruolo può avere una fine, per un ospite o per chi sostituisce qualcuno, e le cose pericolose possono richiedere il sì di una seconda persona: vedi [Permessi a scadenza](upkeep.md#permessi-a-scadenza).
+
 ## Il tuo account
 
 **Il mio account**, dal tuo nome in fondo al menu: nome, lingua, chiaro o scuro, e quanto è grande tutto su questo dispositivo.

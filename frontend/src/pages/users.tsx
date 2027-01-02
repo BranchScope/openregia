@@ -1,13 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Clock, Copy, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useOpen } from '@/lib/open'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { day } from '@/lib/format'
 import { useMe } from '@/lib/station'
-import type { Role, User } from '@/lib/types'
+import type { Role, Span, User } from '@/lib/types'
 import { Button, Checkbox, Dialog, ErrorBox, Field, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Select, Switch, Table, Tag, confirm, copy, toast, useAction } from '@/ui'
+import { SpanPicker, spanText } from '@/ui/span'
+import { WhoComesIn } from './who-comes-in'
 
 type Perms = { global: [string, string][]; station: [string, string][] }
 // Typical roles: they fill in the boxes, which can then be adjusted.
@@ -66,8 +68,9 @@ export function UsersPage() {
                 <td>
                   <span className="flex flex-wrap gap-1.5">
                     {(x.roles ?? []).map((y) => (
-                      <Tag key={y.id} tone={y.is_super ? 'brand' : undefined}>
+                      <Tag key={y.id} tone={y.is_super ? 'brand' : undefined} title={spanText(x.access?.[y.id] ?? {}) || undefined}>
                         {y.name}
+                        {x.access?.[y.id] && <Clock className="size-3" aria-label={spanText(x.access[y.id])} />}
                       </Tag>
                     ))}
                     {!x.roles?.length && <span className="text-muted">{t('none_sees_nothing')}</span>}
@@ -139,6 +142,7 @@ export function UsersPage() {
           </Table>
         )}
       </Panel>
+      <WhoComesIn />
       {u && roles.data && <UserForm u={u} roles={roles.data} perms={perms.data} onClose={() => setU(null)} again={again} onNew={setFresh} />}
       {fresh && <HowToSignIn {...fresh} onClose={() => setFresh(null)} />}
       {r && perms.data && <RoleForm r={r} perms={perms.data} onClose={() => setR(null)} again={again} />}
@@ -188,6 +192,7 @@ function UserForm({ u, roles, perms, onClose, again, onNew }: { u: Partial<User>
   const [email, setEmail] = useState(u.email ?? '')
   const [password, setPassword] = useState('')
   const [ids, setIds] = useState<number[]>((u.roles ?? []).map((r) => r.id))
+  const [access, setAccess] = useState<Record<number, Span>>(u.access ?? {})
   const [no2fa, setNo2fa] = useState(false)
   const [role, setRole] = useState(false)
   return (
@@ -198,7 +203,7 @@ function UserForm({ u, roles, perms, onClose, again, onNew }: { u: Partial<User>
         action={u.id ? t('save') : t('create_the_user')}
         onClose={onClose}
         onSubmit={async () => {
-          const b = { name, email, password, role_ids: ids, disable_2fa: no2fa }
+          const b = { name, email, password, role_ids: ids, access: Object.fromEntries(ids.filter((id) => access[id]?.from || access[id]?.until).map((id) => [id, access[id]])), disable_2fa: no2fa }
           await (u.id ? api.put(`/users/${u.id}`, b) : api.post('/users', b))
           toast(u.id ? t('user_updated') : t('user_created'))
           again()
@@ -218,7 +223,14 @@ function UserForm({ u, roles, perms, onClose, again, onNew }: { u: Partial<User>
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-sm font-semibold">{t('roles')}</legend>
           {roles.map((r) => (
-            <Checkbox key={r.id} label={r.name} disabled={r.is_super && !me.user.is_admin} checked={ids.includes(r.id)} onChange={(v) => setIds(v ? [...ids, r.id] : ids.filter((x) => x !== r.id))} />
+            <div key={r.id} className="grid gap-2">
+              <Checkbox label={r.name} disabled={r.is_super && !me.user.is_admin} checked={ids.includes(r.id)} onChange={(v) => setIds(v ? [...ids, r.id] : ids.filter((x) => x !== r.id))} />
+              {ids.includes(r.id) && (
+                <div className="border-l-2 border-line pl-4">
+                  <SpanPicker label={t('when_name_counts', { name: r.name })} value={access[r.id] ?? {}} onChange={(x) => setAccess({ ...access, [r.id]: x })} />
+                </div>
+              )}
+            </div>
           ))}
           {perms && (
             <Button small className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setRole(true)}>

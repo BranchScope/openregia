@@ -14,6 +14,13 @@ export interface User {
   panel?: PanelPrefs
   created_at: string
   roles: Role[] | null
+  /** The roles that have a beginning or an end, by id. */
+  access?: Record<number, Span>
+}
+/** When somebody may come in. Empty: since ever, or for ever. */
+export interface Span {
+  from?: string | null
+  until?: string | null
 }
 export interface Role {
   id: number
@@ -29,6 +36,8 @@ export interface Me {
   stations: { id: number; uuid: string; name: string; short_name: string; is_enabled: boolean; accent: string; room: boolean; permissions: string[] }[]
   locked: boolean // some secrets of the server need a key that is not there
   small: boolean // a server with little memory: see ui/cost.tsx
+  until: string | null // when everything they may do here ends
+  waiting: Record<number, number> // what waits for their yes, by station. 0 is the server
 }
 export interface Status {
   setup_done: boolean
@@ -1080,6 +1089,8 @@ export interface Streamer {
   art_updated_at: number
   schedule: Slot[] | null
   remind_minutes: number
+  starts_at: string | null
+  ends_at: string | null
   password?: string
 }
 export interface LiveSession {

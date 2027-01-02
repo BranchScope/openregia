@@ -102,6 +102,8 @@ Check the **time zone** first: the schedule, the reports and the history all cou
 
 A **role** is a list of permissions, for some stations or for all of them. Make the role first, for example "Presenters" with the Studio and the messages, and then give it to people. Whoever only goes live with a program doesn't need an account: they are a [DJ](#djs).
 
+A role can have an end, for a guest or somebody who fills in, and the dangerous things can take the yes of a second person: see [Permissions with an end](upkeep.md#permissions-with-an-end).
+
 ## Your account
 
 **My account**, from your name at the bottom of the menu: name, language, light or dark, and how big everything is on this device.

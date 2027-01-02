@@ -155,6 +155,35 @@ _Dalla versione 1.17.0._ **Sistema > Chiedi aiuto > Crea il file.** Un solo file
 
 Leggi tutto il file nella pagina prima di scaricarlo, e puoi cancellare quello che vuoi: scarichi esattamente quello che vedi. OpenRegia non lo manda a nessuno. Lo trovi solo se sei un amministratore. È in inglese, per chi ti aiuta.
 
+## Permessi a scadenza
+
+_Dalla versione 1.20.0._
+
+Un ruolo, un DJ e una chiave API possono avere un inizio e una fine: per un ospite di questo fine settimana, chi sostituisce qualcuno per una settimana, un programma che stai solo provando. Lo scegli sotto ogni ruolo in **Sistema > Utenti e ruoli**, nella scheda del [DJ](control-panel.md#dj), o in **Il mio account > Chiavi API**: **Solo oggi**, **Questo fine settimana**, fino a domenica sera, **Per una settimana**, o le due date che vuoi. Gli orari sono quelli del dispositivo da cui li scegli.
+
+- Quando il tempo finisce la porta si chiude subito, su ogni dispositivo: chi non ha più niente viene fatto uscire, e chi ha altri ruoli tiene quelli.
+- **Una diretta non viene mai tagliata.** Chi è in onda finisce, con quello che serve per condurla e nient'altro, e poi la porta si chiude. Se la linea cade dopo la fine, ci sono 20 secondi per rientrare.
+- Il giorno prima un messaggio avvisa la persona e chi si occupa degli account: sui loro dispositivi, su Telegram, e per email se il server può mandarla.
+- **Chi entra adesso, e fino a quando**, in fondo alla stessa pagina, elenca persone, DJ e chiavi, prima chi sta per uscire. **Tutti** mostra anche chi non ha una fine.
+
+Chi entra per un periodo non può dare a nessuno qualcosa che dura più del suo accesso, e non può creare quello che apre una porta da solo, come un utente per il trasferimento dei file, un tasto per una tastiera o un computer per i video. Quello che ha preparato mentre c'era, come playlist e programmi, resta. Un amministratore senza una fine deve restare sempre.
+
+### Due sì
+
+_Dalla versione 1.20.0._
+
+Alcune cose non si annullano con un clic. In **Sistema > Due sì** scegli quali si fanno solo quando anche **una seconda persona** ha detto di sì, entro un giorno. All'inizio è tutto spento.
+
+- **Eliminare una stazione**, **Eliminare molti brani** (scegli tu da quanti, e conta anche se li elimini pochi alla volta in un'ora), **Eliminare un backup, o tenerne di meno**, **Riportare tutto il server a un momento**, **Cambiare chi è amministratore**.
+- Appena ne scegli una si accende anche l'ultima: altrimenti qualcuno potrebbe creare la seconda persona, o toglierla. Comprende anche l'email, la password e la verifica in due passaggi di un amministratore cambiate da qualcun altro, e il server della posta, dove passano i link per una nuova password.
+- Una stazione può chiederlo da sola, per sé e per i suoi brani, in **Stazione > Due sì**.
+
+Chi chiede continua a lavorare: gli altri ricevono un messaggio, e chi ha lo stesso permesso, o è amministratore, dice sì o no nella stessa pagina. Con un sì viene fatto subito, a nome di chi l'ha chiesto. Chi ha chiesto può ritirarlo. Dopo un giorno senza risposta si chiude e non succede niente. Tutto viene scritto nel [registro attività](undo.md#più-tardi).
+
+Vale anche per l'API e per Telegram, e un programma con una chiave API non può mai dare il secondo sì: serve una persona che ha fatto l'accesso. Non conta nemmeno un account che chi chiede ha creato o cambiato negli ultimi 7 giorni.
+
+Nessuno resta chiuso fuori: se non c'è una seconda persona basta un sì, e il registro lo dice. Per spegnere una di queste servono due sì; se la seconda persona non può più rispondere, chi ha il terminale del server esegue `./openregia.sh one-yes`. Questo dice anche i limiti: protegge da un errore e da un account rubato, non da chi ha il terminale. I brani eliminati con il trasferimento dei file o direttamente nell'archivio non passano da qui, e nemmeno quello che il [server di riserva](standby-server.md) fa da solo. E chi prepara un secondo account più di 7 giorni prima può rispondersi da solo: ogni tanto guarda **Chi entra adesso, e fino a quando**.
+
 ## Aggiornamenti
 
 **Sistema > Aggiornamenti** dice se c'è una versione nuova e che cosa cambia. Una volta al giorno OpenRegia legge l'elenco pubblico su GitHub, e non gli racconta niente della tua radio. Puoi spegnere questa ricerca dalla stessa pagina.

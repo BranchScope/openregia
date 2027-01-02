@@ -11,6 +11,7 @@ import {
   CalendarHeart,
   CassetteTape,
   FolderOpen,
+  CheckCheck,
   ChevronsUpDown,
   CircleHelp,
   CopyPlus,
@@ -84,7 +85,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { useForMe } from '@/lib/board'
-import { clock, songLabel } from '@/lib/format'
+import { clock, dateTime, songLabel } from '@/lib/format'
 import { preview, usePreview, usePreviewTime } from '@/lib/player'
 import { useAsks } from '@/lib/sponsor'
 import { releaseOf, useMe, useMessages, useNow, useStation, useStatus } from '@/lib/station'
@@ -433,6 +434,17 @@ function LockedNotice() {
   )
 }
 
+/** In the last day of who comes in for a time. */
+function LeavingNotice() {
+  const until = useMe().data?.until
+  if (!until || Date.parse(until) - Date.now() > 86_400_000) return null
+  return (
+    <section aria-label={t('your_access')} className="bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+      {t('your_access_ends_at', { time: dateTime(until) })}
+    </section>
+  )
+}
+
 /** On every page of a standby server: changes made here would be lost. */
 function StandbyNotice() {
   if (!useStatus().data?.standby) return null
@@ -495,6 +507,7 @@ export function StationShell() {
   const mail = useMessages().data
   const unread = (mail?.unread ?? 0) + (mail?.asked ?? 0)
   const room = useDesk().data
+  const waiting = useMe().data?.waiting ?? {}
   const st = s.overview?.station
   const frame = useFrame()
   return (
@@ -574,6 +587,7 @@ export function StationShell() {
             { to: s.link('privacy'), label: t('privacy_page'), icon: <ShieldCheck />, badge: st?.privacy_news, show: s.can('profile') || s.can('privacy') },
             { to: s.link('templates'), label: t('templates'), icon: <CopyPlus />, show: s.can('playlists') || s.can('podcasts') || s.can('profile') },
             { to: s.link('settings'), label: t('settings'), icon: <Settings />, show: s.can('profile') },
+            { to: s.link('two-yeses'), label: t('two_yeses'), icon: <CheckCheck />, badge: waiting[s.id], show: s.can('profile') || !!waiting[s.id] },
             { to: s.link('logs'), label: t('log'), icon: <FileText />, show: s.can('logs') },
           ]}
         />
@@ -591,6 +605,7 @@ export function StationShell() {
         <OnAirBar menu={() => setOpen(true)} />
         <StandbyNotice />
         <LockedNotice />
+        <LeavingNotice />
         <RestartNotice />
         <Main className="pb-24" />
       </div>
@@ -604,6 +619,7 @@ export function SystemShell() {
   const me = useMe().data!
   const [open, setOpen] = useState(false)
   const has = (g: string) => me.global.includes(g)
+  const asked = Object.values(me.waiting).reduce((a, b) => a + b, 0)
   const frame = useFrame()
   return (
     <div className={frame}>
@@ -615,6 +631,7 @@ export function SystemShell() {
           items={[
             { to: '/system', label: t('settings'), icon: <Settings />, show: has('settings'), end: true },
             { to: '/system/users', label: t('users_and_roles'), icon: <Users />, show: has('users') },
+            { to: '/system/two-yeses', label: t('two_yeses'), icon: <CheckCheck />, badge: asked, show: me.user.is_admin || !!asked },
             { to: '/system/storage', label: t('storage'), icon: <Database />, show: has('storage') },
             { to: '/system/sources', label: t('sources_of_music'), icon: <Search />, show: has('settings') },
             { to: '/system/backups', label: t('backups'), icon: <Archive />, show: has('backups') },
@@ -648,6 +665,7 @@ export function SystemShell() {
         </header>
         <StandbyNotice />
         <LockedNotice />
+        <LeavingNotice />
         <Main className="relative pb-24" data-corner>
           <div className="absolute top-8 right-8 z-10 flex text-muted max-lg:hidden">
             <GuideButton className="hover:bg-sunken hover:text-ink" />

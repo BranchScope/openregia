@@ -28,6 +28,7 @@ usage() {
   recovery-code                         make a new code that opens keys, passwords and
                                         encrypted backups if this server gets lost
   reset-password EMAIL                  choose a new password for a user
+  one-yes                               turn off the two yeses, when the second person is gone
   bots on | off                         play the station in Telegram and Discord calls
   http3 on | off                        whoever changes network goes on listening (UDP port 443)
   updates on | off                      update from the control panel, with a button
@@ -704,6 +705,7 @@ main() {
     backup) need_docker; shift; cmd_backup "$@" ;;
     restore) need_docker; shift; cmd_restore "$@" ;;
     recovery-code) need_docker; dc exec -T openregia openregia recovery-code ;;
+    one-yes) need_docker; dc exec -T openregia openregia one-yes ;;
     reset-password) need_docker; [ -n "${2:-}" ] || { usage; exit 1; }; dc exec openregia openregia reset-password "$2" ;;
     bots) cmd_bots "${2:-}" ;;
     http3) cmd_http3 "${2:-}" ;;

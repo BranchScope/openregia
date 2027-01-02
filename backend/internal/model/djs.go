@@ -17,12 +17,17 @@ type Streamer struct {
 	IsActive        bool           `json:"is_active"`
 	EnforceSchedule bool           `json:"enforce_schedule"`
 	BlockedUntil    *time.Time     `json:"blocked_until"`
+	StartsAt        *time.Time     `json:"starts_at"` // nobody comes in before, or after the end
+	EndsAt          *time.Time     `json:"ends_at"`
+	EndsTold        *time.Time     `json:"-"`
 	ArtAt           int64          `json:"art_updated_at"`
 	RemindMinutes   int            `gorm:"not null;default:60" json:"remind_minutes"` // before a shift, on Telegram. 0: never
 	RemindedAt      *time.Time     `json:"-"`                                         // the start of the last shift they were reminded of
 	Schedule        []ScheduleItem `gorm:"foreignKey:StreamerID;constraint:OnDelete:CASCADE" json:"schedule" file:"set"`
 	Password        string         `gorm:"-" json:"password,omitempty"`
 }
+
+func (s *Streamer) Span() Stay { return Stay{s.StartsAt, s.EndsAt} }
 
 // Name is the one the listeners read.
 func (s *Streamer) Name() string { return cmp.Or(s.DisplayName, s.Username) }

@@ -114,6 +114,7 @@ var people = []Personal{
 	{Table: "shows", What: i18n.Key("people_shows"), Told: "team", Find: []string{"hosts"}, Show: []string{"created_at", "name"}, Page: "shows"},
 	{Table: "eyes", What: i18n.Key("people_eyes"), Told: "team", Find: []string{"emails"}, Show: []string{"created_at", "name"}, Set: "emails = (SELECT coalesce(jsonb_agg(x), '[]') FROM jsonb_array_elements_text(t.emails) x WHERE x NOT ILIKE @like)"},
 	{Table: "sftp_users", What: i18n.Key("people_sftp"), Told: "team", Find: []string{"username"}, Show: []string{"id"}, Page: "integrations"},
+	{Table: "two_asks", What: i18n.Key("people_two_yeses"), Told: "team", Find: []string{"user_name", "second_name"}, Show: []string{"created_at", "what", "result", "done_at"}, Page: "logs"},
 	{Table: "audit_logs", What: i18n.Key("people_log"), Told: "team", Find: []string{"user_name", "target"}, Show: []string{"created_at", "operation", "class"}, Page: "logs"},
 	{Table: "users", What: i18n.Key("people_users"), Told: "team", Find: []string{"email", "name"}, Of: ofUsers, Show: []string{"created_at"}, Page: "/system/users"},
 	{Table: "telegram_chats", What: i18n.Key("people_telegram"), Told: "team", Find: []string{"name"}, Of: ofUsers, Show: []string{"created_at", "chat_id"}},
@@ -133,7 +134,7 @@ var nobody = []string{"analytics", "announcements", "auditions", "automations", 
 	"events", "experiments", "feeds", "fetches", "gift_doors", "given_shows", "goals", "hls_streams", "instead_plays", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs",
 	"media_points", "media_singings", "media_sounds", "media_xrays", "memory_visits", "month_pages", "mounts", "music_sources", "news_desks", "pads", "passages", "plan_runs", "past_credits", "past_marks", "past_mornings", "playlist_folders",
 	"playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items", "seasons", "serials", "setting_rows", "shop_places", "shop_says", "smart_homes", "social_accounts", "song_histories", "status_stops", "status_works",
-	"storage_locations", "support_plans", "taken_shows", "templates", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks", "year_pages"}
+	"storage_locations", "support_plans", "taken_shows", "templates", "track_lyrics", "two_rules", "unprocessable_media", "viewer_samples", "vitals", "webhooks", "year_pages"}
 
 // ---------------------------------------------------------------- who is looked for
 

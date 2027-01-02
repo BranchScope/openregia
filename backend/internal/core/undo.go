@@ -158,8 +158,8 @@ var undoTables = map[string][]string{
 	"serials": {"marks", "quiet", "length", "next", "at", "state", "error", "made", "mute", "made_at", "lead", "file_length", "file_id", "playlist_id", "last_at"}, "setting_rows": nil, "sftp_users": {"password_hash"}, "shifts": nil,
 	"shop_places": {"key", "hash", "seen_at", "played_at", "told_at"}, "shop_says": nil, "status_works": nil,
 	"shows": {"announced_for", "alerted_at", "returned_for"}, "smart_homes": nil, "stations": {"local_ads", "year_shown"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
-	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "support_plans": nil, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
-	"users": {"password_hash", "totp_secret", "recovery_codes", "theme", "panel"}, "webhooks": {"last_error", "last_sent"},
+	"streamers": {"password_hash", "blocked_until", "reminded_at", "ends_told"}, "support_plans": nil, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
+	"users": {"password_hash", "totp_secret", "recovery_codes", "theme", "panel", "access_told", "set_by", "set_at"}, "webhooks": {"last_error", "last_sent"},
 	"seasons":     {"told"},
 	"tapes":       {"clean_path", "clean_size", "clean_long", "found", "parts", "days", "state", "error", "sound_took", "words_took", "words_long", "done_at"},
 	"shift_logs":  {"sessions", "ended_at", "tracks", "played", "messages", "voices", "calls", "guests", "troubles", "peak", "peak_at"},
@@ -236,6 +236,20 @@ func (a *App) Closed(c *Change, user *model.User, what string, station uint) {
 		ctx := context.WithValue(context.Background(), changeKey{}, c)
 		a.With(ctx).Audit(user, "action", "", "", what, station, nil)
 	}
+}
+
+// Touched is what putting a change back would do to the things that are looked after more.
+type Touched struct {
+	Stations, Tracks int  // it deletes them, because the change added them
+	Roles            bool // who may do what
+	Doors            bool // that, or the settings of the server
+}
+
+func (a *App) Touched(change int64) (t Touched) {
+	a.DB.Raw(`SELECT count(*) FILTER (WHERE tbl = 'stations' AND old IS NULL) AS stations, count(*) FILTER (WHERE tbl = 'media' AND old IS NULL) AS tracks,
+		coalesce(bool_or(tbl IN ('users', 'user_roles', 'roles', 'role_permissions')), false) AS roles,
+		coalesce(bool_or(tbl IN ('users', 'user_roles', 'roles', 'role_permissions', 'setting_rows')), false) AS doors FROM openregia_undo WHERE change = ?`, change).Scan(&t)
+	return
 }
 
 // undoRow is a row before and after. A table that begins with @ is about files: see bin.go.

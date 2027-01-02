@@ -44,6 +44,7 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
     away.lost()
     throw new ApiError(t('openregia_is_being_updated_try_again'), res.status, 'away')
   }
+  if (data?.code === 'two') throw new ApiError(data.error, res.status, 'two') // it is not done yet: a second person has to say yes
   if (!res.ok) throw new ApiError(data?.error || t('something_went_wrong'), res.status, data?.code, data)
   const id = res.headers.get('X-Change')
   if (id) Object.assign(changed, { id, of: decodeURIComponent(res.headers.get('X-Change-Of') ?? ''), at: Date.now() })

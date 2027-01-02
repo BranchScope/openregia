@@ -212,6 +212,8 @@ func (a *App) DeleteStation(id uint, files bool) error {
 			return err
 		}
 	}
+	a.DB.Where("station_id = ?", id).Delete(&model.TwoRule{})
+	a.DB.Where("station_id = ? AND result = ''", id).Delete(&model.TwoAsk{}) // what was done stays written
 	if err := a.DB.Delete(&st).Error; err != nil {
 		return err
 	}

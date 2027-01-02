@@ -348,7 +348,10 @@ export function FormDialog({ onSubmit, action = t('save'), extra, danger, ...p }
           try {
             await onSubmit()
           } catch (x: any) {
-            setErr(x.message)
+            if (x.code === 'two') {
+              toast(x.message)
+              p.onClose()
+            } else setErr(x.message)
           } finally {
             setBusy(false)
           }
@@ -507,7 +510,7 @@ export function useAction() {
       if (ok) toast(ok)
       return true
     } catch (e: any) {
-      toast(e.message, 'error')
+      toast(e.message, e.code === 'two' ? 'ok' : 'error')
       return false
     } finally {
       setBusy(null)

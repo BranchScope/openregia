@@ -43,6 +43,9 @@ var computers = resource[model.Computer]{
 			m.System, m.Card, m.Codec, m.SeenAt, m.Key, m.KeyHash, m.CreatedAt = old.System, old.Card, old.Codec, old.SeenAt, old.Key, old.KeyHash, old.CreatedAt
 			return nil
 		}
+		if err := c.lasting("webhooks"); err != nil {
+			return err
+		}
 		m.System, m.Card, m.Codec, m.SeenAt = "", "", "", nil
 		var n int64
 		if c.DB.Model(&model.Computer{}).Where("station_id = ?", c.Station.ID).Count(&n); n >= mostComputers {

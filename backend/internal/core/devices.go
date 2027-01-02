@@ -159,6 +159,9 @@ func (a *App) deviceMessage(n *TeamNews, text, lang string) PushMessage {
 		}
 		text = strings.Replace(text, st.Name+": ", "", 1) // it is the title already
 	}
+	if n.Kind == "access" { // see access.go: whoever is told may see nothing of the server
+		m.URL = "/stations"
+	}
 	// What is written for Telegram ends with the address of the page: here it is where the touch leads.
 	if i := strings.LastIndexAny(text, "\n "); i >= 0 {
 		if at := strings.TrimPrefix(text[i+1:], strings.TrimRight(a.Settings().BaseURL, "/")); strings.HasPrefix(at, "/station/") || strings.HasPrefix(at, "/system/") {
