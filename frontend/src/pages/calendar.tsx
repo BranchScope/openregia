@@ -71,6 +71,7 @@ export function ScheduleTabs() {
         { to: s.link('schedule/rotation'), label: t('the_rotation_tab') },
         { to: s.link('schedule/energy'), label: t('the_energy_of_the_day') },
         { to: s.link('schedule/transitions'), label: t('the_transitions_tab') },
+        { to: s.link('schedule/week'), label: t('a_week_in_ten_minutes') },
       ]}
     />
   )

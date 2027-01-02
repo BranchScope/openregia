@@ -141,3 +141,30 @@ Quando salvi, scegli fin dove vale:
 - Con la dissolvenza intelligente, due brani tutti e due molto forti suonano uno dopo l'altro: lo senti anche nell'anteprima.
 - Mentre OpenRegia si aggiorna i brani passano uno dopo l'altro, senza dissolvenza: allora quello che hai sistemato dice solo dove finisce il primo e dove comincia il secondo.
 - Non si prepara niente finché non premi un pulsante, e uno alla volta. Quello che è stato preparato si cancella dopo un giorno.
+
+## Una settimana in dieci minuti
+
+_Dalla versione 1.20.0._ In **Programmazione > Palinsesto > Una settimana in dieci minuti** rispondi a poche domande, e un'intera settimana è pronta: playlist che si riempiono da sole, i loro orari, gli orologi con i jingle, l'energia della giornata. La correggi, guardi come andrebbe, e solo dopo la mandi in onda. Fino ad allora non cambia niente, e la bozza aspetta nel tuo browser anche se lasci la pagina.
+
+**Le domande.** Che tipo di radio è, chi ascolta soprattutto, quanto si parla, quante canzoni nuove. Chiuse lì sotto, per chi ne ha bisogno:
+
+- **Generi che non passano mai**
+- **Canzoni nella nostra lingua**: un brano non dice in che lingua è, quindi indichi la cartella o il genere dove sono i tuoi, e ogni quanto tornano
+- **Chi va in diretta, e quando**: i DJ devono esserci già, in **Dirette > DJ e registrazioni**. Gli orari che hanno oggi restano come sono. Finché non si collegano, va avanti la musica della settimana
+- **Quello che hai già**: quello che è spuntato resta in onda ai suoi orari, e la settimana lascia liberi quei minuti. Le playlist dei tuoi programmi sono spuntate fin dall'inizio
+
+**La settimana.** OpenRegia guarda la tua musica: quali generi ci sono, di che anni, quante ore, quanta energia. Ogni parte della giornata riceve la musica adatta, e dove ce n'è troppo poca lo dice invece di far finta di niente. Scrive, per esempio, che una playlist ha 3 ore di musica per 7 ore al giorno.
+
+Per cambiarla, scegli una musica e trascina sopra le ore. Con la tastiera le frecce spostano, la barra spaziatrice colora, e le frecce con Maiusc colorano mentre vai. I nomi delle playlist si cambiano in **Le playlist di questa settimana**.
+
+**Provala, brano per brano** mostra tre ore di un giorno qualsiasi, come fa la [prova generale](#la-prova-generale).
+
+**Mandala in onda** elenca cosa si spegne, e chiede conferma. È una modifica sola: **Annulla** nel messaggio, o in **Radio > Registro**, la riporta indietro tutta. Le playlist e gli orologi che avevi si spengono, non si eliminano mai. Da lì in poi tutto quello che la settimana ha fatto ha la sua pagina, come le cose fatte a mano.
+
+Cosa sapere:
+
+- le parti della giornata hanno musica diversa solo se i brani dicono il loro genere, o il loro anno per **Le canzoni di una volta**. Altrimenti tutta la settimana suona la stessa musica, e cambia solo l'energia
+- per conoscere l'energia di un brano il server deve ascoltarlo. Lo fa piano, quando la settimana è in onda: con migliaia di brani ci mette giorni
+- i file parlati si riconoscono dal genere (podcast, parlato, intervista e simili), e passano agli stessi minuti di ogni ora
+- annunci, sponsor, periodi speciali e jingle con orari propri non vengono toccati
+- dalle 50 ore di musica in su, chi ascolta tutto il giorno non si accorge che i brani tornano
