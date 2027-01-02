@@ -69,7 +69,7 @@ function used() {
   const web = path.join(root, 'frontend/src')
   for (const f of walk(web).filter((f) => /\.tsx?$/.test(f) && !f.endsWith('i18n.ts'))) {
     const src = fs.readFileSync(f, 'utf8')
-    for (const m of src.matchAll(/(?<![\w.$])(t|rich|plural)\(/g)) for (const id of literals(src, m.index + m[1].length, m[1] === 'plural' ? 1 : 0)) found.set(id, m[1] === 'plural')
+    for (const m of src.matchAll(/(?<![\w.$])(t|rich|plural|textId)\(/g)) for (const id of literals(src, m.index + m[1].length, m[1] === 'plural' ? 1 : 0)) found.set(id, m[1] === 'plural')
   }
   for (const f of walk(path.join(root, 'backend')).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go') && !f.endsWith('i18n.go') && !/[\\/]carry[\\/]/.test(f))) { // who holds the doors says nothing to people
     const src = fs.readFileSync(f, 'utf8')

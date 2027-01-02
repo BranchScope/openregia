@@ -22,7 +22,7 @@ The sound can also go to the speakers and the TV at home, and to Alexa: [Speaker
 
 ## Song requests
 
-With **Request a track** people look for a song on your public page and ask for it, with their name and a few words if they like.
+Somebody wants to hear a song? With **Request a track** they look for it on your public page and ask for it, with their name and a few words if they like.
 
 **Nothing joins the queue by itself.** Since version 1.9.1 every request waits for your yes, in two places: under **Live shows > Messages and requests**, where the number next to the name of the page tells you that somebody asked, and in the **Studio**, next to the desk. **Approve** puts the track in the queue, **Reject** throws the request away. A request that nobody answers never goes on air, not even after a restart.
 

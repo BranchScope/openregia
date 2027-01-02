@@ -9349,7 +9349,6 @@
     "djs_of_the_period": "Other turns for the period. The nights of the events stay where they are.",
     "change_the_turns_of_a_dj": "Change the turns of a DJ…",
     "at_these_times": "At these times",
-    "as_usual": "As usual",
     "leave_name_as_usual": "Leave {name} as usual",
     "name_decides_here_until": "{name} changes something here until {day}: then everything is as you see it on this page.",
     "only_those_that_are_ready": "Only those that are ready",
@@ -9611,7 +9610,9 @@
     "an_artist_uploads_a_track_in_parts": "An artist uploads a track in parts",
     "an_artist_sends_a_track": "An artist sends a track with its details",
     "an_artist_reads_the_answers": "An artist reads the answers, with their codes",
-    "an_artist_takes_a_track_back": "An artist takes a track back"
+    "an_artist_takes_a_track_back": "An artist takes a track back",
+    "track_of_an_artist": "Track of an artist",
+    "page_of_the_artists": "Page of the artists"
   },
   "team_notifications": {
     "my_notifications": "Notifications",

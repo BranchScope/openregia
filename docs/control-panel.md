@@ -4,7 +4,7 @@ How to find your way around, and how to make the control panel yours: what you s
 
 ## The guide next to you
 
-_From version 1.19.0._ Press the **?** at the top of any page, or **F1**. The guide of that page opens beside it, and you can go on working while you read. Change page, and the guide changes with it.
+_From version 1.19.0._ Press the question mark at the top of any page, or **F1**. The guide of that page opens beside it, and you can go on working while you read. Change page, and the guide changes with it.
 
 - **Ask in your own words.** Write "how do I add a jingle" or "the sound is too low" in the field at the top: it looks in all the guides, and small typing mistakes do not matter.
 - **It comes with the program.** Nothing is asked of the internet, so it also works on a closed network, and it always speaks of the version you have.
@@ -18,6 +18,16 @@ If you have never run a radio, begin here: at the bottom of the guide, **Take th
 
 Leave it whenever you like. It remembers where you were, also on another device, and **Take the tour up again** goes on from there. You only see the pages your account can open. For two weeks a new account finds it on the first page too, until you take it or say no.
 
+## Search and do
+
+_From version 1.19.0._ One box finds everything and does it too. Press **Search** at the top of the menu, or the magnifying glass at the top on a phone. On a computer, Ctrl+K opens it from any page, and so does `/` when you are not writing.
+
+- **Write a name**: a track, an artist, a playlist, a DJ, a show and who hosts it, a podcast, a rundown. A letter wrong or missing is fine. Press Enter, and it opens.
+- **Write what to do**: "skip", "stop", "restart", "listen", "dark". What people would hear asks you first: for a skip, it shows the track that would stop.
+- **Write a setting or a page**: under each one there is the way to get there. See [Find a setting](upkeep.md#find-a-setting).
+
+Empty, it shows what you can do right now. You only find what your account can open, and with more than one station you can go from one to another by writing its name.
+
 ## Your control panel
 
 _From version 1.19.0._ **Choose what you see**, at the end of the menu of a station and of its first page.
@@ -29,7 +39,7 @@ It is saved at once. It counts only for your account, in all your stations and o
 
 ## Two on the same page
 
-_From version 1.19.0._ When somebody else has the same playlist, rundown, show, clock or show in pieces open, their name appears at the top of the page. In a rundown you also see which item they are writing in.
+_From version 1.19.0._ Two people can work on the same playlist together. When somebody else has the same playlist, rundown, show, clock or show in pieces open, their name appears at the top of the page. In a rundown you also see which item they are writing in.
 
 - **What they do arrives by itself**, a moment after they save. You don't have to load the page again, and what you are writing stays where it is.
 - **Nothing gets lost.** When you save, only what you changed is sent, and it is put together with what the others did. If you add a track while somebody else moves another one, both things happen.

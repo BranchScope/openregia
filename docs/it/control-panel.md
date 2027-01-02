@@ -4,7 +4,7 @@ Come orientarsi, e come fare tuo il pannello: cosa vedi per primo, la guida acca
 
 ## La guida accanto a te
 
-_Dalla versione 1.19.0._ Premi il **?** in alto in qualsiasi pagina, oppure **F1**. La guida di quella pagina si apre lì accanto, e mentre leggi puoi continuare a lavorare. Se cambi pagina, cambia anche la guida.
+_Dalla versione 1.19.0._ Premi il punto interrogativo in alto in qualsiasi pagina, oppure **F1**. La guida di quella pagina si apre lì accanto, e mentre leggi puoi continuare a lavorare. Se cambi pagina, cambia anche la guida.
 
 - **Chiedi con parole tue.** Scrivi "come metto un jingle" o "il volume è basso" nel campo in alto: cerca in tutte le guide, e i piccoli errori di battitura non contano.
 - **È dentro il programma.** Non chiede niente a internet, quindi funziona anche in una rete chiusa, e parla sempre della versione che hai.
@@ -18,6 +18,16 @@ Se non hai mai gestito una radio, comincia da qui: in fondo alla guida, **Fai il
 
 Lascialo quando vuoi. Si ricorda dov'eri, anche su un altro dispositivo, e **Riprendi il giro** continua da lì. Vedi solo le pagine che il tuo account può aprire. Per due settimane un account nuovo lo trova anche nella prima pagina, finché non lo fai o dici di no.
 
+## Cerca e fai
+
+_Dalla versione 1.19.0._ Una casella sola trova tutto, e lo fa anche. Premi **Cerca** in cima al menu, o la lente in alto se sei sul telefono. Al computer Ctrl+K la apre da qualsiasi pagina, e anche `/` quando non stai scrivendo.
+
+- **Scrivi un nome**: un brano, un artista, una playlist, un DJ, un programma e chi lo conduce, un podcast, una scaletta. Una lettera sbagliata o che manca va bene. Premi Invio e si apre.
+- **Scrivi cosa fare**: "salta", "interrompi", "riavvia", "ascolta", "scuro". Ciò che la gente sentirebbe te lo chiede prima: se salti, ti mostra il brano che si fermerebbe.
+- **Scrivi un'impostazione o una pagina**: sotto ognuna c'è il percorso per arrivarci. Vedi [Trova un'impostazione](upkeep.md#trova-unimpostazione).
+
+Vuota, mostra quello che puoi fare adesso. Trovi solo ciò che il tuo account può aprire, e se hai più stazioni passi dall'una all'altra scrivendone il nome.
+
 ## Il tuo pannello
 
 _Dalla versione 1.19.0._ **Scegli cosa vedere**, in fondo al menu di una stazione e alla sua prima pagina.
@@ -29,7 +39,7 @@ Si salva subito. Vale solo per il tuo account, in tutte le tue stazioni e su tut
 
 ## In due sulla stessa pagina
 
-_Dalla versione 1.19.0._ Quando qualcun altro ha aperto la stessa playlist, scaletta, programma, orologio o programma a pezzi, il suo nome compare in cima alla pagina. In una scaletta vedi anche in quale voce sta scrivendo.
+_Dalla versione 1.19.0._ Due persone possono lavorare insieme sulla stessa playlist. Quando qualcun altro ha aperto la stessa playlist, scaletta, programma, orologio o programma a pezzi, il suo nome compare in cima alla pagina. In una scaletta vedi anche in quale voce sta scrivendo.
 
 - **Quello che fa arriva da solo**, un attimo dopo che ha salvato. Non devi ricaricare la pagina, e quello che stai scrivendo resta dov'è.
 - **Non si perde niente.** Quando salvi parte solo quello che hai cambiato tu, e viene messo insieme a quello che hanno fatto gli altri. Se aggiungi un brano mentre qualcuno ne sposta un altro, succedono tutte e due le cose.

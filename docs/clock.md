@@ -42,7 +42,7 @@ It is worked out by the same program that chooses the music for real, on a copy 
 _From version 1.19.0._ **Programming > Schedule > Special periods.** Prepare the programming of Christmas, of a festival or of the summer when you have the time. It begins on the date you say, and when it is over everything is as it was before.
 
 1. Make what you need and leave it off: the playlist with the Christmas songs, the clock of the holidays. They stay off for the rest of the year.
-2. Open **Special periods** and press **Prepare a period**. Write its name, when it begins and the last day. With 12:00 AM as its end, the last day is whole.
+2. Open **Special periods** and press **Prepare a period**. Write its name, when it begins and the last day. With midnight as its end, the last day is whole.
 3. Choose only what is different from usual:
    - **Playlists**: on at their usual times, on at other times, or off. With **The usual music stops** only the playlists turned on here play, and the jingles.
    - **Clocks**: one turned on here comes before the usual ones, in its hours.

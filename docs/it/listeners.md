@@ -22,7 +22,7 @@ Il suono può andare anche sulle casse e sulla TV di casa, e su Alexa: [Casse, T
 
 ## Richieste dei brani
 
-Con **Richiedere un brano** le persone cercano una canzone sulla tua pagina pubblica e la chiedono, con il loro nome e due parole se vogliono.
+Qualcuno vuole sentire una canzone? Con **Richiedere un brano** la cerca sulla tua pagina pubblica e la chiede, con il suo nome e due parole se vuole.
 
 **Niente entra in coda da solo.** Dalla versione 1.9.1 ogni richiesta aspetta il tuo sì, in due posti: in **Dirette > Messaggi e richieste**, dove il numero accanto al nome della pagina ti dice che qualcuno ha chiesto qualcosa, e nello **Studio**, accanto alla console. **Approva** mette il brano in coda, **Rifiuta** butta via la richiesta. Una richiesta a cui nessuno risponde non va mai in onda, nemmeno dopo un riavvio.
 

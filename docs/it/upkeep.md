@@ -20,7 +20,7 @@ Se una chiave di trasmissione è giusta si vede solo andando in diretta. Il chec
 
 ## Trova un'impostazione
 
-_Dalla versione 1.15.0._ Le impostazioni sono centinaia. Invece di girare per le pagine, scrivi che cosa cerchi in **Trova un'impostazione**, in cima al menu. Al computer Ctrl+K la apre da qualsiasi pagina, e anche `/` quando non stai scrivendo.
+_Dalla versione 1.15.0._ Le impostazioni sono centinaia. Invece di girare per le pagine, scrivi che cosa cerchi in **Cerca**, in cima al menu (**Trova un'impostazione** fino alla versione 1.18.0). Al computer Ctrl+K la apre da qualsiasi pagina, e anche `/` quando non stai scrivendo.
 
 1. Scrivi una o due parole: `volume`, `logo`, `password`. I piccoli errori di battitura vanno bene, e anche il nome in inglese.
 2. Sotto ogni risultato c'è il percorso per arrivarci, per esempio **Stazione > Impostazioni > Chi può ascoltare**.

@@ -1,6 +1,6 @@
 # Idee per la versione 1.23.0: chi ascolta, e poi il salto
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.19.0](ideas.md) alla [1.22.0](ideas-1.22.md). Dopo viene la [2.0.0](ideas-2.0.md).
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.22.0](ideas-1.22.md). Dopo viene la [2.0.0](ideas-2.0.md).
 
 È l'ultimo di tre passi: dopo la musica e le persone, chi ascolta e il passaggio alla 2.0.0. Alla fine è tutto provato, e manca solo il clic.
 

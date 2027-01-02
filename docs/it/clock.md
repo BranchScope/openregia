@@ -42,7 +42,7 @@ La calcola lo stesso programma che sceglie la musica per davvero, su una copia d
 _Dalla versione 1.19.0._ **Programmazione > Palinsesto > Periodi speciali.** Prepara la programmazione di Natale, di un festival o dell'estate quando hai tempo. Inizia nella data che dici, e quando finisce torna tutto com'era.
 
 1. Fai quello che ti serve e lascialo spento: la playlist con le canzoni di Natale, l'orologio delle feste. Restano spenti per il resto dell'anno.
-2. Apri **Periodi speciali** e premi **Prepara un periodo**. Scrivi il nome, quando inizia e l'ultimo giorno. Se finisce alle 00:00, l'ultimo giorno è compreso per intero.
+2. Apri **Periodi speciali** e premi **Prepara un periodo**. Scrivi il nome, quando inizia e l'ultimo giorno. Se finisce a mezzanotte, l'ultimo giorno è compreso per intero.
 3. Scegli solo quello che cambia rispetto al solito:
    - **Playlist**: accese nei loro orari, accese in altri orari, o spente. Con **La musica di sempre si ferma** suonano solo le playlist accese qui, e i jingle.
    - **Orologi**: uno acceso qui viene prima di quelli di sempre, nelle sue ore.

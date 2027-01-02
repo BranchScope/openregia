@@ -20,7 +20,7 @@ Whether a stream key is right can only be seen by going live. The check-up tells
 
 ## Find a setting
 
-_From version 1.15.0._ There are hundreds of settings. Instead of going through the pages, write what you are looking for in **Find a setting**, at the top of the menu. On a computer, Ctrl+K opens it from any page, and so does `/` when you are not writing.
+_From version 1.15.0._ There are hundreds of settings. Instead of going through the pages, write what you are looking for in **Search**, at the top of the menu (**Find a setting** up to version 1.18.0). On a computer, Ctrl+K opens it from any page, and so does `/` when you are not writing.
 
 1. Write a word or two: `volume`, `logo`, `password`. Small typing mistakes are fine, and so is the English name.
 2. Under each result there is the way to get there, for example **Station > Settings > Who can listen**.

@@ -2,6 +2,31 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.19.0
+
+**Made to measure: each person, each station and each season has its own**
+
+All ten ideas planned for this version are here. What you have stays where it is, until somebody chooses something else.
+
+**The control panel**
+
+- 🧭 [Your control panel](docs/control-panel.md#your-control-panel): choose which blocks you see when you come in, and in which order, and hide the pages you don't use. It counts only for your account. At the end of the menu, **Choose what you see**
+- ⌨️ [Search and do](docs/control-panel.md#search-and-do): one box for tracks, people, playlists, pages and settings. It also does things: write "skip", press Enter and say yes. **Search**, at the top of the menu, or Ctrl+K
+- 💡 [The guide next to you](docs/control-panel.md#the-guide-next-to-you): every page opens its own explanation beside it, also without internet, and you ask in your own words. For who begins there is a tour of five minutes. The question mark at the top, or F1
+- 👥 [Two on the same page](docs/control-panel.md#two-on-the-same-page): you see who else is working on the same playlist, rundown, clock or show, what they do arrives by itself, and nobody erases the work of the other
+
+**The station**
+
+- 🎄 [Special periods](docs/clock.md#special-periods): prepare the programming of Christmas or of a festival now. It begins on the day you choose and, once it is over, everything is as it was before. In **Programming > Schedule > Special periods**
+- 📋 [Templates](docs/backups.md#templates): a show, a clock, a playlist or a theme that works goes to another station, or stays ready for the next one. In **Station > Templates**
+- 🎸 [Mail from the artists](docs/artists.md): who makes music sends you their tracks from a page of yours, and states that they own the rights. You hear them in a row and decide with two buttons. In **Programming > From the artists**
+- 🔔 [Notifications without Telegram](docs/notifications.md#on-your-phone-without-an-app-and-without-telegram): a request to approve, a guest who waits, the station that stops. They arrive on your phone like those of any app, and you choose which. In **My account > Notifications**
+
+**Who listens**
+
+- 🎆 [The story of the year](docs/statistics.md#the-story-of-the-year): the hours, the tracks and the sleepless nights of your station, with a picture to share, and [their own](docs/listeners.md#their-year) for each person who listens. In **Statistics > Year**
+- 👓 [Easy to read](docs/listeners.md#easy-to-read): larger letters, strong contrast, a typeface designed for dyslexia and less movement, on your public page and in the control panel
+
 ## 1.18.0
 
 **Making things: from an idea to what goes on air, without leaving the browser**

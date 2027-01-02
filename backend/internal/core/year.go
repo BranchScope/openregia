@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	"openregia/internal/i18n"
@@ -295,16 +296,17 @@ func (e *Engine) YearPage(year int) model.YearPage {
 }
 
 // SaveYearPage puts the story of a year on the public page, or takes it away.
-func (e *Engine) SaveYearPage(p model.YearPage) (model.YearPage, error) {
+func (e *Engine) SaveYearPage(db *gorm.DB, p model.YearPage) (model.YearPage, error) {
 	if _, _, _, err := yearSpan(p.Year, time.Now().In(e.Loc())); err != nil {
 		return p, err
 	}
 	if p.Words = strings.TrimSpace(p.Words); len([]rune(p.Words)) > 600 {
 		return p, i18n.Err("these_words_are_too_long", "n", 600)
 	}
-	p.Hidden = slices.DeleteFunc(slices.Compact(slices.Sorted(slices.Values(p.Hidden))), func(s string) bool { return !slices.Contains(YearParts, s) })
+	p.Hidden = append([]string{}, slices.Sorted(slices.Values(p.Hidden))...) // never null: the page reads a list
+	p.Hidden = slices.DeleteFunc(slices.Compact(p.Hidden), func(s string) bool { return !slices.Contains(YearParts, s) })
 	p.StationID = e.id
-	err := e.app.DB.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "station_id"}, {Name: "year"}}, DoUpdates: clause.AssignmentColumns([]string{"is_public", "hidden", "words"})}).Create(&p).Error
+	err := db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "station_id"}, {Name: "year"}}, DoUpdates: clause.AssignmentColumns([]string{"is_public", "hidden", "words"})}).Create(&p).Error
 	if err != nil {
 		return p, err
 	}

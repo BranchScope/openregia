@@ -8472,7 +8472,7 @@
     "people_apart_days": "I giorni delle statistiche sono numeri già sommati, con un codice per ogni persona. Quando cancelli gli ascolti di qualcuno da questa pagina vengono rifatti senza quella persona.",
     "read_with_care": "Leggi con cura",
     "read_with_care_help": "Legge ogni frase fino a quattro volte e tiene la lettura che somiglia di più a una persona, con le pause che farebbe una persona. Ci mette di più e usa fino a quattro volte il processore.",
-    "as_usual": "Come al solito",
+    "as_usual": "Come sempre",
     "with_care": "Con cura",
     "hear_it_as_usual": "Senti come legge al solito",
     "hear_it_with_care": "Senti come legge con cura"
@@ -9349,7 +9349,6 @@
     "djs_of_the_period": "Altri turni per il periodo. Le serate degli eventi restano dove sono.",
     "change_the_turns_of_a_dj": "Cambia i turni di un DJ…",
     "at_these_times": "In questi orari",
-    "as_usual": "Come sempre",
     "leave_name_as_usual": "Lascia {name} come sempre",
     "name_decides_here_until": "{name} cambia qualcosa qui fino al {day}: poi tutto è come lo vedi in questa pagina.",
     "only_those_that_are_ready": "Solo quelli pronti",
@@ -9611,7 +9610,9 @@
     "an_artist_uploads_a_track_in_parts": "Un artista carica un brano a pezzi",
     "an_artist_sends_a_track": "Un artista manda un brano con i suoi dati",
     "an_artist_reads_the_answers": "Un artista legge le risposte, con i suoi codici",
-    "an_artist_takes_a_track_back": "Un artista ritira un brano"
+    "an_artist_takes_a_track_back": "Un artista ritira un brano",
+    "track_of_an_artist": "Brano di un artista",
+    "page_of_the_artists": "Pagina degli artisti"
   },
   "team_notifications": {
     "my_notifications": "Notifiche",
