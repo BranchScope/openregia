@@ -371,4 +371,3 @@ func deletePost(c *Ctx, p *model.Post) error {
 	c.Audit("delete", "post", p.ID, p.Title, nil)
 	return c.OK()
 }
-

@@ -19,8 +19,8 @@ import (
 
 const BedLoop = 120.0 // seconds from the beginning to the end of the loop, at most
 
-// Marks are its points, as the sound of it is made with them.
-func Marks(b *model.Bed) audio.BedMarks {
+// PointsOf are its points, as the sound of it is made with them.
+func PointsOf(b *model.Bed) audio.BedMarks {
 	return audio.BedMarks{Start: b.Start, LoopFrom: b.LoopFrom, LoopTo: b.LoopTo, Hit: b.Hit, Bar: b.Bar}
 }
 
@@ -42,7 +42,7 @@ var bedding sync.Mutex // one at a time: they are made once, when somebody chang
 // BedFile is the sound of a bed on this disk, made now if nobody has asked for it yet.
 func (a *App) BedFile(ctx context.Context, b *model.Bed, m *model.Media) (string, error) {
 	_, _, db := a.Engine(b.StationID).Heard(m)
-	h := sha256.Sum256(fmt.Appendf(nil, "%d %s %d %d %.2f %+v", m.StorageID, m.Path, m.Size, m.Mtime, db, Marks(b)))
+	h := sha256.Sum256(fmt.Appendf(nil, "%d %s %d %d %.2f %+v", m.StorageID, m.Path, m.Size, m.Mtime, db, PointsOf(b)))
 	to := a.Path("cache", "beds", hex.EncodeToString(h[:16])+".flac")
 	ready := func() bool {
 		now := time.Now()
@@ -73,7 +73,7 @@ func (a *App) drawBed(ctx context.Context, b *model.Bed, m *model.Media, to stri
 	if err != nil {
 		return err
 	}
-	return Marks(b).Render(ctx, src, to, m.Length, db)
+	return PointsOf(b).Render(ctx, src, to, m.Length, db)
 }
 
 // HearBed makes one that nobody has saved yet, for who is moving its points. The file is theirs to delete.

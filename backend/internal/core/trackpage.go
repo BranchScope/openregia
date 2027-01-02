@@ -32,8 +32,8 @@ type Track struct {
 
 var songKey = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
-// FindTrack looks for a track by its number in the library, or by its name as the history keeps it.
-func (a *App) FindTrack(st *model.Station, ref string) (*Track, error) {
+// TrackOf looks for a track by its number in the library, or by its name as the history keeps it.
+func (a *App) TrackOf(st *model.Station, ref string) (*Track, error) {
 	t := &Track{}
 	lib := func() *gorm.DB { return a.DB.Where("storage_id = ?", st.MediaStorageID) }
 	var m model.Media
@@ -317,14 +317,14 @@ type TrackVersion struct {
 }
 
 var (
-	aboutVersion = regexp.MustCompile(`(?i)\s*[(\[][^)\]]*\b(live|dal vivo|remix|rmx|mix|edit|extended|acoustic|acustic[ao]|unplugged|instrumental|strumentale|karaoke|clean|explicit|remaster(?:ed|izzato)?|demo|cover|version|versione|radio|single|album|mono|stereo|bonus|feat|ft|with|con|\d{4})\b[^)\]]*[)\]]`)
-	afterDash    = regexp.MustCompile(`(?i)\s+[-–—]\s+[^-–—]*\b(live|dal vivo|remix|rmx|mix|edit|extended|acoustic|acustic[ao]|unplugged|instrumental|strumentale|karaoke|remaster(?:ed|izzato)?|demo|version|versione|mono|stereo|\d{4})\b.*$`)
-	withGuests   = regexp.MustCompile(`(?i)\s+(feat|ft)\.?\s.*$`)
+	aboutVersion  = regexp.MustCompile(`(?i)\s*[(\[][^)\]]*\b(live|dal vivo|remix|rmx|mix|edit|extended|acoustic|acustic[ao]|unplugged|instrumental|strumentale|karaoke|clean|explicit|remaster(?:ed|izzato)?|demo|cover|version|versione|radio|single|album|mono|stereo|bonus|feat|ft|with|con|\d{4})\b[^)\]]*[)\]]`)
+	afterDash     = regexp.MustCompile(`(?i)\s+[-–—]\s+[^-–—]*\b(live|dal vivo|remix|rmx|mix|edit|extended|acoustic|acustic[ao]|unplugged|instrumental|strumentale|karaoke|remaster(?:ed|izzato)?|demo|version|versione|mono|stereo|\d{4})\b.*$`)
+	guestsInTitle = regexp.MustCompile(`(?i)\s+(feat|ft)\.?\s.*$`)
 )
 
 // songOf takes away from a title what says which version it is.
 func songOf(title string) string {
-	s := strings.TrimSpace(withGuests.ReplaceAllString(afterDash.ReplaceAllString(aboutVersion.ReplaceAllString(title, ""), ""), ""))
+	s := strings.TrimSpace(guestsInTitle.ReplaceAllString(afterDash.ReplaceAllString(aboutVersion.ReplaceAllString(title, ""), ""), ""))
 	return cmp.Or(s, strings.TrimSpace(title))
 }
 
@@ -377,7 +377,7 @@ func (a *App) TrackVersions(st *model.Station, m *model.Media) ([]TrackVersion, 
 		out = append(out, v)
 	}
 	order := []string{"same", "artist", "title"}
-	slices.SortStableFunc(out, func(x, y Version) int { return slices.Index(order, x.Why) - slices.Index(order, y.Why) })
+	slices.SortStableFunc(out, func(x, y TrackVersion) int { return slices.Index(order, x.Why) - slices.Index(order, y.Why) })
 	out = out[:min(len(out), 30)]
 	ids := make([]uint, len(out))
 	for i := range out {

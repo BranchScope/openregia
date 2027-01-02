@@ -155,6 +155,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	a.DB.Model(&model.Reel{}).Where("station_id = ?", id).Pluck("id", &reels)
 	for _, r := range reels {
 		a.discardLocal(a.reelDir(r))
+	}
 	var serials []model.Serial
 	a.DB.Where("station_id = ?", id).Find(&serials)
 	for i := range serials {

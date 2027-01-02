@@ -42,14 +42,14 @@ func (c *Ctx) bedViews(signed bool) ([]bedView, error) {
 		if m == nil || m.StorageID != c.Station.MediaStorageID {
 			continue
 		}
-		v := bedView{Bed: b, Title: m.Title, Artist: m.Artist, Length: m.Length, Sound: core.Marks(b).Where(m.Length)}
+		v := bedView{Bed: b, Title: m.Title, Artist: m.Artist, Length: m.Length, Sound: core.PointsOf(b).Where(m.Length)}
 		if v.Title == "" {
 			v.Title = songLine(m)
 		}
 		if signed {
 			v.Audio = "/api/public/" + c.Station.ShortName + "/studio/beds/" + itoa(b.ID) + "/" + until + "/" + bedSign(c.Station, b.ID, until)
 		} else { // the rest of the address changes with the points, and what the browser keeps is of no use any more
-			h := sha256.Sum256(fmt.Appendf(nil, "%+v %d", core.Marks(b), m.Mtime))
+			h := sha256.Sum256(fmt.Appendf(nil, "%+v %d", core.PointsOf(b), m.Mtime))
 			v.Audio = fmt.Sprintf("/api/stations/%d/studio/beds/%d/audio?v=%x", c.Station.ID, b.ID, h[:8])
 		}
 		out = append(out, v)
@@ -161,7 +161,7 @@ func (s *Server) bedRoutes() {
 			return &Error{404, i18n.Err("the_sound_cant_be_read"), ""}
 		}
 		defer os.Remove(p)
-		where, _ := json.Marshal(core.Marks(&b).Where(m.Length))
+		where, _ := json.Marshal(core.PointsOf(&b).Where(m.Length))
 		c.W.Header().Set("X-Bed", string(where))
 		c.W.Header().Set("Content-Type", "audio/flac")
 		http.ServeFile(c.W, c.R, p)

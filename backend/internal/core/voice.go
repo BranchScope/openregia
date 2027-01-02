@@ -77,8 +77,8 @@ type speechJob struct {
 	Within float64 `json:"within,omitempty"`
 	// Soon tells that somebody waits for it now: a voice that is taking its time with another text stops choosing.
 	Soon  bool `json:"soon,omitempty"`
-	until  time.Time
-	done   chan error
+	until time.Time
+	done  chan error
 	to    string
 }
 

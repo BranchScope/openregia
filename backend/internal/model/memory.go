@@ -28,7 +28,7 @@ type MemoryPerson struct {
 	StreamerID *uint      `gorm:"index" json:"streamer_id"` // one of the DJs
 	Name       string     `json:"name"`
 	Others     []string   `gorm:"serializer:json;type:jsonb" json:"others"` // the other names they used
-	Notes      string     `json:"notes"`                                   // never public
+	Notes      string     `json:"notes"`                                    // never public
 	Bio        string     `json:"bio"`
 	Link       string     `json:"link"`
 	ArtAt      int64      `json:"art_at"`

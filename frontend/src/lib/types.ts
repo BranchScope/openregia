@@ -350,6 +350,7 @@ export interface ChartRow {
   place: number
   was: number
   weeks: number
+  song_id: string
   title: string
   artist: string
   art: string

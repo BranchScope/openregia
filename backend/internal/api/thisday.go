@@ -8,7 +8,6 @@ import (
 	"gorm.io/gorm/clause"
 
 	"openregia/internal/core"
-	"openregia/internal/model"
 )
 
 // thisDayRoutes: what was on air on the same day of the years before, ready to be played again.

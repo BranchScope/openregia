@@ -52,4 +52,4 @@ Dopo un sì, il suo nome nel podcast diventa un link alla sua pagina. Può cambi
 
 ### Quando qualcuno chiede di essere dimenticato
 
-**Dimentica questa persona** cancella nome, foto, appunti e pagina, e nessuna puntata dice più che c'era. Non torna da sola. Le registrazioni restano: per trovare anche quelle, usa [Qualcuno chiede i suoi dati](privacy.md).
+**Dimentica questa persona** cancella nome, foto, appunti e pagina, e nessuna puntata dice più che c'era. Non torna da sola. Le registrazioni restano: per trovare anche quelle, usa [Qualcuno chiede i propri dati](privacy.md#qualcuno-chiede-i-propri-dati).

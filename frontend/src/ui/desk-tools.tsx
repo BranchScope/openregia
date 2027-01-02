@@ -41,8 +41,7 @@ export function DeskTools({ mixer, m, dj }: Tool) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || busyTyping()) return
       const k = e.key.length === 1 ? e.key.toUpperCase() : '-'
       const side = (['a', 'b'] as const).find((x) => pointKeys[x].includes(k)) // the numbers with Shift are the cameras: see cuts.tsx
-      const what = !e.shiftKey ? (e.key === 'Backspace' && !safetyKeys.on ? 'again' : '') : side ? `${side}:point:${pointKeys[side].indexOf(k) + 1}` : ''
-      const what = !e.shiftKey ? (e.key === 'Backspace' ? 'again' : '') : side ? `${side}:point:${pointKeys[side].indexOf(k) + 1}` : bedKeys.includes(k) ? `bed:${bedKeys.indexOf(k) + 1}` : ''
+      const what = !e.shiftKey ? (e.key === 'Backspace' && !safetyKeys.on ? 'again' : '') : side ? `${side}:point:${pointKeys[side].indexOf(k) + 1}` : bedKeys.includes(k) ? `bed:${bedKeys.indexOf(k) + 1}` : ''
       if (!what || !act(what)) return
       e.preventDefault()
       e.stopImmediatePropagation() // the jingles have the same letters, without Shift

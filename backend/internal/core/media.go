@@ -454,7 +454,6 @@ func (a *App) relinkFolders(storageID uint, tracks []model.Media) {
 	var fs []model.PlaylistFolder
 	a.DB.Raw(`SELECT f.* FROM playlist_folders f JOIN playlists p ON p.id = f.playlist_id JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = ? ORDER BY f.id`, storageID).Scan(&fs)
 	belongs := func(path, folder string) bool { return storage.Under(path, folder) && (folder != "" || !IsApart(path)) }
-	belongs := func(path, folder string) bool { return storage.Under(path, folder) && (folder != "" || !standsApart(path)) }
 	for part := range slices.Chunk(tracks, 1000) {
 		ids, paths := make([]uint, len(part)), make(map[uint]string, len(part))
 		for i, m := range part {
@@ -495,11 +494,13 @@ func IsVoice(p string) bool {
 	return strings.HasPrefix(p, VoiceDir+"/") || strings.HasPrefix(p, "Voci/") // folder used by version 1.0
 }
 
-// IsApart tells the files that a playlist of all the music leaves out: the clips of the studio and the shows recorded in pieces.
-func IsApart(p string) bool { return IsVoice(p) || strings.HasPrefix(p, PreparedDir+"/") }
-// IsApart tells the files that go on air only when somebody says so: a playlist with all the music leaves them out.
+// aside are the folders of what goes on air only when somebody says so: what is said, the shows recorded in pieces, what the editing
+// desk makes, the effects, the installments and the moments of the past.
+var aside = []string{VoiceDir, "Voci", PreparedDir, ReelDir, EffectsDir, SerialDir, PastDir}
+
+// IsApart tells the files that a playlist of all the music leaves out.
 func IsApart(p string) bool {
-	return IsVoice(p) || strings.HasPrefix(p, SerialDir+"/") || strings.HasPrefix(p, PastDir+"/")
+	return slices.ContainsFunc(aside, func(dir string) bool { return strings.HasPrefix(p, dir+"/") })
 }
 
 // dropJingles takes out of the "all the music" playlists (linked to the root of the storage)
@@ -559,7 +560,6 @@ func (a *App) SyncFolder(storageID, playlist uint, dir string) int64 {
 	var ids []uint
 	for _, m := range ms {
 		if storage.Under(m.Path, dir) && !(dir == "" && IsApart(m.Path)) {
-		if storage.Under(m.Path, dir) && !(dir == "" && standsApart(m.Path)) {
 			ids = append(ids, m.ID)
 		}
 	}

@@ -201,7 +201,7 @@ func alikeMoments(pcm []float64, from, until, step, bar float64) (a, b float64) 
 		}
 	}
 	// The ends meet on the very sample.
-	w, reach := int(0.15*beatRate), int(0.03*beatRate)
+	w, reach := beatRate*15/100, beatRate*3/100
 	x, y := int(a*beatRate), int(b*beatRate)
 	if x-w >= 0 && y+w+reach < len(pcm) {
 		most, at := 0.0, 0
@@ -225,7 +225,7 @@ func alikeMoments(pcm []float64, from, until, step, bar float64) (a, b float64) 
 type BedSound struct {
 	From float64 `json:"from"` // the loop
 	To   float64 `json:"to"`
-	Hit  float64 `json:"hit"`  // 0: none
+	Hit  float64 `json:"hit"` // 0: none
 	Long float64 `json:"long"`
 }
 

@@ -199,7 +199,7 @@ func telegramNo(n *answer, r *telegramAnswer) error {
 	case n.Code == http.StatusForbidden:
 		return shut{i18n.Err("the_bot_cannot_write_there")}
 	case r.Parameters.After > 0:
-		return notYet{bare(err), time.Now().Add(time.Duration(min(r.Parameters.After, 86400)) * time.Second)}
+		return notYet{onlyText(err), time.Now().Add(time.Duration(min(r.Parameters.After, 86400)) * time.Second)}
 	}
 	return err
 }
@@ -359,7 +359,7 @@ func (a *App) askMastodon(ctx context.Context, c *model.SocialAccount, method, w
 			return n, shut{i18n.Err("name_does_not_accept_this_key", "name", "Mastodon")}
 		}
 		if t, err := time.Parse(time.RFC3339, n.Header.Get("X-RateLimit-Reset")); err == nil && n.Code == http.StatusTooManyRequests && t.After(time.Now()) {
-			return n, notYet{bare(says("mastodon", n, r.Error)), t.Add(time.Second)}
+			return n, notYet{onlyText(says("mastodon", n, r.Error)), t.Add(time.Second)}
 		}
 		return n, says("mastodon", n, r.Error)
 	}

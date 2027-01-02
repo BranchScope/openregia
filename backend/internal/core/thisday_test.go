@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
@@ -31,7 +32,10 @@ func TestAgo(t *testing.T) {
 }
 
 func TestPastLetter(t *testing.T) {
-	m := func(kind, who, title string) PastMoment { return PastMoment{Kind: kind, Who: who, Title: title, Hearts: 3} }
+	i18n.Load("../../../locales")
+	m := func(kind, who, title string) PastMoment {
+		return PastMoment{Kind: kind, Who: who, Title: title, Hearts: 3}
+	}
 	l := pastLetter("en", &model.Station{Name: "Radio X"}, []PastDay{
 		{Date: "2026-01-02", Moments: []PastMoment{m("clip", "Ann", "The dog"), m("loved", "Band", "Song"), m("first", "B", "C")}},
 		{Date: "2025-01-02", Shows: []PastShow{{Who: "Bob"}}},

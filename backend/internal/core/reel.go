@@ -70,7 +70,7 @@ func (a *App) AddReelSound(r *model.Reel, key, tmp string, voice bool) (float64,
 		how = []string{"-ac", "1", "-af", "aresample=async=1:first_pts=0,highpass=f=70,acompressor=threshold=-21dB:ratio=2.5:attack=6:release=180"}
 	}
 	// FLAC because it can be entered at any sample, which is what an editing desk does all the time.
-	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map", "0:a:0", "-map_metadata", "-1"}, how, []string{"-ar", strconv.Itoa(reelHz), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
+	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map", "0:a:0", "-map_metadata", "-1"}, how, []string{"-ar", a.Engine(r.StationID).hz().String(), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
 		slog.Warn("a sound of the editing desk could not be read", "reel", r.ID, "error", err, "said", string(b))
 		return 0, i18n.Err("the_recording_cant_be_read")
 	}
@@ -80,8 +80,6 @@ func (a *App) AddReelSound(r *model.Reel, key, tmp string, voice bool) (float64,
 	}
 	return i.Duration, os.Rename(out, to)
 }
-
-const reelHz = showRate
 
 var errReelSource = errors.New("this sound is not there any more")
 
@@ -325,16 +323,17 @@ func (s *reelShape) at(d float64) float64 {
 	return g
 }
 
-// shaped is a sound that comes out as loud as its shape says.
-type shaped struct {
+// loudAs is a sound that comes out as loud as its shape says.
+type loudAs struct {
 	r    io.Reader
+	hz   int
 	s    *reelShape
 	n    int // frames that went by
 	a, b float64
 }
 
-func (x *shaped) Read(p []byte) (int, error) {
-	const step = reelHz / float64(reelGrid)
+func (x *loudAs) Read(p []byte) (int, error) {
+	step := float64(x.hz) / float64(reelGrid)
 	n, err := io.ReadFull(x.r, p[:len(p)&^7])
 	if errors.Is(err, io.ErrUnexpectedEOF) {
 		err = io.EOF
@@ -369,9 +368,9 @@ func ReelLength(r *model.Reel) (end float64) {
 }
 
 // reelList is the piece as the mixer of the recorded shows wants it: see mixPieces.
-func reelList(r *model.Reel, files map[string]string, more float64) []*showClip {
+func reelList(r *model.Reel, files map[string]string, more float64, hz int) []*showClip {
 	talks := reelTalks(r)
-	f := func(s float64) int64 { return int64(math.Round(s * reelHz)) }
+	f := func(s float64) int64 { return int64(math.Round(s * float64(hz))) }
 	var l []*showClip
 	for i := range r.Tracks {
 		t := &r.Tracks[i]
@@ -382,11 +381,11 @@ func reelList(r *model.Reel, files map[string]string, more float64) []*showClip 
 			}
 			x := &showClip{at: f(c.At), end: f(c.At + c.Length), talk: true} // it carries its own volume
 			x.open = func(ctx context.Context) (io.Reader, func(), error) {
-				in, done, err := audio.Part(ctx, files[c.Key], c.From, c.Length, reelHz)
+				in, done, err := audio.Part(ctx, files[c.Key], c.From, c.Length, hz)
 				if err != nil {
 					return nil, nil, err
 				}
-				return &shaped{r: in, s: shapeOf(t, c, talks, more)}, done, nil
+				return &loudAs{r: in, hz: hz, s: shapeOf(t, c, talks, more)}, done, nil
 			}
 			l = append(l, x)
 		}
@@ -490,9 +489,10 @@ func (a *App) makeReel(r *model.Reel) error {
 		}
 	}
 	// Twice: how loud it is can only be known at the end.
-	loud, err := audio.LoudnessOf(ctx, reelHz, func(w io.Writer) error {
+	hz := int(e.hz())
+	loud, err := audio.LoudnessOf(ctx, hz, func(w io.Writer) error {
 		b := bufio.NewWriterSize(w, 1<<18)
-		return errors.Join(mixPieces(ctx, b, reelList(r, files, 0), told(0, 45)), b.Flush())
+		return errors.Join(mixPieces(ctx, b, reelList(r, files, 0, hz), hz, told(0, 45)), b.Flush())
 	})
 	if err != nil {
 		return err
@@ -502,7 +502,7 @@ func (a *App) makeReel(r *model.Reel) error {
 	}
 	tmp := a.Path("tmp", "reel-"+Token(8)+".mp3")
 	defer os.Remove(tmp)
-	if err := a.encodeShow(ctx, tmp, reelList(r, files, max(-30, min(showTarget(st.Broadcast)-loud, 30))), told(45, 50)); err != nil {
+	if err := a.encodeShow(ctx, tmp, reelList(r, files, max(-30, min(showTarget(st.Broadcast)-loud, 30)), hz), hz, told(45, 50)); err != nil {
 		return err
 	}
 	var now model.Reel // somebody may have gone on with it, or deleted it, in the meantime

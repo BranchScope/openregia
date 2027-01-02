@@ -66,9 +66,7 @@ func (a *App) keepTalk(station uint, to, tmp string) (x model.ShowPiece, err err
 	defer cancel()
 	out := to + ".new.flac"
 	defer os.Remove(out)
-	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map_metadata", "-1", "-ac", "1", "-af", "aresample=async=1:first_pts=0,highpass=f=70,acompressor=threshold=-21dB:ratio=2.5:attack=6:release=180", "-ar", a.Engine(p.StationID).hz().String(), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
-		slog.Warn("a voice could not be read", "show", p.ID, "error", err, "said", string(b))
-	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map_metadata", "-1", "-ac", "1", "-af", "aresample=async=1:first_pts=0,highpass=f=70,acompressor=threshold=-21dB:ratio=2.5:attack=6:release=180", "-ar", strconv.Itoa(showRate), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
+	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map_metadata", "-1", "-ac", "1", "-af", "aresample=async=1:first_pts=0,highpass=f=70,acompressor=threshold=-21dB:ratio=2.5:attack=6:release=180", "-ar", a.Engine(station).hz().String(), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
 		slog.Warn("a voice could not be read", "station", station, "error", err, "said", string(b))
 		return x, i18n.Err("the_recording_cant_be_read")
 	}

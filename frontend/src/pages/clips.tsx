@@ -381,10 +381,12 @@ function Made({ rec }: { rec: number }) {
             </div>
             <div className="flex flex-wrap gap-2">
               {c.status === 'ready' && (
-                <PublishButton about={`clip-${c.id}`} small />
-                <a href={file(c) + '?download=1'} download className={btn('soft', true)}>
-                  <Download className="size-4" /> {t('download')}
-                </a>
+                <>
+                  <PublishButton about={`clip-${c.id}`} small />
+                  <a href={file(c) + '?download=1'} download className={btn('soft', true)}>
+                    <Download className="size-4" /> {t('download')}
+                  </a>
+                </>
               )}
               {c.status === 'ready' && !!navigator.share && (
                 <Button small icon={<Share className="size-4" />} busy={busy === 's' + c.id} onClick={() => void share(c)}>

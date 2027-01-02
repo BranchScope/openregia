@@ -116,7 +116,7 @@ func (a *App) GatherMemory(station uint) error {
 			ConsentID, EntryID uint
 			Name               string
 		}
-		tx.Raw(`SELECT g.id consent_id, m.id entry_id, g.name FROM guest_consents g CROSS JOIN LATERAL jsonb_array_elements(g.sessions) x JOIN memory_entries m ON m.station_id = g.station_id AND m.session_id = x::bigint
+		tx.Raw(`SELECT g.id consent_id, m.id entry_id, g.name FROM guest_consents g CROSS JOIN LATERAL jsonb_array_elements(CASE jsonb_typeof(g.sessions) WHEN 'array' THEN g.sessions ELSE '[]' END) x JOIN memory_entries m ON m.station_id = g.station_id AND m.session_id = x::bigint
 			WHERE g.station_id = ? AND g.name <> '' AND NOT EXISTS (SELECT 1 FROM memory_visits v WHERE v.entry_id = m.id AND v.consent_id = g.id) ORDER BY g.id`, station).Scan(&guests)
 		for _, x := range guests {
 			if nameKey(x.Name) == "" {

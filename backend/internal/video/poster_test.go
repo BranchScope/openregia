@@ -16,7 +16,7 @@ var tried = map[string]Poster{
 }
 
 // photo is a picture with the sky, a face in the upper part and a light shirt: what letters are read worst over.
-func photo(w, h int) image.Image {
+func snapshot(w, h int) image.Image {
 	m := image.NewRGBA(image.Rect(0, 0, w, h))
 	for y := range h {
 		for x := range w {
@@ -39,7 +39,7 @@ func TestPoster(t *testing.T) {
 		for _, style := range append([]string{""}, PosterStyles...) {
 			for name, p := range tried {
 				if p.Style = style; style != "" {
-					p.Logo, p.Picture = logo, photo(1600, 1200)
+					p.Logo, p.Picture = logo, snapshot(1600, 1200)
 				}
 				m := p.Draw(size)
 				if m.Bounds().Dx() != size.W || m.Bounds().Dy() != size.H {

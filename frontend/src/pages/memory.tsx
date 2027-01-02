@@ -374,7 +374,7 @@ export function PersonPage() {
                   <Camera className="size-4" /> {t(p.art_at ? 'change_the_photo' : 'add_a_photo')}
                 </FilePick>
                 {p.art_at > 0 && (
-                  <Button small variant="ghost" busy={busy === 'nophoto'} onClick={() => void sure().then((ok) => ok && run('nophoto', () => api.del(base + '/photo').then(again)))}>
+                  <Button small variant="plain" busy={busy === 'nophoto'} onClick={() => void sure().then((ok) => ok && run('nophoto', () => api.del(base + '/photo').then(again)))}>
                     {t('remove')}
                   </Button>
                 )}
@@ -409,7 +409,7 @@ export function PersonPage() {
                 </a>
               )}
               {p.public && (
-                <Button variant="ghost" busy={busy === 'off'} onClick={() => void run('off', () => api.del(base + '/ask').then(again))}>
+                <Button variant="plain" busy={busy === 'off'} onClick={() => void run('off', () => api.del(base + '/ask').then(again))}>
                   {t('no_page')}
                 </Button>
               )}

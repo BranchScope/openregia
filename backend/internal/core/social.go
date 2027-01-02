@@ -491,7 +491,7 @@ func (a *App) StopPost(p *model.Post) error {
 		if x.State == model.PartSent || x.State == model.PartUnsure || x.State == "" {
 			continue
 		}
-		a.dropFile(x)
+		a.dropPart(x)
 		x.State, x.Session, x.Progress, x.NextAt, x.On = "", "", 0, nil, !gone
 		if err := a.DB.Model(x).Select("State", "Session", "Progress", "NextAt", "On").Updates(x).Error; err != nil {
 			return err
@@ -534,7 +534,7 @@ func (a *App) DeletePost(p *model.Post) error {
 		return i18n.Err("first_stop_it")
 	}
 	for i := range p.Parts {
-		a.dropFile(&p.Parts[i])
+		a.dropPart(&p.Parts[i])
 	}
 	return a.DB.Delete(p).Error
 }
@@ -657,10 +657,10 @@ func (a *App) sendPart(way *lane, p *model.Post, x *model.PostPart) {
 	case errors.As(err, &wait):
 		x.State, x.Error, x.NextAt = model.PartWaiting, i18n.Pack(wait.error), &wait.at
 	case errors.As(err, new(later)) && x.Tries < len(pauses):
-		x.State, x.Error, x.NextAt = model.PartWaiting, i18n.Pack(bare(asLater(err))), new(time.Now().Add(pauses[x.Tries]))
+		x.State, x.Error, x.NextAt = model.PartWaiting, i18n.Pack(onlyText(asLater(err))), new(time.Now().Add(pauses[x.Tries]))
 		x.Tries++
 	default:
-		x.State, x.Error, x.NextAt = model.PartError, i18n.Pack(bare(err)), nil
+		x.State, x.Error, x.NextAt = model.PartError, i18n.Pack(onlyText(err)), nil
 		if errors.As(err, new(shut)) {
 			a.DB.Model(&model.SocialAccount{}).Where("id = ?", x.AccountID).Update("error", x.Error)
 		}
@@ -669,7 +669,7 @@ func (a *App) sendPart(way *lane, p *model.Post, x *model.PostPart) {
 	if x.State == model.PartWaiting {
 		return
 	}
-	a.dropFile(x)
+	a.dropPart(x)
 	var left int64
 	if a.DB.Model(&model.PostPart{}).Where("post_id = ? AND is_on AND state IN ?", p.ID, []string{model.PartWaiting, model.PartMaking, model.PartSending}).Count(&left); left == 0 {
 		a.DB.Model(p).Update("state", model.PostDone)
@@ -689,8 +689,8 @@ func asLater(err error) error {
 	return l
 }
 
-// bare takes away the wrapping that only says what to do with an error.
-func bare(err error) error {
+// onlyText takes away the wrapping that only says what to do with an error.
+func onlyText(err error) error {
 	for {
 		switch e := err.(type) {
 		case later:
@@ -775,7 +775,7 @@ type material struct {
 
 func (a *App) postFile(x *model.PostPart) string { return a.Path("posts", utoa(x.ID)+".bin") }
 
-func (a *App) dropFile(x *model.PostPart) { _ = os.Remove(a.postFile(x)) }
+func (a *App) dropPart(x *model.PostPart) { _ = os.Remove(a.postFile(x)) }
 
 // material prepares the file: as it is when the place takes it, lighter when it weighs too much.
 func (a *App) material(ctx context.Context, p *model.Post, x *model.PostPart, c *model.SocialAccount, s *Subject, step func(string) func(float64)) (*material, error) {
@@ -801,7 +801,9 @@ func (a *App) material(ctx context.Context, p *model.Post, x *model.PostPart, c 
 		if c.Limits.Video == 0 || fi.Size() <= c.Limits.Video {
 			return m, nil
 		}
-		err = a.prepare(ctx, out, step, func(part string, say func(float64)) error { return small(video.Lighter(ctx, m.file, s.Length, c.Limits.Video, part, say)) })
+		err = a.prepare(ctx, out, step, func(part string, say func(float64)) error {
+			return small(video.Lighter(ctx, m.file, s.Length, c.Limits.Video, part, say))
+		})
 		m.file = out
 		return m, err
 	}
@@ -846,7 +848,9 @@ func (a *App) material(ctx context.Context, p *model.Post, x *model.PostPart, c 
 	} else if m.mime != "" && (c.Limits.Video == 0 || fi.Size() <= c.Limits.Video) {
 		return m, nil
 	}
-	if err := a.prepare(ctx, out, step, func(part string, say func(float64)) error { return small(video.Sound(ctx, sound, m.length, c.Limits.Video, part, say)) }); err != nil {
+	if err := a.prepare(ctx, out, step, func(part string, say func(float64)) error {
+		return small(video.Sound(ctx, sound, m.length, c.Limits.Video, part, say))
+	}); err != nil {
 		return fail(err)
 	}
 	m.file, m.name, m.mime = out, FileName(s.Title)+".mp3", "audio/mpeg"
@@ -918,7 +922,7 @@ func (a *App) CheckSocial(ctx context.Context, c *model.SocialAccount) error {
 	if err == nil {
 		c.Error = ""
 	}
-	return bare(err)
+	return onlyText(err)
 }
 
 // SaveSocial keeps an account that has just been checked. What was waiting for it can leave.

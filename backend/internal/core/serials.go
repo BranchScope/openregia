@@ -69,13 +69,13 @@ func quietPoints(loud []float32) (out []quiet) {
 	return out
 }
 
-// keptQuiet leaves out the points that are as loud as the rest, unless there is nothing better for five minutes.
+// keptQuiet leaves out the points that are as loud as the rest, unless there is nothing better for two minutes: short parts need a place to end too.
 func keptQuiet(l []quiet, length float64) [][2]float64 {
 	out := [][2]float64{}
 	round := func(v float64) float64 { return math.Round(v*100) / 100 }
 	for i := 0; i < len(l); {
 		j, best, any := i, i, false
-		for ; j < len(l) && l[j].at < l[i].at+300; j++ {
+		for ; j < len(l) && l[j].at < l[i].at+120; j++ {
 			if l[j].cost < l[best].cost {
 				best = j
 			}
@@ -93,7 +93,7 @@ func keptQuiet(l []quiet, length float64) [][2]float64 {
 
 // divide chooses where to cut, so that every part lasts about as long as it should. The points are in order.
 func divide(points []quiet, length, want float64) []quiet {
-	const weight = 0.5 // how much a bad cut counts next to a part that is too long or too short
+	const weight = 0.25 // how much a bad cut counts next to a part that is too long or too short: it must never double one
 	all := append(append([]quiet{{}}, points...), quiet{at: length})
 	costs, from := make([]float64, len(all)), make([]int, len(all))
 	for i := 1; i < len(all); i++ {
@@ -246,17 +246,17 @@ func (a *App) serialKey(s *model.Serial, says string) string {
 	return HashToken(fmt.Sprintf("1|%d|%d|%.2f|%.2f|%.2f|%s|%g|%s|%s|%s", s.MediaID, s.Next, s.At, p.From, p.To, s.Voice, s.Speed, says, s.Title, p.Title))[:24]
 }
 
-\/\/ airPiece is a piece of a recording, with what a voice says before it.
+// airPiece is a piece of a recording, with what a voice says before it.
 type airPiece struct {
 	voice, says string
 	speed       float64
 	src         string
 	from, long  float64
-	fade        float64 \/\/ seconds, at the end
-	level       string  \/\/ the filter that brings it to the loudness of the station
+	fade        float64 // seconds, at the end
+	level       string  // the filter that brings it to the loudness of the station
 }
 
-\/\/ airPiece makes the file, and tells how long the voice is. Without the voice the piece goes on air anyway.
+// airPiece makes the file, and tells how long the voice is. Without the voice the piece goes on air anyway.
 func (e *Engine) airPiece(ctx context.Context, p airPiece, out string) (lead float64, err error) {
 	args, graph, last, n := []string{"-v", "error", "-y"}, "", "[part]", 0
 	if p.says != "" && p.voice != "" && e.app.BotsOn() {

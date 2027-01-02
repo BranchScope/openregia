@@ -21,7 +21,7 @@ func ones(n int) io.Reader {
 // heardAs is how loud a sound that is always 1 comes out, moment by moment.
 func heardAs(t *testing.T, s *reelShape) []float64 {
 	t.Helper()
-	b, err := io.ReadAll(&shaped{r: ones(int(math.Round(s.c.Length * reelHz))), s: s})
+	b, err := io.ReadAll(&loudAs{hz: 44100, r: ones(int(math.Round(s.c.Length * 44100))), s: s})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestReelShape(t *testing.T) {
 	x := heardAs(t, shapeOf(&tr, &tr.Clips[0], [][2]float64{{14.4, 16.3}}, 0))
 	g := math.Pow(10, -6.0/20)
 	for _, k := range []struct{ at, want float64 }{{0, 0}, {1, g * math.Sin(math.Pi/4)}, {2.5, g}, {3.5, g * 0.75}, {4.1, g * 0.5}, {5.2, g * 0.5 * underVoice}, {6.9, g * 0.5}, {7.5, g * 0.5 * math.Sin(math.Pi/4)}, {7.9999, 0}} {
-		if v := x[int(k.at*reelHz)]; math.Abs(v-k.want) > 0.004 {
+		if v := x[int(k.at*44100)]; math.Abs(v-k.want) > 0.004 {
 			t.Errorf("at %v s: %.4f instead of %.4f", k.at, v, k.want)
 		}
 	}

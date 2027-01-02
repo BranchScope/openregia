@@ -14,8 +14,8 @@ import (
 // serialView is a serial with what the page needs to know.
 type serialView struct {
 	*model.Serial
-	NextAt *time.Time `json:"next_at"`
-	LastOn *time.Time `json:"ends_at"`
+	NextAt *time.Time        `json:"next_at"`
+	LastOn *time.Time        `json:"ends_at"`
 	Artist string            `json:"artist"`
 	Ideas  []core.SerialIdea `json:"ideas"`
 	Hears  bool              `json:"hears"` // this installation can recognize speech

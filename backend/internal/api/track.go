@@ -12,7 +12,7 @@ func (s *Server) trackRoutes() {
 
 // trackPage answers with what whoever asks may see: how it goes is for who sees the statistics.
 func trackPage(c *Ctx) error {
-	t, err := c.App.FindTrack(c.Station, c.R.PathValue("ref"))
+	t, err := c.App.TrackOf(c.Station, c.R.PathValue("ref"))
 	if err != nil {
 		return err
 	}

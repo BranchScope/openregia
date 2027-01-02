@@ -13,7 +13,7 @@ import (
 	"openregia/internal/model"
 )
 
-func TestWords(t *testing.T) {
+func TestWordsSaid(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "it.json"), []byte(`{"texts":{"it_is_hour_minute":"Sono le {hour} e {minute}."}}`), 0o600); err != nil {
 		t.Fatal(err)

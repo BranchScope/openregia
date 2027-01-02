@@ -98,7 +98,7 @@ func (a *App) LinkGoogle(ctx context.Context, station, account uint, client, sec
 	case why == "invalid_client":
 		return nil, i18n.Err("google_does_not_know_this_client")
 	case err != nil:
-		return nil, bare(err)
+		return nil, onlyText(err)
 	case r.Device == "" || r.Code == "" || !strings.HasPrefix(r.URL, "https://"):
 		return nil, i18n.Err("name_does_not_answer", "name", "Google")
 	}
@@ -180,7 +180,7 @@ func (a *App) GoogleLinked(ctx context.Context, station uint, key string) (*mode
 	was := c.Place
 	c.ClientID, c.Secret, c.Token = g.client, g.secret, r.Refresh
 	if err := a.readChannel(ctx, c, r.Access); err != nil {
-		return nil, bare(err)
+		return nil, onlyText(err)
 	}
 	if was != "" && was != c.Place { // another channel is another account: what was written for the first one must not go there
 		return nil, i18n.Err("this_is_another_channel", "name", c.Name)
@@ -284,7 +284,7 @@ func youtubeNo(n *answer) error {
 	case "quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded":
 		return notYet{i18n.Err("youtube_takes_no_more_today"), time.Now().Add(6 * time.Hour)}
 	case "rateLimitExceeded", "userRateLimitExceeded":
-		return later{bare(says("youtube", n, r.Error.Message))}
+		return later{onlyText(says("youtube", n, r.Error.Message))}
 	case "youtubeSignupRequired":
 		return shut{i18n.Err("this_google_account_has_no_channel")}
 	case "accessNotConfigured":
@@ -295,7 +295,7 @@ func youtubeNo(n *answer) error {
 	return says("youtube", n, NoTags(r.Error.Message))
 }
 
-type youtubeVideo struct {
+type sentVideo struct {
 	ID     string `json:"id"`
 	Status struct {
 		Privacy string `json:"privacyStatus"`
@@ -378,7 +378,7 @@ func (a *App) toYouTube(ctx context.Context, c *model.SocialAccount, x *model.Po
 				time.Sleep(time.Second)
 			}
 		case n.Code == http.StatusOK || n.Code == http.StatusCreated:
-			var v youtubeVideo
+			var v sentVideo
 			if json.Unmarshal(n.Body, &v) != nil || v.ID == "" {
 				return c.Link, nil
 			}

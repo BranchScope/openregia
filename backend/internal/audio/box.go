@@ -11,9 +11,9 @@ import (
 
 // Boxed is one of them.
 type Boxed struct {
-	ID    string   `json:"id"`
-	Group string   `json:"group"` // audience, bells, stings, noises, beds
-	Long  float64  `json:"long"`
+	ID    string    `json:"id"`
+	Group string    `json:"group"` // audience, bells, stings, noises, beds
+	Long  float64   `json:"long"`
 	Bed   *BedMarks `json:"bed,omitempty"` // music that can last as long as a voice
 
 	make func(t *tape)
@@ -176,7 +176,9 @@ var Box = []Boxed{
 				return note(n - 12 + bend - 0.7*math.Exp(-s*18))
 			}
 			x := plus(tone("saw", long, f), tone("saw", long, func(s float64) float64 { return 1.003 * f(s) }))
-			wah := func(s float64) float64 { return 480 + 900*math.Abs(math.Sin(math.Pi*min(1, s/0.4)))*map[bool]float64{true: 0.6 + 0.4*math.Cos(2*math.Pi*5.5*s), false: 1}[i == 3] }
+			wah := func(s float64) float64 {
+				return 480 + 900*math.Abs(math.Sin(math.Pi*min(1, s/0.4)))*map[bool]float64{true: 0.6 + 0.4*math.Cos(2*math.Pi*5.5*s), false: 1}[i == 3]
+			}
 			x = plus(times(0.55, through(x, "low", 0.8, always(900))), times(1.2, through(x, "band", 2.2, wah)))
 			t.add(0.5*float64(i), 0.5, 0.6, curve(x, held(0.03, long, 0.1)))
 		}
@@ -280,7 +282,9 @@ var Box = []Boxed{
 		t.room(0.95, 0.35)
 	}},
 	{ID: "boing", Group: "noises", Long: 1.1, tail: 0.2, make: func(t *tape) {
-		f := func(s float64) float64 { return 190 * (1 + 0.45*math.Exp(-s*3)*math.Sin(2*math.Pi*(8+5*s)*s)) * (1 + 0.4*s) }
+		f := func(s float64) float64 {
+			return 190 * (1 + 0.45*math.Exp(-s*3)*math.Sin(2*math.Pi*(8+5*s)*s)) * (1 + 0.4*s)
+		}
 		t.add(0, 0.5, 0.8, curve(plus(tone("sine", 1, f), times(0.3, tone("square", 1, func(s float64) float64 { return 2 * f(s) }))), puff(0.004, 4)))
 	}},
 	{ID: "pop", Group: "noises", Long: 0.3, tail: 0.05, make: func(t *tape) {
@@ -355,7 +359,7 @@ var Box = []Boxed{
 	}},
 
 	// ---- music for under the voice. What goes round is the same bar by bar, so that the points are exact.
-	tune("bed_news", 118, 4, 3, func(t *tape, at, beat float64, bar int) {
+	music("bed_news", 118, 4, 3, func(t *tape, at, beat float64, bar int) {
 		n := []float64{45, 45, 41, 43}[bar%4]
 		for i := range 8 {
 			t.bass(at+beat*float64(i)/2, n-12+12*float64(i%2), beat*0.42, 0.55)
@@ -380,7 +384,7 @@ var Box = []Boxed{
 		t.tom(at, 0.9, 78)
 		t.cymbal(at, 0.45, 2)
 	}),
-	tune("bed_calm", 84, 4, 2.5, func(t *tape, at, beat float64, bar int) {
+	music("bed_calm", 84, 4, 2.5, func(t *tape, at, beat float64, bar int) {
 		chord := [][]float64{{48, 64, 67, 71}, {45, 60, 64, 67}, {41, 57, 60, 64}, {43, 59, 62, 65}}[bar%4]
 		for i, n := range chord {
 			t.keys(at+0.012*float64(i), n, 0.34)
@@ -400,7 +404,7 @@ var Box = []Boxed{
 		}
 		t.add(at+0.1, 0.6, 0.12, struck(note(91), 1.8, bell))
 	}),
-	tune("bed_bright", 112, 4, 2.5, func(t *tape, at, beat float64, bar int) {
+	music("bed_bright", 112, 4, 2.5, func(t *tape, at, beat float64, bar int) {
 		root := []float64{48, 55, 57, 53}[bar%4]
 		third := []float64{4, 4, 3, 4}[bar%4]
 		for i := range 4 {
@@ -433,8 +437,8 @@ var Box = []Boxed{
 	}),
 }
 
-// tune is a bed: two bars that come in, twice what goes round, and the last hit.
-func tune(id string, bpm float64, bars int, ring float64, bar func(t *tape, at, beat float64, n int), last func(t *tape, at, beat float64)) Boxed {
+// music is a bed: two bars that come in, twice what goes round, and the last hit.
+func music(id string, bpm float64, bars int, ring float64, bar func(t *tape, at, beat float64, n int), last func(t *tape, at, beat float64)) Boxed {
 	beat := math.Round(60/bpm*1000) / 1000
 	long := 4 * beat
 	round := 2 * bars // what goes round

@@ -314,7 +314,9 @@ func (t *tape) laugh(at float64, p person, breaths int) {
 
 // clap is two hands. Each pair of them has its own sound.
 func (t *tape) clap(hz, q float64) []float64 {
-	x := curve(t.noise(0.045), func(s float64) float64 { return math.Exp(-s*230) + 0.35*math.Exp(-math.Abs(s-0.006)*420) + 0.05*math.Exp(-s*70) })
+	x := curve(t.noise(0.045), func(s float64) float64 {
+		return math.Exp(-s*230) + 0.35*math.Exp(-math.Abs(s-0.006)*420) + 0.05*math.Exp(-s*70)
+	})
 	return plus(through(x, "band", q, always(hz)), times(0.25, through(x, "high", 0.7, always(3800))))
 }
 
@@ -365,7 +367,9 @@ func (t *tape) brass(at, n, long, g float64) {
 	x := make([]float64, count(long))
 	for k := range 3 {
 		off := 1 + 0.004*float64(k-1)
-		x = plus(x, tone("saw", long, func(s float64) float64 { return note(n) * off * (1 + 0.006*math.Sin(2*math.Pi*5.2*s)*min(1, s*2)) * (1 - 0.03*math.Exp(-s*40)) }))
+		x = plus(x, tone("saw", long, func(s float64) float64 {
+			return note(n) * off * (1 + 0.006*math.Sin(2*math.Pi*5.2*s)*min(1, s*2)) * (1 - 0.03*math.Exp(-s*40))
+		}))
 	}
 	x = through(x, "low", 0.9, func(s float64) float64 { return 500 + 3600*min(1, s/0.045)*math.Exp(-s*0.9) })
 	t.add(at, 0.3+math.Mod(n, 5)/12, g/3, curve(x, held(0.018, long, min(0.25, long/2))))

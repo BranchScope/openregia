@@ -8,9 +8,9 @@ type Serial struct {
 	StationID uint         `gorm:"index" json:"station_id"`
 	MediaID   uint         `gorm:"index" json:"media_id"` // the whole recording
 	Title     string       `json:"title"`
-	Length    float64      `json:"length"`                                    // of it
-	Marks     []SerialMark `gorm:"serializer:json;type:jsonb" json:"marks"`   // the chapters written in the file
-	Quiet     [][2]float64 `gorm:"serializer:json;type:jsonb" json:"quiet"`   // where it can be cut, and how bad it would be from 0 to 1
+	Length    float64      `json:"length"`                                  // of it
+	Marks     []SerialMark `gorm:"serializer:json;type:jsonb" json:"marks"` // the chapters written in the file
+	Quiet     [][2]float64 `gorm:"serializer:json;type:jsonb" json:"quiet"` // where it can be cut, and how bad it would be from 0 to 1
 	Parts     []SerialPart `gorm:"serializer:json;type:jsonb" json:"parts"`
 	Minutes   int          `json:"minutes"`     // how long a part should be
 	Chapters  bool         `json:"by_chapters"` // one chapter, one part
@@ -22,11 +22,11 @@ type Serial struct {
 	Speed  float64 `json:"speed"`
 	IsOn   bool    `json:"is_on"`
 
-	Next       int        `json:"next"` // the part that comes, from 0
-	At         float64    `json:"at"`   // it was interrupted here: seconds of that part
+	Next       int        `json:"next"`  // the part that comes, from 0
+	At         float64    `json:"at"`    // it was interrupted here: seconds of that part
 	State      string     `json:"state"` // dividing, ready, making, failed
 	Error      string     `json:"error"`
-	Made       string     `json:"-"` // what the file was made of: when this changes it is made again
+	Made       string     `json:"-"`    // what the file was made of: when this changes it is made again
 	Mute       bool       `json:"mute"` // the voice was not there when it was made
 	MadeAt     *time.Time `json:"made_at"`
 	Lead       float64    `json:"lead"` // seconds of the voice, before the part

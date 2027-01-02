@@ -64,7 +64,9 @@ func naturalVoice(key string) (lang, name, tone string, ok bool) {
 }
 
 // withCare tells whether a voice reads every sentence a few times and keeps the best one.
-func withCare(key string) bool { return strings.HasPrefix(key, "st3-") && strings.HasSuffix(key, "-care") }
+func withCare(key string) bool {
+	return strings.HasPrefix(key, "st3-") && strings.HasSuffix(key, "-care")
+}
 
 // Natural is what the control panel has to know about them.
 type Natural struct {

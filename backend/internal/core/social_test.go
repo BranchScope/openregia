@@ -40,7 +40,7 @@ func TestLetters(t *testing.T) {
 	}
 }
 
-func TestChapterList(t *testing.T) {
+func TestChaptersOnYouTube(t *testing.T) {
 	l := []model.Chapter{{At: 0, Title: "Hello"}, {At: 75, Title: "The guest"}, {At: 3700, Title: "Goodbye"}}
 	if s := chapterList(l); s != "0:00 Hello\n1:15 The guest\n1:01:40 Goodbye" {
 		t.Errorf("%q", s)
@@ -234,7 +234,7 @@ func TestToYouTube(t *testing.T) {
 	})
 	t.Run("the place where it was arriving is over", func(t *testing.T) {
 		p, x := pretendYouTube(t), part()
-		x.Session = p.URL + "/up/session0"
+		x.Session = p.URL + "/up/session9"
 		if _, err := send(app(), x); err != nil || p.begun != 1 || !bytes.Equal(p.got, want) {
 			t.Fatal(err, p.begun, len(p.got))
 		}

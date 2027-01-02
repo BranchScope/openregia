@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -98,9 +97,4 @@ func Boxed(id string) *audio.Boxed {
 		return nil
 	}
 	return &audio.Box[i]
-}
-
-// standsApart says that a track is not music to be played by itself: the voices, the finished pieces of the editing desk, the effects.
-func standsApart(p string) bool {
-	return IsVoice(p) || strings.HasPrefix(p, ReelDir+"/") || strings.HasPrefix(p, EffectsDir+"/")
 }
