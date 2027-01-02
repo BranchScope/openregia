@@ -316,6 +316,7 @@ func New(app *core.App) *Server {
 	s.boardRoutes()
 	s.planRoutes()
 	s.shiftLogRoutes()
+	s.weekRoutes()
 	s.sponsorRoutes()
 	s.submissionRoutes()
 	s.deviceRoutes()

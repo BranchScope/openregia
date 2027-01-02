@@ -25,6 +25,7 @@ export const GUIDE: Record<string, string> = {
   '~/schedule/rotation': 'clock#The rotation of a big station',
   '~/schedule/energy': 'clock#The energy of the day',
   '~/schedule/transitions': 'clock#The transitions, heard in advance',
+  '~/schedule/week': 'clock#A week in ten minutes',
   '~/queue': 'control-panel#The queue',
   '~/announcements': 'between-the-songs#Announcements',
   '~/jingles': 'between-the-songs#Jingle factory',

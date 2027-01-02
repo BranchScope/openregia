@@ -208,6 +208,10 @@ func (e *Engine) Rehearse(ctx context.Context, from, to time.Time) (*Rehearsal, 
 // RehearseSeason tries a special period too, even if it is not ready, and as far away as it is: then it starts a little before, and
 // nobody can know what was heard until then.
 func (e *Engine) RehearseSeason(ctx context.Context, from, to time.Time, draft *model.Season) (*Rehearsal, error) {
+	return e.rehearse(ctx, from, to, draft, nil)
+}
+
+func (e *Engine) rehearse(ctx context.Context, from, to time.Time, draft *model.Season, try *weekTry) (*Rehearsal, error) {
 	loc := e.Loc()
 	now := time.Now().In(loc)
 	from, to = from.In(loc), to.In(loc)
@@ -222,17 +226,33 @@ func (e *Engine) RehearseSeason(ctx context.Context, from, to time.Time, draft *
 	}
 	pls, _ := e.playlistsIn(seasons)
 	rows := e.rows()
-	if far {
+	if far || try != nil {
 		begin, rows = from.Add(-rehearsalLead), nil
+	}
+	if try != nil { // see week.go
+		if begin.Before(now) {
+			begin = now
+		}
+		pls = append(slices.DeleteFunc(pls, func(p *model.Playlist) bool { return slices.Contains(try.off, p.ID) }), try.pls...)
 	}
 	p := e.planner(pls, rows)
 	p.clocks, _ = e.clocksIn(seasons)
+	if try != nil {
+		e.tuneTrial(p, try, now)
+	}
 	p.rnd = rand.New(rand.NewSource(now.Truncate(time.Hour).Unix())) // asked twice, it gives the same answer
 	d := e.draft(p.withCovers(), p.rnd, p.tuned)
+	if try != nil {
+		d.add(try)
+	}
 	p.items = d
-	r := &rehearsal{e: e, p: p, d: d, pls: pls, blocks: e.blocks(seasons, begin, to), out: &Rehearsal{From: from, To: to, Items: []Rehearsed{}, Remarks: []Remark{}}}
+	blocks := e.blocks(seasons, begin, to)
+	if try != nil {
+		blocks = append(blocks, try.turns...)
+	}
+	r := &rehearsal{e: e, p: p, d: d, pls: pls, blocks: blocks, out: &Rehearsal{From: from, To: to, Items: []Rehearsed{}, Remarks: []Remark{}}}
 	at, keep := begin, e.memory()
-	if !far {
+	if !far && try == nil {
 		e.locked(func() { at = e.currentEnd() })
 	}
 	for _, q := range rows { // already in the queue: these are certain

@@ -141,3 +141,30 @@ When you save, choose how far it holds:
 - With the smart crossfade, two tracks that are both very loud play one after the other: you hear it in the preview too.
 - While OpenRegia updates itself the tracks play one after the other, without a crossfade: then what you fixed only says where the first ends and where the second starts.
 - Nothing is prepared until you press a button, and one at a time. What was prepared is deleted after a day.
+
+## A week in ten minutes
+
+_From version 1.20.0._ Under **Programming > Schedule > A week in ten minutes** you answer a few questions, and a whole week is ready: playlists that fill by themselves, their hours, the clocks with the jingles, the energy of the day. You correct it, hear how it would go, and only then put it on air. Until then nothing changes, and the draft waits in your browser even if you leave the page.
+
+**The questions.** What kind of station it is, who listens above all, how much talking, how many new songs. Folded below them, for who needs them:
+
+- **Genres that never play**
+- **Songs in our language**: a track doesn't say which language it is in, so you point at the folder or the genre where yours are, and how often they come back
+- **Who goes live, and when**: the DJs must be there already, under **Live shows > DJs and recordings**. The hours they have today stay as they are. Until they connect, the music of the week goes on
+- **What you have already**: what is ticked stays on air at its times, and the week leaves those minutes free. The playlists of your shows are ticked from the start
+
+**The week.** OpenRegia looks at your library: which genres there are, from which years, how many hours, how much energy. Each part of the day gets the music that suits it, and where there is too little it says so instead of pretending. It writes, for example, that a playlist has 3 hours of music for 7 hours a day.
+
+To change it, choose some music and drag over the hours. With the keyboard the arrows move, the space bar paints, and the arrows with Shift paint as they go. The names of the playlists can be changed under **The playlists of this week**.
+
+**Try it, track by track** shows three hours of any day, as the [dress rehearsal](#the-dress-rehearsal) does.
+
+**Put it on air** lists what is switched off, and asks. It is one change: **Undo** in the message, or in **Station > Log**, takes all of it back. The playlists and the clocks you had are switched off, never deleted. From then on everything the week made has its own page, like the things you make by hand.
+
+What to know:
+
+- the parts of the day have different music only if the tracks say their genre, or their year for **The songs of the past**. Otherwise the same music plays all week, and only the energy changes
+- to know the energy of a track the server has to listen to it. It does it slowly, once the week is on air: with thousands of tracks it takes days
+- spoken files are found by their genre (podcast, speech, interview and the like), and play at the same minutes of every hour
+- announcements, sponsors, special periods and jingles with hours of their own are not touched
+- from 50 hours of music on, who listens all day doesn't notice that the tracks come back

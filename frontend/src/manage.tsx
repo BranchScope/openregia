@@ -92,6 +92,7 @@ const SeasonsPage = page(() => import('./pages/seasons'), 'SeasonsPage')
 const RotationPage = page(() => import('./pages/rotation'), 'RotationPage')
 const EnergyPage = page(() => import('./pages/energy'), 'EnergyPage')
 const TransitionsPage = page(() => import('./pages/transitions'), 'TransitionsPage')
+const WeekPage = page(() => import('./pages/week'), 'WeekPage')
 const prepared = () => import('./pages/prepared')
 const PreparedPage = page(prepared, 'PreparedPage')
 const PreparedShowPage = page(prepared, 'PreparedShowPage')
@@ -301,6 +302,7 @@ export function Manage() {
           <Route path="schedule/rotation" element={<RotationPage />} />
           <Route path="schedule/energy" element={<EnergyPage />} />
           <Route path="schedule/transitions" element={<TransitionsPage />} />
+          <Route path="schedule/week" element={<WeekPage />} />
           <Route path="rundowns" element={<RundownsPage />} />
           <Route path="rundowns/:id" element={<RundownPage />} />
           <Route path="prepared" element={<PreparedPage />} />
