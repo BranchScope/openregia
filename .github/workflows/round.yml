@@ -1,0 +1,76 @@
+# The round: every live test (backend/livetest), divided among many computers at work together, each with a copy of OpenRegia of its own.
+# It starts with a branch called round/..., or by hand. Nothing leaves these computers: the services around OpenRegia are pretended.
+name: Round
+on:
+  push:
+    branches: ["round/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: round-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PARTS: 14
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: bash ci.sh build && docker build -q -t openregia-ci-tool .
+        working-directory: backend/livetest
+      - name: Everything in one parcel
+        run: |
+          docker run --rm --user 0 --entrypoint tar -v openregia-ci-bin:/out:ro openregia-base -C /out -c . > programs.tar
+          docker save openregia-base openregia-carrier openregia-ci-tool > images.tar
+          tar -c programs.tar images.tar frontend/dist | zstd -T0 -3 > ready.tar.zst
+      - uses: actions/upload-artifact@v6
+        with: { name: ready, path: ready.tar.zst, compression-level: 0, retention-days: 1 }
+
+  part:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: ready }
+      - name: Open the parcel
+        run: |
+          zstd -dc ready.tar.zst | tar -x && rm ready.tar.zst
+          docker load -q < images.tar && rm images.tar
+          docker run --rm -i --user 0 --entrypoint tar -v openregia-ci-bin:/out openregia-base -C /out -x < programs.tar
+      - name: The tests of this part
+        working-directory: backend/livetest
+        env: { PART: "${{ matrix.part }}/${{ env.PARTS }}", LANES: 1, READY: 1 }
+        run: bash all.sh 2>&1 | tee out.txt; exit "${PIPESTATUS[0]}"
+      - if: always()
+        run: mkdir -p part-${{ matrix.part }} && cp -r backend/livetest/.results/. backend/livetest/out.txt part-${{ matrix.part }}/
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: { name: "part-${{ matrix.part }}", path: "part-${{ matrix.part }}", retention-days: 7 }
+
+  sum:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { pattern: part-*, path: parts }
+      - run: bash backend/livetest/sum.sh parts "$PARTS"

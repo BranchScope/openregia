@@ -2,6 +2,7 @@
 # Every live test, on several copies of OpenRegia at the same time, each with its own database and network.
 #   ./all.sh              every test            ./all.sh t4 t9        only these
 #   LANES=4 ./all.sh      how many copies; without it, as many as the computer can take, up to 10
+#   PART=3/14 ./all.sh   the third of fourteen parts that take about the same time: .github/workflows/round.yml gives one to each computer
 # It prints what went wrong and one last line. The full output of each test stays in the folder .results
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
@@ -9,10 +10,21 @@ R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/
 all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t99 t100 t101 t102 t103 t104 t105 t106 t108 t109 t110 t111 t112 t113 t114 t115 t116 t117 t118 t119 t120 t121 t122 t123 t124 t125 t126 t127 t128 t129 t130 t131 t132 t133 t134 t135 t136 t137 t138 t139 t140 t141 t142 t143 t144 t145 t147 t148 t149 t150 t191 t192 t193)
 alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 t141 t142 t143 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
+together="t25 t48 t69|t141 t142 t143 t193|t18 t86" # they need the same big thing around them: in the same part
+if [ -n "${PART:-}" ]; then
+  mapfile -t all < <(printf '%s\n' "${all[@]}" | awk -v part="$PART" -v together="$together" '
+    BEGIN { split(part, p, "/"); while ((getline l < "seconds.txt") > 0) { split(l, x, " "); sec[x[1]] = x[2] }
+      g = split(together, t, "|"); for (i = 1; i <= g; i++) { k = split(t[i], x, " "); for (j = 1; j <= k; j++) of[x[j]] = "g" i } }
+    { name[NR] = $1; u = ($1 in of) ? of[$1] : $1; unit[NR] = u; if (!(u in sum)) list[++n] = u; sum[u] += ($1 in sec ? sec[$1] : 120) + 15 }
+    END { for (i = 1; i <= n; i++) { best = ""; for (k = 1; k <= n; k++) if (!(list[k] in put) && (best == "" || sum[list[k]] > sum[best])) best = list[k] # the longest first, where there is less
+        m = 1; for (k = 2; k <= p[2]; k++) if (load[k] + 0 < load[m] + 0) m = k; put[best] = m; load[m] += sum[best] }
+      for (i = 1; i <= NR; i++) if (put[unit[i]] == p[1]) print name[i] }')
+  echo "part $PART: ${all[*]}"; [ -n "${DRY:-}" ] && exit 0
+fi
 first=" t53 t72 t73 t61 t66 t32 t54 t63 t68 t65 t19 t93 t94 t87 t88 t89 t95 t29 t84 t62 t118 t144 t149 t50 t134 " # the carrier, the calls, the lives, updates and HLS: if they are broken, we know at once
 
 docker image inspect openregia-ci-tool >/dev/null 2>&1 || docker build -q -t openregia-ci-tool . >/dev/null
-bash ci.sh build || exit 1
+[ -n "${READY:-}" ] || bash ci.sh build || exit 1 # READY: somebody has already built everything
 SFTP_PASS=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n'); export SFTP_PASS
 
 box() { docker run --rm --entrypoint cat openregia-base /proc/loadavg /proc/meminfo | awk -v n="$(docker info -f '{{.NCPU}}')" 'NR==1{l=$1} /^MemAvailable/{print int(l*100/n), int($2/1024)}'; } # load (100: every core busy), free MB
@@ -30,7 +42,7 @@ take() { # the next test of the queue
 
 healthy() { for _ in $(seq 1 60); do docker exec "$N-app" /app/openregia healthcheck >/dev/null 2>&1 && return; sleep 1; done; }
 fresh() { docker restart -t 20 "$N-app" >/dev/null; healthy; sleep 3; docker rm -f "$N-tool" >/dev/null 2>&1; }
-calm() { local l m; for _ in $(seq 1 60); do read -r l m < <(box); [ "${l:-0}" -lt 80 ] && [ "${m:-9999}" -gt 1500 ] && return; sleep 5; done; } # the computer is still somebody's
+calm() { [ -n "${CI:-}" ] && return; local l m; for _ in $(seq 1 60); do read -r l m < <(box); [ "${l:-0}" -lt 80 ] && [ "${m:-9999}" -gt 1500 ] && return; sleep 5; done; } # the computer is still somebody's
 try() { timeout "${T:-900}" bash tool.sh "$@" 2>&1; }
 during() { # FILE "COMMAND" TEST...: the test runs, and when it leaves that file the command does
   local a f=$1 what=$2; shift 2; docker exec "$N-tool" rm -f "$f" 2>/dev/null
