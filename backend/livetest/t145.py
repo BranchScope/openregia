@@ -65,9 +65,9 @@ low=tone("show.mp3",HZ[0],t1+1,1.5); print("     A while somebody talks:",round(
 r=c.put(I,{"title":"T145 show two"}); check("changing it tells that the file is the old one",r["changed"],r)
 
 print("== two people on the same show")
-a=c.get(I); b=c.put(I,{"pieces":a["pieces"][:-1],"on":a["rev"]},want=200); check("each change has its own number",b["rev"]!=a["rev"] and len(b["pieces"])==len(L)-1,(a["rev"],b["rev"]))
-r=c.put(I,{"pieces":a["pieces"][1:],"on":a["rev"]}); check("who started from the old pieces is told, and nothing is lost",c.status==409 and r.get("code")=="changed" and c.get(I)["pieces"]==b["pieces"],(c.status,r))
-r=c.put(I,{"title":"T145 show two"}); check("a new name is not in the way",c.status==200 and r["rev"]==b["rev"] and r["pieces"]==b["pieces"],r); r=c.put(I,{"pieces":a["pieces"],"on":b["rev"]}); check("and then it is saved",c.status==200 and len(r["pieces"])==len(L),r)
+old=c.get(I); new=c.put(I,{"pieces":old["pieces"][:-1],"on":old["rev"]},want=200); check("each change has its own number",new["rev"]!=old["rev"] and len(new["pieces"])==len(L)-1,(old["rev"],new["rev"]))
+r=c.put(I,{"pieces":old["pieces"][1:],"on":old["rev"]}); check("who started from the old pieces is told, and nothing is lost",c.status==409 and r.get("code")=="changed" and c.get(I)["pieces"]==new["pieces"],(c.status,r))
+r=c.put(I,{"title":"T145 show two"}); check("a new name is not in the way",c.status==200 and r["rev"]==new["rev"] and r["pieces"]==new["pieces"],r); r=c.put(I,{"pieces":old["pieces"],"on":new["rev"]}); check("and then it is saved",c.status==200 and len(r["pieces"])==len(L),r)
 
 print("== who may")
 role=c.post("/api/roles",{"name":"T145","stations":[{"station_id":sid,"actions":["studio"]}]}); u=c.post("/api/users",{"email":"t145@example.test","name":"Eve","password":"sample-T145-2026","role_ids":[role["id"]]}); e=C(); e.post("/api/auth/login",{"email":"t145@example.test","password":"sample-T145-2026"}); e.get(I); check("who uses the studio can prepare it",e.status==200,(e.status,u)); r=e.post(I+"/make",{"air_at":(datetime.now(timezone.utc)+timedelta(hours=3)).isoformat()}); check("but not choose when it goes on air",e.status==403,(e.status,r)); o=C(); o.get(I); check("strangers see nothing",o.status==401,o.status); c.get(f"/api/stations/999/prepared/{p['id']}"); check("nor from another station",c.status==404,c.status)
