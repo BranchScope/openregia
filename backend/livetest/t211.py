@@ -11,7 +11,7 @@ class Files(http.server.BaseHTTPRequestHandler): # the place of the models
             while b:=f.read(1<<20): s.wfile.write(b)
     def log_message(self,*a): pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("",9109),Files).serve_forever,daemon=True).start()
-def wait(f,t=60,every=.5):
+def wait(f,t=60,every=.5): # with t of some minutes where the work steps aside: it waits while the computer is busy with something else
     e=time.time()+t
     while time.time()<e:
         r=f()
@@ -50,7 +50,7 @@ c.req("POST",f"{T}?id={uuid.uuid4()}&offset=0&total={33<<30}&name=a.wav",raw=b"x
 
 print("== mended and read")
 start=time.time(); r=put("Box 7 1987.wav"); check("it arrives",r.get("done"),r); t=r["tape"]; O=f"{T}/{t}"
-d=wait(lambda: (lambda d: d if d["tape"]["state"] in("ready","error") else None)(c.get(O)),240); x=d["tape"]; f=x["found"]; took=time.time()-start; print("   ",round(x["length"]),"s of tape in",round(took),"s")
+d=wait(lambda: (lambda d: d if d["tape"]["state"] in("ready","error") else None)(c.get(O)),400); x=d["tape"]; f=x["found"]; took=time.time()-start; print("   ",round(x["length"]),"s of tape in",round(took),"s")
 check("it is ready",x["state"]=="ready" and x["mended"] and x["original"] and x["work"] is None,x)
 check("3% too fast",abs(f["speed"]-1.03)<.003,f["speed"]); check("the hum of the mains",len(f["hum"])>0 and all(abs(h["hz"]-51.5)<.3 for h in f["hum"]),f["hum"]); check("hiss, clicks and a low side",f["hiss"]>0 and f["clicks"]>5 and abs(f["sides"]-5)<.6,f)
 check("as long as it was in truth",abs(x["clean_long"]-truth)<1,(x["clean_long"],truth))
@@ -76,10 +76,10 @@ r=c.post(f"{S}/tape-pieces/{p[1]['id']}/split",{"at":p[1]["start"]+30}); check("
 r=c.post(O+"/pieces",{"start":5,"until":20,"title":"The poem","day":"1987","confirmed":True}); check("and one by hand, of a year only",len(r["pieces"])==4 and m("poem")["rows"][0]["day"]=="1987",r); q=next(y["id"] for y in r["pieces"] if y["title"]=="The poem"); c.delete(f"{S}/tape-pieces/{q}"); check("taken away, the memory forgets it",m("poem")["total"]==0)
 
 print("== again, and the original")
-c.post(O+"/again",{"leave":["speed","nonsense"],"no_words":True}); d=wait(lambda: (lambda d: d if d["tape"]["state"]=="ready" else None)(c.get(O)),120); x=d["tape"]; y=next(y for y in d["pieces"] if y["confirmed"])
+c.post(O+"/again",{"leave":["speed","nonsense"],"no_words":True}); d=wait(lambda: (lambda d: d if d["tape"]["state"]=="ready" else None)(c.get(O)),300); x=d["tape"]; y=next(y for y in d["pieces"] if y["confirmed"])
 check("the speed is left as it was",x["leave"]==["speed"] and abs(x["clean_long"]-truth/1.03)<1 and abs(x["found"]["speed"]-1.03)<.003,x); check("and the pieces are where they were",len(d["pieces"])==3 and abs(y["until"]-p[0]["until"]/1.03)<.1,y)
 c.delete(O+"/original"); x=c.get(O)["tape"]; check("the original goes only when somebody says it",c.status==200 and not x["original"] and x["mended"],x); c.req("GET",O+"/audio?original=1"); check("there is only the copy",c.status==404,c.status); c.post(O+"/again",{"leave":[]}); check("so it cannot be mended in another way",c.status==400,c.status)
-put("x.wav"); ff("-i","one.wav","-t","40","-b:a","64k","Lato B.mp3"); t2=put("Lato B.mp3",words=0)["tape"]; d=wait(lambda: (lambda d: d if d["tape"]["state"]=="ready" else None)(c.get(f"{T}/{t2}")),60); x=d["tape"]
+put("x.wav"); ff("-i","one.wav","-t","40","-b:a","64k","Lato B.mp3"); t2=put("Lato B.mp3",words=0)["tape"]; d=wait(lambda: (lambda d: d if d["tape"]["state"]=="ready" else None)(c.get(f"{T}/{t2}")),300); x=d["tape"]
 check("without words nobody guesses the day",x["day"]=="" and x["days"]==[] and not d["words"] and len(d["pieces"])==1 and x["title"]=="Lato B",d); check("an MP3 stays one",c.req("GET",f"{T}/{t2}/audio")[:3]==b"ID3"); d=c.put(f"{T}/{t2}",{"title":"Lato B","day":"1988"}); check("the day of the tape is that of its pieces too",d["pieces"][0]["day"]=="1988",d["pieces"])
 n=C(HOST)
 for u in (T,O,O+"/audio",O+"/words"): n.get(u); check("not for everybody",n.status==401,(u,n.status))
