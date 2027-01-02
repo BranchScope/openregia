@@ -25,7 +25,11 @@ jobs:
           cache-dependency-path: backend/go.sum
       - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
-      - run: go test -race ./...
+      - name: Tests, with the race detector
+        run: |
+          go test -race ./... > "$RUNNER_TEMP/tests" 2>&1 && passed=1
+          grep -v 'no test files' "$RUNNER_TEMP/tests"
+          [ -n "${passed:-}" ] || { echo "::error title=Tests::$(grep -A14 '^--- FAIL\|^FAIL\|^panic\|DATA RACE' "$RUNNER_TEMP/tests" | head -c 3500 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"; exit 1; }
 
   interface:
     runs-on: ubuntu-latest
