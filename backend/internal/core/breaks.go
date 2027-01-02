@@ -251,6 +251,9 @@ func (e *Engine) coverIDs() (ids []uint) {
 			ids = append(ids, b.Filler)
 		}
 	}
+	if r := e.planB.run.Load(); r != nil && r.PlaylistID != 0 {
+		ids = append(ids, r.PlaylistID)
+	}
 	return ids
 }
 
@@ -270,6 +273,9 @@ func (e *Engine) covers(pls []*model.Playlist) (out []cover) {
 		for _, p := range more {
 			find[p.ID] = p
 		}
+	}
+	if r := e.planB.run.Load(); r != nil && find[r.PlaylistID] != nil {
+		out = append(out, cover{find[r.PlaylistID], func(at time.Time) (time.Time, bool) { return r.StartedAt, !at.Before(r.StartedAt) && at.Before(r.End) }, i18n.Note("the_host_is_not_there")})
 	}
 	for _, b := range e.showBreaks() {
 		if pl := find[b.Filler]; pl != nil && b.Filler != 0 {
@@ -306,6 +312,9 @@ func (p *planner) covered(at time.Time) []pick {
 
 // coverKeys say who is being covered now: when it changes, the queue is made again.
 func (e *Engine) coverKeys(now time.Time) (out []string) {
+	if r := e.planB.run.Load(); r != nil && r.PlaylistID != 0 {
+		out = append(out, "plan "+utoa(r.ID))
+	}
 	for _, b := range e.showBreaks() {
 		if b.Filler == 0 {
 			continue

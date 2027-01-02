@@ -22,9 +22,10 @@ type Show struct {
 	Announce     int        `json:"announce"` // minutes before the start when the integrations announce it: 0 the usual 30, -1 never
 	AnnouncedFor *time.Time `json:"-"`        // the start already announced
 
-	Seasons       []ShowSeason `gorm:"serializer:json;type:jsonb" json:"seasons"` // between one and the next the show is on a break: see breaks.go
-	BreakPlaylist uint         `json:"break_playlist" file:"playlist"`            // what plays at its times meanwhile. 0: the usual music
-	ReturnedFor   string       `json:"-" file:"-"`                                // the beginning that whoever follows it knows about
+	Seasons       []ShowSeason `gorm:"serializer:json;type:jsonb" json:"seasons"`              // between one and the next the show is on a break: see breaks.go
+	BreakPlaylist uint         `json:"break_playlist" file:"playlist"`                         // what plays at its times meanwhile. 0: the usual music
+	ReturnedFor   string       `json:"-" file:"-"`                                             // the beginning that whoever follows it knows about
+	PlanB         *PlanB       `gorm:"serializer:json;type:jsonb" json:"-" file:"name=plan_b"` // when its host is not there. None: as for the whole station. See planb.go
 
 	Art       string     `gorm:"-" json:"art"`
 	Times     int        `gorm:"-" json:"times"` // in the next seven days

@@ -18,6 +18,7 @@ import { FeedDialog } from '@/ui/feed'
 import { PanelSafety } from '@/ui/safety'
 import { PhoneDialog } from '@/ui/phone'
 import { Dedications, RequestsToApprove } from '@/ui/dedications'
+import { PlanNote } from '@/ui/plan-b'
 import { RundownPanel } from '@/ui/rundown'
 import { VoiceDialog } from '@/ui/voice'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
@@ -57,6 +58,7 @@ export function StudioPage() {
       }
     >
       {o && !o.status.running && <Notice tone="amber">{t('the_station_is_off_turn')}</Notice>}
+      <PlanNote />
       <Over />
       <PanelSafety />
       <Places />

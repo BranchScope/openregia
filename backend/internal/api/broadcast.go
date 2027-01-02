@@ -55,7 +55,7 @@ func overview(c *Ctx) error {
 	c.App.WaitForAir(c.R, c.Station, 8*time.Second)
 	e := c.App.Engine(c.Station.ID)
 	n, per := c.App.Hub.Count(c.Station.ID)
-	return c.JSON(map[string]any{"station": stationView(c, c.Station), "status": e.Status(), "nowplaying": e.NowPlaying(), "on_air": e.OnAirNow(), "live": e.Live().View(), "listeners": n.Total, "unique": n.Unique, "mounts": per, "elsewhere": c.watchingNow(), "seasons": e.SeasonsNow()})
+	return c.JSON(map[string]any{"station": stationView(c, c.Station), "status": e.Status(), "nowplaying": e.NowPlaying(), "on_air": e.OnAirNow(), "live": e.Live().View(), "listeners": n.Total, "unique": n.Unique, "mounts": per, "elsewhere": c.watchingNow(), "seasons": e.SeasonsNow(), "plan_b": c.planView(e.PlanNow())})
 }
 
 var checking sync.Map // one check-up at a time for each station

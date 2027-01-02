@@ -591,6 +591,21 @@ interface LiveView {
   recording: boolean
   safety?: Safety
 }
+/** A time when the host of a show was not there, and what went on air. */
+export interface PlanRun {
+  id: number
+  host: string
+  show: string
+  session_id: number // the live that was cut off. 0: nobody came
+  start: string
+  end: string
+  started_at: string
+  ended_at: string | null
+  how: '' | 'host' | 'time' | 'over' | 'stopped' | 'failed'
+  what: '' | 'playlist' | 'rerun' | 'prepared'
+  title: string
+  of: string | null
+}
 export interface Overview {
   station: Station
   status: { running: boolean; wanted: boolean; started_at: string | null; restarts: number; last_error: string; asleep: boolean }
@@ -601,6 +616,7 @@ export interface Overview {
   unique: number
   elsewhere: Elsewhere[]
   seasons: { id: number; name: string; color: string; to: string; parts: ('playlists' | 'clocks' | 'djs' | 'theme')[] }[]
+  plan_b: PlanRun | null
 }
 /** The listeners' room, as everybody sees it. */
 export interface RoomLine {

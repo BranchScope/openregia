@@ -140,6 +140,29 @@ If a DJ has hours in **DJs and recordings**, OpenRegia knows when it is their tu
 
 Whoever manages the station sees everybody's shifts under **DJs and recordings > Next shifts**, and can give one that nobody took to anyone.
 
+## If the host isn't there
+
+_From version 1.20.0._ A show is at nine and nobody is live: after the minutes you say, what you chose goes on air by itself. It is off until you choose it, in **DJs and recordings > If the host isn't there**.
+
+Press **Choose what goes on air** and say:
+
+- **How long to wait** after the time of the show. The times are those of the DJs: without times nobody can be late.
+- What goes on air. **A playlist** plays until the end of the show, and it can be one that is turned off the rest of the time. **A rerun** is the last recording of the same show, or the one you choose, and it needs your word that your recordings may go on air again. The name of the track says that it is a rerun. **A show in pieces** is one you have [already recorded](going-live.md#a-show-recorded-in-pieces).
+- **A message before**, if you want: words that a voice reads, or a recording of yours.
+- **Also when a live show is cut off**: if the line drops and the show doesn't come back within the same minutes, with more than ten minutes still to go.
+
+What you choose holds for every show. In **A show different from the others** one of them can have something of its own, or nothing.
+
+When it starts, the host is told on Telegram if they connected it, and so is the team, on their devices and on Telegram. The **Studio** and this page say what is on air, with **Stop it**: the usual music comes back, and for that time nothing else starts. When the host arrives they press **Go live** as always, and take the place of what was there.
+
+- The track that is playing ends first, unless it has more than five minutes left.
+- At the end of the time of the show a rerun stops, even if it isn't over.
+- A show where anybody is live is never touched, even if it isn't the DJ of that time.
+- Who ends the show from the Studio has said goodbye. Other programs don't tell a goodbye from a crash: with them, closing early counts as cut off.
+- A recording with a guest who [said no to reruns](shows.md#what-may-be-done-with-the-recording) is never used.
+- If OpenRegia restarts in the middle of a rerun, the usual music goes on.
+
+
 ## The team's board
 
 From version 1.13.0, under **The team's board**, right below **Overview**, the people of the station write to each other instead of losing things in a chat. There are three kinds of things:

@@ -313,6 +313,7 @@ func New(app *core.App) *Server {
 	s.serialRoutes()
 	s.thisDayRoutes()
 	s.boardRoutes()
+	s.planRoutes()
 	s.sponsorRoutes()
 	s.submissionRoutes()
 	s.deviceRoutes()

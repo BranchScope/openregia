@@ -55,6 +55,7 @@ type Station struct {
 	Room           RoomConfig      `gorm:"serializer:json;type:jsonb" json:"-" file:"name=room"`     // this too
 	Rotation       Rotation        `gorm:"serializer:json;type:jsonb" json:"-" file:"name=rotation"` // these two as well
 	Energy         EnergyCurve     `gorm:"serializer:json;type:jsonb" json:"-" file:"name=energy"`
+	PlanB          PlanB           `gorm:"serializer:json;type:jsonb" json:"-" file:"name=plan_b"` // the one of every show that has none of its own
 	Words          WordsHunt       `gorm:"serializer:json;type:jsonb" json:"-"`
 	Consent        Consent         `gorm:"serializer:json;type:jsonb" json:"-" file:"name=consent"`
 	AirLog         AirLog          `gorm:"serializer:json;type:jsonb" json:"-" file:"name=air_log"`

@@ -140,6 +140,29 @@ Se i DJ hanno degli orari in **DJ e registrazioni**, OpenRegia sa quando tocca a
 
 Chi gestisce la stazione vede i turni di tutti in **DJ e registrazioni > Prossimi turni**, e può dare a chi vuole quello che nessuno ha preso.
 
+## Se chi conduce non c'è
+
+_Dalla versione 1.20.0._ Un programma è alle nove e nessuno è in diretta: dopo i minuti che dici tu, va in onda da solo quello che hai scelto. È spento finché non lo scegli, in **DJ e registrazioni > Se chi conduce non c'è**.
+
+Premi **Scegli cosa va in onda** e indica:
+
+- **Quanto aspettare** dopo l'orario del programma. Gli orari sono quelli dei DJ: senza orari nessuno può essere in ritardo.
+- Cosa va in onda. **Una playlist** suona fino alla fine del programma, e può essere una che il resto del tempo è spenta. **Una replica** è l'ultima registrazione dello stesso programma, oppure quella che scegli, e serve che tu dica che le tue registrazioni possono andare di nuovo in onda. Il nome del brano dice che è una replica. **Una puntata a pezzi** è una che hai [già registrato](going-live.md#una-puntata-registrata-a-pezzi).
+- **Un messaggio prima**, se vuoi: parole lette da una voce, o una tua registrazione.
+- **Anche quando una diretta si interrompe**: se la linea cade e la diretta non riprende entro gli stessi minuti, quando mancano più di dieci minuti alla fine.
+
+Quello che scegli vale per tutti i programmi. In **Un programma diverso dagli altri** uno di loro può avere qualcosa di suo, oppure niente.
+
+Quando parte, chi conduce lo sa da Telegram, se l'ha collegato, e lo sa anche la squadra, sui suoi dispositivi e su Telegram. Lo **Studio** e questa pagina dicono cosa è in onda, con **Fermalo**: torna la solita musica, e per quella volta non parte altro. Quando chi conduce arriva preme **Vai in diretta** come sempre, e prende il posto di quello che c'era.
+
+- Prima finisce il brano in onda, a meno che non gli manchino più di cinque minuti.
+- Alla fine dell'orario del programma una replica si ferma, anche se non è finita.
+- Un programma in cui qualcuno è in diretta non si tocca mai, anche se non è il DJ di quell'orario.
+- Chi chiude dallo Studio ha salutato. Gli altri programmi non distinguono un saluto da un guasto: con quelli, chiudere prima conta come un'interruzione.
+- Una registrazione con un ospite che [ha detto no alle repliche](shows.md#cosa-si-può-fare-della-registrazione) non viene mai usata.
+- Se OpenRegia riparte a metà di una replica, continua la solita musica.
+
+
 ## La bacheca della squadra
 
 Dalla versione 1.13.0, in **La bacheca della squadra**, subito sotto **Panoramica**, chi lavora in stazione si scrive le cose invece di perderle in una chat. Ce ne sono di tre tipi:
