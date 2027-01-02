@@ -87,3 +87,22 @@ func TestBackupDue(t *testing.T) {
 		t.Error("it is off")
 	}
 }
+
+// The copy of the continuous backup leaves at the same time as the backup of the day, and somebody may be making one by hand: the one of the
+// day waits, and nobody is told that it failed.
+func TestBackupWaits(t *testing.T) {
+	a := Bare(Config{})
+	s := &Settings{BackupEnabled: true} // it was due at midnight
+	a.settings.Store(s)
+	backupMu.Lock()
+	defer backupMu.Unlock()
+	defer func() {
+		if recover() != nil {
+			t.Error("it wrote down that it failed")
+		}
+	}()
+	a.scheduledBackup()
+	if s = a.Settings(); s.BackupLast != nil || s.BackupLastError != "" || !backupDue(s, time.Now()) {
+		t.Errorf("%v %q", s.BackupLast, s.BackupLastError)
+	}
+}

@@ -37,7 +37,10 @@ type BackupFile struct {
 	Encrypted bool      `json:"encrypted"`
 }
 
-var backupMu sync.Mutex
+var (
+	backupMu      sync.Mutex
+	errBackupBusy = i18n.Err("a_backup_is_already_running")
+)
 
 const (
 	backupPrefix = "openregia-"
@@ -75,7 +78,7 @@ func (a *App) pgEnv() ([]string, error) {
 // Backup creates an archive and puts it in the chosen storage (0: the first one of type backup).
 func (a *App) Backup(storageID uint, withMedia bool) (string, error) {
 	if !backupMu.TryLock() {
-		return "", i18n.Err("a_backup_is_already_running")
+		return "", errBackupBusy
 	}
 	defer backupMu.Unlock()
 	if storageID == 0 {
@@ -296,6 +299,9 @@ func (a *App) scheduledBackup() {
 		return
 	}
 	_, err := a.Backup(s.BackupStorageID, s.BackupMedia)
+	if errors.Is(err, errBackupBusy) { // one made by hand, or the copy of the continuous backup, which begins at the same time: in a minute
+		return
+	}
 	_ = a.UpdateSettings(func(s *Settings) error {
 		s.BackupLast, s.BackupLastError = &now, ""
 		if err != nil {
