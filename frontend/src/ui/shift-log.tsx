@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { NotebookPen, Trash2, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { ago, dayShort, hour, hourRange, span } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
@@ -207,11 +207,17 @@ export function ShiftLog() {
   const d = q.data
   const can = s.can('profile')
   if (!d || (!d.days && !can)) return null
-  const keep = (days: number) => run('keep', () => api.put(s.base + '/shift-log', { days }).then(() => qc.invalidateQueries({ queryKey: [s.id, 'shift-log'] })))
+  const box = useRef<HTMLDivElement>(null)
+  const keep = (days: number) =>
+    run('keep', async () => {
+      await api.put(s.base + '/shift-log', { days })
+      await qc.invalidateQueries({ queryKey: [s.id, 'shift-log'] })
+      if (!days !== !d?.days) setTimeout(() => box.current?.focus({ preventScroll: true })) // the button that was pressed is not there any more
+    })
   const list = [...d.last, ...old.filter((x) => !d.last.some((y) => y.id === x.id))]
   return (
     <Panel title={t('the_log_of_the_shift')}>
-      <div className="grid gap-4">
+      <div ref={box} tabIndex={-1} className="grid gap-4 outline-none">
         <p className="text-sm text-muted">{t('the_log_of_the_shift_help')}</p>
         {!d.days ? (
           <Button className="justify-self-start" icon={<NotebookPen className="size-4" />} busy={!!busy} onClick={() => void keep(30)}>
