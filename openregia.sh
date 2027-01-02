@@ -211,16 +211,18 @@ cmd_install() {
 }
 
 back() { # the files and the images of the version before; the data too, once the new one has been started
-  local id name f b=$BEFORE; BEFORE=''
+  local id name f t='' b=$BEFORE; BEFORE=''
   if [ -n "$STARTED" ] && [ -z "$IMAGES" ]; then rm -rf "$b"; return; fi # it was not running before either
   for f in docker-compose.yml .env openregia.sh; do mv "$b/$f" "$f"; done # a full disk has no room for a copy
+  t=$(mktemp -d) && cp -R nginx "$t/" || true # what nginx may be using now
   cp -R "$b/nginx" . || mv "$b"/nginx/* nginx/ # written over, not replaced: nginx is reading these very files
   rm -rf "$b"
   [ -z "$IMAGES" ] || while read -r id name; do $DOCKER tag "$id" "$name"; done <<< "$IMAGES"
-  [ -n "$STARTED" ] || return 0
+  [ -n "$STARTED" ] || { rm -rf "$t"; return 0; }
   dc up -d --wait --remove-orphans || true
   [ -z "$SAVED" ] || (OPENREGIA_YES=1 cmd_restore "$SAVED") || say "The data could not be put back by itself: ./openregia.sh restore $SAVED" # the new version may have changed it
-  dc up -d --force-recreate --wait nginx
+  front "${t:-/}" || dc up -d --force-recreate --wait nginx # replaced, it would refuse everybody for some seconds
+  rm -rf "$t"
 }
 
 heard() { # the new version listens to the stations that were on air. It waits for the end of the track that people are hearing

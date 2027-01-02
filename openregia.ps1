@@ -262,12 +262,14 @@ function Update-Radio {
       if (-not $images) { Stop-Script 'It did not start: look at .\openregia.ps1 logs' }
       Write-Host "`nThe new version did not start: going back to the one before."
       docker compose logs --tail 30 openregia
+      $front = New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid())); Copy-Item nginx $front -Recurse # what nginx may be using now
       Copy-Item "$before\*" . -Recurse -Force
       foreach ($i in $images) { $id, $name = $i -split ' '; docker tag $id $name }
       docker compose up -d --wait --remove-orphans
       $script:Argument = $script:Saved; $env:OPENREGIA_YES = '1'
       Restore-Radio # the new version may have changed the data
-      docker compose up -d --force-recreate --wait nginx
+      Update-Front $front # replaced, it would refuse everybody for some seconds
+      Remove-Item $front -Recurse -Force
       Stop-Script "OpenRegia is back as it was before the update. Tell us what happened: https://github.com/$Repo/issues"
     }
   } finally {
