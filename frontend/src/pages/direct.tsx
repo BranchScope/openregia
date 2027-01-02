@@ -33,6 +33,13 @@ export function DirectPage() {
   useAwake(inside)
   useEffect(() => () => (ref.current?.close(false), ear.current?.close()), [])
   useEffect(() => void (called && ear.current?.tone()), [called])
+  // The button that was pressed goes away with what it was in: the keyboard goes on from the new content.
+  const box = useRef<HTMLDivElement>(null)
+  const was = useRef(inside)
+  useEffect(() => {
+    if (was.current !== inside) box.current?.focus({ preventScroll: true })
+    was.current = inside
+  }, [inside])
   const enter = () => {
     ear.current ??= new Earpiece()
     if (!ref.current) {
@@ -55,6 +62,7 @@ export function DirectPage() {
       }
     >
       {b?.state === 'error' && <Notice tone="lamp">{b.error}</Notice>}
+      <div ref={box} tabIndex={-1} className="outline-none">
       {!inside ? (
         <Panel>
           <Empty
@@ -123,6 +131,7 @@ export function DirectPage() {
           </div>
         </div>
       )}
+      </div>
     </Page>
   )
 }
