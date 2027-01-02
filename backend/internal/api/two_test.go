@@ -85,6 +85,12 @@ func TestNobodyMakesThemselvesAlone(t *testing.T) {
 			x.must(sock, "PUT", account(), map[string]any{"role_ids": []uint{}})
 			db.Delete(&model.User{}, sock)
 		},
+		"by an account that the boss made and then deleted": func() {
+			sock := x.person("bob's brother", nil, x.super())
+			db.Model(&model.User{}).Where("id = ?", sock).Updates(map[string]any{"set_by": boss, "set_at": time.Now()})
+			x.must(sock, "PUT", account(), map[string]any{"role_ids": []uint{}})
+			x.must(boss, "DELETE", fmt.Sprint("/api/users/", sock), nil)
+		},
 		"then the key of the server is changed": func() {
 			x.must(boss, "PUT", account(), map[string]any{"role_ids": []uint{}})
 			if _, err := x.app.ChangeKey(); err != nil {
@@ -120,6 +126,28 @@ func TestNobodyMakesThemselvesAlone(t *testing.T) {
 	db.Exec("DELETE FROM user_roles WHERE user_id = ?", bob)
 	if code, said := x.does(boss, "DELETE", other("One"), nil); code != 200 {
 		t.Errorf("bob went away by himself: %d %s", code, said)
+	}
+	old := time.Now().AddDate(0, 0, -30)
+	for name, leave := range map[string]func(){
+		"bob stepped down, and his empty account was deleted": func() {
+			x.must(bob, "PUT", account(), map[string]any{"role_ids": []uint{}})
+			x.must(boss, "DELETE", account(), nil)
+		},
+		"somebody else did it, and then left": func() {
+			pat := x.person("bob's boss", nil, x.super())
+			db.Model(&model.User{}).Where("id = ?", pat).Updates(map[string]any{"set_by": boss, "set_at": old})
+			x.must(pat, "PUT", account(), map[string]any{"role_ids": []uint{}})
+			x.must(pat, "PUT", fmt.Sprint("/api/users/", pat), map[string]any{"role_ids": []uint{}})
+			x.must(boss, "DELETE", fmt.Sprint("/api/users/", pat), nil)
+		},
+	} {
+		back()
+		db.Model(&model.Role{ID: role.ID}).Select("global").Updates(&model.Role{Global: []string{"stations", "users"}})
+		db.Model(&model.User{}).Where("id = ?", bob).Updates(map[string]any{"set_by": boss, "set_at": old})
+		leave()
+		if code, said := x.does(boss, "DELETE", other("Left "+name[:4]), nil); code != 200 {
+			t.Errorf("%s: %d %s", name, code, said)
+		}
 	}
 	back()
 	x.must(boss, "DELETE", account(), nil)

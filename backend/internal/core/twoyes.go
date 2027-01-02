@@ -101,7 +101,20 @@ func (a *App) MaySecond(u *model.User, x *model.TwoAsk) error {
 }
 
 // puppet tells whether an account was made, or changed, in the last days by who asks, or by an account that they made.
-func (a *App) puppet(u *model.User, by uint) bool {
+func (a *App) puppet(u *model.User, by uint) bool { return puppetOf(u, by, accountsIn(a.DB)) }
+
+// accountsIn finds who touched an account last, and when. Nil: there is no such account.
+func accountsIn(db *gorm.DB) func(uint) *model.User {
+	return func(id uint) *model.User {
+		var u model.User
+		if db.Select("id", "set_by", "set_at").Limit(1).Find(&u, id).RowsAffected == 0 {
+			return nil
+		}
+		return &u
+	}
+}
+
+func puppetOf(u *model.User, by uint, find func(uint) *model.User) bool {
 	for range 10 {
 		if u.SetBy == 0 || u.SetAt == nil || time.Since(*u.SetAt) > twoFresh {
 			return false
@@ -109,11 +122,9 @@ func (a *App) puppet(u *model.User, by uint) bool {
 		if u.SetBy == by {
 			return true
 		}
-		var who model.User
-		if a.DB.Select("id", "set_by", "set_at").Limit(1).Find(&who, u.SetBy).RowsAffected == 0 {
+		if u = find(u.SetBy); u == nil {
 			return true // whoever did it is gone: nobody can tell
 		}
-		u = &who
 	}
 	return true
 }
@@ -154,6 +165,23 @@ func (a *App) MadeAlone(x *model.TwoAsk) (alone bool, err error) {
 				return err
 			}
 		}
+		left := map[uint]*model.User{} // those whose account was deleted: a real person may leave, and is no puppet for that
+		for _, r := range rows {
+			if r.Tbl != "users" || len(r.New) > 0 {
+				continue
+			}
+			var u struct {
+				ID    uint       `json:"id"`
+				SetBy uint       `json:"set_by"`
+				SetAt *time.Time `json:"set_at"`
+			}
+			if err := json.Unmarshal(r.Old, &u); err != nil {
+				return err
+			}
+			left[u.ID] = &model.User{ID: u.ID, SetBy: u.SetBy, SetAt: u.SetAt}
+		}
+		here := accountsIn(tx)
+		find := func(id uint) *model.User { return cmp.Or(here(id), left[id]) }
 		theirs := map[uint]bool{0: true, x.UserID: true} // zero: it is not written yet who did it
 		for len(rows) > 0 && !alone {
 			n := 1
@@ -162,8 +190,8 @@ func (a *App) MadeAlone(x *model.TwoAsk) (alone bool, err error) {
 			}
 			by := rows[0].By
 			if _, known := theirs[by]; !known {
-				var who model.User
-				theirs[by] = tx.Select("id", "set_by", "set_at").Limit(1).Find(&who, by).RowsAffected == 0 || a.puppet(&who, x.UserID)
+				who := find(by)
+				theirs[by] = who == nil || puppetOf(who, x.UserID, find)
 			}
 			count := theirs[by] && !rows[0].Agreed
 			var after map[uint]bool
