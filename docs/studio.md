@@ -96,6 +96,8 @@ From version 1.15.0 the goal, the laugh or the joke can go back on air with one 
 
 The seconds are in the memory of the page, about 5 MB, and nowhere else: closing the page, or the panel, throws them away. Nothing is saved unless you save it. Before you open the panel nothing is kept, so open it at the beginning of the show.
 
+In a show with [seconds of safety](going-live.md#the-key-that-saves-you), **Backspace** throws away what was just said, and to play something again you press the button. What you throw away is gone from here too: the seconds start again from there.
+
 ## The practice studio
 
 From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.

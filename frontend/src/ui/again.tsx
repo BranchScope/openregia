@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { clock, dec, hourSec } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import type { Pad } from '@/lib/mixer'
+import { safetyKeys } from '@/lib/safety'
 import { useStation } from '@/lib/station'
 import { KEPT, Tape, cut, picture, wav } from '@/lib/tape'
 import { uploadFile } from '@/lib/upload'
@@ -41,6 +42,11 @@ export function Again({ mixer, m }: Tool) {
     const id = setInterval(() => draw((n) => n + 1), 500)
     return () => (clearInterval(id), x.close(), mine.current?.stop())
   }, [m])
+  useEffect(() => {
+    tape.current?.forget()
+    mine.current?.stop()
+    setClip(null)
+  }, [m?.thrown])
   const pads = known.pads.filter((p) => p.length <= SHORT)
   const before = pads.find((p) => p.id === +jingle)
   const choose = (v: string, j: number | string) => (localStorage.setItem(KEY, `${v} ${j}`), draw((n) => n + 1))
@@ -80,10 +86,10 @@ export function Again({ mixer, m }: Tool) {
     <Panel title={t('play_that_again')}>
       <p className="mb-4 max-w-[75ch] text-sm leading-relaxed text-muted">{t('play_that_again_help')}</p>
       <div className="flex flex-wrap items-end gap-4">
-        <Act id="again" keys="Backspace" on={plays} disabled={!m || !there} onPress={go} className="min-h-14! px-5! text-base!">
+        <Act id="again" keys={safetyKeys.on ? undefined : 'Backspace'} on={plays} disabled={!m || !there} onPress={go} className="min-h-14! px-5! text-base!">
           {plays ? <Square className="size-5" /> : <Play className="size-5" />}
           {plays ? t('stop_it') : t('the_last_n_seconds_again', { n: long })}
-          <kbd aria-hidden className="text-note font-normal max-sm:hidden">⌫</kbd>
+          {!safetyKeys.on && <kbd aria-hidden className="text-note font-normal max-sm:hidden">⌫</kbd>}
         </Act>
         <Segmented<Long> label={t('how_many_seconds')} value={long as Long} onChange={(v) => choose(v, jingle)} options={(['5', '10', '20', '30'] as const).map((value) => ({ value, label: t('n_s', { n: value }) }))} />
         {pads.length > 0 && (

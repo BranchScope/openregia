@@ -96,6 +96,8 @@ Dalla versione 1.15.0 il gol, la risata o la battuta tornano in onda con un tast
 
 I secondi stanno nella memoria della pagina, circa 5 MB, e in nessun altro posto: chiudere la pagina, o il pannello, li butta via. Non si salva niente se non lo salvi tu. Prima che tu apra il pannello non viene tenuto niente, quindi aprilo all'inizio della diretta.
 
+In una diretta con i [secondi di sicurezza](going-live.md#il-tasto-che-ti-salva), **Backspace** butta via quello che hai appena detto, e per riascoltare si usa il pulsante. Quello che butti via sparisce anche da qui: i secondi ricominciano da lì.
+
 ## Lo studio di prova
 
 Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.

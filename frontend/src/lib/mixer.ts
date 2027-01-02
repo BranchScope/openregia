@@ -630,8 +630,15 @@ export class Mixer implements Table {
   get stuck() {
     return !!this.plea && !(this.wire ? this.wire.view.on : this.ws?.readyState === WebSocket.OPEN)
   }
+  /** Grows each time something is thrown away, from here or from another page: what the desk remembers of it goes too. See ui/again.tsx. */
+  thrown = 0
+  private forget() {
+    this.thrown++
+    this.againStop()
+  }
   rescue() {
     this.plea = (this.wire?.newest ?? 0) + 2
+    this.forget()
     this.beg()
     this.onchange()
   }
@@ -641,9 +648,12 @@ export class Mixer implements Table {
   private safer(m: any) {
     if (m.type === 'rescued') {
       this.plea = 0
+      this.forget()
       thrownAway(m.gone)
-    } else if (m.safety || this.safety) this.safety = m.safety
-    else return
+    } else if (m.safety || this.safety) {
+      if (m.safety?.deaf || (m.safety?.covered > 0 && !this.safety?.covered)) this.forget()
+      this.safety = m.safety
+    } else return
     this.onchange()
   }
 

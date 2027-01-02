@@ -5,7 +5,7 @@ import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { connectMidi, midiSupported, midiWanted, onMidi } from '@/lib/midi'
 import { desk } from '@/lib/mixer'
-import { askSafety, safetyAsked, thrownAway } from '@/lib/safety'
+import { askSafety, safetyAsked, safetyKeys, thrownAway } from '@/lib/safety'
 import type { Safety } from '@/lib/safety'
 import { useStation } from '@/lib/station'
 import { Button, Field, NumberInput, cx, toast, useAction } from '.'
@@ -28,7 +28,8 @@ export function SafetyKey({ at, press, waits }: { at: Safety; press: () => unkno
       void now.current()
     }
     addEventListener('keydown', down)
-    return () => removeEventListener('keydown', down)
+    safetyKeys.on++
+    return () => (removeEventListener('keydown', down), void safetyKeys.on--)
   }, [])
   useEffect(() => {
     if (midiWanted()) void connectMidi().catch(() => undefined)

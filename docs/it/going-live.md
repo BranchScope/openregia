@@ -71,7 +71,7 @@ All’inizio è spento. Lo accendi per tutti in **Audio > Dirette e ritardo > Se
 
 Il tasto **Butta via quello che hai appena detto** si trova:
 
-- nello **Studio**, nel riquadro rosso, per chi va in diretta dal browser. Ce l’ha anche chi siede accanto a chi conduce. Fa lo stesso il tasto `Canc` della tastiera, e un pulsante di un controller MIDI, se gliene assegni uno;
+- nello **Studio**, nel riquadro rosso, per chi va in diretta dal browser. Ce l’ha anche chi siede accanto a chi conduce. Fa lo stesso il tasto `Canc` della tastiera, o `Backspace`, che sui Mac è quello per cancellare, e un pulsante di un controller MIDI, se gliene assegni uno;
 - nello **Studio** e nella **Panoramica** di chi gestisce la radio, quando il DJ usa un altro programma;
 - nella pagina dei DJ, `tuo-dominio/radio/dj`, con **Sono in diretta da un altro programma: mostrami il tasto**.
 

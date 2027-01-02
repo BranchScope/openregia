@@ -32,6 +32,10 @@ export class Tape {
     if (this.node) this.from.disconnect(this.node)
     this.parts = []
   }
+  /** What was thrown away before anybody heard it must not come back from here. */
+  forget() {
+    this.parts = []
+  }
   /** What there is, as a sound of its own. */
   take(): AudioBuffer | null {
     const n = this.parts[0]?.length / 2
