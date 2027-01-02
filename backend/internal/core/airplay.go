@@ -74,6 +74,7 @@ func (w want) distance(it plItem) float64 {
 // aging is what the planner knows about the tracks that are not classics yet.
 type aging struct {
 	groups  []model.RotationGroup
+	lists   []*model.Playlist // also those that are on air at other times
 	rows    []agingRow
 	since   map[string]time.Time // by song
 	classic map[uint]bool        // the playlists that have some
@@ -122,8 +123,18 @@ func (a *aging) hasClassics(pl uint, at time.Time) bool {
 // to fit in a day. Zero: the group is empty.
 func (a *aging) paces(at time.Time) (every []time.Duration, slower float64) {
 	n, long := make([]float64, len(a.groups)), make([]float64, len(a.groups))
-	seen, classics := map[uint]bool{}, len(a.classic) > 0
+	off := map[uint]bool{}
+	for _, p := range a.lists {
+		off[p.ID] = p.Worn != nil && !p.Worn.At(at).On
+	}
+	seen, classics := map[uint]bool{}, false
+	for id := range a.classic {
+		classics = classics || !off[id]
+	}
 	for _, r := range a.rows {
+		if off[r.PlaylistID] {
+			continue
+		}
 		g := groupAt(a.groups, r.Item.Since, at)
 		if classics = classics || g < 0; g < 0 || seen[r.Item.MediaID] {
 			continue
@@ -442,7 +453,7 @@ func (e *Engine) tune(p *planner) {
 	}
 	if st.Rotation.Enabled && len(st.Rotation.Groups) > 0 {
 		now := time.Now()
-		p.aging = e.agingOf(st.Rotation.Groups, t, now)
+		p.aging = e.agingOf(st.Rotation.Groups, t, now, p.all)
 		p.aging.played = map[string]time.Time{}
 		if _, slower := p.aging.paces(now); slower > 1 { // so many that the next turn of each is more than a day away
 			var rows []struct {
@@ -466,18 +477,24 @@ func (e *Engine) tuned() *tuned {
 	return t
 }
 
-func (e *Engine) agingOf(groups []model.RotationGroup, t *tuned, now time.Time) *aging {
-	a := &aging{groups: groups, since: map[string]time.Time{}, classic: map[uint]bool{}}
+// agingOf reads the music of some playlists. Which ones are on air is not for the database to say: a period or an experiment may
+// have put there one that is off as a rule.
+func (e *Engine) agingOf(groups []model.RotationGroup, t *tuned, now time.Time, pls []*model.Playlist) *aging {
+	a := &aging{groups: groups, lists: pls, since: map[string]time.Time{}, classic: map[uint]bool{}}
 	const from = ` FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id JOIN media m ON m.id = pm.media_id`
-	const where = ` WHERE p.station_id = ? AND p.is_enabled AND p.source = 'songs' AND NOT p.is_jingle AND p.play_order <> 'sequential' AND m.length > 0 AND `
+	lists := []uint{0}
+	for _, p := range pls {
+		lists = append(lists, p.ID)
+	}
+	const where = ` WHERE p.station_id = ? AND p.id IN ? AND p.source = 'songs' AND NOT p.is_jingle AND p.play_order <> 'sequential' AND m.length > 0 AND `
 	old := a.old(now)
 	e.app.DB.Raw(`SELECT pm.id AS row_id, pm.playlist_id, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length`+t.cols()+from+t.joins()+where+arrivedSQL+` > ? ORDER BY since DESC, pm.id LIMIT 5000`,
-		t.from, e.id, e.id, t.from, old).Scan(&a.rows)
+		t.from, e.id, e.id, lists, t.from, old).Scan(&a.rows)
 	for _, r := range a.rows {
 		a.since[r.Item.SongID] = r.Item.Since
 	}
 	var ids []uint
-	e.app.DB.Raw(`SELECT DISTINCT pm.playlist_id`+from+t.joins()+where+arrivedSQL+` <= ?`, e.id, e.id, t.from, old).Scan(&ids)
+	e.app.DB.Raw(`SELECT DISTINCT pm.playlist_id`+from+t.joins()+where+arrivedSQL+` <= ?`, e.id, e.id, lists, t.from, old).Scan(&ids)
 	for _, id := range ids {
 		a.classic[id] = true
 	}
@@ -595,7 +612,7 @@ func (e *Engine) Rotating(r model.Rotation) *RotationReport {
 	if r.From != nil {
 		t.from = *r.From
 	}
-	a := e.agingOf(r.Groups, t, now)
+	a := e.agingOf(r.Groups, t, now, e.playlists())
 	out := &RotationReport{Groups: make([]GroupReport, len(r.Groups)), Tracks: []AgingTrack{}}
 	_, out.Slower = a.paces(now)
 	plays := map[string]int{}
