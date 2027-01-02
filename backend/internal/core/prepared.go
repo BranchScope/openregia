@@ -348,11 +348,14 @@ func (a *App) makeShow(p *model.PreparedShow) error {
 	if err != nil {
 		now.Error = i18n.Pack(err)
 	}
+	if err := a.AirShow(&now); err != nil { // first: who reads that it is ready also reads when it goes on air
+		return err
+	}
 	if err := a.DB.Model(&now).Select("State", "Error", "Progress", "Made", "Length", "MediaID", "AirAt").Updates(&now).Error; err != nil {
 		return err
 	}
 	e.logf("The show %q is ready: %s", now.Title, time.Duration(long*float64(time.Second)).Round(time.Second))
-	return a.AirShow(&now)
+	return nil
 }
 
 // pieceSound decodes a part of a file, at a volume.
