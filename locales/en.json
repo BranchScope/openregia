@@ -9560,7 +9560,6 @@
     "notice_archive_asks": "Name, contact and message of who asks are seen only by the station, and are deleted {n} days after the answer.",
     "archive_item": "Piece of the open archive",
     "archive_ask": "Request about the open archive",
-    "taken_away": "Taken away",
     "the_open_archive_of_the_station": "The open archive of the station",
     "open_the_archive_or_close_it": "Open the archive to everybody, or close it",
     "choose_a_piece_for_the_archive": "Choose a piece for the archive",
