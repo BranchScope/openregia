@@ -1,24 +1,24 @@
-# Idee per la versione 1.25.0: una radio che dura
+# Idee per la versione 1.25.0: la parola
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima esce la [1.24.0](ideas-1.24.md). Poi la [1.26.0](ideas-1.26.md).
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.24.0](ideas-1.24.md). Poi la [1.26.0](ideas-1.26.md).
 
-Una radio vive per anni se i conti tornano, se chi arriva impara in fretta e se chi se ne va non si porta via le chiavi.
+Per chi racconta, chiede e spiega: la redazione, le interviste, e una radio che si segue anche senza sentirla.
 
 **Le novità grosse**
 
-1. 💶 **I conti della radio**: sponsor, sostegno, server, diritti e attrezzatura in una pagina sola. Ogni mese vedi che cosa è entrato, che cosa è uscito e per quanto bastano i soldi. A fine anno c'è una tabella per l'associazione. Non è una consulenza fiscale, e non sposta denaro.
-2. 🏘️ **A ogni città la sua pubblicità**: nella stessa pausa chi ascolta da una città sente il suo panificio, e chi sta altrove un altro spot, lungo uguale. Funziona con la qualità automatica. La città la indovina il server dalla connessione, con un elenco libero, e non viene scritta da nessuna parte. A volte sbaglia, soprattutto con i telefoni.
-3. 🌐 **Le tue parole in altre lingue**: programmi, eventi e post tradotti per chi legge la pagina in un'altra lingua. Lo fa il tuo computer, non un'azienda, e non esce niente finché non l'hai letto.
+1. 📰 **La redazione scrive insieme**: più persone lavorano allo stesso notiziario nello stesso momento, ognuna da casa sua. Ogni notizia dice quanti secondi dura con la voce di chi la legge, da dove arriva e chi l'ha controllata. Se si va oltre il tempo, lo vedi prima di andare in onda.
+2. ✉️ **L'intervista quando può**: tu registri le domande, e l'ospite risponde da solo, da un link, all'ora che preferisce. La sua voce arriva in piena qualità, e OpenRegia mette insieme domande e risposte. Prima di pubblicare la riascolti tu, e può farlo anche l'ospite.
+3. 🤟 **Seguirla senza sentirla**: un interprete della lingua dei segni entra dal telefono, ti sente senza ritardo e ha un posto suo nel video in diretta, che titoli e copertine non coprono mai. Chi non ne ha bisogno lo toglie dalla pagina. Resta anche nelle puntate da guardare.
 
-**Chi arriva, chi resta, chi va**
+**In redazione**
 
-4. 🎓 **Dal primo giorno al microfono**: un percorso per i volontari, fatto di lezioni brevi, esercizi nello studio di prova e un programma di prova che nessuno sente. Chi li segue ascolta, scrive due righe e apre la porta successiva.
-5. 📒 **Le regole di casa**: i tuoi appunti accanto a ogni pagina, come "questo non lo tocchiamo mai" o "la domenica chiama Anna". Con un elenco da spuntare quando lo studio apre e quando chiude.
-6. 🤝 **Il passaggio di mano**: cambia il presidente, o il tecnico. OpenRegia elenca tutto quello che deve passare, dal dominio ai canali, rinnova le chiavi una alla volta e dice che cosa è ancora a nome di chi se ne va.
-7. ⏱️ **Le ore donate**: quanto tempo ognuno ha dedicato a programmi, turni e montaggio, per un attestato o per un bando. Ognuno vede le sue, e decide se le vedono anche gli altri.
+4. 🖋️ **Titolo e note già scritti**: la puntata è pronta e bisogna descriverla. Un piccolo programma sul tuo computer legge quello che si è detto e propone titolo, descrizione e capitoli. Da casa tua non esce niente, e niente viene pubblicato finché non l'hai corretto.
+5. 📥 **I comunicati in ordine**: la casella di posta della redazione si apre in OpenRegia. Ogni comunicato diventa una scheda con le sue foto, le date vengono proposte come eventi, e chi lo prende ci mette il nome, così non si fa lo stesso lavoro in due.
+6. 🔤 **I nomi detti bene**: scrivi una volta sola come si dice un cognome, un paese o un gruppo straniero. Le voci automatiche lo dicono così, e chi legge lo trova scritto sul gobbo.
+7. ✏️ **Le correzioni in vista**: hai detto una cosa sbagliata. La correggi nella puntata, e la pagina dice che cosa è cambiato e quando. A una redazione che si corregge si crede di più.
 
-**Il server, senza pensarci**
+**Ascoltare tutti**
 
-8. 📏 **La taglia giusta**: dopo un mese di numeri veri dice se il server è troppo grande o troppo piccolo, e quanto ti servirebbe per la serata che hai in mente. Parla di processore, memoria, disco e linea, senza venderti niente.
-9. 🗄️ **Dieci anni in poco spazio**: quello che è andato in onda e quanti ascoltavano viene archiviato per mese, ben stretto. Le pagine restano veloci come il primo giorno, il backup dura meno, e nessun numero va perso.
-10. 🚪 **Le porte rimaste aperte**: una volta al mese cerca gli account che nessuno usa, le chiavi mai cambiate, le porte aperte per niente e i link che funzionano ancora. Li mette in fila, i più gravi per primi, e chiude quelli che dici tu.
+8. ⏱️ **I minuti di ognuno**: in un dibattito vedi quanto ha parlato ciascuno, mentre parla. Sotto elezioni hai una tabella per persona e per lista, programma per programma. OpenRegia conta, ma la legge del tuo paese non la conosce.
+9. 🗣️ **La domanda del giorno**: la fai in onda e sulla pagina, e la gente risponde con trenta secondi di voce. Ascolti, scegli, li metti in fila, e il servizio è pronto per la sera. In onda vanno solo quelli che scegli.
+10. 🤫 **Una cassetta per i segreti**: qualcuno ha una storia da segnalare e non vuole firmarla. Scrive da una pagina, il testo si chiude a chiave prima di partire, e lo apre solo la persona che hai scelto. La guida dice che cosa protegge, e quando serve qualcosa di più sicuro.

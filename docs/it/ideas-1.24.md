@@ -1,24 +1,40 @@
-# Idee per la versione 1.24.0: la radio fuori dallo studio
+# Idee per la versione 1.24.0: la bottega del suono, e niente di nascosto
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.23.0](ideas-1.23.md). Poi la [1.25.0](ideas-1.25.md).
+Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.23.0](ideas-1.23.md). Poi la [1.25.0](ideas-1.25.md).
 
-Concerti, piazze, scuole e salotti: la radio va dove sono le persone, e regge quando arrivano tutte insieme.
+Due liste diventate una, quindi venti idee: cose da fare con il suono, e i tuoi numeri, i tuoi dati e la tua storia in bella vista.
 
 **Le novità grosse**
 
-1. 🎸 **Un concerto in onda**: voci, chitarre e batteria entrano ognuna sulla sua traccia, da una scheda audio con più ingressi. Le mixi nella pagina mentre si trasmette, e di nuovo dopo per la registrazione. Servono una scheda e un browser che mostrino tutti gli ingressi: con gli altri ne hai due, come oggi.
-2. 📺 **La radio in TV**: una pagina fatta per il televisore, da usare con il telecomando. Il video in diretta o la copertina, che cosa viene dopo, le puntate da guardare. Non c'è nessuna app da installare: si apre nel browser della TV.
-3. ⏪ **Dall'inizio**: chi arriva mezz'ora dopo sente il programma dal principio, e con un pulsante torna in diretta. È spento finché non lo accendi, perché riascoltare la musica può richiedere altri diritti. Puoi anche lasciare fuori le canzoni.
+1. 🎭 **Teatro per le orecchie**: più tracce una sotto l'altra, con voci, passi, porte e musica. Metti ogni suono in un punto intorno alla testa di chi ascolta, e in cuffia arriva davvero da lì. Su una cassa resta chiaro. Si fa nel browser, ed esce come una puntata.
+2. ⏳ **La canzone che finisce in punto**: mancano 40 secondi e la canzone dura quattro minuti. OpenRegia la accorcia o la allunga dove si ripete, e finisce proprio quando comincia il notiziario. Non riesce con tutte: dove si sentirebbe, lo dice e la lascia stare.
+3. 🎶 **Il coro degli ascoltatori**: ognuno registra dal telefono una frase o un motivo. OpenRegia li mette a tempo e ne fa un jingle con cento voci. Prima li ascolti tu, uno per uno o tutti insieme, e chi canta dice che cosa si può fare con la sua voce.
+4. 📊 **I numeri che vuoi, dove li vuoi**: ti fai una pagina tua scegliendo che cosa guardare, in quale periodo e rispetto a che cosa. Gli ascoltatori di venerdì contro venerdì scorso, le richieste per programma, i minuti di parlato. La tieni per te, la mostri alla squadra o la stampi.
+5. 🕰️ **Torna a martedì scorso**: playlist, orologi, palinsesto, scalette e programmi tengono la loro storia. Vedi chi ha cambiato che cosa, confronti due giorni uno accanto all'altro e riprendi tutto o una riga sola, anche dopo un mese.
+6. 🧮 **Diecimila brani in una tabella**: titoli, artisti, anni e generi da correggere come in un foglio di calcolo. Incolli una colonna, trovi e sostituisci, e vedi ogni modifica prima che succeda. Un clic annulla tutto.
 
-**In mezzo alle persone**
+**Jingle, basi, voci**
 
-4. 🏫 **La classe in onda**: un insegnante apre un laboratorio e gli studenti entrano con un codice, senza account. Uno conduce, uno sta al mixer, uno sceglie la musica. Non va in onda niente finché l'insegnante non dice sì, e alla fine i nomi vengono cancellati.
-5. 🕺 **La festa silenziosa**: tre programmi insieme, ognuno con il suo colore, nelle cuffie di chi è in sala. Gli schermi dei telefoni si accendono del colore che stanno ascoltando. I telefoni vanno a tempo tra loro, e ci stanno tante persone quante ne regge il Wi-Fi del posto.
-6. 🗺️ **Le voci sulla mappa**: metti un'intervista, una storia o un servizio su un punto della città. Chi ci passa a piedi li sente dal telefono. Dove si trova resta nel suo telefono, e a te non arriva mai.
+7. 🎹 **Jingle intonati**: il jingle sale o scende un po', e rallenta o accelera, per andare d'accordo con la canzone che viene dopo. Il conto si fa quando sono tutti e due in coda, e solo per quel tanto che l'orecchio non nota.
+8. 🪟 **La stanza sparisce**: in una cucina vuota la voce rimbomba. OpenRegia toglie già il rumore, e qui anche l'eco delle pareti, dalla tua voce e da quella degli ospiti, mentre parlate. Lo fa il dispositivo di ognuno, e quanto lo scegli tu.
+9. 🎙️ **La tua voce di sempre**: un microfono nuovo, un raffreddore o un'altra stanza, e sembri un'altra persona. OpenRegia sa come suoni in una giornata buona, e avvicina la voce di oggi con l'equalizzatore e il volume. Quanto, lo decidi tu.
 
-**Una linea che regge**
+**Sotto il cofano**
 
-7. 🧳 **La linea del posto**: prima di una serata fuori apri una pagina da lì. In cinque minuti prova quanto porta la rete, quanti pezzi perde e quali porte sono chiuse, e ti dice quali impostazioni usare. Se le ricorda per la volta dopo.
-8. 🚦 **Quando arrivano tutti**: se la linea del server sta per riempirsi, chi arriva riceve una qualità più leggera invece del silenzio. Chi sta già ascoltando non si accorge di niente. L'avviso ti arriva prima, non dopo.
-9. 🎬 **Il regista che non dorme mai**: in un programma con più telecamere l'immagine va da sola su chi parla, con un campo largo ogni tanto. Aspetta un respiro, non salta a ogni colpo di tosse, e un tasto ti ridà il comando.
-10. 🎚️ **Voce e immagine insieme, da sole**: batti le mani una volta davanti alle telecamere, e OpenRegia calcola quanto è in ritardo ognuna e la rimette a posto. Si fa una volta per telecamera, e poi ricontrolla da sé.
+10. 🔧 **Il suono pezzo per pezzo**: compressore, equalizzatore, ampiezza e limitatore come blocchi da spostare, spegnere e ascoltare uno alla volta. Ogni blocco dice che cosa sta facendo in quel momento. I suoni già pronti restano, e diventano un punto di partenza.
+11. 🔬 **Che cos'era quel rumore?**: qualcuno scrive che alle 15:42 si è sentito uno schiocco. Vai a quel momento nella registrazione delle ultime 24 ore: lo vedi, lo senti rallentato e leggi se veniva dal brano, da una dissolvenza o dalla linea.
+12. 📤 **Pronto per ogni posto**: un pulsante prepara lo stesso programma per il podcast, per un video, per un'altra radio o per un CD, ognuno con il volume, il formato e il silenzio che quel posto chiede. Con accanto le note da copiare.
+13. 🎼 **La pagella del suono**: quanto è forte, largo e brillante quello che va in onda, ora per ora, rispetto a una giornata che ti era piaciuta. Se qualcuno carica venti brani troppo bassi lo scopri da qui, e non da un ascoltatore.
+
+**Per chi costruisce**
+
+14. ⚡ **Tutto mentre succede**: un indirizzo che racconta al tuo programma, nello stesso secondo, un brano nuovo, un messaggio, una diretta o un guasto. Con esempi pronti da copiare per una luce, uno schermo o una pagina web. Ogni chiave riceve solo quello che può vedere.
+15. 🧪 **Automazioni da provare prima**: fai girare un'automazione con gli eventi di ieri e leggi che cosa avrebbe fatto, minuto per minuto, senza che succeda niente davvero. E ci aggiungi «aspetta», «solo se» e «altrimenti».
+16. ⌨️ **Dal terminale**: un comando per chi preferisce scrivere. Carica una cartella, salta un brano, fai una playlist, scarica il mese: le stesse cose del gestionale, con gli stessi permessi, da mettere nei tuoi script.
+
+**Veloce, anche nel giorno peggiore**
+
+17. 🏁 **La pagina subito**: la pagina pubblica compare in meno di un secondo anche su un telefono economico, e poi prende vita. OpenRegia misura quanto ci mette per chi la apre, senza nomi, e dice che cosa la rallenta, per esempio un'immagine troppo pesante.
+18. 🛡️ **Quando qualcuno attacca**: arrivano migliaia di richieste finte, e chi ascolta non si accorge di niente. Le porte si stringono da sole per chi esagera, ricevi un avviso, e poi torna tutto com'era. Contro un attacco davvero grosso serve comunque il fornitore del server, e la pagina lo dice.
+19. 🧹 **Spazio restituito**: lo stesso file in tre stazioni occupa posto una volta sola, e le vecchie registrazioni restano in un formato che pesa molto meno. Prima vedi quanto guadagni e che cosa cambia, poi dici sì.
+20. 🧅 **Dove la rete è chiusa**: in certi paesi una radio viene bloccata. Un indirizzo sulla rete Tor e una pagina di solo testo, leggerissima, ti fanno raggiungere lo stesso. È spento finché non lo accendi, e la guida dice che cosa protegge e che cosa no.

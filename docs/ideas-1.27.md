@@ -1,24 +1,24 @@
-# Ideas for version 1.27.0: nothing hidden
+# Ideas for version 1.27.0: up to the antenna
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.20.0](ideas.md) to [1.26.0](ideas-1.26.md).
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.20.0](ideas.md) to [1.26.0](ideas-1.26.md). Then [1.28.0](ideas-1.28.md).
 
-Your numbers, your data and your history in plain sight, for who looks at them every morning and for who writes programs on top of them.
+For those who have a transmitter, or a real studio with its cables, or dream of them. Whoever broadcasts only on the internet also finds something: from the sixth on, they are for everybody.
 
 **The big news**
 
-1. 📊 **The numbers you want, where you want them**: make your own page by choosing what to look at, over which period and against what. Listeners of Friday against last Friday, requests by show, minutes of talk. You can keep it for yourself, show it to the team or print it.
-2. 🕰️ **Back to last Tuesday**: playlists, clocks, schedule, rundowns and shows keep their history. You see who changed what, compare two days side by side and take back the whole thing or only one line, even a month later.
-3. 🧮 **Ten thousand tracks in one table**: titles, artists, years and genres to correct as in a spreadsheet. You paste a column, find and replace, and see every change before it happens. One click undoes everything.
+1. 📡 **On FM too**: a small computer next to the transmitter receives the station and gives it to the sound card. Title and artist appear on the display of the car radio. If the line drops, it goes on with the music it keeps aside, and returns when it can. Transmitter and permission have to be yours.
+2. 📻 **Digital radio**: the sound leaves ready for DAB+, with texts and pictures that change with the track. It takes an operator that carries it on air: the guide says what to ask them, and what to send them.
+3. 👂 **An ear under the antenna**: a USB receiver that costs little listens to what really arrives through the air, and compares it with what left. Too weak, silent, on one side only, or covered by another station: you find out within a minute.
 
-**For who builds**
+**In the studio and next to the transmitter**
 
-4. ⚡ **Everything as it happens**: one address that tells your program, in the same second, about a new track, a message, a live or a fault. With examples ready to copy for a light, a screen or a web page. Each key receives only what it may see.
-5. 🧪 **Automations to try first**: play an automation with yesterday's events and read what it would have done, minute by minute, without anything really happening. And add to them "wait", "only if" and "otherwise".
-6. ⌨️ **From the terminal**: a command for who prefers to write. Upload a folder, skip, make a playlist, download the month: the same things as the control panel, with the same permissions, to put in your own scripts.
+4. 🎚️ **The mixer, without a browser**: the sound of the studio enters from a small computer that turns on by itself and has nothing to click. You raise the slider and you are live, lower it and the music comes back.
+5. 🧪 **The test signal**: a few known sounds travel along the whole road, from the studio to the phone. OpenRegia finds where left and right are swapped, where there is a hum and where the high notes are missing.
+6. 🔋 **When the power goes**: the server runs on its battery, and OpenRegia knows it. First it stops the heavy works, then it warns you, and in the end it turns off in order. When the power returns, so does the radio.
+7. 🕰️ **The beep of the hour**: the last beep falls on the exact second, checked against the clocks of the internet. Whoever listens online is some seconds behind, and the page can show them the right time.
 
-**Fast, even on the worst day**
+**In black and white**
 
-7. 🏁 **The page right away**: the public page appears in less than a second on a cheap phone too, and then comes alive. OpenRegia measures how long it takes for those who open it, without names, and says what slows it down, such as a picture that is too heavy.
-8. 🛡️ **When somebody attacks**: thousands of fake requests arrive, and who is listening notices nothing. The doors tighten by themselves for who exaggerates, you get a notice, and then everything goes back to how it was. Against a really big attack the provider is still needed, and the page says so.
-9. 🧹 **Room given back**: the same file in three stations takes room once, and old recordings are kept in a format that weighs much less. First you see how much you gain and what changes, then you say yes.
-10. 🧅 **Where the network is closed**: in some countries a radio gets blocked. An address on the Tor network and a page of text only, very light, let you be reached all the same. It is off until you turn it on, and the guide says what it protects and what it doesn't.
+8. 📜 **Proof of what went on air**: every hour the log and the recording are sealed together with the hour before. If somebody changes even one line afterwards, it shows. Useful when an authority asks, or when somebody claims you said something.
+9. 🗺️ **Where you are heard**: whoever listens says from which town and how well, with three taps and without an address. It becomes a map of the signal, with the holes where an antenna would be needed.
+10. ⚡ **How much it uses**: the electricity the station consumes, and what consumes it most. The heavy works can move to the hours when it costs less. Where the processor doesn't say it, it is an estimate, and it is written.

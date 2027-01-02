@@ -1,24 +1,24 @@
-# Ideas for version 1.26.0: the workshop of sound
+# Ideas for version 1.26.0: playing together
 
 Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.20.0](ideas.md) to [1.25.0](ideas-1.25.md). Then [1.27.0](ideas-1.27.md).
 
-Things to make with your hands: stories to tell, jingles nobody else has, and a sound you can take to pieces to see how it works.
+Reasons to come back tomorrow: games, appointments and small favors between the radio and whoever listens. What people write or ask for always waits for your yes.
 
 **The big news**
 
-1. 🎭 **Plays for the ears**: several tracks one under the other, with voices, steps, doors and music. You put each sound in a place around the head of who listens, and in headphones it really comes from there. On a speaker it stays clear. It works in the browser, and comes out as an episode.
-2. ⏳ **The song that ends on the hour**: there are 40 seconds to go and the song lasts four minutes. OpenRegia shortens or lengthens it where it repeats itself, and it ends right when the news begins. It doesn't work with every song: where it would be heard, it says so and leaves the song alone.
-3. 🎶 **A choir of listeners**: everybody records a sentence or a tune on the phone. OpenRegia puts them in time and makes a jingle with a hundred voices. You listen to them first, one by one or all together, and whoever sings says what can be done with their voice.
+1. 🕹️ **Everybody plays at the same moment**: the question appears on each phone exactly when that person hears it, and the time counts from there. So whoever listens a few seconds behind doesn't start at a disadvantage. Alone or in teams, with a ranking you can also show in the live video.
+2. 💿 **The record club**: you choose an album and an evening, and you listen to it together. Comments stay attached to the second they are about, so you find out that the guitar at the third minute struck everybody. The comments remain afterwards, the music doesn't.
+3. 🎁 **The year of each one**: in December every listener finds their own year on the page: hours, artists, the song that came back most often, and a picture to share. The sums are done on their phone, with what the phone remembers. You receive nothing.
 
-**Jingles, music beds, voices**
+**Around the radio**
 
-4. 🎹 **Jingles in tune**: the jingle goes up or down a little, and slows down or speeds up, to match the song that follows. It is worked out when the two are in the queue, and only as much as the ear doesn't notice.
-5. 🧵 **Music without an end**: a bed of one minute lasts as long as you talk, without hearing where it starts again. You press a key, and it closes by itself at the right point.
-6. 🎙️ **Your voice as always**: a new microphone, a cold or another room, and you sound like somebody else. OpenRegia knows how you sound on a good day, and brings today's voice closer with the equalizer and the volume. You decide how much.
+4. 📌 **The notice board**: a lost dog, a piano to give away, a lift to the concert. People write, you approve, and the notice stays until the day it says. If you want, an automatic voice reads the new ones on air.
+5. 🎫 **What's on around here**: the calendars of the venues of your area end up in one. If an artist you have in your music plays nearby, OpenRegia tells you and prepares the announcement.
+6. 🎂 **The booked dedication**: a track and two lines for a birthday, on that day and at that hour. After your yes it goes into the schedule, and the birthday person receives a link so as not to miss it.
+7. 🥊 **The tournament**: sixteen songs, two at a time, a week of votes. OpenRegia prepares the board, plays the challenges at the hours you choose and announces who goes on.
 
-**Under the hood**
+**For everybody, really**
 
-7. 🔧 **The sound, piece by piece**: compressor, equalizer, width and limiter as blocks to move, turn off and hear one at a time. Every block says what it is doing right now. The ready-made sounds stay, and become a place to start from.
-8. 🔬 **What was that noise?**: somebody writes that there was a click at 15:42. Go to that moment in the recording of the last 24 hours: you see it, hear it slowed down, and read whether it came from the track, from a crossfade or from the line.
-9. 📤 **Ready for every place**: one button prepares the same show for the podcast, a video, another station or a CD, each with the volume, the format and the silence that place asks for. With the notes to copy beside it.
-10. 🎼 **The sound sheet of the station**: how loud, how wide and how bright what goes on air is, hour by hour, against a day you liked. If somebody uploads twenty tracks that are too quiet, you find out from here and not from a listener.
+8. 👵 **The radio of the grandparents**: an old tablet becomes a radio with one big button. It turns on at the hour you choose, speaks clearly and never asks anything. A relative sets station and volume from far away.
+9. 🧸 **The corner for children**: a page with stories, songs and big pictures. Without messages, without links that lead outside and without counting who comes in.
+10. 🔧 **Fix it together**: a wrong title, a cover that isn't right, a word misheard in the lyrics. Whoever notices points it out with a tap, you see before and after, and accept with a key.

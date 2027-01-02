@@ -1,24 +1,24 @@
-# Idee per la versione 1.26.0: la bottega del suono
+# Idee per la versione 1.26.0: giocare insieme
 
 Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.25.0](ideas-1.25.md). Poi la [1.27.0](ideas-1.27.md).
 
-Cose da fare con le mani: storie da raccontare, jingle che non ha nessun altro, e un suono da smontare per vedere come funziona.
+Motivi per tornare domani: giochi, appuntamenti e piccoli favori tra la radio e chi ascolta. Quello che la gente scrive o chiede aspetta sempre il tuo sì.
 
 **Le novità grosse**
 
-1. 🎭 **Teatro per le orecchie**: più tracce una sotto l'altra, con voci, passi, porte e musica. Metti ogni suono in un punto intorno alla testa di chi ascolta, e in cuffia arriva davvero da lì. Su una cassa resta chiaro. Si fa nel browser, ed esce come una puntata.
-2. ⏳ **La canzone che finisce in punto**: mancano 40 secondi e la canzone dura quattro minuti. OpenRegia la accorcia o la allunga dove si ripete, e finisce proprio quando comincia il notiziario. Non riesce con tutte: dove si sentirebbe, lo dice e la lascia stare.
-3. 🎶 **Il coro degli ascoltatori**: ognuno registra dal telefono una frase o un motivo. OpenRegia li mette a tempo e ne fa un jingle con cento voci. Prima li ascolti tu, uno per uno o tutti insieme, e chi canta dice che cosa si può fare con la sua voce.
+1. 🕹️ **Si gioca tutti nello stesso momento**: la domanda compare su ogni telefono proprio quando quella persona la sente, e il tempo parte da lì. Così chi ascolta con qualche secondo di ritardo non parte svantaggiato. Da soli o a squadre, con una classifica da mostrare anche nel video in diretta.
+2. 💿 **Il club del disco**: scegli un album e una sera, e lo ascoltate insieme. I commenti restano attaccati al secondo di cui parlano, così scopri che la chitarra al terzo minuto ha colpito tutti. Dopo rimangono i commenti, la musica no.
+3. 🎁 **L'anno di ognuno**: a dicembre ogni ascoltatore trova sulla pagina il suo anno: le ore, gli artisti, la canzone che è tornata più spesso, e un'immagine da condividere. I conti si fanno sul suo telefono, con quello che il telefono ricorda. A te non arriva niente.
 
-**Jingle, basi, voci**
+**Intorno alla radio**
 
-4. 🎹 **Jingle intonati**: il jingle sale o scende un po', e rallenta o accelera, per andare d'accordo con la canzone che viene dopo. Il conto si fa quando sono tutti e due in coda, e solo per quel tanto che l'orecchio non nota.
-5. 🧵 **Basi senza fine**: una base di un minuto dura quanto parli tu, e non si sente dove ricomincia. Premi un tasto, e si chiude da sola nel punto giusto.
-6. 🎙️ **La tua voce di sempre**: un microfono nuovo, un raffreddore o un'altra stanza, e sembri un'altra persona. OpenRegia sa come suoni in una giornata buona, e avvicina la voce di oggi con l'equalizzatore e il volume. Quanto, lo decidi tu.
+4. 📌 **La bacheca**: un cane smarrito, un pianoforte da regalare, un passaggio per il concerto. La gente scrive, tu approvi, e l'annuncio resta fino al giorno che dice. Se vuoi, una voce automatica legge in onda quelli nuovi.
+5. 🎫 **Che cosa c'è qui intorno**: i calendari dei locali della zona finiscono in uno solo. Se un artista che hai nella tua musica suona vicino, OpenRegia te lo dice e prepara l'annuncio.
+6. 🎂 **La dedica prenotata**: un brano e due righe per un compleanno, in quel giorno e a quell'ora. Dopo il tuo sì entra nella programmazione, e chi festeggia riceve un link per non perdersela.
+7. 🥊 **Il torneo**: sedici canzoni, due alla volta, una settimana di voti. OpenRegia prepara il tabellone, manda in onda le sfide alle ore che scegli e annuncia chi passa.
 
-**Sotto il cofano**
+**Davvero per tutti**
 
-7. 🔧 **Il suono pezzo per pezzo**: compressore, equalizzatore, ampiezza e limitatore come blocchi da spostare, spegnere e ascoltare uno alla volta. Ogni blocco dice che cosa sta facendo in quel momento. I suoni già pronti restano, e diventano un punto di partenza.
-8. 🔬 **Che cos'era quel rumore?**: qualcuno scrive che alle 15:42 si è sentito uno schiocco. Vai a quel momento nella registrazione delle ultime 24 ore: lo vedi, lo senti rallentato e leggi se veniva dal brano, da una dissolvenza o dalla linea.
-9. 📤 **Pronto per ogni posto**: un pulsante prepara lo stesso programma per il podcast, per un video, per un'altra radio o per un CD, ognuno con il volume, il formato e il silenzio che quel posto chiede. Con accanto le note da copiare.
-10. 🎼 **La pagella del suono**: quanto è forte, largo e brillante quello che va in onda, ora per ora, rispetto a una giornata che ti era piaciuta. Se qualcuno carica venti brani troppo bassi lo scopri da qui, e non da un ascoltatore.
+8. 👵 **La radio dei nonni**: un vecchio tablet diventa una radio con un solo grande pulsante. Si accende all'ora che scegli, parla chiaro e non chiede mai niente. Un parente regola stazione e volume da lontano.
+9. 🧸 **L'angolo dei bambini**: una pagina con storie, canzoni e figure grandi. Senza messaggi, senza link che portano fuori e senza contare chi entra.
+10. 🔧 **Aggiustiamola insieme**: un titolo sbagliato, una copertina che non c'entra, una parola capita male nel testo. Chi se ne accorge lo segnala con un tocco, tu vedi prima e dopo, e accetti con un tasto.
