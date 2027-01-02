@@ -1,6 +1,7 @@
 package core
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,3 +88,19 @@ func TestNumbersOfAzuraCast(t *testing.T) {
 		}
 	}
 }
+
+// A backup larger than the disk stops before it is full.
+func TestCareful(t *testing.T) {
+	free := uint64(backupRoom + 120<<20)
+	got, err := io.Copy(io.Discard, &careful{Reader: io.LimitReader(endless{}, 1<<30), free: func() uint64 { free -= 50 << 20; return free }})
+	if err == nil || brokenBackup(err) != err || got == 0 || got > 120<<20 {
+		t.Errorf("%d bytes, %v", got, err)
+	}
+	if got, err := io.Copy(io.Discard, &careful{Reader: io.LimitReader(endless{}, 1<<28), free: func() uint64 { return 1 << 40 }}); err != nil || got != 1<<28 {
+		t.Errorf("with room: %d bytes, %v", got, err)
+	}
+}
+
+type endless struct{}
+
+func (endless) Read(b []byte) (int, error) { return len(b), nil }

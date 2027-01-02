@@ -125,7 +125,7 @@ func unpack(r io.Reader, dir string) error {
 		}
 		defer os.Remove(f.Name())
 		defer f.Close()
-		n, err := io.Copy(f, b)
+		n, err := io.Copy(f, &careful{Reader: b, free: func() uint64 { return freeAt(dir) }})
 		if err != nil {
 			return brokenBackup(err)
 		}
@@ -198,6 +198,25 @@ func brokenBackup(err error) error {
 	return i18n.Err("the_backup_is_damaged_or_incomplete")
 }
 
+// careful stops before the disk is full: the database needs it too, and without room to write it stops together with the radio.
+type careful struct {
+	io.Reader
+	free func() uint64
+	left int64 // to the next look
+}
+
+func (c *careful) Read(b []byte) (int, error) {
+	if c.left <= 0 {
+		if c.free() < backupRoom {
+			return 0, i18n.Err("the_disk_is_full")
+		}
+		c.left = backupRoom / 4
+	}
+	n, err := c.Reader.Read(b)
+	c.left -= int64(n)
+	return n, err
+}
+
 // keep writes one file of the archive, if it is of any use. Names come from outside: they must stay inside the folder.
 func keep(dir, name string, at time.Time, r io.Reader) error {
 	name = strings.TrimLeft(path.Clean("/"+strings.ReplaceAll(name, `\`, "/")), "/")
@@ -215,7 +234,7 @@ func keep(dir, name string, at time.Time, r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(f, r)
+	n, err := io.Copy(f, &careful{Reader: r, free: func() uint64 { return freeAt(dir) }})
 	if e := f.Close(); err == nil {
 		err = e
 	}
@@ -489,6 +508,9 @@ func (a *App) moveMusic(db dump, s, place row, st *model.Station, dir string, st
 			rel, err := filepath.Rel(from, p)
 			if err != nil || strings.HasPrefix(rel, ".") {
 				return nil //nolint:nilerr // covers and other files AzuraCast makes by itself
+			}
+			if fi, err := e.Info(); err == nil && d.IsLocal() && !a.HasRoom(fi.Size()) {
+				return i18n.Err("the_disk_is_full")
 			}
 			return d.Put(filepath.ToSlash(rel), p)
 		})

@@ -324,8 +324,10 @@ func (a *App) tidyTrial() {
 	}
 }
 
-func (a *App) freeDisk() uint64 {
-	d, err := disk.Usage(a.Cfg.DataDir)
+func (a *App) freeDisk() uint64 { return freeAt(a.Cfg.DataDir) }
+
+func freeAt(dir string) uint64 {
+	d, err := disk.Usage(dir)
 	if err != nil {
 		return 1 << 62
 	}
