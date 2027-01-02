@@ -208,6 +208,27 @@ async def ear(http, port, s):
     assert not wrong, (s.n, "the sound for Discord", len(got), first, wrong[:5], len(wrong))
 
 
+async def slow(http, port, s):
+    """For six seconds each packet takes 30 ms to leave: the sound stays near its moment with a few long jumps, and then it is all there."""
+    where = {s.packet(i): i for i in range(len(PACKETS))}
+    got = []
+
+    async def push(packet):
+        got.append((time.monotonic(), where[packet]))
+        if 2 < got[-1][0] - got[0][0] < 8:
+            await asyncio.sleep(0.03)
+
+    r = relay.Relay(http, f"http://127.0.0.1:{port}/{s.n}/voice")
+    await r.open()
+    r.start(push, lambda: None)
+    await asyncio.sleep(11)
+    await r.close()
+    at, n = np.array(got).T
+    late, jumps = (at - at[0]) - (n - n[0]) / 50, np.diff(n)[np.diff(n) != 1]
+    print(f"slow: {len(got)} packets, at most {late.max():.2f} s late, {late[-1] * 1000:.0f} ms at the end, skipped {[int(x) - 1 for x in jumps]}")
+    assert late.max() < 1.15 and abs(late[-1]) < 0.05 and 1 <= len(jumps) <= 3 and min(jumps) > 45, (late.max(), late[-1], jumps)
+
+
 def look(s, file, got, first, long, holes):
     n = round(first * 50)
     wrong = [i for i, x in enumerate(got) if x != s.packet(n + i)]
@@ -260,7 +281,7 @@ async def serve(calls, seed=3, long=14):
 async def main():
     stations, port = await serve(int(sys.argv[1]) if len(sys.argv) > 1 else 4)
     async with aiohttp.ClientSession() as http:
-        await asyncio.gather(*(call(http, port, s) for s in stations), *(ear(http, port, s) for s in stations))
+        await asyncio.gather(*(call(http, port, s) for s in stations), *(ear(http, port, s) for s in stations), slow(http, port, stations[0]))
     print("ok", flush=True)
     os._exit(0)
 

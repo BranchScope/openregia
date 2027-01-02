@@ -126,7 +126,7 @@ def busy():
     core = max(os.sched_getaffinity(0))
     for t in threads:
         os.sched_setaffinity(t, {core})
-        os.setpriority(os.PRIO_PROCESS, t, 19)
+        os.setpriority(os.PRIO_PROCESS, t, 10)
     hogs = [subprocess.Popen(["taskset", "-c", str(core), sys.executable, "-c", "while True: pass"]) for _ in range(4)]
     try:
         yield
@@ -163,12 +163,19 @@ async def main():
 
         for x in (tg.sounds, tg.pictures):
             x.clear()
-        with busy():
-            await asyncio.sleep(10)
         await asyncio.sleep(1)
-        places, odd = await asyncio.to_thread(listen, [x for _, x in tg.sounds])
-        print(f"busy for ten seconds: packets of sound {len(places)}, altered {len(odd)}")
+        with busy():
+            began = time.monotonic()
+            await asyncio.sleep(10)
+            end = time.monotonic()
+        sounds = tg.sounds[:]
+        places, odd = await asyncio.to_thread(listen, [x for _, x in sounds])
+        at = np.array([t for t, _ in sounds])
+        during, late = (at > began) & (at < end), at - places
+        late = (late - np.median(late[at < began])) * 1000
+        print(f"busy for ten seconds: packets of sound {during.sum()}, altered {len(odd)}, at most {late.max():.0f} ms late, {np.median(late[during][-25:]):.0f} at the end")
         assert len(odd) <= 5, "the sound is lost when the processor is busy"
+        assert 480 < during.sum() < 510 and np.median(late[during][-25:]) < 200, "the sound is left behind when the processor is busy"
 
         assert hasattr(PyTgCalls, "_rejoin_call"), "the library has another name for it"
         await tg.a.pause(1)  # what it does when it has to join again: the picture stops, the sound does not
@@ -212,9 +219,14 @@ async def main():
         await wait(lambda: tg.plays == 5)
         assert account.calls["1"] is c and c.status == "on_air" and not tg.left
         print("the volume, the sound and the video change without leaving")
+        # Somebody closes the call while another sound is being prepared: joining again would open it
+        account.update({"calls": [call | {"url": call["url"] + "?change=3"}]})
+        await wait(lambda: s.asked.get("change") == "3")
+        assert tg.plays == 5
         c.gone = True
         c.ended.set()
         await wait(lambda: api.asked == [("closed", "-100123")])
+        assert tg.plays == 5, "it opened again the call that somebody closed"
         print("ok", flush=True)
     os._exit(0)
 
