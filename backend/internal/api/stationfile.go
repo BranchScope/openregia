@@ -53,6 +53,8 @@ var fileParts = []part{
 	{name: "playlists", kind: "playlist", field: "Name", of: playlists},
 	{name: "djs", kind: "dj", field: "Username", of: streamers},
 	{name: "announcements", kind: "announcement", field: "Name", of: announcements},
+	{name: "places", kind: "place", field: "Name", of: shopPlaces},
+	{name: "announcements_of_the_places", field: "Name", of: shopSays},
 	{name: "clocks", kind: "clock", field: "Name", of: clocks},
 	{name: "special_periods", field: "Name", of: seasons},
 	{name: "podcasts", kind: "podcast", field: "Title", of: podcasts, stays: true},

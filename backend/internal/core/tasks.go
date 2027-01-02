@@ -48,6 +48,7 @@ func (a *App) runScheduler() {
 		{1, 0, guard("few listeners", a.watchLow)},
 		{1, 0, guard("automations", a.runClocks)},
 		{1, 0, guard("alarms", a.ring)},
+		{1, 0, guard("places", a.watchShops)},
 		{1, 0, guard("chart", a.charts)},
 		{1, 0, guard("shifts", a.remindShifts)},
 		{1, 0, guard("news", a.prepareNews)},
@@ -112,6 +113,7 @@ func (a *App) runScheduler() {
 		})},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
+	a.shops.from = time.Now()
 	a.autostart()
 	relays()
 	music()

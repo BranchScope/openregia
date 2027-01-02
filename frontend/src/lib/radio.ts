@@ -66,6 +66,17 @@ const patient = (behind: number) => {
   return { liveSyncDuration: behind, maxBufferLength: behind * 2, maxMaxBufferLength: behind * 3, playlistLoadPolicy: policy, manifestLoadPolicy: policy, fragLoadPolicy: policy }
 }
 
+let sets: boolean | undefined
+/** Whether a page can change the volume: on iPhone and iPad only the buttons of the device do. */
+export const setsVolume = () => {
+  if (sets === undefined) {
+    const a = new Audio()
+    a.volume = 0.5
+    sets = a.volume === 0.5
+  }
+  return sets
+}
+
 /** One player for live streams and files. Live streams reconnect by themselves when they drop. */
 class RadioPlayer {
   private el = new Audio()
@@ -82,6 +93,8 @@ class RadioPlayer {
   private quiet = 0
   private turn = 0 // what is playing now is the work of this connection, and of no other
   private fading = 0
+  private low = 1 // what is left of the volume while something is said over it
+  private ducking = 0
   private chase: Chase | null = null
   private feed: Feed | null = null
   private native = !canFeed()
@@ -430,7 +443,7 @@ class RadioPlayer {
     this.cast.rest()
   }
   volume(v: number) {
-    this.el.volume = v
+    this.el.volume = v * this.low
     write('openregia-volume', String(v))
     this.set({ volume: v })
   }
@@ -449,7 +462,22 @@ class RadioPlayer {
   /** It was going away: it stays. */
   private stay() {
     clearInterval(this.fading)
-    this.el.volume = this.s.volume
+    this.el.volume = this.s.volume * this.low
+  }
+  /** Lowers what plays to a part of its volume in some milliseconds, or brings it back with 1. Where a page cannot, it goes silent. */
+  duck(to: number, ms: number) {
+    clearInterval(this.ducking)
+    if (!setsVolume()) return void (this.el.muted = to < 1)
+    const from = this.low
+    const began = performance.now()
+    const step = () => {
+      const k = ms ? Math.min(1, (performance.now() - began) / ms) : 1
+      this.low = from + (to - from) * k
+      this.el.volume = this.s.volume * this.low
+      if (k === 1) clearInterval(this.ducking)
+    }
+    this.ducking = window.setInterval(step, 25)
+    step()
   }
   /** Title and cover on the lock screen and in the car. */
   info(info: Omit<Track, 'url'>) {

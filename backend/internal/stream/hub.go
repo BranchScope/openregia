@@ -838,6 +838,7 @@ type Meta struct {
 	Burst float64
 	Tag   string
 	Pass  string // of who has an address of their own
+	Who   string // the same device, whatever line it comes from: see core.shopAgent
 	// From is the moment of the broadcast to start from. Zero is live.
 	From time.Time
 	// Part, when there is one, is all they receive: from a moment to another, zero until it comes. No beginning: it is over.
@@ -965,6 +966,9 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
 	c.Tag, c.Pass, c.pretend = meta.Tag, meta.Pass, meta.Pretend || meta.Unseen
+	if meta.Who != "" {
+		c.Hash = Hash("", meta.Who)
+	}
 	key, first := "", false
 	if !c.pretend {
 		key, first = h.join(c)

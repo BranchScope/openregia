@@ -297,6 +297,10 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	} else if m.IntroPath != "" && !look && r.URL.Query().Get("show") == "" {
 		meta.Intro, _ = os.ReadFile(m.IntroPath)
 	}
+	if p := a.ShopOf(st.ID, r.URL.Query().Get("place")); p != nil {
+		r.Header.Set("User-Agent", shopAgent(p))
+		meta.Who = shopSign + utoa(p.ID)
+	}
 	if key := r.URL.Query().Get("show"); key != "" { // another radio takes a show from here: that and nothing else
 		g := a.Given(key)
 		if g == nil || g.StationID != st.ID {

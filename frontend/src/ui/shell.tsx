@@ -63,6 +63,7 @@ import {
   ShieldCheck,
   SkipForward,
   Stethoscope,
+  Store,
   Sun,
   Tags,
   Trophy,
@@ -550,6 +551,7 @@ export function StationShell() {
             { to: s.link('events'), label: t('events'), icon: <PartyPopper /> },
             { to: s.link('podcasts'), label: t('podcasts'), icon: <Podcast /> },
             { to: s.link('social'), label: t('posters_and_posts'), icon: <Share2 /> },
+            { to: s.link('places'), label: t('shops_and_places'), icon: <Store />, show: s.can('profile') },
             { to: s.link('letter'), label: t('weekly_letter'), icon: <Mail />, show: s.can('profile') },
           ]}
         />

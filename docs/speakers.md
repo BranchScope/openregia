@@ -62,3 +62,33 @@ What to know:
 We tried all this with requests signed the way Amazon signs them, not with a skill already in the store.
 
 The folder inside the zip is also laid out for Amazon's command-line tools (ASK CLI), for those who already use them.
+
+## A shop, a bar, a waiting room
+
+_From version 1.20.0._
+
+A tablet on a shelf can be the radio of a shop. Under **Audience > Shops and places** you give each place a name, and it gets a private link: open it on the tablet of that place, and the radio plays. The page has one large button, a volume, and nothing else to press by mistake. It keeps the screen on, and when the internet goes away and comes back, the sound comes back by itself.
+
+In the list you see which places are playing now, which one somebody stopped, and which tablet does not answer. With **Tell me when it is silent** the team gets a notice on its phones and on Telegram, after the minutes you choose, and another one when the place plays again. It happens only during the **opening hours**, and only while the station is on air. Outside of those hours the tablet is silent and its page is black.
+
+**Announcements heard only there** are for the offers of the day or the closing time: a text read by a voice, a recording of up to 3 minutes, or one of your announcements with its weather and its news. Choose the times, or every so many minutes between two hours, and the places. The tablet itself lowers the radio, says the announcement exactly at its time, and brings the radio back: your other listeners do not hear it, and your server does not make another stream for it. Texts need [the container of the voices](between-the-songs.md#announcements).
+
+**Starting without a touch.** Every browser wants one touch before it plays a sound. Touch the screen once, and from then on the page goes by itself. What changes is what happens after a power cut, when nobody is there:
+
+| Tablet | After it was turned off |
+|---|---|
+| Android | The page added to the Home screen with Chrome plays without a touch. To have it open when the tablet turns on you need a kiosk app |
+| iPad | Somebody has to open the page and touch it once. Guided Access keeps the iPad on that page |
+| Windows | Microsoft Edge in kiosk mode opens by itself and plays at once: the page gives you the line to copy |
+
+The steps for each one are in the window of the link.
+
+What to know:
+
+- **In the statistics** a place is one device, with its name, even when its line changes address.
+- **On iPad** a page cannot change the volume: use the buttons. During an announcement the radio goes silent instead of going down.
+- **If the tablet has no internet at the time of an announcement**, it says it only if it had already received it. A text with the time in it arrives three minutes before.
+- **Whoever has the link** can play the radio with the announcements of that place. If it gets around, make a new one: the one before stops working.
+- **The music in a shop may need a permit**, with fees for authors and record labels. It is up to the owner of the place, and the permits of your station usually do not cover it.
+
+We tried this with Chromium on a computer. We did not try it on a real iPad or with a kiosk app.

@@ -8,6 +8,7 @@ import (
 	"html"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -57,7 +58,7 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	}
 	desk := len(seg) == 2 && seg[1] == "dj" // it can be installed on a phone, as the page of the station can
 	// A private link says nothing of what it opens, and no search engine keeps it.
-	if len(seg) == 3 && (seg[1] == "month" || seg[1] == "sponsor") {
+	if len(seg) == 3 && (seg[1] == "month" || seg[1] == "sponsor" || seg[1] == "place") {
 		w.Header().Set("X-Robots-Tag", "noindex")
 		st = nil
 	}
@@ -108,6 +109,9 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		tags := "<title>" + html.EscapeString(s.app.Settings().InstanceName) + "</title>"
 		if st == nil && slices.Contains([]string{"", "login", "stations", "station", "system", "account"}, seg[0]) { // the panel can be installed too: on iPhone it is the only way to have its notifications
 			tags += `<link rel="manifest" href="/api/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/openregia-180.png">`
+		}
+		if len(seg) == 3 && seg[1] == "place" { // on the home screen of a tablet it starts by itself
+			tags += `<link rel="manifest" href="` + html.EscapeString("/api/public/"+url.PathEscape(seg[0])+"/place/"+url.PathEscape(seg[2])+"/manifest.webmanifest") + `">`
 		}
 		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
 	}
