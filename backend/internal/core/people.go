@@ -78,6 +78,8 @@ var people = []Personal{
 	{Table: "air_parts", What: i18n.Key("people_air"), Told: "airlog", Apart: i18n.Key("people_apart_voices")},
 	{Table: "clips", What: i18n.Key("people_clips"), Told: "guests", Apart: i18n.Key("people_apart_voices")},
 	{Table: "prepared_shows", What: i18n.Key("people_prepared"), Told: "guests", Find: []string{"by"}, Show: []string{"created_at", "title"}, Page: "prepared"},
+	{Table: "memory_people", What: i18n.Key("people_memory"), Told: "guests", Find: []string{"name", "others"}, Words: []string{"notes", "bio"}, Show: []string{"created_at", "link"}},
+	{Table: "memory_entries", What: i18n.Key("people_memory_shows"), Told: "guests", Words: []string{"title", "subjects", "summary"}, Show: []string{"at"}, Set: "title = '', subjects = '[]', summary = '', by_hand = true"},
 	{Table: "reels", What: i18n.Key("people_reels"), Told: "guests", Find: []string{"by"}, Show: []string{"created_at", "title"}, Page: "reels"},
 	{Table: "episodes", What: i18n.Key("people_episodes"), Told: "guests", Words: []string{"title", "description"}, Of: "t.podcast_id IN (SELECT id FROM podcasts WHERE station_id = @station)", Show: []string{"created_at"}, Page: "podcasts"},
 
@@ -119,11 +121,11 @@ var people = []Personal{
 }
 
 // nobody are the tables without data about people: music, schedule, settings, and numbers that are only totals.
-var nobody = []string{"analytics", "announcements", "auditions", "automations", "bot_calls", "bulletin_issues", "bulletin_plans", "chart_weeks", "clocks", "computers", "custom_fields", "deck_keys", "episode_plays", "events", "experiments", "feeds", "fetches", "gift_doors", "given_shows", "goals",
-var nobody = []string{"analytics", "announcements", "auditions", "automations", "beds", "bot_calls", "bulletin_issues", "bulletin_plans", "chart_weeks", "clocks", "computers", "custom_fields", "episode_plays", "events", "experiments", "feeds", "fetches", "gift_doors", "given_shows", "goals",
-	"hls_streams", "instead_plays", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs", "media_points", "media_singings", "media_sounds", "media_xrays", "month_pages", "mounts",
-	"music_sources", "pads", "passages", "past_credits", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items",
-	"setting_rows", "smart_homes", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
+var nobody = []string{"analytics", "announcements", "auditions", "automations", "beds", "bot_calls", "bulletin_issues", "bulletin_plans", "chart_weeks", "clocks", "computers", "custom_fields", "deck_keys", "episode_plays", "events", "experiments",
+	"feeds", "fetches", "gift_doors", "given_shows", "goals", "hls_streams", "instead_plays", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs", "media_points", "memory_visits",
+	"media_singings", "media_sounds", "media_xrays", "month_pages", "mounts", "music_sources", "pads", "passages", "past_credits", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays",
+	"role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items", "setting_rows", "smart_homes", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media",
+	"viewer_samples", "vitals", "webhooks"}
 	"music_sources", "news_desks", "pads", "passages", "past_credits", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items",
 	"music_sources", "news_desks", "pads", "passages", "past_credits", "past_marks", "past_mornings", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items", "serials",
 	"setting_rows", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
@@ -367,6 +369,16 @@ func (a *App) forgetRows(e *Engine, x *Personal, where string, args map[string]a
 		q := rows(&l)
 		for i := range l {
 			a.DropPractice(&l[i])
+		}
+		return int64(len(l)), q.Error
+	case "memory_people":
+		var l []model.MemoryPerson
+		q := rows(&l)
+		for i := range l {
+			_ = os.Remove(a.PersonArt(l[i].ID))
+			if err := a.forgetFace(a.DB, &l[i]); err != nil {
+				return int64(i), err
+			}
 		}
 		return int64(len(l)), q.Error
 	case "posters":

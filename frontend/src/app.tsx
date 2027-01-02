@@ -27,6 +27,8 @@ const EmbedPage = later(pub, 'EmbedPage')
 const PublicDj = later(() => allTexts().then(() => import('./pages/dj')), 'PublicDj')
 const PrompterPage = later(() => allTexts().then(() => import('./pages/prompter')), 'PrompterPage')
 const GuestPage = later(() => allTexts().then(() => import('./pages/guest')), 'GuestPage')
+const PersonOpen = later(() => allTexts().then(() => import('./pages/person-open')), 'PersonOpen')
+const MyPage = later(() => allTexts().then(() => import('./pages/person-open')), 'MyPage')
 const AnswerPage = later(() => allTexts().then(() => import('./pages/answer')), 'AnswerPage')
 const MatchPage = later(() => allTexts().then(() => import('./pages/match')), 'MatchPage')
 const CameraPage = later(() => allTexts().then(() => import('./pages/camera')), 'CameraPage')
@@ -84,6 +86,8 @@ export function App() {
         <Route path="/:station/dj" element={<PublicDj />} />
         <Route path="/:station/guest" element={<GuestPage />} />
         <Route path="/:station/answer" element={<AnswerPage />} />
+        <Route path="/:station/person/:id" element={<PersonOpen />} />
+        <Route path="/:station/my-page" element={<MyPage />} />
         <Route path="/:station/match" element={<MatchPage />} />
         <Route path="/:station/camera" element={<CameraPage />} />
         <Route path="/:station/interpreter" element={<InterpreterPage />} />

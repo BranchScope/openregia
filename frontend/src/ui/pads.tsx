@@ -1,5 +1,5 @@
 import { useQueryClient, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Cable, Pencil, Plus, Repeat, Square } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cable, Pencil, Plus, Repeat, Sparkles, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { clock } from '@/lib/format'
@@ -10,6 +10,7 @@ import { known } from './guests'
 import { useStation } from '@/lib/station'
 import { inkOn } from '@/public/color'
 import { Button, Checkbox, Field, FormDialog, IconButton, Input, Panel, Select, confirm, cx, toast, useAction, useForm } from '.'
+import { BoxDialog } from './box'
 import { SongPicker } from './song-picker'
 
 const KEYS = '1234567890qwertyuiopasdfghjklzxcvbnm'
@@ -29,6 +30,7 @@ export function StationPads(desk: Desk) {
   const qc = useQueryClient()
   const [arrange, setArrange] = useState(false)
   const [pick, setPick] = useState(false)
+  const [box, setBox] = useState(false)
   const [edit, setEdit] = useState<Pad | null>(null)
   const { run } = useAction()
   const key = [s.id, 'pads']
@@ -55,6 +57,9 @@ export function StationPads(desk: Desk) {
                   {arrange ? t('done') : t('edit')}
                 </Button>
               )}
+              <Button small icon={<Sparkles className="size-4" />} onClick={() => setBox(true)}>
+                {t('box_of_effects')}
+              </Button>
               <Button small icon={<Plus className="size-4" />} onClick={() => setPick(true)}>
                 {t('add')}
               </Button>
@@ -70,6 +75,7 @@ export function StationPads(desk: Desk) {
         />
       )}
       {edit && <PadForm pad={edit} onClose={() => setEdit(null)} saved={again} />}
+      {box && <BoxDialog onClose={() => setBox(false)} />}
     </>
   )
 }

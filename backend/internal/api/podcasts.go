@@ -379,6 +379,11 @@ func podcastPage(c *Ctx) error {
 	var es []model.Episode
 	c.DB.Where("podcast_id = ? AND "+core.PublishedRows, p.ID).Order("coalesce(publish_at, created_at) DESC, id DESC").Limit(500).Find(&es)
 	c.App.FreshSound(es)
+	ids := make([]uint, len(es))
+	for i := range es {
+		ids[i] = es[i].ID
+	}
+	guests := c.App.PublicGuests(c.Station.ID, ids)
 	eps := []map[string]any{}
 	for _, e := range es {
 		d := e.CreatedAt
@@ -387,7 +392,7 @@ func podcastPage(c *Ctx) error {
 		}
 		ext := strings.ToLower(path.Ext(e.MediaName))
 		b := fmt.Sprintf("/api/public/%s/podcasts/%d/episodes/%d", c.Station.ShortName, p.ID, e.ID)
-		eps = append(eps, map[string]any{"id": e.ID, "title": e.Title, "description": e.Description, "date": d, "length": e.Length, "season": e.Season, "number": e.Number, "explicit": e.Explicit, "audio": b + "/audio" + cmp.Or(ext, ".mp3"), "art": fmt.Sprintf("%s/art.jpg?v=%d", b, e.ArtAt), "chapters": core.Marks(&e)})
+		eps = append(eps, map[string]any{"id": e.ID, "title": e.Title, "description": e.Description, "date": d, "people": guests[e.ID], "length": e.Length, "season": e.Season, "number": e.Number, "explicit": e.Explicit, "audio": b + "/audio" + cmp.Or(ext, ".mp3"), "art": fmt.Sprintf("%s/art.jpg?v=%d", b, e.ArtAt), "chapters": core.Marks(&e)})
 	}
 	return c.JSON(map[string]any{"podcast": viewPodcast(c, p), "episodes": eps})
 }

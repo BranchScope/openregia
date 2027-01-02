@@ -45,6 +45,7 @@ interface Ep {
   audio: string
   art: string
   chapters: Chapter[]
+  people: { id: number; name: string }[] | null // the guests who have a page here
 }
 const track = (pod: Pod, e: Ep) => ({ url: here(e.audio), title: e.title, artist: pod.title, art: e.art, chapters: e.chapters })
 /** The chapters of an episode: each one plays from there. */
@@ -66,6 +67,7 @@ function Chapters({ pod, e }: { pod: Pod; e: Ep }) {
 }
 function Episodes({ pod, list }: { pod: Pod; list: Ep[] }) {
   const [r, p] = useRadio()
+  const { station } = useParams()
   return (
     <ol className="grid">
       {list.map((e) => (
@@ -76,6 +78,16 @@ function Episodes({ pod, list }: { pod: Pod; list: Ep[] }) {
             <p className="text-sm text-muted">
               {date(e.date, { day: 'numeric', month: 'long', year: 'numeric' })}, {clock(e.length)}
             </p>
+            {!!e.people?.length && (
+              <p className="flex flex-wrap items-center gap-x-3 text-sm">
+                {t('with_guests_of_the_memory')}
+                {e.people.map((x) => (
+                  <Link key={x.id} to={`/${station}/person/${x.id}`} className="inline-flex min-h-9 items-center font-semibold underline underline-offset-4">
+                    {x.name}
+                  </Link>
+                ))}
+              </p>
+            )}
             {e.description && <p className="mt-2 max-w-[68ch] text-sm leading-relaxed whitespace-pre-line">{e.description}</p>}
             {e.chapters.length > 0 && <Chapters pod={pod} e={e} />}
           </div>

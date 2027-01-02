@@ -328,6 +328,7 @@ func New(app *core.App) *Server {
 	s.posterRoutes()
 	s.socialRoutes()
 	s.trackRoutes()
+	s.memoryRoutes()
 	s.eventRoutes()
 	s.guestRoutes()
 	s.consentRoutes()

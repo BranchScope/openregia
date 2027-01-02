@@ -120,7 +120,7 @@ function Row({ m, d, again }: { m: Moment; d: PastDay; again: () => unknown }) {
   const Icon = icons[m.kind]
   const send = async (when: When, title: string) => {
     await api.post(`${s.base}/on-this-day/play`, { date: d.date, key: m.key, title, when })
-    toast({ now: t('on_air_in_a_moment'), next: t('itll_be_next'), queue: t('added_to_the_queue_sentence'), '': t('it_is_in_your_music') }[when])
+    toast({ now: t('on_air_in_a_moment'), next: t('itll_be_next'), queue: t('added_to_the_queue_sentence'), '': t('it_is_in_the_folder_on_this_day') }[when])
     void qc.invalidateQueries({ queryKey: [s.id, 'queue'] })
     await again()
   }

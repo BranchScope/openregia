@@ -411,7 +411,7 @@ function Desk({ first, base, again }: { first: Reel; base: string; again: () => 
             />
           </div>
           <div className="flex flex-wrap gap-2 p-2">
-            <Menu label={t('add_a_track')} button={<span className={btn('soft', true)}><Plus className="size-4" />{t('add_a_track')}</span>} items={KINDS.map((k) => ({ label: t(k), disabled: tracks.length >= 12, onClick: () => change((l) => [...l, newTrack(k, t(k))]) }))} />
+            <Menu label={t('one_more_track')} button={<span className={btn('soft', true)}><Plus className="size-4" />{t('one_more_track')}</span>} items={KINDS.map((k) => ({ label: t(k), disabled: tracks.length >= 12, onClick: () => change((l) => [...l, newTrack(k, t(k))]) }))} />
             <Button small onClick={() => setAdding('room')}>
               {t('make_room_here')}
             </Button>
@@ -776,7 +776,7 @@ function Finish({ r, base, set, length, off, title, setTitle, saveTitle }: { r: 
           </div>
         )}
         <Button variant="primary" className={cx('justify-self-start')} busy={busy === 'make'} disabled={off || making || !length || (goal === 'episode' && !to)} onClick={() => void make()}>
-          {t(r.state === 'ready' ? 'make_it_again' : 'finish_the_piece')}
+          {t(r.state === 'ready' ? 'make_the_piece_again' : 'finish_the_piece')}
         </Button>
         <p className="text-note text-muted">{t('finish_the_piece_body')}</p>
       </div>

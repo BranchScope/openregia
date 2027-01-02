@@ -89,7 +89,7 @@ func backTo(day time.Time, years, months int) time.Time {
 func (a *App) PastDays(e *Engine, day time.Time) []PastDay {
 	out := []PastDay{}
 	var oldest *time.Time
-	a.DB.Raw(`SELECT min(t) FROM (SELECT min(started_at) t FROM live_sessions WHERE station_id = ? UNION ALL SELECT min(started_at) FROM song_history WHERE station_id = ? UNION ALL
+	a.DB.Raw(`SELECT min(t) FROM (SELECT min(started_at) t FROM live_sessions WHERE station_id = ? UNION ALL SELECT min(started_at) FROM song_histories WHERE station_id = ? UNION ALL
 		SELECT min(created_at) FROM hearts WHERE station_id = ? UNION ALL SELECT min(coalesce(e.publish_at, e.created_at)) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE p.station_id = ?) x`, e.id, e.id, e.id, e.id).Scan(&oldest)
 	if oldest == nil {
 		return out
@@ -267,8 +267,8 @@ func (a *App) pastSongs(e *Engine, d *PastDay, storage uint, from, to time.Time,
 	if a.DB.Select("id").Where("station_id = ? AND started_at < ?", e.id, from.AddDate(0, 0, -30)).Limit(1).Find(&model.SongHistory{}).RowsAffected == 1 {
 		l = nil
 		a.DB.Raw(`SELECT h.song_id, max(h.title) title, max(h.artist) artist, min(h.started_at) "at", (SELECT min(m.id) FROM media m WHERE m.storage_id = ? AND m.song_id = h.song_id) media_id
-			FROM song_history h WHERE h.station_id = ? AND h.started_at >= ? AND h.started_at < ? AND h.visible AND h.media_id IS NOT NULL
-			AND NOT EXISTS (SELECT 1 FROM song_history o WHERE o.station_id = h.station_id AND o.song_id = h.song_id AND o.started_at < ?)
+			FROM song_histories h WHERE h.station_id = ? AND h.started_at >= ? AND h.started_at < ? AND h.visible AND h.media_id IS NOT NULL
+			AND NOT EXISTS (SELECT 1 FROM song_histories o WHERE o.station_id = h.station_id AND o.song_id = h.song_id AND o.started_at < ?)
 			GROUP BY h.song_id ORDER BY max(h.listeners_start) DESC, min(h.started_at) LIMIT 2`, storage, e.id, from, to, from).Scan(&l)
 		put("first", l)
 	}
