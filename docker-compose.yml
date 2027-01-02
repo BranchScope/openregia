@@ -141,14 +141,14 @@ services:
     logging: *logs
 
   db:
-    image: postgres:17-alpine
+    image: postgres:${POSTGRES_VERSION:-17}-alpine # ./openregia.sh database update moves to the next one, and writes it in .env
     restart: unless-stopped
     environment:
       POSTGRES_USER: openregia
       POSTGRES_DB: openregia
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from the .env file}
     volumes:
-      - db:/var/lib/postgresql/data
+      - ${POSTGRES_DATA:-db:/var/lib/postgresql/data}
     stop_grace_period: 40s
     security_opt: ["no-new-privileges:true"]
     logging: *logs
@@ -157,6 +157,7 @@ volumes:
   data:
   keys:
   db:
+  db18: # made only if you move to PostgreSQL 18
   certs:
   bots:
   updates:

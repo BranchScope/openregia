@@ -218,6 +218,33 @@ The memory was measured with these settings on, the processor on a recent one: a
 - With 1 GB, one live video at 720p is fine and two are too many. The [natural voices](between-the-songs.md) want about 1 GB for themselves: they need a bigger server.
 - It suits one or two stations. Each one more takes about 100 MB.
 
+## The database
+
+_From version 1.17.0._ OpenRegia keeps everything except the music in a PostgreSQL database, which until now was left with the settings it comes with. In **System > Server status > Database** there is a switch, **The database looks after itself**. It is on in new installations, and off in those made before: turn it on when you like.
+
+- **It gets its share of the memory of the server**, at each start of OpenRegia. What you have set yourself, in its file, on its command line or with `ALTER SYSTEM`, stays as it is: **Show its settings** tells which ones are yours. Two or three of them count from the next start of the database, and the page says so.
+- **Every night it is cleaned**, in the hour between midnight and seven with the fewest listeners, and never near a live: the rows that are no longer needed give their place back, and the indexes that weigh more than twice what they should are made again. It all happens while the tables are in use, so nobody has to stop. **Look after it now** does it at once.
+- Turned off, it takes back the settings it had written, and only those.
+
+**The statistics of a long period open at once.** Each day that is over is put together once, and the pages add up the days instead of reading every listen: with 11.5 million listens in a year, and 1 GB of memory for the database, the page of the whole year opens in one or two seconds. Before, it took minutes. The numbers are the same, except on the map, which no longer counts the robots: the other pages already left them out. The days are put together by themselves, the first time in the background after the update. This one is always on.
+
+### Moving to the next PostgreSQL
+
+A new PostgreSQL comes out every year, and each one is looked after for five. The one in OpenRegia is version 17, which has corrections until November 2029: there is no hurry. When you want to move to 18:
+
+```bash
+./openregia.sh database          # which one you have
+./openregia.sh database update   # move to the next one
+```
+
+It saves a backup, copies the database into a new one next to the old one, and then compares the two: rows of every table, indexes, constraints and sequences. Only if they are the same does OpenRegia start with the new one. If something goes wrong, or you press Ctrl+C, everything stays as it was. If the server loses power halfway, run `./openregia.sh start`: OpenRegia starts with the database it had, and the next try offers to delete the half copy.
+
+A small database takes about a minute, a large one much longer: it tells you about how long before it starts. Meanwhile the control panel and the public pages do not open. Who is listening [goes on hearing the radio](#who-is-listening-does-not-notice) for the first minutes, as in an update: with a large database choose a quiet hour. The disk needs room for two databases, and if there is not enough it says so before it begins.
+
+**The old one is not deleted.** If you change your mind, `./openregia.sh database back` returns to it, as it was on the day of the move, after saving a backup of today. When you are sure, `./openregia.sh database forget` deletes it and frees the disk.
+
+On Windows the commands are `.\openregia.ps1 small on` and `.\openregia.ps1 database update`. They have not been tried on a real Windows server yet.
+
 ## Whoever changes network goes on listening
 
 _From version 1.14.0._ **System > Settings > Whoever changes network goes on listening (HTTP/3).** It is off until you turn it on.

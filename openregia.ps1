@@ -41,6 +41,9 @@ Usage: .\openregia.ps1 COMMAND
   updates on | off                      update from the control panel, with a button
   card on | off                         let the NVIDIA card of this computer make the live videos
   small on | off                        for a computer with about 1 GB of memory
+  database                              which PostgreSQL this is, and whether there is a newer one
+  database update                       move to it: the old database stays until you say
+  database back | forget                go back to the old one, or delete it
   uninstall                             stop everything; asks before deleting data
 
 Install options: -Version 1.8.0|latest|edge, -HttpPort N, -HttpsPort N, -Unsigned
@@ -189,7 +192,7 @@ function Show-Address {
 
 function Assert-Alone { # without its .env a new installation would take over the one that is already here, and lock it out of its own data
   $p = if ($env:COMPOSE_PROJECT_NAME) { $env:COMPOSE_PROJECT_NAME } else { 'openregia' }
-  if (-not (docker volume ls -q --filter "name=^${p}_db`$")) { return }
+  if (-not (docker volume ls -q --filter "name=^${p}_db(18)?`$")) { return }
   $id = docker ps -aq --filter "label=com.docker.compose.project=$p" | Select-Object -First 1
   $dir = if ($id) { docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' $id }
   if ($dir -and $dir -ne (Get-Location).Path) {
@@ -431,6 +434,18 @@ function Set-Small {
   else { Write-Host 'OpenRegia uses the memory it likes again.' }
 }
 
+function Update-Database { # openregia.sh knows how: it runs inside the helper of the updates, which has what it needs
+  if ($Argument -notin '', 'update', 'back', 'forget') { Show-Usage; exit 1 }
+  Assert-Docker
+  if (-not (Test-Path $EnvFile)) { Stop-Script 'OpenRegia is not installed here: use .\openregia.ps1 install' }
+  if (-not (Test-Path openregia.sh)) { Get-Release (Get-Setting 'OPENREGIA_VERSION') }
+  $here = (Get-Location).Path -replace '\\', '/'
+  $inside = '/run/desktop/mnt/host/' + $here.Substring(0, 1).ToLower() + $here.Substring(2)
+  $v = Get-Setting 'OPENREGIA_VERSION'; if (-not $v) { $v = 'latest' }
+  docker run --rm -it -v /var/run/docker.sock:/var/run/docker.sock -v "${here}:$inside" -w $inside -e OPENREGIA_YES --entrypoint bash "ghcr.io/branchscope/openregia:updater-$v" openregia.sh database $(if ($Argument) { $Argument })
+  if ($LASTEXITCODE -ne 0) { exit 1 }
+}
+
 function Set-Updates {
   if ($Argument -notin 'on', 'off') { Show-Usage; exit 1 }
   Assert-Docker
@@ -481,6 +496,7 @@ switch ($Command) {
   'updates' { Set-Updates }
   'card' { Set-Card }
   'small' { Set-Small }
+  'database' { Update-Database }
   'uninstall' { Uninstall-Radio }
   default { Show-Usage }
 }

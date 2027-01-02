@@ -218,6 +218,33 @@ La memoria è misurata con queste impostazioni accese, il processore è uno rece
 - Con 1 GB una diretta video a 720p va bene e due sono troppe. Le [voci naturali](between-the-songs.md) vogliono circa 1 GB tutto per loro: serve un server più grande.
 - Va bene per una o due stazioni. Ognuna in più prende circa 100 MB.
 
+## Il database
+
+_Dalla versione 1.17.0._ OpenRegia tiene tutto, tranne la musica, in un database PostgreSQL, che finora restava con le impostazioni con cui arriva. In **Sistema > Stato del server > Database** c'è un interruttore, **Il database si cura da solo**. È acceso nelle installazioni nuove, e spento in quelle fatte prima: accendilo quando vuoi.
+
+- **Riceve la sua parte della memoria del server**, a ogni avvio di OpenRegia. Quello che hai impostato tu, nel suo file, sulla riga di comando o con `ALTER SYSTEM`, resta com'è: **Mostra le sue impostazioni** dice quali sono le tue. Due o tre valgono dal prossimo avvio del database, e la pagina lo dice.
+- **Ogni notte viene ripulito**, nell'ora tra mezzanotte e le sette con meno ascoltatori, e mai vicino a una diretta: le righe che non servono più restituiscono il loro posto, e gli indici che pesano più del doppio del dovuto vengono rifatti. Tutto succede mentre le tabelle sono in uso, quindi nessuno si deve fermare. **Fai la manutenzione ora** lo fa subito.
+- Se lo spegni si riprende le impostazioni che aveva scritto, e solo quelle.
+
+**Le statistiche di un periodo lungo si aprono subito.** Ogni giorno finito viene messo insieme una volta sola, e le pagine sommano i giorni invece di leggere ogni ascolto: con 11,5 milioni di ascolti in un anno, e 1 GB di memoria per il database, la pagina di tutto l'anno si apre in uno o due secondi. Prima ci metteva minuti. I numeri sono gli stessi, tranne sulla mappa, che non conta più i robot: le altre pagine li lasciavano già fuori. I giorni si mettono insieme da soli, la prima volta in sottofondo dopo l'aggiornamento. Questo è sempre acceso.
+
+### Passare al PostgreSQL successivo
+
+Ogni anno esce un PostgreSQL nuovo, e ognuno viene curato per cinque. Quello di OpenRegia è la versione 17, che riceve correzioni fino a novembre 2029: non c'è fretta. Quando vuoi passare alla 18:
+
+```bash
+./openregia.sh database          # quale hai
+./openregia.sh database update   # passa a quello successivo
+```
+
+Salva un backup, copia il database in uno nuovo accanto al vecchio, e poi confronta i due: righe di ogni tabella, indici, vincoli e sequenze. Solo se sono uguali OpenRegia parte con quello nuovo. Se qualcosa va storto, o premi Ctrl+C, resta tutto com'era. Se al server manca la corrente a metà, esegui `./openregia.sh start`: OpenRegia parte con il database che aveva, e al prossimo tentativo ti propone di cancellare la copia a metà.
+
+Un database piccolo ci mette circa un minuto, uno grande molto di più: prima di cominciare ti dice più o meno quanto. Nel frattempo il pannello di controllo e le pagine pubbliche non si aprono. Chi ascolta [continua a sentire la radio](#chi-ascolta-non-se-ne-accorge) per i primi minuti, come in un aggiornamento: con un database grande scegli un'ora tranquilla. Il disco deve avere posto per due database, e se non basta lo dice prima di cominciare.
+
+**Il vecchio non viene cancellato.** Se cambi idea, `./openregia.sh database back` torna a quello, com'era il giorno del passaggio, dopo aver salvato un backup di oggi. Quando sei sicuro, `./openregia.sh database forget` lo cancella e libera il disco.
+
+Su Windows i comandi sono `.\openregia.ps1 small on` e `.\openregia.ps1 database update`. Non sono ancora stati provati su un vero server Windows.
+
 ## Chi cambia rete continua ad ascoltare
 
 _Dalla versione 1.14.0._ **Sistema > Impostazioni > Chi cambia rete continua ad ascoltare (HTTP/3).** È spento finché non lo accendi.

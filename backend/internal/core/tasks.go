@@ -76,6 +76,7 @@ func (a *App) runScheduler() {
 		{5, 0, guard("HTTP/3", a.tendHTTP3)},
 		{10, 1, guard("graphics card", a.tendCard)},
 		{10, 2, guard("days of the statistics", a.tendDays)},
+		{1, 0, guard("database", a.tendDatabase)},
 		{5, 1, guard("page of the month", a.PostMonths)},
 		{1, 0, guard("weekly letter", a.Bulletins)},
 		{10, 6, guard("shows over a shaky line", a.inLine(a.cleanLines))},
@@ -103,8 +104,8 @@ func (a *App) runScheduler() {
 	if !a.Passive() {
 		go a.checkHeard()
 		go a.tendHTTP3()
-		a.resumeMoves()
 		go a.tendCard()
+		a.resumeMoves()
 		a.resumeClips()
 		go a.resumeDoubles()
 		go a.resumeXrays()
@@ -223,8 +224,8 @@ func (a *App) cleanup() {
 	}
 	if s.ListenerDays > 0 {
 		a.DB.Where("station_id IN (SELECT id FROM stations) AND started_at < ? AND ended_at IS NOT NULL", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.Listener{})
-	}
 		a.DB.Where("start < ?", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.ListenerDay{})
+	}
 	a.DB.Where("moment < ?", now.AddDate(-2, 0, 0)).Delete(&model.ViewerSample{})
 	a.cleanMessages(now.AddDate(0, 0, -30))
 	a.tendAuditions()

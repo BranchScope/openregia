@@ -10,6 +10,7 @@ import type { CustomField, StorageLocation } from '@/lib/types'
 import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { CostsPanel } from '@/ui/cost'
 import { CrowdPanel } from './crowd'
+import { DatabasePanel } from './database'
 import { KeyPanel, useKeys } from './keys'
 import { Continuous, GoBack } from './moments'
 import { BackupTest } from './trial'
@@ -914,8 +915,9 @@ export function StatusPage() {
       </Panel>
       <WhoWorks work={s.work} cpus={s.cpus} />
       <ServerHistory />
-      <CrowdPanel stations={s.stations.filter((x) => x.status.running)} change={me.global.includes('settings')} />
+      {me.global.includes('settings') && <DatabasePanel />}
       <CostsPanel />
+      <CrowdPanel stations={s.stations.filter((x) => x.status.running)} change={me.global.includes('settings')} />
       <Prometheus />
       {log.data && (
         <Panel flush title={t('openregias_log')}>

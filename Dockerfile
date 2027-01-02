@@ -83,6 +83,8 @@ RUN apt-get update \
  && install -d -o liquidsoap -g liquidsoap /var/openregia \
  && install -d -m 0700 -o liquidsoap -g liquidsoap /certs /bots /keys \
  && install -d -o liquidsoap -g liquidsoap /updates /carrier
+# For who has moved to PostgreSQL 18: an older pg_dump refuses it. psql 17 talks to both.
+COPY --from=postgres:18-trixie /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/pg_restore /usr/lib/postgresql/18/bin/
 COPY --from=speech /out /opt/whisper
 COPY --from=aac /out /opt/aac
 USER liquidsoap

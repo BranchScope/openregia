@@ -31,6 +31,9 @@ func (s *Server) systemRoutes() {
 	s.handle("GET", "/api/system/http3", "super", "http3_and_whether_it_gets_through", func(c *Ctx) error { return c.JSON(c.App.HTTP3(c.R.Context())) })
 	s.handle("POST", "/api/system/http3", "super", "turn_http3_on_or_off", turnHTTP3)
 	s.handle("PUT", "/api/system/card", "global:settings", "turn_the_graphics_card_on_or_off", turnCard)
+	s.handle("GET", "/api/system/database", "global:settings", "how_the_database_is_doing", func(c *Ctx) error { return c.JSON(c.App.Database()) })
+	s.handle("PUT", "/api/system/database", "global:settings", "let_the_database_look_after_itself", turnDatabase)
+	s.handle("POST", "/api/system/database/care", "global:settings", "look_after_the_database_now", careForDatabase)
 	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", systemLog)
 	s.handle("GET", "/api/system", "user", "server_status", systemStatus)
 	s.handle("GET", "/api/system/crowd", "user", "how_many_listeners_the_server_can_take", func(c *Ctx) error {
@@ -120,9 +123,6 @@ func turnHTTP3(c *Ctx) error {
 	return c.JSON(c.App.HTTP3(c.R.Context()))
 }
 
-func systemLog(c *Ctx) error {
-	return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
-}
 func turnCard(c *Ctx) error {
 	var in struct{ On bool }
 	if err := c.Bind(&in); err != nil {
@@ -132,6 +132,31 @@ func turnCard(c *Ctx) error {
 		return err
 	}
 	c.Audit("update", "system", "", "GPU: "+strconv.FormatBool(in.On), nil)
+	return c.OK()
+}
+
+func turnDatabase(c *Ctx) error {
+	var in struct{ On bool }
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if err := c.App.UpdateSettings(func(s *core.Settings) error { s.DatabaseCare = in.On; return nil }); err != nil {
+		return err
+	}
+	if err := c.App.SetDatabase(in.On || c.App.Cfg.Small); err != nil {
+		return err
+	}
+	c.Audit("update", "system", "", "PostgreSQL: "+strconv.FormatBool(in.On), nil)
+	return c.JSON(c.App.Database())
+}
+
+func careForDatabase(c *Ctx) error {
+	v := c.App.Database()
+	if v.Busy {
+		return bad("the_database_is_already_being_looked_after")
+	}
+	go func() { _ = c.App.CareForDatabase() }() // it may take a while: the page asks again
+	c.Audit("update", "system", "", "PostgreSQL", nil)
 	return c.OK()
 }
 

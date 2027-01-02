@@ -32,6 +32,9 @@ usage() {
   updates on | off                      update from the control panel, with a button
   card on | off                         let the graphics card of this server make the live videos
   small on | off                        for a server with about 1 GB of memory
+  database                              which PostgreSQL this is, and whether there is a newer one
+  database update                       move to it: the old database stays until you say
+  database back | forget                go back to the old one, or delete it
   uninstall                             stop everything; asks before deleting data
 
 Install options: --version 1.8.0|latest|edge, --http-port N, --https-port N, --unsigned
@@ -41,6 +44,7 @@ Every version is signed: --unsigned installs one even if its signature can't be 
 DOCKER=docker BEFORE='' IMAGES='' STARTED='' SAVED='' UNSIGNED='' CHECKED=''
 COSIGN=ghcr.io/sigstore/cosign/cosign@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d # v3.1.7: it checks the signatures
 CARD_FILE=docker-compose.card.yml
+NEWEST=18 # the PostgreSQL that "database update" moves to
 from_source() { [ -f Dockerfile ] && [ -d backend ]; }
 get() { # the value of a KEY, without the quotes and the carriage return that an editor may have left
   [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1 | tr -d '\r' | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
@@ -191,7 +195,7 @@ finish() {
 
 alone() { # without its .env a new installation would take over the one that is already here, and lock it out of its own data
   local p=${COMPOSE_PROJECT_NAME:-openregia} id dir=''
-  $DOCKER volume inspect "${p}_db" >/dev/null 2>&1 || return 0
+  $DOCKER volume inspect "${p}_db" >/dev/null 2>&1 || $DOCKER volume inspect "${p}_db$NEWEST" >/dev/null 2>&1 || return 0
   id=$($DOCKER ps -aq --filter "label=com.docker.compose.project=$p" | sed -n 1p)
   [ -z "$id" ] || dir=$($DOCKER inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
   [ -z "$dir" ] || [ "$dir" = "$PWD" ] || die "OpenRegia is already installed on this computer, in $dir: go there and use ./openregia.sh update. To move it here, copy that whole folder, .env included."
@@ -435,6 +439,99 @@ cmd_small() {
   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab"
 }
 
+# The same questions for two databases: if the answers are the same nothing got lost.
+COUNTS="SELECT 'SELECT ' || quote_literal(c.oid::regclass) || ', count(*) FROM ' || c.oid::regclass FROM pg_class c WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY relname \\gexec
+SELECT 'indexes', count(*) FROM pg_indexes WHERE schemaname = 'public';
+SELECT 'constraints', contype, count(*) FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND contype <> 'n' GROUP BY 2 ORDER BY 2;
+SELECT 'triggers', count(*) FROM pg_trigger WHERE NOT tgisinternal;
+SELECT 'functions', count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamespace;
+SELECT sequencename, last_value FROM pg_sequences ORDER BY 1;"
+size_of() { # bytes, for people
+  awk -v n="$1" 'BEGIN { split("KB MB GB TB", u, " "); i = 0; do { n /= 1024; i++ } while (n >= 1024 && i < 4); printf n < 10 ? "%.1f %s" : "%.0f %s", n, u[i] }'
+}
+volume() { echo "$(dc config | sed -n 's/^name: *//p' | sed -n 1p)_$1"; } # as Docker calls it
+
+cmd_database() {
+  need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
+  local now old at; now=$(get POSTGRES_VERSION); now=${now:-17}; old=$(get POSTGRES_BEFORE)
+  case "${1:-}" in
+    '')
+      say "The database is PostgreSQL $now, $(size_of "$(dc exec -T db psql -qtAU openregia -c 'SELECT pg_database_size(current_database())')")."
+      [ "$now" -ge "$NEWEST" ] || say "To move to PostgreSQL $NEWEST: ./openregia.sh database update"
+      [ -z "$old" ] || say "The one of before, PostgreSQL ${old%%@*}, is still here as it was on ${old##*@}. Go back to it: ./openregia.sh database back. Delete it: ./openregia.sh database forget" ;;
+    update)
+      [ "$now" -lt "$NEWEST" ] || { say "The database is already PostgreSQL $now, the newest that OpenRegia uses."; return; }
+      database_update "$now" ;;
+    back)
+      [ -n "$old" ] || die "There is no old database to go back to."
+      ask "The database goes back to how it was on ${old##*@}: what happened since then is lost. Continue?" || exit 1
+      cmd_backup; again; dc stop openregia db; at=$(get POSTGRES_DATA)
+      put POSTGRES_VERSION "${old%%@*}"; old=${old#*@}; put POSTGRES_DATA "${old%@*}"; put POSTGRES_BEFORE ''
+      trap - EXIT; raise; $DOCKER volume rm "$(volume "${at%%:*}")" >/dev/null || true
+      say "The database is PostgreSQL $(get POSTGRES_VERSION) again. What was there a moment ago is in $SAVED" ;;
+    forget)
+      [ -n "$old" ] || die "There is no old database to delete."
+      OPENREGIA_YES='' ask "Delete the old database, PostgreSQL ${old%%@*}? It cannot be recovered." || exit 1
+      old=${old#*@}; at=$(get POSTGRES_DATA); at=${at:-db:}; [ "${old%%:*}" != "${at%%:*}" ] || die "That is the database in use: nothing was deleted."
+      $DOCKER volume rm "$(volume "${old%%:*}")" >/dev/null; put POSTGRES_BEFORE ''; say "Deleted." ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+minutes() { [ "$1" = 1 ] && echo "a minute" || echo "$1 minutes"; }
+database_update() {
+  local image=postgres:$NEWEST-alpine from net vol size free data a b; to='' secret=''; vol=$(volume "db$NEWEST")
+  dc exec -T openregia test -x "/usr/lib/postgresql/$NEWEST/bin/pg_dump" || die "This version of OpenRegia does not know PostgreSQL $NEWEST yet: run ./openregia.sh update first."
+  if $DOCKER volume inspect "$vol" >/dev/null 2>&1; then # the power went, or somebody killed this script: the settings never pointed to it
+    ask "There is already a PostgreSQL $NEWEST here that OpenRegia does not use, perhaps from a try that stopped halfway. Delete it and begin again?" || exit 1
+    $DOCKER rm -f -v "$vol-copy" >/dev/null 2>&1 || true; $DOCKER volume rm "$vol" >/dev/null || die "The volume $vol could not be deleted: nothing was changed."
+  fi
+  from=$(dc ps -q db); net=$($DOCKER inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$from" | sed -n 1p)
+  size=$(dc exec -T db psql -qtAU openregia -c 'SELECT pg_database_size(current_database())')
+  free=$(dc exec -T db df -Pk /var/lib/postgresql/data | awk 'NR == 2 { print $4 }')
+  [ "$free" -gt $((size / 1024 * 3 / 2 + 300000)) ] || die "There is no room for two databases: this one weighs $(size_of "$size"), and $(size_of $((free * 1024))) are free. Nothing was changed."
+  say "The database, $(size_of "$size"), is copied into a new PostgreSQL $NEWEST. It takes about $(minutes $((size / 1024 / 1024 / 1200 + 1))) on a fast disk.
+Meanwhile the control panel and the pages do not open. Who is listening goes on for the first minutes, then the station is silent until it ends: choose a quiet hour."
+  ask "Start now?" || exit 1
+  $DOCKER pull -q "$image" >/dev/null || die "PostgreSQL $NEWEST could not be downloaded: nothing was changed."
+  cmd_backup
+  trap 'exit 130' INT TERM HUP
+  trap '{ say "It stopped halfway: nothing was changed, and the station goes on with the database it had." >&2; } || true; rm -f "$secret"; [ -z "$to" ] || $DOCKER rm -f -v "$to" >/dev/null; $DOCKER volume rm "$vol" >/dev/null 2>&1 || true; rise' EXIT
+  secret=$(umask 077; mktemp); printf 'POSTGRES_USER=openregia\nPOSTGRES_DB=openregia\nPOSTGRES_PASSWORD=%s\n' "$(get POSTGRES_PASSWORD)" > "$secret"
+  $DOCKER volume create --label "com.docker.compose.project=$(volume '' | sed 's/_$//')" --label "com.docker.compose.volume=db$NEWEST" "$vol" >/dev/null
+  # Until it is finished nobody waits for the disk: if the power goes, the old one is there.
+  to=$($DOCKER run -d --name "$vol-copy" --network "$net" --shm-size 256m --env-file "$secret" -v "$vol:/var/lib/postgresql" "$image" -c fsync=off -c full_page_writes=off -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=4GB)
+  rm -f "$secret"
+  for _ in $(seq 1 60); do ! $DOCKER exec "$to" pg_isready -qh 127.0.0.1 -U openregia || break; sleep 1; done
+  dc stop openregia; say "Copying…"
+  $DOCKER exec -i "$to" bash -euo pipefail -s "${from:0:12}" <<'IN'
+export PGPASSWORD=$POSTGRES_PASSWORD PGUSER=openregia PGDATABASE=openregia PGOPTIONS='-c client_min_messages=warning'
+pour() { psql -qX -v ON_ERROR_STOP=1 "$@" >/dev/null; }
+pg_dump -h "$1" --section=pre-data | pour
+pg_dump -h "$1" --section=data | pour
+pg_dump -h "$1" -Fc --section=post-data -f /tmp/after
+pg_restore -j "$(($(nproc) < 4 ? $(nproc) : 4))" --exit-on-error -d openregia /tmp/after
+vacuumdb -q --analyze -j 2
+# What somebody set by hand in the old one, if the new one has it too.
+psql -h "$1" -qtAX -c "SELECT format('ALTER SYSTEM SET %I = %L', name, setting) FROM pg_file_settings WHERE sourcefile LIKE '%postgresql.auto.conf' AND applied" | while read -r q; do psql -qX -c "$q" || true; done
+IN
+  a=$(printf '%s\n' "$COUNTS" | $DOCKER exec -i "$from" psql -qtAX -U openregia openregia); b=$(printf '%s\n' "$COUNTS" | $DOCKER exec -i "$to" psql -qtAX -U openregia openregia)
+  [ "$a" = "$b" ] && [ -n "$a" ] || { diff <(say "$a") <(say "$b") | head -20 >&2; die "The two databases are not the same."; }
+  say "Compared: $(say "$a" | grep -c '|') counts, all the same."
+  $DOCKER stop -t 120 "$to" >/dev/null; $DOCKER run --rm --entrypoint sync "$image"; $DOCKER rm -v "$to" >/dev/null
+  trap - EXIT
+  data=$(get POSTGRES_DATA); data=${data:-db:/var/lib/postgresql/data}
+  put POSTGRES_VERSION "$NEWEST"; put POSTGRES_DATA "db$NEWEST:/var/lib/postgresql"; put POSTGRES_BEFORE "$1@$data@$(date '+%Y-%m-%d %H:%M')" # last: what is written there can be deleted
+  if ! rise; then
+    dc logs --tail 20 db >&2 || true
+    put POSTGRES_BEFORE ''; put POSTGRES_VERSION "$1"; put POSTGRES_DATA "$data"; rise
+    $DOCKER volume rm "$vol" >/dev/null || true
+    die "OpenRegia did not start with the new database, and went back to the one it had."
+  fi
+  finish
+  say "The database is now PostgreSQL $NEWEST. The old one is still here: when you are sure, ./openregia.sh database forget"
+}
+
 cmd_uninstall() {
   need_docker
   dc --profile bots --profile http3 --profile updates down --remove-orphans
@@ -463,6 +560,7 @@ main() {
     updates) cmd_updates "${2:-}" ;;
     card) cmd_card "${2:-}" ;;
     small) cmd_small "${2:-}" ;;
+    database) cmd_database "${2:-}" ;;
     uninstall) cmd_uninstall ;;
     *) usage ;;
   esac

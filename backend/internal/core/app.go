@@ -126,6 +126,7 @@ type appState struct {
 	https    httpsState
 	vitals   vitals
 	days     sync.RWMutex // see days.go: held for reading while a day is put together
+	care     dbCare
 	one      chan struct{} // see heavy
 	long     sync.Mutex    // see inLine
 	gpu      gpu
@@ -217,11 +218,11 @@ func openDB(cfg Config) (*gorm.DB, *keyring, *outage, error) {
 	// Our questions are many and short: preparing machine code for the longer ones takes more than answering them. And on the
 	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using. With
 	// more room than the 4 MB it has by itself, the database reads a month of a large radio through them, and not all the years.
-	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
 	room := "16MB"
 	if cfg.Small {
 		room = "4MB"
 	}
+	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
 		_, err := c.Exec(ctx, `SET jit = off; SET random_page_cost = 1.1;
 			SELECT set_config('work_mem', '`+room+`', false) WHERE pg_size_bytes(current_setting('work_mem')) < pg_size_bytes('`+room+`')`)
 		return err
@@ -347,8 +348,8 @@ func New(cfg Config) (*App, error) {
 		return nil, fmt.Errorf("database upgrade: %w", err)
 	}
 	a.Geo = NewGeo(a.Path("geo"))
-	a.Jobs = newJobs(a)
 	a.one = make(chan struct{}, 1)
+	a.Jobs = newJobs(a)
 	a.find.program.Dir = a.Path("find")
 	a.relays.m = map[uint]relayStat{}
 	a.moments.again = make(chan struct{})
@@ -431,6 +432,11 @@ func (a *App) Start() {
 	a.DB.Model(&model.Station{}).Pluck("id", &ids)
 	for _, id := range ids {
 		a.Engine(id)
+	}
+	if !a.Passive() {
+		if err := a.SetDatabase(a.Settings().DatabaseCare || a.Cfg.Small); err != nil {
+			slog.Warn("the settings of the database could not be changed", "err", err)
+		}
 	}
 	a.callBack()
 	go a.watchAir()
@@ -536,13 +542,14 @@ type Settings struct {
 	HTTPSDomain    string `json:"https_domain"`
 	ForceHTTPS     bool   `json:"force_https"`
 	HTTP3          bool   `json:"http3"`           // see http3.go
+	VideoCard      bool   `json:"video_card"`      // the graphics card of this server makes the live videos: see card.go
 	AnalyticsLevel string `json:"analytics_level"` // full, anonymous, none
 	HistoryDays    int    `json:"history_days"`    // 0 = forever
 	ListenerDays   int    `json:"listener_days"`
 	SyncMinutes    int    `json:"sync_minutes"`
 	BinDays        int    `json:"bin_days"`         // what was deleted can be put back for this long. 0: it is deleted at once
 	UpdateCheck    bool   `json:"update_check"`     // asks GitHub once a day whether a new version is out
-	VideoCard      bool   `json:"video_card"`      // the graphics card of this server makes the live videos: see card.go
+	DatabaseCare   bool   `json:"database_care"`    // OpenRegia looks after the database: see database.go
 	AutoUpdate     string `json:"auto_update"`      // installs the new versions by itself: see night.go. Empty: never, fixes, all
 	AutoUpdateFrom int    `json:"auto_update_from"` // the hours of the clock between which it may
 	AutoUpdateTo   int    `json:"auto_update_to"`
@@ -633,6 +640,7 @@ func (a *App) loadSettings() error {
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return err
 	}
+	s.DatabaseCare = true // who comes from an earlier version turns it on by hand
 	return a.saveSettings(s)
 }
 
