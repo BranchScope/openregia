@@ -23,6 +23,7 @@ AGENT = "OpenRegia-Bots"
 
 STEP = 0.02  # seconds of sound in a packet
 LEAD = 1.0  # how early everything goes to the library
+LATE = 1.0  # how late the sound may leave: beyond this it skips to where the picture is
 LOW = 2.2  # seconds of picture left when it is time to prepare for the worst
 REST = 0.125  # between two pictures while the last one stays
 TURN = 2**33 / 90000  # the times of MPEG-TS begin again after 26 hours and a half
@@ -546,18 +547,28 @@ class Gate:
 
     It sends the packets from a thread of its own. When that one waits for the processor, as on a busy server, and wakes up with two
     packets to send, it throws the older one away, and that is heard. So the next packet is handed over only when the thread is asleep
-    again: nothing is lost, it all leaves a little later."""
+    again: nothing is lost, it all leaves a little later. Nothing tells which thread is of which call, so all the calls share one of these."""
 
     LONG = 1.0  # seconds: more than this and something else is wrong
+    KEEP = 0.001  # how long an answer is good for
 
     def __init__(self):
-        self.threads, self.at = [], -9.0
+        self.threads, self.listed = [], -9.0
+        self.answer, self.at = False, -9.0
 
-    def busy(self) -> bool:
+    def look(self) -> None:
+        """There is a new connection, with a thread of its own."""
+        self.threads, self.listed = [t for t in os.listdir("/proc/self/task") if "AudioEncoder" in self._read(t, "comm")], time.monotonic()
+        self.at = -9.0
+
+    def busy(self, since: float) -> bool:
+        """since: when the last packet was handed over. An answer from before says nothing about it."""
         now = time.monotonic()
-        if now - self.at > 1:  # a new connection has a new one
-            self.threads, self.at = [t for t in os.listdir("/proc/self/task") if "AudioEncoder" in self._read(t, "comm")], now
-        return any(self._read(t, "stat").rpartition(")")[2][1:2] not in ("S", "") for t in self.threads)
+        if now - self.listed > 1:
+            self.look()
+        if self.at <= since or now - self.at > self.KEEP:
+            self.answer, self.at = any(self._read(t, "stat").rpartition(")")[2][1:2] not in ("S", "") for t in self.threads), now
+        return self.answer
 
     @staticmethod
     def _read(thread: str, what: str) -> str:
@@ -567,9 +578,9 @@ class Gate:
         except OSError:  # it has just ended
             return ""
 
-    async def free(self) -> None:
+    async def free(self, since: float) -> None:
         end = time.monotonic() + self.LONG
-        while self.busy() and time.monotonic() < end:
+        while self.busy(since) and time.monotonic() < end:
             await asyncio.sleep(0.001)
 
 
@@ -610,8 +621,10 @@ class Pipe(asyncio.BaseProtocol):
 class Relay:
     """What goes into a call. After open() the library can read picture_command, and after start() the sound leaves too."""
 
+    gate = Gate()
+
     def __init__(self, http: aiohttp.ClientSession, voice: str, video: str = "", kbps: int = 0, joined: bool = False):
-        self.sound, self.coder, self.gate = Sound(http, voice), Coder(kbps, joined), Gate()
+        self.sound, self.coder = Sound(http, voice), Coder(kbps, joined)
         self.picture = Picture(http, video, self.sound) if video else None
         self.tasks: list[asyncio.Task] = []
         self.said: collections.deque[bytes] = collections.deque(maxlen=5)  # the last that left
@@ -619,6 +632,7 @@ class Relay:
         self.pipe: Pipe | None = None
         self.folder = None
         self.first = 0.0  # the moment of the broadcast it begins from
+        self.began = 0.0  # when that one left, by the clock of the program
 
     picture_command = property(lambda self: self.pipe.command)
 
@@ -649,6 +663,7 @@ class Relay:
             await asyncio.sleep(2)  # if somebody closed the call, Telegram has the time to say so
             over()
 
+        self.gate.look()
         self.tasks += [asyncio.create_task(work(self._play())), asyncio.create_task(work(self._speak(push)))]
 
     def tune(self, kbps: int, joined: bool) -> None:
@@ -684,9 +699,10 @@ class Relay:
         try:
             if self.pipe:
                 await self.pipe.open()
-            self._begin()  # joining the call took its time
             loop, film = asyncio.get_running_loop(), Matroska()
-            began, start = loop.time(), self.first
+            await asyncio.sleep(-loop.time() % STEP)  # all the calls send together, and one look of the gate is enough for all
+            self._begin()  # joining the call took its time
+            self.began, start = loop.time(), self.first
             sent = start  # when the packet that comes next leaves. It is late on its own moment if there was a hole
             if p := self.picture:
                 while p.line[0].at < start:
@@ -694,7 +710,7 @@ class Relay:
                 self.pipe.write(film.opening(p.line[0], p.line[1].at - p.line[0].at))
                 p.last = start - 0.01
             while not (self.pipe and self.pipe.gone.is_set()):
-                played = start + loop.time() - began
+                played = start + loop.time() - self.began
                 until = played + LEAD
                 while sent <= until:
                     if not (packet := self.sound.next()):
@@ -711,16 +727,22 @@ class Relay:
                 self.pipe.close()
 
     async def _speak(self, push) -> None:
-        """A packet every 20 milliseconds, by the clock: what was late catches up."""
+        """A packet every 20 milliseconds, by the clock. What was late catches up, unless it is too late: then all of it is skipped at
+        once, because the picture did not wait."""
         loop = asyncio.get_running_loop()
         while not self.ready:
             await asyncio.sleep(0.002)
-        began, n = loop.time(), 0
+        n, given = 0, 0.0
         while True:
-            await asyncio.sleep(max(began + n * STEP - loop.time(), 0))
-            await self.gate.free()
-            while not self.ready:
+            await asyncio.sleep(max(self.began + n * STEP - loop.time(), 0))
+            await self.gate.free(given)
+            late = loop.time() - self.began - n * STEP
+            skip = round(late / STEP) if late > LATE else 0
+            while len(self.ready) <= skip:
                 await asyncio.sleep(0.002)
+            for _ in range(skip):
+                self.ready.popleft()
             self.said.append(self.ready.popleft())
             await push(self.coder.packet(self.said[-1]))
-            n += 1
+            given = time.monotonic()
+            n += skip + 1
