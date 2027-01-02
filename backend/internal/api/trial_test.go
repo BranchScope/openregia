@@ -123,3 +123,19 @@ func (x *tryout) must(who uint, method, path string, body any) string {
 	}
 	return x.head.Get("X-Change")
 }
+
+// answers is the yes of a second person, who came in from the sign-in page.
+func (x *tryout) answers(who uint, ask uint, yes bool) (int, string) {
+	x.t.Helper()
+	token, err := x.app.NewSession(x.user(who), "192.0.2.1", "test", true)
+	if err != nil {
+		x.t.Fatal(err)
+	}
+	b, _ := json.Marshal(map[string]bool{"yes": yes})
+	r := httptest.NewRequest("POST", "/api/two-yeses/"+itoa(ask), strings.NewReader(string(b)))
+	r.AddCookie(&http.Cookie{Name: cookieName, Value: token})
+	r.Header.Set("X-OpenRegia", "1")
+	w := httptest.NewRecorder()
+	x.s.ServeHTTP(w, r)
+	return w.Code, i18n.Show("en", w.Body.String())
+}

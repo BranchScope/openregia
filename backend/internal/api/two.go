@@ -54,6 +54,11 @@ func (c *Ctx) two(kind string, station uint, what string) error {
 	}
 	x := &model.TwoAsk{StationID: station, Kind: kind, What: what, Access: c.access, Method: c.R.Method, Path: c.R.URL.RequestURI(), Body: string(c.sent), UserID: c.User.ID, UserName: cmp.Or(c.User.Name, c.User.Email)}
 	if len(c.App.Seconds(x, false)) == 0 {
+		if alone, err := c.App.MadeAlone(x); err != nil {
+			return err
+		} else if alone {
+			return bad("there_is_no_second_person_for_this")
+		}
 		c.App.Audit(c.User, "action", "two_yeses", "", i18n.Note("one_yes_was_enough_for", "what", what), station, nil)
 		return nil
 	}
@@ -268,6 +273,9 @@ func (s *Server) answerTwo(c *Ctx) error {
 		c.App.DB.Model(&model.TwoAsk{}).Where("id = ?", x.ID).Updates(map[string]any{"result": x.Result, "error": x.Error})
 		c.App.ToldTwo(&x)
 		return &Error{409, i18n.Err("it_was_not_done_error", "error", x.Error), ""}
+	}
+	if n := w.Header().Get("X-Change"); n != "" { // two people did it: see core.MadeAlone
+		c.App.DB.Exec(`UPDATE audit_logs SET changes = CASE WHEN jsonb_typeof(changes) = 'object' THEN changes ELSE '{}' END || jsonb_build_object('second', ?::text) WHERE change = ?::bigint`, x.SecondName, n)
 	}
 	c.App.ToldTwo(&x)
 	return c.OK()

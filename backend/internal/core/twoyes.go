@@ -2,10 +2,14 @@ package core
 
 import (
 	"cmp"
+	"database/sql"
+	"encoding/json"
 	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"gorm.io/gorm"
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -119,6 +123,152 @@ func (a *App) Seconds(x *model.TwoAsk, ready bool) []model.User {
 	var us []model.User
 	a.DB.Omit("Panel").Preload("Roles.Permissions").Order("id").Find(&us)
 	return slices.DeleteFunc(us, func(u model.User) bool { return !second(&u, x) || ready && a.MaySecond(&u, x) != nil })
+}
+
+// MadeAlone tells whether nobody can say the second yes because who asks took it away from them in the last days: they wait as long
+// as for an account that they made. What counts is whether somebody would be there now without what they did, by whatever way: so it
+// is read from what the changes keep (see undo.go), going back one change at a time. What a second person agreed to does not count.
+func (a *App) MadeAlone(x *model.TwoAsk) (alone bool, err error) {
+	type row struct {
+		Tbl      string
+		Old, New []byte
+		Change   int64
+		By       uint
+		Agreed   bool
+	}
+	err = a.DB.Transaction(func(tx *gorm.DB) error {
+		var now, rows []row
+		if err := tx.Raw(`SELECT 'users' AS tbl, jsonb_build_object('id', id, 'access', access) AS new FROM users UNION ALL SELECT 'user_roles', to_jsonb(t) FROM user_roles t
+			UNION ALL SELECT 'roles', to_jsonb(t) FROM roles t UNION ALL SELECT 'role_permissions', to_jsonb(t) FROM role_permissions t`).Scan(&now).Error; err != nil {
+			return err
+		}
+		if err := tx.Raw(`SELECT u.tbl, u.old, u.new, u.change, coalesce(w.user_id, 0) AS by, coalesce(w.agreed, false) AS agreed FROM openregia_undo u
+			LEFT JOIN LATERAL (SELECT l.user_id, l.changes ->> 'second' IS NOT NULL AS agreed FROM audit_logs l WHERE l.change = u.change ORDER BY l.id LIMIT 1) w ON true
+			WHERE u.change > ? AND u.tbl IN ('users', 'user_roles', 'roles', 'role_permissions') ORDER BY u.id DESC`, time.Now().Add(-twoFresh).UnixMicro()).Scan(&rows).Error; err != nil {
+			return err
+		}
+		c := crew{}
+		for _, r := range now {
+			if err := c.put(r.Tbl, nil, r.New); err != nil {
+				return err
+			}
+		}
+		theirs := map[uint]bool{0: true, x.UserID: true} // zero: it is not written yet who did it
+		for len(rows) > 0 && !alone {
+			n := 1
+			for n < len(rows) && rows[n].Change == rows[0].Change {
+				n++
+			}
+			by := rows[0].By
+			if _, known := theirs[by]; !known {
+				var who model.User
+				theirs[by] = tx.Select("id", "set_by", "set_at").Limit(1).Find(&who, by).RowsAffected == 0 || a.puppet(&who, x.UserID)
+			}
+			count := theirs[by] && !rows[0].Agreed
+			var after map[uint]bool
+			if count {
+				if after, err = c.seconds(x); err != nil {
+					return err
+				}
+			}
+			for _, r := range rows[:n] {
+				if err := c.put(r.Tbl, r.New, r.Old); err != nil {
+					return err
+				}
+			}
+			if count {
+				before, err := c.seconds(x)
+				if err != nil {
+					return err
+				}
+				for id := range before {
+					alone = alone || !after[id]
+				}
+			}
+			rows = rows[n:]
+		}
+		return nil
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	return alone, err
+}
+
+// crew is who may do what, as rows of the database: by table and key.
+type crew map[string]map[[2]uint][]byte
+
+// put takes a row away and puts another one in its place. One of the two can be missing.
+func (c crew) put(table string, was, now []byte) error {
+	if c[table] == nil {
+		c[table] = map[[2]uint][]byte{}
+	}
+	for i, b := range [][]byte{was, now} {
+		if len(b) == 0 {
+			continue
+		}
+		var k struct {
+			ID     uint `json:"id"`
+			UserID uint `json:"user_id"`
+			RoleID uint `json:"role_id"`
+		}
+		if err := json.Unmarshal(b, &k); err != nil {
+			return err
+		}
+		key := [2]uint{k.ID}
+		if table == "user_roles" {
+			key = [2]uint{k.UserID, k.RoleID}
+		}
+		if i == 0 {
+			delete(c[table], key)
+		} else {
+			c[table][key] = b
+		}
+	}
+	return nil
+}
+
+// seconds are those who could say the second yes, at this moment.
+func (c crew) seconds(x *model.TwoAsk) (map[uint]bool, error) {
+	roles := map[uint]*model.Role{}
+	for k, b := range c["roles"] {
+		roles[k[0]] = &model.Role{}
+		if err := json.Unmarshal(b, roles[k[0]]); err != nil {
+			return nil, err
+		}
+	}
+	for _, b := range c["role_permissions"] {
+		var p struct {
+			RoleID uint `json:"role_id"`
+			model.RolePermission
+		}
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		if r := roles[p.RoleID]; r != nil {
+			r.Permissions = append(r.Permissions, p.RolePermission)
+		}
+	}
+	people := map[uint]*model.User{}
+	for k, b := range c["users"] {
+		var u struct{ Access map[uint]model.Stay }
+		if err := json.Unmarshal(b, &u); err != nil {
+			return nil, err
+		}
+		people[k[0]] = &model.User{ID: k[0], Access: u.Access}
+	}
+	for k := range c["user_roles"] {
+		if u, r := people[k[0]], roles[k[1]]; u != nil && r != nil {
+			u.Roles = append(u.Roles, *r)
+		}
+	}
+	can := map[uint]bool{}
+	for id, u := range people {
+		if err := u.AfterFind(nil); err != nil {
+			return nil, err
+		}
+		if second(u, x) {
+			can[id] = true
+		}
+	}
+	return can, nil
 }
 
 func (a *App) twoPage(x *model.TwoAsk) string {
