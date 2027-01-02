@@ -103,7 +103,7 @@ If its own line is down, or that computer was asleep, it does not count that tim
 - To write to you with the server off, that computer keeps the token of the bot and the password of the email server. On Windows they are locked for the person who uses it, on Mac and Linux only that person can read the file. Choose a computer that only people you trust use, and have your station on HTTPS before you connect it.
 - The key in the program is good for one computer only, the first that uses it. To move it, choose **Give it a new key** in its menu.
 - If you lose the computer, delete it from the page and change the token and the password: what it had already received stays there.
-- If that computer is off, nobody listens. The page says when it was last seen.
+- If that computer is off, nobody listens. The page says when it was last seen. From version 1.19.1, if nothing is heard from it for a day, a message arrives, once.
 - Silence is recognized in MP3 streams when it is complete. With FFmpeg on that computer also the hiss of an open line, and in the other formats too. A server that listens to a friend always has FFmpeg.
 - It uses about 180 MB a day with a stream at 128 kbit/s, and it is not counted among your listeners. A radio that is not made with OpenRegia counts it.
 

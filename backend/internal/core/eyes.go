@@ -70,7 +70,7 @@ func (a *App) EyeReaches(x *model.Eye) bool {
 }
 
 var (
-	eyeTexts    = i18n.Keys("eye_gone", "eye_cert", "eye_stream", "eye_still", "eye_quiet", "eye_page", "eye_began", "eye_back", "eye_ends", "eye_try", "eye_lost")
+	eyeTexts    = i18n.Keys("eye_gone", "eye_cert", "eye_stream", "eye_still", "eye_quiet", "eye_page", "eye_began", "eye_back", "eye_ends", "eye_try", "eye_lost", "eye_missed")
 	eyeProgram  = i18n.Keys("eye_ready", "eye_keep_open", "eye_no_means", "eye_not_sent", "eye_on_another")
 	eyeComputer = []string{"pc_lost", "pc_off", "pc_at_login", "pc_at_login_yes", "pc_at_login_no"} // the words it has in common with who makes the videos
 )
@@ -158,6 +158,22 @@ func (a *App) TryEye(x *model.Eye) (later bool, err error) {
 	ctx, done := context.WithTimeout(a.ctx, time.Minute)
 	defer done()
 	return false, a.eyeMeans(x).Tell(ctx, a.patient, &eye.News{What: eye.Try}, a.eyeText(x, eye.News{What: eye.Try}))
+}
+
+// missEyes writes once of a computer that has not been heard of for a day: it cannot say by itself that somebody turned it off.
+func (a *App) missEyes() {
+	var l []model.Eye
+	now := time.Now()
+	a.DB.Where("is_enabled AND address = '' AND seen_at <= ? AND seen_at > ?", now.Add(-24*time.Hour), now.Add(-25*time.Hour)).Find(&l)
+	for i := range l {
+		x := &l[i]
+		ctx, done := context.WithTimeout(a.ctx, time.Minute)
+		n := eye.News{What: eye.Missed, From: *x.SeenAt}
+		if err := a.eyeMeans(x).Tell(ctx, a.patient, &n, a.eyeText(x, n)); err != nil {
+			slog.Warn("nobody could be told that a computer no longer listens to the station", "station", x.StationID, "error", err)
+		}
+		done()
+	}
 }
 
 func (a *App) eyeText(x *model.Eye, n eye.News) func(lang string) string {

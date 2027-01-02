@@ -103,7 +103,7 @@ Se è la sua linea a essere giù, o quel computer dormiva, quel tempo non conta.
 - Per scriverti a server spento, quel computer tiene il token del bot e la password del server di posta. In Windows sono chiusi con la chiave della persona che lo usa, in Mac e Linux il file lo legge solo quella persona. Scegli un computer che usano solo persone di cui ti fidi, e metti la stazione in HTTPS prima di collegarlo.
 - La chiave dentro il programma è buona per un computer solo, il primo che la usa. Per spostarlo, scegli **Dagli una nuova chiave** nel suo menu.
 - Se perdi il computer, eliminalo dalla pagina e cambia il token e la password: quello che aveva già ricevuto resta lì.
-- Se quel computer è spento, non ascolta nessuno. La pagina dice quando si è visto l'ultima volta.
+- Se quel computer è spento, non ascolta nessuno. La pagina dice quando si è visto l'ultima volta. Dalla versione 1.19.1, se per un giorno non dà notizie arriva un messaggio, una volta sola.
 - Il silenzio si riconosce negli stream MP3 quando è completo. Con FFmpeg su quel computer anche il fruscio di una linea aperta, e anche negli altri formati. Un server che ascolta un amico ha sempre FFmpeg.
 - Usa circa 180 MB al giorno con uno stream a 128 kbit/s, e non è contato tra i tuoi ascoltatori. Una radio che non è fatta con OpenRegia lo conta.
 

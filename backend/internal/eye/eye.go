@@ -174,10 +174,11 @@ type News struct {
 }
 
 const (
-	Began = "began"
-	Back  = "back"
-	Ends  = "ends" // the certificate, soon
-	Try   = "try"
+	Began  = "began"
+	Back   = "back"
+	Ends   = "ends" // the certificate, soon
+	Try    = "try"
+	Missed = "missed" // the computer itself, for a day
 )
 
 // State is what it remembers from one look to the next, and from one day to the next.

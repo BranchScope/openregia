@@ -3,7 +3,9 @@ package core
 import (
 	"maps"
 	"math"
+	"os"
 	"slices"
+	"strconv"
 	"time"
 
 	"openregia/internal/i18n"
@@ -339,6 +341,10 @@ func (a *App) watchLow() {
 		if now.Minute()%10 == 0 || !a.lowSeen {
 			w.wants = e.st.Load().Forecast.Notice || a.awaited(e.id, "few_listeners")
 		}
+		if !a.lowSeen { // what was said before a restart is not said again
+			_, err := os.Stat(a.lowFile(e.id))
+			w.told = err == nil
+		}
 		if !w.wants || !e.Running() {
 			w.since = time.Time{}
 			continue
@@ -348,9 +354,14 @@ func (a *App) watchLow() {
 			continue
 		}
 		c, _ := a.Hub.Count(e.id)
-		if !w.step(now, c.Total, low) {
+		told, tell := w.told, w.step(now, c.Total, low)
+		if told && !w.told {
+			_ = os.Remove(a.lowFile(e.id))
+		}
+		if !tell {
 			continue
 		}
+		_ = os.WriteFile(a.lowFile(e.id), nil, 0o600)
 		name := e.st.Load().Name
 		if e.st.Load().Forecast.Notice {
 			a.Tell(e.id, "reports", func(lang string) string {
@@ -360,6 +371,10 @@ func (a *App) watchLow() {
 		a.Fire(e.id, "few_listeners", nil)
 	}
 	a.lowSeen = true
+}
+
+func (a *App) lowFile(station uint) string {
+	return a.Path("stations", strconv.FormatUint(uint64(station), 10), "few-listeners")
 }
 
 // awaited tells whether an integration or an automation waits for something to happen.

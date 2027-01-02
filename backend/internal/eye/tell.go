@@ -37,7 +37,7 @@ type Chat struct {
 type Words func(lang, id string) string
 
 // Texts are the ids of the words that an eye needs.
-var Texts = map[string]string{Gone: "eye_gone", Cert: "eye_cert", Stream: "eye_stream", Still: "eye_still", Quiet: "eye_quiet", Page: "eye_page", Began: "eye_began", Back: "eye_back", Ends: "eye_ends", Try: "eye_try", "lost": "eye_lost"}
+var Texts = map[string]string{Gone: "eye_gone", Cert: "eye_cert", Stream: "eye_stream", Still: "eye_still", Quiet: "eye_quiet", Page: "eye_page", Began: "eye_began", Back: "eye_back", Ends: "eye_ends", Try: "eye_try", Missed: "eye_missed", "lost": "eye_lost"}
 
 // Text writes some news for a person.
 func (n News) Text(say Words, lang, station string, minutes int, here *time.Location) string {
