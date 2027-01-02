@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"slices"
 	"strconv"
+	"time"
 )
 
 // film reads the video of a track, already at the right size, and gives the picture for each frame of the broadcast.
@@ -19,15 +20,34 @@ type film struct {
 	ended  bool
 }
 
-func newFilm(ctx context.Context, c *located, box image.Rectangle, t *tick, fps int) *film {
+// filmOpens is how long a video waits for the film that is already on when it begins. Who takes the place of somebody else shows
+// what they were showing: without it, for two seconds everybody would see the card of the track.
+const filmOpens = 2 * time.Second
+
+// newFilm opens the video of a track. first: nothing has been drawn yet, so it is worth waiting for.
+func newFilm(ctx context.Context, c *located, box image.Rectangle, t *tick, fps int, first bool) *film {
 	ctx, cancel := context.WithCancel(ctx)
-	f := &film{from: t.picture(fps) + int64(2*fps), pics: make(chan *frame, 6), cancel: cancel} // two seconds to open the file
+	f := &film{from: t.picture(fps), pics: make(chan *frame, 6), cancel: cancel}
+	if !first {
+		f.from += int64(2 * fps) // two seconds to open the file
+	}
 	at := c.at + float64(f.from)/float64(fps) - float64(c.n)/FPS
 	w, h := strconv.Itoa(box.Dx()), strconv.Itoa(box.Dy())
 	cmd := gentle(ctx, 5, FFmpeg, slices.Concat([]string{"-v", "error", "-threads", "2", "-ss", strconv.FormatFloat(at, 'f', 3, 64)}, filmsFrom(c.path), []string{"-map", "0:v:0", "-an", "-sn",
 		"-vf", "fps=" + strconv.Itoa(fps) + ",scale=" + w + ":" + h + ":force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad=" + w + ":" + h + ":(ow-iw)/2:(oh-ih)/2,setsar=1",
 		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1"})...)
 	f.read(ctx, cmd, box, nil)
+	if first {
+		select {
+		case p, ok := <-f.pics:
+			if f.ended = !ok; ok {
+				keep(&f.last, p)
+				f.count++
+			}
+		case <-time.After(filmOpens):
+		case <-ctx.Done():
+		}
+	}
 	return f
 }
 
