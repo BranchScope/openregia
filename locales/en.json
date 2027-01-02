@@ -9406,7 +9406,8 @@
     "kept_ready": "template",
     "give_it_a_name_of_120_characters": "Give it a name, of 120 characters at most",
     "too_many_things_kept_ready": "There are too many templates: delete some first",
-    "on_right_away": "Turn it on right away"
+    "on_right_away": "Turn it on right away",
+    "its_theme_is_not_in_this_station": "Its theme is not in this station. Without it the public page looks as usual"
   },
   "year_story": {
     "the_story_of_the_year_intro": "The year of your station in a story with a picture to share. Read it, choose what it tells, and put it on your public page when you like it.",

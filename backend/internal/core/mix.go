@@ -261,8 +261,8 @@ func (j joint) sound(m *model.Media, b model.BroadcastConfig, jingle bool) (meta
 // needTempo tells which tracks have to be measured: those of the playlists that mix, and all of them where a rule asks
 // for a tempo.
 const needTempo = `NOT m.measured AND m.analyzed AND m.length > 30 AND (
-	EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE pm.media_id = m.id AND p.mix AND p.is_enabled)
-	OR EXISTS (SELECT 1 FROM playlists p JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = m.storage_id AND p.is_enabled AND p.smart @> '{"enabled":true,"rules":[{"field":"bpm"}]}'))`
+	EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE pm.media_id = m.id AND p.mix AND (p.is_enabled OR p.season_on))
+	OR EXISTS (SELECT 1 FROM playlists p JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = m.storage_id AND (p.is_enabled OR p.season_on) AND p.smart @> '{"enabled":true,"rules":[{"field":"bpm"}]}'))`
 
 // measureLater queues a track, if anybody needs its tempo.
 func (a *App) measureLater(id uint) {

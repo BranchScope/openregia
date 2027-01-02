@@ -384,6 +384,12 @@ func (t *taken) bring(c *Ctx, a *arrival, on bool) (func(), error) {
 							return n.Part == p.name && n.Name == name && n.Text == i18n.Note("this_playlist_is_empty_add_its_tracks")
 						})
 					}
+				case *model.Season:
+					for _, x := range onpaper.Child(root, p.name).Content {
+						if n := onpaper.Child(x, "theme"); textOf(onpaper.Child(x, p.key())) == name && textOf(n) != "" && v.Theme == "" {
+							w.note(p.name, name, n, i18n.Note("its_theme_is_not_in_this_station"))
+						}
+					}
 				case *model.Show:
 					if from := t.files[templateArt]; from != "" {
 						art = v.ID

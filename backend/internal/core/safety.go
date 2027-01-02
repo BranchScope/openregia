@@ -207,9 +207,7 @@ func (e *Engine) prepareCover(l *Live) {
 	long, titled := float64(longCover), ""
 	if id := st.Broadcast.SafetyJingle; id == 0 || e.app.DB.Where("storage_id = ? AND length > 0", st.MediaStorageID).First(&m, id).Error != nil {
 		long = l.late.State().Want + farAway.Seconds() // all the seconds are back when it ends
-		if e.app.DB.Raw(`SELECT m.* FROM media m WHERE m.storage_id = ? AND m.length > ? AND EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id
-			WHERE pm.media_id = m.id AND p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.source = 'songs')
-			ORDER BY EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = m.id AND h.station_id = ? AND h.started_at > ?), random() LIMIT 1`, st.MediaStorageID, long, st.ID, st.ID, time.Now().Add(-3*time.Hour)).Scan(&m).Error != nil || m.ID == 0 {
+		if m = e.coverTrack(long); m.ID == 0 {
 			return // silence, then
 		}
 		titled = songText(m.Artist, m.Title)
@@ -234,6 +232,21 @@ func (e *Engine) prepareCover(l *Live) {
 	l.late.mu.Lock()
 	l.late.cover, l.late.titled = pcm, titled
 	l.late.mu.Unlock()
+}
+
+// coverTrack draws a track of those on air now, not heard for a while. Where a special period has none, the usual ones are better
+// than silence.
+func (e *Engine) coverTrack(long float64) (m model.Media) {
+	st := e.st.Load()
+	for _, on := range []string{"coalesce(p.season_on, p.is_enabled)", "p.is_enabled"} {
+		e.app.DB.Raw(`SELECT m.* FROM media m WHERE m.storage_id = ? AND m.length > ? AND EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id
+			WHERE pm.media_id = m.id AND p.station_id = ? AND `+on+` AND NOT p.is_jingle AND p.source = 'songs')
+			ORDER BY EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = m.id AND h.station_id = ? AND h.started_at > ?), random() LIMIT 1`, st.MediaStorageID, long, st.ID, st.ID, time.Now().Add(-3*time.Hour)).Scan(&m)
+		if m.ID > 0 {
+			break
+		}
+	}
+	return m
 }
 
 // pieceOf decodes some seconds of a track, at a volume. fades: it does not end by itself.

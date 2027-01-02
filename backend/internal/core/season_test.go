@@ -1,7 +1,10 @@
 package core
 
 import (
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -233,6 +236,168 @@ func TestDBGapsDuringASeason(t *testing.T) {
 		got := slices.ContainsFunc(e.Health(), func(x Check) bool { return x.Title == i18n.Note("theres_a_gap_in_the_schedule") })
 		if got != c.gap {
 			t.Errorf("%s: a gap %v, want %v", c.why, got, c.gap)
+		}
+	}
+}
+
+// What plays outside the schedule keeps to the period too: the tracks the listeners vote for, and those that play by themselves if all the rest fails.
+func TestDBSeasonOutsideTheSchedule(t *testing.T) {
+	a, e := trial(t)
+	a.DB.Where("station_id = ?", e.id).Delete(&model.Playlist{})
+	ms := e.music(t, 20, 200)
+	usual := &model.Playlist{StationID: e.id, Name: "Usual", IsEnabled: true, InRequests: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle}
+	feast := &model.Playlist{StationID: e.id, Name: "Feast", Mix: true, InRequests: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle}
+	web := &model.Playlist{StationID: e.id, Name: "From outside", Type: model.PlaylistDefault, Source: model.SourceRemote, RemoteURL: "http://example.com/live", RemoteType: "stream"}
+	for _, p := range []*model.Playlist{usual, feast, web} {
+		if err := a.DB.Create(p).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.DB.Model(&model.Playlist{}).Where("id IN ?", []uint{feast.ID, web.ID}).Update("is_enabled", false)
+	root := a.Path("media", "trial")
+	a.DB.Model(&model.StorageLocation{}).Where("id = ?", e.st.Load().MediaStorageID).Updates(map[string]any{"adapter": "local", "path": root})
+	a.Store.Forget(e.st.Load().MediaStorageID)
+	of := map[uint]string{}
+	for i, m := range ms {
+		p := usual
+		if i >= 10 {
+			p = feast
+		}
+		of[m.ID] = p.Name
+		if err := errors.Join(a.DB.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: m.ID}).Error, os.MkdirAll(filepath.Dir(filepath.Join(root, m.Path)), 0o755), os.WriteFile(filepath.Join(root, m.Path), []byte(p.Name), 0o644), os.MkdirAll(e.dir(), 0o755)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.DB.Model(&model.Media{}).Where("id > 0").Update("analyzed", true)
+	a.DB.Exec(`UPDATE stations SET rotation = '{"enabled":true}' WHERE id = ?`, e.id)
+	now := time.Now()
+	quiet := func(id uint) []model.Season {
+		return []model.Season{{ID: 1, Quiet: true, From: now.Add(-time.Hour), To: now.Add(time.Hour), Playlists: []model.SeasonPlaylist{{PlaylistID: id, On: true}}}}
+	}
+	for _, c := range []struct {
+		why        string
+		l          []model.Season
+		vote, rest string
+	}{
+		{"as usual", nil, "Usual", "Usual"},
+		{"only the music of the period", quiet(feast.ID), "Feast", "Feast"},
+		{"only a stream from outside", quiet(web.ID), "", "Usual"}, // better the usual music than silence
+	} {
+		e.seasons.Store(&c.l)
+		e.markPlaylists(now)
+		got := map[string]bool{}
+		for _, x := range e.candidates(&model.NextVote{Choices: 4}, &OnAir{}) {
+			got[of[x.MediaID]] = true
+		}
+		if c.vote == "" && len(got) > 0 || c.vote != "" && (len(got) != 1 || !got[c.vote]) {
+			t.Errorf("%s: the vote is among %v, want %q", c.why, got, c.vote)
+		}
+		e.writeEmergency()
+		for range 5 {
+			if x := of[e.coverTrack(60).ID]; x != c.rest {
+				t.Errorf("%s: what covers a live is from %q, want %q", c.why, x, c.rest)
+			}
+		}
+		var heard, beat int64
+		a.DB.Raw("SELECT count(*) FROM media m WHERE "+needEnergy+" AND m.id > ?", ms[9].ID).Scan(&heard)
+		a.DB.Raw("SELECT count(*) FROM media m WHERE " + needTempo).Scan(&beat)
+		if want := int64(10); c.vote == "Feast" && (heard != want || beat != want) || c.vote != "Feast" && heard+beat > 0 {
+			t.Errorf("%s: of the music of the period %d tracks have their energy measured and %d their tempo", c.why, heard, beat)
+		}
+		b, _ := os.ReadFile(e.dir("emergency.m3u"))
+		got = map[string]bool{}
+		for _, f := range strings.Split(strings.TrimSpace(string(b)), "\n")[1:] {
+			name, _ := os.ReadFile(f)
+			got[string(name)] = true
+		}
+		if len(got) != 1 || !got[c.rest] {
+			t.Errorf("%s: if all the rest fails it plays %v, want %q", c.why, got, c.rest)
+		}
+	}
+}
+
+// With the rotation by age on, a playlist that is off as a rule still has its music when a period or an experiment puts it on air.
+func TestDBRotationWithAPlaylistThatIsUsuallyOff(t *testing.T) {
+	a, e := trial(t)
+	a.DB.Where("station_id = ?", e.id).Delete(&model.Playlist{})
+	ms := e.music(t, 60, 200)
+	a.DB.Model(&model.Media{}).Where("id > 0").Update("uploaded_at", time.Now().AddDate(-2, 0, 0)) // all classics
+	a.DB.Model(&model.Media{}).Where("id IN ?", []uint{ms[0].ID, ms[30].ID}).Update("uploaded_at", time.Now().AddDate(0, 0, -3))
+	list := func(name string, on bool, from int) *model.Playlist {
+		p := &model.Playlist{StationID: e.id, Name: name, IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Weight: 3}
+		if err := a.DB.Create(p).Error; err != nil {
+			t.Fatal(err)
+		}
+		if !on {
+			a.DB.Model(p).Update("is_enabled", false)
+		}
+		for i := range 30 {
+			if err := a.DB.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: ms[from+i].ID, Position: i + 1, Pending: true}).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		return p
+	}
+	usual, other := list("Usual", true, 0), list("Other", false, 30)
+	now := time.Now()
+	for _, c := range []struct {
+		why  string
+		l    []model.Season
+		swap *model.Swap
+		want uint
+	}{
+		{"as usual", nil, nil, usual.ID},
+		{"a period", []model.Season{{ID: 1, Quiet: true, From: now.Add(-time.Hour), To: now.Add(24 * time.Hour), Playlists: []model.SeasonPlaylist{{PlaylistID: other.ID, On: true}}}}, nil, other.ID},
+		{"an experiment", nil, &model.Swap{ID: 1, Kind: model.SwapPlaylist, A: usual.ID, B: other.ID, Start: now.In(e.Loc()).Format(time.DateOnly), Days: 2, BFirst: true}, other.ID},
+	} {
+		e.seasons.Store(&c.l)
+		st := *e.st.Load()
+		st.Rotation, st.Swap = RotationStyles[0], c.swap
+		st.Rotation.Enabled = true
+		e.st.Store(&st)
+		pls, err := e.readPlaylists()
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := e.planner(pls, nil)
+		for i := range 12 {
+			at := now.Add(time.Duration(i) * 200 * time.Second)
+			p.turn(at)
+			p.starved = nil
+			got := p.next(at)
+			if len(got) == 0 {
+				t.Errorf("%s: nothing to play at the track number %d", c.why, i+1)
+				break
+			}
+			if got[0].Playlist.ID != c.want {
+				t.Errorf("%s: it plays from %q", c.why, got[0].Playlist.Name)
+				break
+			}
+			p.remember(got[0].Playlist, got[0].Item, at)
+		}
+	}
+	// Tried in advance: now there is only the music of a period, in three days the usual one comes back, and then there is another period.
+	st := *e.st.Load()
+	st.Swap = nil
+	e.st.Store(&st)
+	day := 24 * time.Hour
+	l := []model.Season{{ID: 1, Quiet: true, From: now.Add(-day), To: now.Add(3 * day), Playlists: []model.SeasonPlaylist{{PlaylistID: other.ID, On: true}}},
+		{ID: 2, Quiet: true, From: now.Add(6 * day), To: now.Add(9 * day), Playlists: []model.SeasonPlaylist{{PlaylistID: other.ID, On: true}}}}
+	e.seasons.Store(&l)
+	for d, want := range map[int]string{1: "Other", 4: "Usual", 7: "Other"} {
+		from := now.Add(time.Duration(d) * day)
+		r, err := e.Rehearse(t.Context(), from, from.Add(time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, x := range r.Items {
+			if x.Playlist == want {
+				n++
+			}
+		}
+		if n < 10 || n < len(r.Items)-1 {
+			t.Errorf("in %d days it would play %d things, and %d are from %q", d, len(r.Items), n, want)
 		}
 	}
 }

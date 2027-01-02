@@ -613,12 +613,17 @@ func (e *Engine) command(c string) (string, error) {
 	return liq.Command(e.socket(), c)
 }
 
-// writeEmergency saves a list of tracks that Liquidsoap can play on its own.
+// writeEmergency saves a list of tracks that Liquidsoap can play on its own: in a special period those of the period, if it has any.
 func (e *Engine) writeEmergency() {
 	var ms []model.Media
-	if e.app.DB.Raw(`SELECT DISTINCT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id JOIN playlists p ON p.id = pm.playlist_id
-		WHERE p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.type = 'default' LIMIT 500`, e.id).Scan(&ms).Error != nil {
-		return // the one from the last time is better than an empty one
+	for _, on := range []string{"coalesce(p.season_on, p.is_enabled)", "p.is_enabled"} {
+		if e.app.DB.Raw(`SELECT DISTINCT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id JOIN playlists p ON p.id = pm.playlist_id
+			WHERE p.station_id = ? AND `+on+` AND NOT p.is_jingle AND p.type = 'default' LIMIT 500`, e.id).Scan(&ms).Error != nil {
+			return // the one from the last time is better than an empty one
+		}
+		if len(ms) > 0 {
+			break
+		}
 	}
 	b := &strings.Builder{}
 	b.WriteString("#EXTM3U\n")

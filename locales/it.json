@@ -9406,7 +9406,8 @@
     "kept_ready": "modello",
     "give_it_a_name_of_120_characters": "Dagli un nome, di 120 caratteri al massimo",
     "too_many_things_kept_ready": "Ci sono troppi modelli: prima eliminane qualcuno",
-    "on_right_away": "Attiva subito"
+    "on_right_away": "Attiva subito",
+    "its_theme_is_not_in_this_station": "Il suo tema non c’è in questa stazione. Senza, la pagina pubblica resta com’è di solito"
   },
   "year_story": {
     "the_story_of_the_year_intro": "L'anno della tua radio in una storia, con un'immagine da condividere. Leggila, scegli cosa racconta e mettila sulla pagina pubblica quando ti piace.",
