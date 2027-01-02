@@ -17,6 +17,7 @@ import (
 // The sounds nobody could make again are in every backup, with the music or without it, and among what the continuous one sends.
 func TestDBEveryBackupHasTheSoundsOfTheStation(t *testing.T) {
 	a, e := trial(t)
+	withoutDump(t)
 	id := utoa(e.id)
 	want := []string{"art/station/logo.webp", "newscasts/3.flac", "stations/" + id + "/courtesy-abc.mp3", "stations/" + id + "/intro-4-abc-mp3-128"}
 	for _, f := range append([]string{"stations/" + id + "/liquidsoap.log", "stations/" + id + "/intro-4-abc-aac-96.tmp", "newscasts/3.wav", "newscasts/3-abcdef.flac", "submissions/" + id + "/1.mp3"}, want...) {

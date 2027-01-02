@@ -10,13 +10,19 @@ import (
 	"time"
 )
 
-// A backup takes its time, and in the meantime somebody deletes a track: the rest has to be in there all the same.
-func TestBackupGoesOnWithoutAFileThatIsGone(t *testing.T) {
-	dir, bin := t.TempDir(), t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "nice"), []byte("#!/bin/sh\nfor f; do :; done; echo 'SELECT 1;' > \"$f\"\n"), 0o755); err != nil { // in place of pg_dump
+// withoutDump puts something else in place of pg_dump, which is only in the image of the program.
+func withoutDump(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "nice"), []byte("#!/bin/sh\nfor f; do :; done; echo 'SELECT 1;' > \"$f\"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+}
+
+// A backup takes its time, and in the meantime somebody deletes a track: the rest has to be in there all the same.
+func TestBackupGoesOnWithoutAFileThatIsGone(t *testing.T) {
+	dir := t.TempDir()
+	withoutDump(t)
 	a := &App{appState: &appState{Cfg: Config{DataDir: dir, DatabaseURL: "postgres://x:y@127.0.0.1/z"}, ctx: t.Context()}}
 	for _, d := range []string{"tmp", "art"} {
 		if err := os.Mkdir(a.Path(d), 0o755); err != nil {

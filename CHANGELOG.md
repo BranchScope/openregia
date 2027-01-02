@@ -2,6 +2,20 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.19.1
+
+**What a restored backup was missing, and special periods that forget nothing**
+
+- 💾 Every [backup](docs/backups.md) now has the emergency track, the sound at the beginning of each stream and the news read by a person. They were left out, and so they were also missing from a standby server. If you restored a backup in the past, check that they are still there
+- 💶 Of a [Stripe subscription](docs/goals.md) every payment counts for your goal, not only the first. Add the event `invoice.paid` to the webhook at Stripe: the window with the instructions says where
+- 🎄 In a [special period](docs/clock.md#special-periods) that stops the usual music, shows [in installments](docs/playlists.md#in-installments) still go on air on their day, and the page writes the right dates
+- 🩺 The check-up says in time that a special period will leave hours without music. It no longer reports a hole for a period that is about to end
+- 📄 The settings in a file carry a special period with its theme, also to a station that doesn't have that theme
+- ⚖️ An experiment with the music leaves out the hours that a special period took for itself, when neither of the two was on air
+- 👁 If the computer that [listens from outside](docs/notifications.md#an-eye-from-outside) has been off for a day, you get one message. Before, nobody was listening any more and nobody said it
+- 🔕 After a restart, the notice that few people are listening doesn't arrive a second time
+- 🪶 Four background works ran twice at the same moment, and on servers with little memory they didn't wait for their turn. Now each runs once
+
 ## 1.19.0
 
 **Made to measure: each person, each station and each season has its own**
