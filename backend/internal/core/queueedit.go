@@ -41,7 +41,11 @@ func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
 		if !e.waitPrepared() {
 			return i18n.Err("the_track_wasnt_prepared_in_time")
 		}
-		if e.takeOver() {
+		if c := e.away.Load(); c != nil {
+			c.Hurry()
+			if len(items) > 0 {
+				go e.insist(c, items[0].ID)
+			}
 			return nil
 		}
 		if _, err := e.command("openregia.skip"); err != nil {
@@ -88,6 +92,23 @@ func (e *Engine) takeOver() bool {
 	}
 	c.Hurry()
 	return true
+}
+
+// insist waits for a station that is coming back after an update. In the last moment it already has a track in hand, and begins with
+// that one: who asked for another does not have to wait until it ends.
+func (e *Engine) insist(c *comeback, item uint) {
+	select {
+	case <-c.open:
+	case <-time.After(20 * time.Second):
+		return
+	case <-e.quit:
+		return
+	}
+	time.Sleep(time.Second) // what begins leaves the queue
+	var waits int64
+	if e.app.DB.Model(&model.QueueItem{}).Where("id = ?", item).Count(&waits); waits > 0 && !e.isLive() {
+		_, _ = e.command("openregia.skip")
+	}
 }
 
 // dropEarly leaves out an announcement already prepared for later: skipping a track would make it tell the wrong time.

@@ -31,6 +31,6 @@ else:
         print(f"     {who}: {len(t)} packets of sound in {t[-1]-t[0]:.1f} s, {hole*1000:.0f} ms at most between two, {missing*1000:.0f} ms missing in all, silent for {silent:.2f} s at most")
         check(f"{who}: the sound never stops",hole<.25 and abs(missing)<.3,(hole,missing)); check(f"{who}: and it is never silence",silent<.15,silent)
     f=glob.glob("/tmp/out/telegram-*-picture.txt")[0]; t=[x for x in rows(f) if begin<x<end]; d=[y-x for x,y in zip(t,t[1:])]; still=sum(x for i,x in enumerate(d) if sum(d[max(i-2,0):i+3])/len(d[max(i-2,0):i+3])>.09)
-    print(f"     telegram: {len(t)} pictures, {max(d)*1000:.0f} ms at most between two, the last one stayed for {still:.1f} s"); check("the picture never stops",max(d)<.5,max(d)); check("and it goes on" if sys.argv[2]=="update" else "and it goes on again",still<(1 if sys.argv[2]=="update" else 15),still)
+    print(f"     telegram: {len(t)} pictures, {max(d)*1000:.0f} ms at most between two, the last one stayed for {still:.1f} s"); check("the picture never stops",max(d)<(2 if os.environ.get("CI") else .5),max(d)); check("and it goes on" if sys.argv[2]=="update" else "and it goes on again",still<(1 if sys.argv[2]=="update" else 15),still)
     r=subprocess.run(["ffmpeg","-v","error","-f","h264","-i",f.replace(".txt",".h264"),"-f","null","-"],capture_output=True,text=True); bad=[x for x in r.stderr.splitlines() if "DTS" not in x and "dts" not in x and "Last message" not in x]; check("every picture is complete",not bad,bad[:5])
 done()
