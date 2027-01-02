@@ -2,6 +2,36 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.17.0
+
+**Light and unbreakable: it fits in the smallest servers, and goes on when something breaks**
+
+All ten ideas planned for this version are here. After the update the station sounds as before, and everything you can turn on is off. Three things change by themselves: the statistics of a long period open at once, a live video takes less memory, and a new installation looks at the computer first.
+
+**When something breaks**
+
+- 🔥 [Fire drill](docs/upkeep.md#fire-drill): the audio engine crashes, the database stops, the disk fills up, the storage of the music does not answer. It all happens in a small copy, and you read what your listeners would have heard and what to do. In **System > Server status > Fire drill**
+- 🛰️ [A spare domain](docs/standby-server.md#a-spare-domain): if your domain expires or does not answer, whoever is on your page goes on from the second one, and comes back by themselves. In **System > Settings > Spare domain**
+- 🚇 [Listening in a tunnel](docs/sound.md#listening-in-a-tunnel): on a phone the page keeps a minute of the station aside. We cut the line for 50 seconds, and the music never stopped. In **Audio > Live shows and delay > On phones, keep a minute aside**
+- 🩺 [One file to ask for help](docs/upkeep.md#ask-for-help): versions, measures, settings and what went wrong, without passwords, names, addresses or titles. You read all of it before you give it to anybody. In **System > Ask for help**
+
+**The server**
+
+- 🧰 [Installing without surprises](docs/hosting.md): it looks at the ports, the domain, the disk, the memory and the clock before it touches anything, and says what to do. With what to click at Hetzner, OVHcloud, DigitalOcean, Oracle Cloud and Contabo, and on the router at home. With `./openregia.sh install`, or `check` to look only
+- 🪶 [A server with 1 GB of memory](docs/upkeep.md#a-server-with-1-gb-of-memory): the heavy jobs take turns, and each feature says what it takes before you turn it on. With `./openregia.sh small on`. The list is in **System > Server status > What each feature costs**
+- 🗃️ [A database that looks after itself](docs/upkeep.md#the-database): it gets its share of the memory and is cleaned in the hour with the fewest listeners. One command moves it to PostgreSQL 18, and keeps the old one until you say so. In **System > Server status > Database**
+- 🖥️ [The graphics card of the server](docs/live-video.md#made-by-the-graphics-card-of-the-server) makes the live videos. If it stops in the middle of one, the processor takes over and the platforms notice nothing. First `./openregia.sh card on`, then **Integrations > Live video > The graphics card of the server**
+
+**On the air**
+
+- 🎼 [The whole chain at 48 kHz](docs/sound.md#441-or-48-khz): for music recorded at 48 or more, for Opus and for the video it is one conversion less. We measured what changes, and when it is better to leave 44.1. In **Audio > Sound > Sample rate**
+- 💡 [The "on air" light](docs/smart-home.md): in Home Assistant a lamp turns red when you open the microphone. And the keys of a Stream Deck open it, play a jingle or skip a track. In **Integrations > Smart home**
+
+**Underneath**
+
+- 🎞️ A live video takes much less memory. In 4K at 60 frames, the most that OpenRegia itself needs went from 1005 MB to 198 MB. We compared 5,400 pictures before and after, and they are the same. FFmpeg, which encodes them, takes what it took before
+- 🗺️ The map of the listeners no longer counts robots, as the other pages already did: its numbers can be a little lower
+
 ## 1.16.1
 
 **If the database stops, the music goes on**

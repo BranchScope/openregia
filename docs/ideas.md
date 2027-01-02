@@ -1,14 +1,15 @@
-# Ideas for version 1.17.0: light and unbreakable
+# Ideas for version 1.18.0: making things
 
-Ideas, not promises: none of this exists yet. It is the next version: [1.16.0](../CHANGELOG.md#1160) is out with all ten of its ideas. Then come [1.18.0](ideas-1.18.md) and [1.19.0](ideas-1.19.md).
+Ideas, not promises: none of this exists yet. It is the next version: [1.17.0](../CHANGELOG.md#1170) is out with all ten of its ideas. Then come [1.19.0](ideas-1.19.md) and [1.20.0](ideas-1.20.md).
 
-1. 🖥️ **The graphics card of the server**: if the server has one, even the one inside an Intel or AMD processor, it makes the video of the lives. Today only another computer can.
-2. 🪶 **OpenRegia with 1 GB of memory**: a profile for the smallest and cheapest servers, which keeps on only what you use and tells you what each feature costs before you turn it on.
-3. 🚇 **Listening in a tunnel**: on a phone the page keeps a minute of the station aside. You go through a tunnel, the music goes on, and on the way out it catches up without skips.
-4. 🎼 **The whole chain at 48 kHz, if you want**: video, Opus and calls already use it. One conversion less, and music recorded in high quality arrives more intact in FLAC.
-5. 🔥 **Fire drill**: a button pretends that the disk is full, the database stops or the line drops, on a trial copy. You see what would happen and how long it takes to recover.
-6. 🗃️ **A database that looks after itself**: it adjusts to the memory of the server, cleans up in the empty hours and moves to the new version of PostgreSQL with a command, with the backup already made.
-7. 🧰 **Installing without surprises**: before it starts it checks ports, domain, disk and memory. If something is wrong it says what to do, with instructions for the most common providers.
-8. 🩺 **One file to ask for help**: it collects logs, settings and measurements, removes keys, names and addresses, and lets you read it before you send it to anybody.
-9. 💡 **The "on air" light**: the station talks to Home Assistant and to smart homes (MQTT). The red lamp turns on when you open the microphone. And the keys of a Stream Deck drive the Studio.
-10. 🛰️ **A spare domain**: if your domain expires or doesn't answer, the players go to the second address by themselves. Listeners don't have to do anything.
+1. 🎚️ **Editing desk**: voice, music and effects on several tracks, in the browser. Cut, move, fade, and the finished piece goes to the library or into an episode. Nothing to install.
+2. 🎹 **Music beds**: the music under your voice lasts exactly as long as you talk. When you finish, it closes with its own final hit, not halfway.
+3. 🗞️ **The newsroom bulletin**: you write the news on a shared page, each with an expiry. At the right time a natural voice reads them, or a person from their phone.
+4. 📖 **In installments**: an audiobook or a long concert divides itself into parts, one a day, always at the same time. It goes on from where it was, with a summary if you want.
+5. 🖼️ **Posters by themselves**: every episode, guest or night gets a picture with the colors of your station, in the right sizes for each social network.
+6. 📤 **Publish everywhere**: an episode or a short video goes to YouTube, Telegram and Mastodon together, each with its own text. Nothing leaves before your yes.
+7. 🕰️ **On this day**: a year ago, on your air. OpenRegia finds the best moments of that day and offers them to you, ready to play again.
+8. 💿 **A page for every track**: how many times it played, when, who stayed and who left, the votes, the lyrics, the other versions you have. All on one page.
+9. 👏 **A box of effects**: applause, laughs, bells and short stings, free of rights, ready on the buttons of the Studio.
+10. 🗄️ **The memory of the station**: who was a guest, what you talked about and what you played, episode by episode. A page for every person who came to the microphone.
+11. 🗣️ **Voices that sound like a person**: better ones for announcements, news and introductions, chosen by listening to them next to those of today. Yours stay until you change them.

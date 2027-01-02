@@ -24,7 +24,7 @@ Per sapere l'indirizzo del computer su internet e l'ora giusta, chiede a `1.1.1.
 
 ## Che cosa serve dappertutto
 
-- **Un server con 2 GB di memoria**, con Ubuntu o Debian. 1 GB basta per una stazione senza video. Vanno bene sia Intel/AMD sia ARM.
+- **Un server con 2 GB di memoria**, con Ubuntu o Debian. 1 GB basta per una o due stazioni, con [impostazioni fatte apposta](upkeep.md#un-server-con-1-gb-di-memoria). Vanno bene sia Intel/AMD sia ARM.
 - **Un indirizzo IPv4.** GitHub, da cui arriva OpenRegia, non si raggiunge col solo IPv6.
 - **Queste porte aperte**, tutte TCP:
 
@@ -137,7 +137,7 @@ Con Cloudflare davanti, nella sua pagina del DNS premi la nuvola arancione, cos�
 
 ## Poca memoria
 
-Con 1 GB e senza swap, quando la memoria finisce il sistema chiude un programma, e può essere la radio. Un altro GB sul disco lo evita:
+Con 1 GB accendi [le impostazioni per i server piccoli](upkeep.md#un-server-con-1-gb-di-memoria), e aggiungi un po' di swap. Senza, quando la memoria finisce il sistema chiude un programma, e può essere la radio. Così aggiungi 1 GB sul disco:
 
 ```bash
 sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile

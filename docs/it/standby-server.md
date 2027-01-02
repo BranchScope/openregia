@@ -34,7 +34,7 @@ Per spostare il dominio crea un token API su Cloudflare con il modello **Modific
 
 ## Un dominio di riserva
 
-Un server di riserva serve quando si ferma una macchina. Un dominio di riserva serve quando la macchina sta bene e l'indirizzo no: il dominio è scaduto, il suo DNS ha un guasto, un operatore lo blocca. È un secondo indirizzo dello stesso server, e puoi averlo con o senza un server di riserva.
+_Dalla versione 1.17.0._ Un server di riserva serve quando si ferma una macchina. Un dominio di riserva serve quando la macchina sta bene e l'indirizzo no: il dominio è scaduto, il suo DNS ha un guasto, un operatore lo blocca. È un secondo indirizzo dello stesso server, e puoi averlo con o senza un server di riserva.
 
 1. Prendi un secondo dominio, meglio da un altro venditore e con un'altra estensione: così quello che ferma uno non ferma l'altro.
 2. Aggiungi un record DNS di tipo A che porta a questo server, come hai fatto per il primo.

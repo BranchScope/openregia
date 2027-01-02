@@ -1,14 +1,15 @@
-# Idee per la versione 1.17.0: leggera e indistruttibile
+# Idee per la versione 1.18.0: produrre
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.16.0](../../CHANGELOG.md#1160) è uscita con tutte le sue dieci idee. Poi vengono la [1.18.0](ideas-1.18.md) e la [1.19.0](ideas-1.19.md).
+Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.17.0](../../CHANGELOG.md#1170) è uscita con tutte le sue dieci idee. Poi vengono la [1.19.0](ideas-1.19.md) e la [1.20.0](ideas-1.20.md).
 
-1. 🖥️ **La scheda video del server**: se il server ha una scheda grafica, anche quella integrata di un processore Intel o AMD, il video delle dirette lo fa lei. Oggi può farlo solo un altro computer.
-2. 🪶 **OpenRegia con 1 GB di memoria**: un profilo per i server più piccoli ed economici, che tiene acceso solo quello che usi e ti dice quanto costa ogni funzione prima di accenderla.
-3. 🚇 **Ascolto in galleria**: sul telefono la pagina tiene da parte un minuto di radio. Passi sotto un tunnel, la musica continua, e all'uscita si rimette in pari senza salti.
-4. 🎼 **Tutta la catena a 48 kHz, se vuoi**: video, Opus e chiamate usano già quella misura. Un passaggio di conversione in meno, e la musica registrata in alta qualità arriva più intatta in FLAC.
-5. 🔥 **Esercitazione**: un pulsante fa finta che il disco sia pieno, che il database si fermi o che la linea cada, su una copia di prova. Vedi che cosa succederebbe e quanto ci mette a riprendersi.
-6. 🗃️ **Il database si cura da solo**: si regola in base alla memoria del server, si pulisce nelle ore vuote e passa alla versione nuova di PostgreSQL con un comando, con la copia di sicurezza già fatta.
-7. 🧰 **Installazione senza sorprese**: prima di cominciare controlla porte, dominio, disco e memoria. Se qualcosa non va dice che cosa fare, con le istruzioni per i fornitori più usati.
-8. 🩺 **Un file solo per chiedere aiuto**: raccoglie registri, impostazioni e misure, toglie chiavi, nomi e indirizzi, e te lo fa leggere prima di mandarlo a qualcuno.
-9. 💡 **La luce «in onda»**: la radio parla con Home Assistant e con la domotica (MQTT). Si accende la lampada rossa quando apri il microfono. E i tasti di uno Stream Deck comandano lo Studio.
-10. 🛰️ **Un dominio di riserva**: se il tuo dominio scade o non risponde, i player passano da soli al secondo indirizzo. Chi ascolta non deve fare niente.
+1. 🎚️ **Banco di montaggio**: voce, musica ed effetti su più tracce, nel browser. Tagli, sposti, sfumi, e il pezzo finito va in libreria o in una puntata. Niente programmi da installare.
+2. 🎹 **Tappeti musicali**: la base sotto la tua voce dura esattamente quanto parli. Quando finisci chiude con il suo colpo finale, non a metà.
+3. 🗞️ **Il notiziario della redazione**: scrivete le notizie in una pagina comune, con una scadenza. All'ora giusta le legge una voce naturale, o una persona dal telefono.
+4. 📖 **A puntate**: un audiolibro o un concerto lungo si divide da solo in pezzi, uno al giorno, sempre alla stessa ora. Riprende da dove era arrivato, con un riassunto se vuoi.
+5. 🖼️ **Locandine da sole**: per ogni puntata, ospite o serata nasce un'immagine con i colori della tua radio, nelle misure giuste per ogni social.
+6. 📤 **Pubblica ovunque**: una puntata o un video breve vanno su YouTube, Telegram e Mastodon insieme, ognuno con il suo testo. Parte tutto solo dopo il tuo sì.
+7. 🕰️ **Accadde oggi**: un anno fa, in onda da te. OpenRegia ripesca i momenti migliori di quel giorno e te li propone, pronti da rimandare.
+8. 💿 **La scheda di ogni brano**: quante volte è passato, quando, chi è rimasto e chi è andato via, i voti, il testo, le altre versioni che hai. Tutto in una pagina.
+9. 👏 **Una scatola di effetti**: applausi, risate, campanelli e sigle brevi, liberi da diritti, già pronti sui tasti dello Studio.
+10. 🗄️ **La memoria della radio**: chi è stato ospite, di che cosa avete parlato e che cosa avete suonato, puntata per puntata. Una pagina per ogni persona passata dal microfono.
+11. 🗣️ **Voci che sembrano una persona**: di migliori per annunci, notizie e presentazioni, scelte ascoltandole accanto a quelle di oggi. Le tue restano finché non le cambi tu.

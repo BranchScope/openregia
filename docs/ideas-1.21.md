@@ -1,6 +1,6 @@
 # Ideas for version 1.21.0: everything the station owns
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.17.0](ideas.md) to [1.20.0](ideas-1.20.md). Then [1.22.0](ideas-1.22.md).
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.18.0](ideas.md) to [1.20.0](ideas-1.20.md). Then [1.22.0](ideas-1.22.md).
 
 It is the first of three steps towards [2.0.0](ideas-2.0.md): music, voices and videos get described, put right and kept safe, so what comes later finds them ready.
 

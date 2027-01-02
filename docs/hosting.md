@@ -24,7 +24,7 @@ To learn the address of the computer on the internet and the right time, it asks
 
 ## What you need everywhere
 
-- **A server with 2 GB of memory**, and Ubuntu or Debian on it. 1 GB is enough for one station without video. Intel/AMD and ARM are both fine.
+- **A server with 2 GB of memory**, and Ubuntu or Debian on it. 1 GB is enough for one or two stations, with [settings made for it](upkeep.md#a-server-with-1-gb-of-memory). Intel/AMD and ARM are both fine.
 - **An IPv4 address.** GitHub, where OpenRegia comes from, cannot be reached with IPv6 alone.
 - **These ports open**, all TCP:
 
@@ -137,7 +137,7 @@ With Cloudflare in front, in its DNS page press the orange cloud, so that it bec
 
 ## Little memory
 
-With 1 GB and no swap, the system closes a program when the memory runs out, and it can be the radio. One more GB on the disk avoids it:
+With 1 GB turn on [the settings for small servers](upkeep.md#a-server-with-1-gb-of-memory), and add some swap. Without it, the system closes a program when the memory runs out, and it can be the radio. This adds 1 GB on the disk:
 
 ```bash
 sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile

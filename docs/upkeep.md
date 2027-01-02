@@ -247,7 +247,7 @@ The memory was measured with these settings on, the processor on a recent one: a
 
 **Good to know**
 
-- Add some swap: it helps when something needs more memory for a moment. `./openregia.sh small on` tells you how, if there is none.
+- Add [some swap](hosting.md#little-memory): it helps when something needs more memory for a moment. `./openregia.sh small on` tells you how, if there is none.
 - With 1 GB, one live video at 720p is fine and two are too many. The [natural voices](between-the-songs.md) want about 1 GB for themselves: they need a bigger server.
 - It suits one or two stations. Each one more takes about 100 MB.
 

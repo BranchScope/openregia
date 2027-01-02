@@ -29,7 +29,7 @@ The interface speaks **17 languages** and follows the browser of each person: Ch
 
 ## Install
 
-You need a computer or server that can run [Docker](https://docs.docker.com/get-docker/): Linux, macOS or Windows, on Intel/AMD or ARM. 2 GB of RAM is a comfortable start.
+You need a computer or server that can run [Docker](https://docs.docker.com/get-docker/): Linux, macOS or Windows, on Intel/AMD or ARM. 2 GB of RAM is a comfortable start, and [1 GB can do](docs/upkeep.md#a-server-with-1-gb-of-memory). [Where to install it](docs/hosting.md) says what to click at the most common providers, and on the router at home.
 
 **Linux and macOS**
 
@@ -39,7 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/BranchScope/openregia/main/openregi
 bash openregia.sh install
 ```
 
-If Docker is missing on Linux, the script offers to install it.
+Before it touches anything, the script [looks at the computer](docs/hosting.md#the-check-before-installing) and says what is wrong and how to fix it. If Docker is missing on Linux, it offers to install it.
 
 **Windows**, from PowerShell, with Docker Desktop running:
 
@@ -80,7 +80,7 @@ Listeners only need 80 and 443. Until version 1.9 port 8000 was only TCP: if you
 | `./openregia.sh restore FILE` | Puts everything back as it was in that backup |
 | `./openregia.sh recovery-code` | Makes the code that opens keys and passwords if this server gets lost |
 | `./openregia.sh reset-password you@example.com` | Lets you back in when you forget the password |
-| `./openregia.sh logs` | Shows what is happening |
+| `./openregia.sh logs` | Shows what is happening. To ask somebody for help there is [a file without names and keys](docs/upkeep.md#ask-for-help) |
 | `./openregia.sh uninstall` | Stops everything, and asks before deleting any data |
 
 On Windows the commands are the same, with `openregia.ps1`.
@@ -133,19 +133,22 @@ On Windows the commands are the same, with `openregia.ps1`.
 
 ![The live video: cover, title, scrolling lyrics and bars that move with the music](docs/img/live-video.webp)
 
-- **[Live video](docs/live-video.md)**: the station goes live on YouTube, Twitch, Instagram, Facebook, Telegram and more, horizontal or vertical. OpenRegia draws the picture by itself and uses about an eighth of a processor core, or [a computer of yours](docs/live-video.md#made-by-your-computer) with a graphics card does it for the server; on your own page the devices of whoever watches draw it, so the server has almost nothing to do. Tracks can have their own video, or lyrics that scroll in time with the music. During a show it can show the host and the guests, and the comments of every platform, and you can keep the whole show as a video. You place each piece where you want it.
-- **[The sound as it is in your files](docs/sound.md)**: nothing is compressed on the way except once, at the end, by each address. A window shows administrators what is going out right now, measured: levels, bitrates, listeners, every video and the server. If you want to change it, you [set it by ear](docs/sound.md#the-sound-of-the-station-set-by-ear), also [address by address](docs/sound.md#a-different-sound-for-each-address).
+- **[Live video](docs/live-video.md)**: the station goes live on YouTube, Twitch, Instagram, Facebook, Telegram and more, horizontal or vertical. OpenRegia draws the picture by itself and uses about an eighth of a processor core, or [a computer of yours](docs/live-video.md#made-by-your-computer) with a graphics card does it for the server, or [the graphics card of the server](docs/live-video.md#made-by-the-graphics-card-of-the-server) itself; on your own page the devices of whoever watches draw it, so the server has almost nothing to do. Tracks can have their own video, or lyrics that scroll in time with the music. During a show it can show the host and the guests, and the comments of every platform, and you can keep the whole show as a video. You place each piece where you want it.
+- **[The sound as it is in your files](docs/sound.md)**: nothing is compressed on the way except once, at the end, by each address. A window shows administrators what is going out right now, measured: levels, bitrates, listeners, every video and the server. If you want to change it, you [set it by ear](docs/sound.md#the-sound-of-the-station-set-by-ear), also [address by address](docs/sound.md#a-different-sound-for-each-address). If your music is at 48 kHz, [the whole chain can be too](docs/sound.md#441-or-48-khz).
+- **[Listening in a tunnel](docs/sound.md#listening-in-a-tunnel)**: on a phone the page keeps a minute of the station aside, and the music goes on where there is no line.
 - **[Remote control on Telegram](docs/remote-control.md)**: skip a track, turn a live on, read the messages or go on air with a voice message, from your phone.
 - **[Telegram and Discord calls](docs/calls.md)**: a bot plays the station in the voice chat of your group or in a voice channel, with a command. On Telegram with the video too.
 - **[Music on external storage](docs/storage.md)**: a storage box, a NAS or an S3 bucket holds the files, and the server only does the streaming. Moving a library happens while the station plays, and a second copy steps in if the first one stops answering.
-- **[Standby server](docs/standby-server.md)**: a second machine copies everything and goes on air by itself if the first one stops, domain included.
+- **[Standby server](docs/standby-server.md)**: a second machine copies everything and goes on air by itself if the first one stops, domain included. And with [a spare domain](docs/standby-server.md#a-spare-domain) the players go to another address when the first does not answer.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC and HLS, crossfades, sound processing, relays to other servers.
 - Users and roles, two-factor authentication, passkeys, API keys, audit log, and [a board](docs/studio.md#the-teams-board) for what the team has to do.
 - **[Notifications](docs/notifications.md)** on your phone, by email, on Telegram, Discord, Slack, Mastodon, Bluesky, or to any address of yours: a new track, a DJ going live, a silence that lasts too long. And [an eye from outside](docs/notifications.md#an-eye-from-outside) tells you when the whole server is gone.
+- **[The "on air" light](docs/smart-home.md)**: a lamp of your smart home turns red when the microphone opens, and the keys of a Stream Deck open it, play a jingle or skip a track.
 - **[Automations](docs/automations.md)**: when something happens, do something. When a recording is ready, publish it and tell the team; at eleven at night, change playlist.
 - **[Check-up and updates](docs/upkeep.md)**: one button tries everything and says what to fix, another moves to the new version and goes back by itself if it does not start. [Nobody notices](docs/upkeep.md#who-is-listening-does-not-notice): music, live videos and calls go on, and a page waits a few seconds.
 - **[Stations that sleep](docs/sound.md#a-station-that-sleeps)** while nobody listens, and wake up in less than a second for the first who arrives.
-- **[How many listeners it can take](docs/upkeep.md#how-many-listeners-it-can-take)**: the server tries with pretend ones, and tells you what gives in first.
+- **[How many listeners it can take](docs/upkeep.md#how-many-listeners-it-can-take)**: the server tries with pretend ones, and tells you what gives in first. A [fire drill](docs/upkeep.md#fire-drill) breaks a copy of the station, and tells you what people would have heard.
+- **[A database that looks after itself](docs/upkeep.md#the-database)**: it gets its share of the memory and is cleaned at night, and the statistics of a whole year open at once.
 - **[Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here)** with its backup file: stations, music, playlists, schedule and DJs. And [playlists and times from Mixxx, RadioBOSS and SAM Broadcaster](docs/playlists.md#bringing-them-from-another-program).
 - **[Encrypted keys and passwords](docs/encryption.md)**, in the database and in the backups, with a recovery code that opens them again if the server gets lost. Every version is signed, and an update refuses one that is not.
 - **[Privacy](docs/privacy.md)**: the notice writes itself from what you turn on, and the data of anyone who asks for them are found and deleted with a button.

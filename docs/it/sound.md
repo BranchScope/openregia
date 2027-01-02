@@ -155,7 +155,7 @@ All'inizio è spento, e compare solo quando la qualità automatica è accesa.
 
 ### Ascoltare in galleria
 
-Dalla versione 1.17.0 la pagina può tenere da parte un minuto della stazione. Accendi **Audio > Dirette e ritardo > Sui telefoni, tieni da parte un minuto**, sotto **HLS**, che compare quando la qualità automatica è accesa. All'inizio è spento, e vale subito, senza riavviare la stazione.
+Dalla versione 1.17.0 la pagina può tenere da parte un minuto della stazione. Accendi **Audio > Dirette e ritardo > Sui telefoni, tieni da parte un minuto**, che compare quando la qualità automatica è accesa. All'inizio è spento, e vale subito, senza riavviare la stazione.
 
 Chi apre la pagina pubblica da un telefono o da un tablet sente allora la stazione un minuto dopo la diretta, e la pagina quel minuto ce l'ha già. In galleria la musica continua, e la pagina dice per quanto. All'uscita prende quello che mancava, e il minuto è di nuovo intero. Titoli e copertine seguono quello che si sente. Sul computer non cambia niente, ma chiunque può scegliere **Automatica, con un minuto da parte per le gallerie** tra le qualità, o un'altra qualità sul telefono: la pagina se lo ricorda.
 

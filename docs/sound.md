@@ -155,7 +155,7 @@ It is off to begin with, and only shows when the automatic quality is on.
 
 ### Listening in a tunnel
 
-From version 1.17.0 the page can keep a minute of the station aside. Turn on **Audio > Live shows and delay > On phones, keep a minute aside**, under **HLS**, which shows when the automatic quality is on. It is off to begin with, and it counts at once, without starting the station again.
+From version 1.17.0 the page can keep a minute of the station aside. Turn on **Audio > Live shows and delay > On phones, keep a minute aside**, which shows when the automatic quality is on. It is off to begin with, and it counts at once, without starting the station again.
 
 Who opens the public page from a phone or a tablet then hears the station one minute after the live moment, and the page already has that minute. In a tunnel the music goes on, and the page says for how long. On the way out it takes what it missed, and the minute is whole again. Titles and covers follow what is heard. On a computer nothing changes, but anybody can choose **Automatic, with a minute aside for tunnels** among the qualities, or another quality on the phone: the page remembers it.
 

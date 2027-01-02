@@ -29,7 +29,7 @@ L'interfaccia parla **17 lingue** e segue il browser di ciascuno: cinese, france
 
 ## Installazione
 
-Serve un computer o un server che faccia girare [Docker](https://docs.docker.com/get-docker/): Linux, macOS o Windows, Intel/AMD o ARM. Con 2 GB di RAM si parte comodi.
+Serve un computer o un server che faccia girare [Docker](https://docs.docker.com/get-docker/): Linux, macOS o Windows, Intel/AMD o ARM. Con 2 GB di RAM si parte comodi, e [1 GB può bastare](docs/it/upkeep.md#un-server-con-1-gb-di-memoria). [Dove installarlo](docs/it/hosting.md) dice che cosa premere dai fornitori più comuni, e sul router di casa.
 
 **Linux e macOS**
 
@@ -39,7 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/BranchScope/openregia/main/openregi
 bash openregia.sh install
 ```
 
-Se su Linux manca Docker, lo script si offre di installarlo.
+Prima di toccare qualsiasi cosa, lo script [guarda il computer](docs/it/hosting.md#il-controllo-prima-di-installare) e dice che cosa non va e come sistemarlo. Se su Linux manca Docker, si offre di installarlo.
 
 **Windows**, da PowerShell, con Docker Desktop acceso:
 
@@ -80,7 +80,7 @@ A chi ascolta bastano la 80 e la 443. Fino alla versione 1.9 la porta 8000 era s
 | `./openregia.sh restore FILE` | Riporta tutto a com'era in quel backup |
 | `./openregia.sh recovery-code` | Crea il codice che apre chiavi e password se questo server va perso |
 | `./openregia.sh reset-password tu@esempio.it` | Ti fa rientrare se dimentichi la password |
-| `./openregia.sh logs` | Mostra cosa succede |
+| `./openregia.sh logs` | Mostra cosa succede. Per chiedere aiuto a qualcuno c'è [un file senza nomi e chiavi](docs/it/upkeep.md#chiedere-aiuto) |
 | `./openregia.sh uninstall` | Ferma tutto, e chiede prima di cancellare i dati |
 
 Su Windows i comandi sono gli stessi, con `openregia.ps1`.
@@ -133,19 +133,22 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 
 ![La diretta video: copertina, titolo, testi a scorrimento e barre che si muovono con la musica](docs/img/it/live-video.webp)
 
-- **[Diretta video](docs/it/live-video.md)**: la stazione va in diretta su YouTube, Twitch, Instagram, Facebook, Telegram e altri, in orizzontale o in verticale. OpenRegia disegna il video da solo e usa circa un ottavo di un core del processore, oppure lo fa per lui [un tuo computer](docs/it/live-video.md#creato-dal-tuo-computer) con una scheda grafica; sulla tua pagina lo disegnano i dispositivi di chi guarda, quindi il server non fa quasi niente. I brani possono avere un loro video, o il testo che scorre a tempo con la musica. Durante un programma può mostrare chi conduce e gli ospiti, e i commenti di tutte le piattaforme, e puoi tenere il video di tutta la diretta. Ogni pezzo lo metti dove vuoi tu.
-- **[Il suono com'è nei tuoi file](docs/it/sound.md)**: niente viene compresso lungo la strada, tranne una volta, alla fine, da ogni indirizzo. Una finestra mostra agli amministratori cosa sta uscendo adesso, misurato: livelli, bitrate, ascoltatori, ogni video e il server. Se vuoi cambiarlo, lo [regoli a orecchio](docs/it/sound.md#il-suono-della-stazione-regolato-a-orecchio), anche [indirizzo per indirizzo](docs/it/sound.md#un-suono-diverso-per-ogni-indirizzo).
+- **[Diretta video](docs/it/live-video.md)**: la stazione va in diretta su YouTube, Twitch, Instagram, Facebook, Telegram e altri, in orizzontale o in verticale. OpenRegia disegna il video da solo e usa circa un ottavo di un core del processore, oppure lo fa per lui [un tuo computer](docs/it/live-video.md#creato-dal-tuo-computer) con una scheda grafica, o [la scheda grafica del server](docs/it/live-video.md#creato-dalla-scheda-grafica-del-server) stesso; sulla tua pagina lo disegnano i dispositivi di chi guarda, quindi il server non fa quasi niente. I brani possono avere un loro video, o il testo che scorre a tempo con la musica. Durante un programma può mostrare chi conduce e gli ospiti, e i commenti di tutte le piattaforme, e puoi tenere il video di tutta la diretta. Ogni pezzo lo metti dove vuoi tu.
+- **[Il suono com'è nei tuoi file](docs/it/sound.md)**: niente viene compresso lungo la strada, tranne una volta, alla fine, da ogni indirizzo. Una finestra mostra agli amministratori cosa sta uscendo adesso, misurato: livelli, bitrate, ascoltatori, ogni video e il server. Se vuoi cambiarlo, lo [regoli a orecchio](docs/it/sound.md#il-suono-della-stazione-regolato-a-orecchio), anche [indirizzo per indirizzo](docs/it/sound.md#un-suono-diverso-per-ogni-indirizzo). Se la tua musica è a 48 kHz, [può esserlo tutta la catena](docs/it/sound.md#441-o-48-khz).
+- **[Ascoltare in galleria](docs/it/sound.md#ascoltare-in-galleria)**: sul telefono la pagina tiene da parte un minuto della stazione, e la musica continua dove non c'è linea.
 - **[Telecomando su Telegram](docs/it/remote-control.md)**: salti un brano, accendi una diretta, leggi i messaggi o vai in onda con un vocale, dal telefono.
 - **[Chiamate su Telegram e Discord](docs/it/calls.md)**: un bot suona la stazione nella videochat del tuo gruppo o in un canale vocale, con un comando. Su Telegram anche con il video.
 - **[Musica su un archivio esterno](docs/it/storage.md)**: i file stanno su uno storage box, un NAS o un bucket S3 e il server pensa solo a trasmettere. La libreria si sposta mentre la stazione suona, e una seconda copia subentra se la prima non risponde più.
-- **[Server di riserva](docs/it/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso.
+- **[Server di riserva](docs/it/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso. E con [un dominio di riserva](docs/it/standby-server.md#un-dominio-di-riserva) i lettori passano a un altro indirizzo quando il primo non risponde.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC e HLS, dissolvenze, elaborazione del suono, rilanci su altri server.
 - Utenti e ruoli, verifica in due passaggi, passkey, chiavi API, registro delle attività, e [una bacheca](docs/it/studio.md#la-bacheca-della-squadra) per le cose che la squadra deve fare.
 - **[Notifiche](docs/it/notifications.md)** sul telefono, per email, su Telegram, Discord, Slack, Mastodon, Bluesky o a un tuo indirizzo: un nuovo brano, un DJ che va in diretta, un silenzio che dura troppo. E [un occhio da fuori](docs/it/notifications.md#un-occhio-da-fuori) ti avvisa quando sparisce tutto il server.
+- **[La luce «in onda»](docs/it/smart-home.md)**: una lampada della tua casa domotica diventa rossa quando si apre il microfono, e i tasti di uno Stream Deck lo aprono, lanciano un jingle o saltano un brano.
 - **[Automazioni](docs/it/automations.md)**: quando succede una cosa, fanne un'altra. Quando una registrazione è pronta, pubblicala e avvisa la squadra; alle undici di sera, cambia playlist.
 - **[Check-up e aggiornamenti](docs/it/upkeep.md)**: un pulsante prova tutto e dice che cosa sistemare, un altro passa alla versione nuova e torna indietro da solo se non parte. [Nessuno se ne accorge](docs/it/upkeep.md#chi-ascolta-non-se-ne-accorge): musica, dirette video e chiamate vanno avanti, e una pagina aspetta qualche secondo.
 - **[Stazioni che dormono](docs/it/sound.md#una-stazione-che-dorme)** quando non ascolta nessuno, e si svegliano in meno di un secondo per il primo che arriva.
-- **[Quanti ascoltatori regge](docs/it/upkeep.md#quanti-ascoltatori-regge)**: il server prova con ascoltatori finti e ti dice che cosa cede per primo.
+- **[Quanti ascoltatori regge](docs/it/upkeep.md#quanti-ascoltatori-regge)**: il server prova con ascoltatori finti e ti dice che cosa cede per primo. Una [prova d'emergenza](docs/it/upkeep.md#prova-demergenza) rompe una copia della stazione, e ti dice che cosa avrebbe sentito chi ascolta.
+- **[Un database che si cura da solo](docs/it/upkeep.md#il-database)**: riceve la sua parte di memoria e viene pulito di notte, e le statistiche di un anno intero si aprono subito.
 - **[Trasloco da AzuraCast](docs/it/azuracast.md#portare-qui-le-tue-stazioni)** con il suo file di backup: stazioni, musica, playlist, palinsesto e DJ. E [playlist e orari da Mixxx, RadioBOSS e SAM Broadcaster](docs/it/playlists.md#portarle-da-un-altro-programma).
 - **[Chiavi e password cifrate](docs/it/encryption.md)**, nel database e nei backup, con un codice di recupero che le riapre se il server va perso. Ogni versione è firmata, e un aggiornamento rifiuta quella che non lo è.
 - **[Privacy](docs/it/privacy.md)**: l’informativa si scrive da sola da quello che accendi, e i dati di chi li chiede si trovano e si cancellano con un pulsante.

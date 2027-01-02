@@ -34,7 +34,7 @@ To move the domain, create an API token on Cloudflare with the **Edit zone DNS**
 
 ## A spare domain
 
-A standby server helps when a machine stops. A spare domain helps when the machine is fine and the address is not: the domain expired, its DNS has a fault, a provider blocks it. It is a second address of the same server, and you can have it with or without a standby server.
+_From version 1.17.0._ A standby server helps when a machine stops. A spare domain helps when the machine is fine and the address is not: the domain expired, its DNS has a fault, a provider blocks it. It is a second address of the same server, and you can have it with or without a standby server.
 
 1. Get a second domain, better from another seller and with another ending: what stops one then does not stop the other.
 2. Add a DNS record of type A that leads to this server, as you did for the first.

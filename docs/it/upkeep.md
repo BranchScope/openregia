@@ -247,7 +247,7 @@ La memoria è misurata con queste impostazioni accese, il processore è uno rece
 
 **Buono a sapersi**
 
-- Aggiungi un po' di swap: aiuta quando qualcosa ha bisogno di più memoria per un momento. `./openregia.sh small on` ti dice come, se non c'è.
+- Aggiungi [un po' di swap](hosting.md#poca-memoria): aiuta quando qualcosa ha bisogno di più memoria per un momento. `./openregia.sh small on` ti dice come, se non c'è.
 - Con 1 GB una diretta video a 720p va bene e due sono troppe. Le [voci naturali](between-the-songs.md) vogliono circa 1 GB tutto per loro: serve un server più grande.
 - Va bene per una o due stazioni. Ognuna in più prende circa 100 MB.
 
