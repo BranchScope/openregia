@@ -62,6 +62,7 @@ type shortScene struct {
 	ink    color.RGBA
 	k      float64
 	shown  [2]int
+	behind *image.RGBA // the words
 }
 
 func newShort(s *Short) *shortScene {
@@ -100,7 +101,7 @@ func newShort(s *Short) *shortScene {
 		station.draw(m, station.cut(l.Station, s.Size.W-left-px(64)), left, middle+px(32), x.ink)
 	}
 	x.text, x.bars = x.stage.even(x.text), x.stage.even(x.bars)
-	x.still = m
+	x.behind = piece(m, x.text)
 	x.base.set(m, full)
 	x.stage.copyFrom(x.base, full)
 	x.scene.ink = x.ink
@@ -154,11 +155,11 @@ func (x *shortScene) write(g, now int) {
 	}
 	f, rows := fit(bold, strings.Join(all, " "), x.text.Dx(), 4, 84*x.k, 40*x.k)
 	m := image.NewRGBA(x.text)
-	copyInto(m, x.still)
+	copy(m.Pix, x.behind.Pix)
 	step := int(f.size * 1.14)
 	y := (x.text.Min.Y+x.text.Max.Y-step*len(rows))/2 - int(f.size*0.2)
 	i := 0
-	quiet := blend(x.still.RGBAAt(x.text.Min.X, x.text.Min.Y), x.ink, 0.55)
+	quiet := blend(x.behind.RGBAAt(x.text.Min.X, x.text.Min.Y), x.ink, 0.55)
 	for _, r := range rows {
 		y += step
 		at := (x.text.Min.X + x.text.Max.X - f.width(r)) / 2
@@ -175,11 +176,14 @@ func (x *shortScene) write(g, now int) {
 	x.stage.set(m, x.text)
 }
 
-func copyInto(dst, src *image.RGBA) {
-	r := dst.Rect
+// piece copies a part of a picture: the rest of it can go.
+func piece(src *image.RGBA, r image.Rectangle) *image.RGBA {
+	dst := image.NewRGBA(r.Intersect(src.Rect))
+	r = dst.Rect
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		copy(dst.Pix[dst.PixOffset(r.Min.X, y):dst.PixOffset(r.Min.X, y)+4*r.Dx()], src.Pix[src.PixOffset(r.Min.X, y):src.PixOffset(r.Min.X, y)+4*r.Dx()])
 	}
+	return dst
 }
 
 // Render writes the video in an MP4 file that every app accepts.

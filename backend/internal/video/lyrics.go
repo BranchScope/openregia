@@ -81,15 +81,27 @@ func ParseLRC(s string) []Line {
 	return out
 }
 
-// sheet is the whole text of a track, drawn once. A window slides over it.
+// sheet is the whole text of a track. A window slides over it, and only the rows that are in the window are drawn.
 type sheet struct {
 	lines []Line
 	from  []int // rows of the drawing where each line starts and ends
 	to    []int
-	mask  *image.Alpha
+	rows  []written
+	tall  int
+	step  int
+	face  *face
 	box   image.Rectangle // the window, inside the scene
+	back  *image.RGBA     // what is behind it
 	last  float64         // what is on the screen now, to draw only when it changes
 	lit   float64
+}
+
+// written is a row of text. Its drawing is there while it is in the window.
+type written struct {
+	text string
+	y    int // where the letters stand
+	top  int // where the drawing begins
+	mask *image.Alpha
 }
 
 const (
@@ -98,46 +110,80 @@ const (
 )
 
 func newSheet(lines []Line, box image.Rectangle, size float64) *sheet {
-	s := &sheet{lines: lines, box: box, last: math.Inf(-1)}
-	f := newFace(bold, size)
-	step, gap := int(size*1.2), int(size*0.5)
-	type row struct {
-		text string
-		y    int
-	}
-	var rows []row
+	s := &sheet{lines: lines, box: box, last: math.Inf(-1), step: int(size * 1.2), face: newFace(bold, size)}
+	gap := int(size * 0.5)
 	y := 0
 	for _, l := range lines {
 		s.from = append(s.from, y)
 		if l.Text == "" {
-			y += step / 2
+			y += s.step / 2
 		} else {
-			for _, r := range f.wrap(l.Text, box.Dx()) {
-				y += step
-				rows = append(rows, row{r, y - int(size*0.28)})
+			for _, r := range s.face.wrap(l.Text, box.Dx()) {
+				y += s.step
+				s.rows = append(s.rows, written{text: r, y: y - int(size*0.28)})
 			}
 		}
 		s.to = append(s.to, y)
 		y += gap
 	}
-	m := image.NewRGBA(image.Rect(0, 0, box.Dx(), step*3)) // one row at a time: a song can be very tall
-	s.mask = image.NewAlpha(image.Rect(0, 0, box.Dx(), y+step))
-	for _, r := range rows {
-		clear(m.Pix)
-		f.draw(m, r.text, 0, step*2, color.White)
-		for dy := range step * 3 {
-			ty := r.y - step*2 + dy
-			if ty < 0 || ty >= s.mask.Rect.Dy() {
-				continue
-			}
-			for x := range box.Dx() {
-				if a := m.Pix[dy*m.Stride+x*4+3]; a > s.mask.Pix[ty*s.mask.Stride+x] {
-					s.mask.Pix[ty*s.mask.Stride+x] = a
-				}
+	s.tall = y + s.step
+	return s
+}
+
+// write draws the rows that are in the window when it begins at top, and forgets the others.
+func (s *sheet) write(top int) {
+	for i := range s.rows {
+		r := &s.rows[i]
+		if r.y-2*s.step >= top+s.box.Dy() || r.y+s.step <= top {
+			r.mask = nil
+		} else if r.mask == nil {
+			m := image.NewRGBA(image.Rect(0, 0, s.box.Dx(), s.step*3))
+			s.face.draw(m, r.text, 0, s.step*2, color.White)
+			r.top, r.mask = r.y-s.step*2, solid(m)
+		}
+	}
+}
+
+// solid takes how solid a picture is, from its first row with something in it to the last one.
+func solid(m *image.RGBA) *image.Alpha {
+	w, first, last := m.Rect.Dx(), m.Rect.Dy(), 0
+	for y := range m.Rect.Dy() {
+		for x := range w {
+			if m.Pix[y*m.Stride+4*x+3] != 0 {
+				first, last = min(first, y), y+1
+				break
 			}
 		}
 	}
-	return s
+	a := image.NewAlpha(image.Rect(0, min(first, last), w, last))
+	for y := a.Rect.Min.Y; y < last; y++ {
+		out := a.Pix[a.PixOffset(0, y):][:w]
+		for x := range out {
+			out[x] = m.Pix[y*m.Stride+4*x+3]
+		}
+	}
+	return a
+}
+
+// row is how solid the letters are on a line of the drawing. Where two rows of text touch, the more solid one counts.
+func (s *sheet) row(y int, room []byte) []byte {
+	var out []byte
+	for i := range s.rows {
+		r := &s.rows[i]
+		if r.mask == nil || y-r.top < r.mask.Rect.Min.Y || y-r.top >= r.mask.Rect.Max.Y {
+			continue
+		}
+		a := r.mask.Pix[r.mask.PixOffset(0, y-r.top):][:s.box.Dx()]
+		if out == nil {
+			out = a
+			continue
+		}
+		for x, v := range out {
+			room[x] = max(v, a[x])
+		}
+		out = room
+	}
+	return out
 }
 
 // at tells which line is being sung (-1 before the first), and how far the slide towards it is, from 0 to 1.
@@ -156,55 +202,68 @@ func (s *sheet) moving(pos float64) bool {
 	return moved > 0 && moved < 1
 }
 
-// draw writes the part of the text for this moment into f, over the background. It does nothing if it is already there.
-func (s *sheet) draw(f *frame, back *image.RGBA, ink color.RGBA, pos float64) {
-	line, moved := s.at(pos)
-	middle := func(i int) float64 {
+// middle is the height of the drawing that matters most at a moment.
+func (s *sheet) middle(line int, moved float64) float64 {
+	of := func(i int) float64 {
 		i = max(0, i)
 		return float64(s.from[i]+s.to[i]) / 2
 	}
-	y := middle(line-1) + (middle(line)-middle(line-1))*moved
 	if line == 0 {
-		y = middle(0)
+		return of(0)
 	}
+	return of(line-1) + (of(line)-of(line-1))*moved
+}
+
+// top is where the window begins: a little above the middle, because what comes next matters more.
+func (s *sheet) top(y float64) int { return int(math.Round(y)) - s.box.Dy()*2/5 }
+
+// ready draws in advance what will be seen at that moment.
+func (s *sheet) ready(pos float64) { s.write(s.top(s.middle(s.at(pos)))) }
+
+// draw writes the part of the text for this moment into f, over the background. It does nothing if it is already there.
+func (s *sheet) draw(f *frame, ink color.RGBA, pos float64) {
+	line, moved := s.at(pos)
+	y := s.middle(line, moved)
 	lit := float64(line) + moved
 	if y == s.last && lit == s.lit {
 		return
 	}
 	s.last, s.lit = y, lit
 	w, h := s.box.Dx(), s.box.Dy()
-	m := image.NewRGBA(s.box)
-	top := int(math.Round(y)) - h*2/5 // a little above the middle: what comes next matters more
+	top := s.top(y)
+	s.write(top)
+	m, room := image.NewRGBA(image.Rect(0, 0, w, 2)), make([]byte, w) // two rows at a time: they share their color
 	near := 0
 	edge := float64(h) / 7
 	for dy := range h {
-		copy(m.Pix[dy*m.Stride:][:w*4], back.Pix[back.PixOffset(s.box.Min.X, s.box.Min.Y+dy):])
-		sy := top + dy
-		if sy < 0 || sy >= s.mask.Rect.Dy() {
-			continue
-		}
-		for near < len(s.to)-1 && sy >= s.to[near] {
-			near++
-		}
-		light := dimmed
-		if near == line {
-			light += (1 - dimmed) * moved
-		} else if near == line-1 {
-			light += (1 - dimmed) * (1 - moved)
-		}
-		light *= min(1, float64(dy)/edge, float64(h-1-dy)/edge)
-		k := int(light * 256)
-		row := s.mask.Pix[sy*s.mask.Stride:][:w]
-		for x, a := range row {
-			if a == 0 {
-				continue
+		out := m.Pix[dy%2*m.Stride:][:w*4]
+		copy(out, s.back.Pix[dy*s.back.Stride:])
+		if sy := top + dy; sy >= 0 && sy < s.tall {
+			for near < len(s.to)-1 && sy >= s.to[near] {
+				near++
 			}
-			p := m.Pix[dy*m.Stride+x*4:][:3]
-			v := int(a) * k
-			p[0] += byte((int(ink.R) - int(p[0])) * v / 65280)
-			p[1] += byte((int(ink.G) - int(p[1])) * v / 65280)
-			p[2] += byte((int(ink.B) - int(p[2])) * v / 65280)
+			light := dimmed
+			if near == line {
+				light += (1 - dimmed) * moved
+			} else if near == line-1 {
+				light += (1 - dimmed) * (1 - moved)
+			}
+			light *= min(1, float64(dy)/edge, float64(h-1-dy)/edge)
+			k := int(light * 256)
+			for x, a := range s.row(sy, room) {
+				if a == 0 {
+					continue
+				}
+				p := out[x*4:][:3]
+				v := int(a) * k
+				p[0] += byte((int(ink.R) - int(p[0])) * v / 65280)
+				p[1] += byte((int(ink.G) - int(p[1])) * v / 65280)
+				p[2] += byte((int(ink.B) - int(p[2])) * v / 65280)
+			}
+		}
+		if dy%2 == 1 {
+			m.Rect = image.Rect(s.box.Min.X, s.box.Min.Y+dy-1, s.box.Max.X, s.box.Min.Y+dy+1)
+			f.set(m, m.Rect)
 		}
 	}
-	f.set(m, s.box)
 }

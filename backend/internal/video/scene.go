@@ -10,8 +10,6 @@ import (
 	"math"
 	"time"
 
-	"golang.org/x/image/draw"
-
 	"openregia/internal/model"
 )
 
@@ -50,7 +48,7 @@ type scene struct {
 	comment *frame // over everything else
 	where   image.Rectangle
 	size    Size
-	still   *image.RGBA // what is behind the moving parts
+	under   *image.RGBA // what is behind the elapsed time
 	base    *frame
 	ink     color.RGBA
 	card    Card
@@ -152,8 +150,9 @@ func (s *scene) finish(m *image.RGBA, l *Look, c Card, k float64, bars color.RGB
 	}
 	if !s.words.Empty() {
 		s.sheet = newSheet(c.Lyrics, s.stage.even(s.words), s.letters)
+		s.sheet.back = piece(m, s.sheet.box)
 	}
-	s.still = m
+	s.under = piece(m, s.patch)
 	s.base.set(m, full)
 	if !s.clip.Empty() && s.strip == nil {
 		s.base.fill(s.clip, color.RGBA{0, 0, 0, 255})
@@ -218,13 +217,13 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 		if t := clock(e); t != s.stamp {
 			s.stamp = t
 			m := image.NewRGBA(s.patch)
-			draw.Draw(m, s.patch, s.still, s.patch.Min, draw.Src)
-			s.small.draw(m, t, s.times[0].X, s.times[0].Y, inkFor(s.still, s.patch.Min))
+			copy(m.Pix, s.under.Pix)
+			s.small.draw(m, t, s.times[0].X, s.times[0].Y, inkFor(s.under, s.patch.Min))
 			f.set(m, s.patch)
 		}
 	}
 	if s.sheet != nil {
-		s.sheet.draw(f, s.still, inkFor(s.still, s.sheet.box.Min), position)
+		s.sheet.draw(f, inkFor(s.sheet.back, s.sheet.box.Min), position)
 	}
 	if !s.bars.Empty() && levels != nil {
 		f.copyFrom(s.base, s.bars)
