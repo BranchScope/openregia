@@ -61,6 +61,17 @@ The disk of a rented server is often shared too, and sometimes it does not answe
 
 If the server has little memory, the pieces that do not fit stay on the disk, as before.
 
+### When the database stops
+
+The music goes on. OpenRegia always knows the next hour of each station, chosen by the AutoDJ as it would do anyway, and plays it from memory. If the database stays away for longer, the same tracks go around again, from the one heard the longest ago.
+
+- The tracks that play meanwhile, the listeners who come and go, the live shows and their recordings are written down as soon as the database is back, each with its own time.
+- A DJ can go live with their own program, with the username and the password they had before.
+- The public page shows what is on air. Who asks for a track, votes or signs in reads that the database does not answer, and to try again in a moment.
+- Requests that were already in the queue, and a playlist that interrupts the others at a time of the day, may have to wait.
+
+Do not restart OpenRegia while the database is away: it cannot start without it, and what was still to be written is lost.
+
 ### Prometheus and Grafana
 
 If you already use them, the same numbers are at `/api/metrics`. Create an API key under **My account > API keys**, with a user who may see the server, and add this to `prometheus.yml`:
