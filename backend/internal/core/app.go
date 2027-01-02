@@ -148,7 +148,8 @@ type appState struct {
 	push     pushKey
 	devices  deviceDesk
 	shops    shopDesk
-	found    sync.Mutex   // one logo is drawn at a time
+	found    sync.Mutex // one logo is drawn at a time
+	status   statusDesk
 	remindAt atomic.Int64 // when the next reminder of an event leaves
 	telegram telegram
 	letters  kept[[]model.BulletinPlan] // who writes one every week
@@ -479,6 +480,7 @@ func (a *App) Start() {
 
 func (a *App) Stop() {
 	a.stop()
+	a.statusLeaves()
 	a.SavePlays()
 	if d := a.doors.Load(); d != nil { // who comes in from now on waits for the next one
 		d.Close()

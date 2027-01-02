@@ -595,6 +595,7 @@ func (a *App) restoreLive(file string) error {
 	}
 	a.stopEngines()
 	a.closeOpen()
+	a.statusUnknown()
 	return nil
 }
 

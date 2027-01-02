@@ -64,6 +64,7 @@ export interface Pub {
   /** The last year whose story everybody can read. */
   year?: number
   artists?: boolean
+  status?: boolean
 }
 export interface Row {
   id: string

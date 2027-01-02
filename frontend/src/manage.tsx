@@ -103,6 +103,7 @@ const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
 const EventsPage = page(() => import('./pages/events'), 'EventsPage')
 const AdSalesPage = page(() => import('./pages/adsales'), 'AdSalesPage')
 const NumbersSetup = page(() => import('./pages/numbers'), 'NumbersSetup')
+const StatusPagePage = page(() => import('./pages/status-page'), 'StatusPagePage')
 const FoundPage = page(() => import('./pages/found'), 'FoundPage')
 const PlacesPage = page(() => import('./pages/places'), 'PlacesPage')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
@@ -337,6 +338,7 @@ export function Manage() {
           <Route path="sponsors" element={<SponsorsPage />} />
           <Route path="places" element={<PlacesPage />} />
           <Route path="found" element={<FoundPage />} />
+          <Route path="status-page" element={<StatusPagePage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="newsroom" element={<NewsroomPage />} />
           <Route path="installments" element={<InstallmentsPage />} />

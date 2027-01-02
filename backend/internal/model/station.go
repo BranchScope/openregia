@@ -61,6 +61,7 @@ type Station struct {
 	Consent        Consent         `gorm:"serializer:json;type:jsonb" json:"-" file:"name=consent"`
 	AirLog         AirLog          `gorm:"serializer:json;type:jsonb" json:"-" file:"name=air_log"`
 	Found          Found           `gorm:"serializer:json;type:jsonb" json:"-" file:"name=directories"`
+	Status         StatusPage      `gorm:"serializer:json;type:jsonb" json:"-" file:"name=status_page"`
 	Forecast       ForecastConfig  `gorm:"serializer:json;type:jsonb" json:"-" file:"name=forecast"`
 	Swap           *Swap           `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // the experiment going on
 	Privacy        Privacy         `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // it has a page of its own

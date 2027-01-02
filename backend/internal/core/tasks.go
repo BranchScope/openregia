@@ -41,6 +41,7 @@ func (a *App) runScheduler() {
 	plans := guard("plan B", a.plansB)
 	cards := guard("quizzes", func() { a.quizzes(); a.freshCards() })
 	relays := guard("relay", a.pollRelays)
+	status := guard("how it is doing", a.watchStatus)
 	jobs := []struct {
 		every, at int // minutes
 		run       func()
@@ -112,10 +113,12 @@ func (a *App) runScheduler() {
 			a.tidyPosters()
 			a.tidyPosts()
 			a.tendArchive()
+			a.tidyStatus()
 		})},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
 	a.shops.from = time.Now()
+	a.statusBegins()
 	a.autostart()
 	relays()
 	music()
@@ -146,6 +149,7 @@ func (a *App) runScheduler() {
 			chats()
 			plans()
 			cards()
+			status()
 		case <-minute.C:
 			for _, j := range jobs {
 				if n%j.every == j.at {
