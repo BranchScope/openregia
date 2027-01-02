@@ -49,8 +49,8 @@ func evening(tracks int) (out []*shown) {
 
 func came(file []byte) image.Image { p, _ := pack(file); return p }
 
-// moment is a tick with the bars that move.
-func moment(n int64, at time.Time, s *shown) tick {
+// stageMoment is a tick with the bars that move.
+func stageMoment(n int64, at time.Time, s *shown) tick {
 	var v [3][Bands]float32
 	for k := range v {
 		for i := range v[k] {
@@ -133,7 +133,7 @@ func TestMemory(t *testing.T) {
 			time.Sleep(time.Until(began.Add(time.Duration(float64(n) / FPS / pace * float64(time.Second)))))
 			for _, c := range queues {
 				select {
-				case c <- moment(n, began.Add(time.Duration(n)*time.Second/FPS), shows[int(float64(n)/FPS/seconds*float64(len(shows)))]):
+				case c <- stageMoment(n, began.Add(time.Duration(n)*time.Second/FPS), shows[int(float64(n)/FPS/seconds*float64(len(shows)))]):
 				default:
 					t.Fatal(what, "too slow")
 				}
@@ -281,7 +281,7 @@ func TestMemoryOfThePictures(t *testing.T) {
 		n := int64(0)
 		for _, s := range shows {
 			for i := range 40 {
-				frames <- moment(n, time.Now(), s)
+				frames <- stageMoment(n, time.Now(), s)
 				if n++; i == 1 {
 					time.Sleep(time.Second) // the next scene is laid out
 				}

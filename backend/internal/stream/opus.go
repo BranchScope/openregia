@@ -218,7 +218,7 @@ func (c *opusClock) of(packet int64) (n int64, at time.Time) {
 		zero = old
 	}
 	n = c.first + packet
-	return n, zero.Add(time.Duration(n)*time.Second/opusEvery - OpusLead)
+	return n, zero.Add(time.Duration(n)*(time.Second/opusEvery) - OpusLead)
 }
 
 // OpusNumber is the first packet that begins at a place of the broadcast or later, and where that is.

@@ -150,6 +150,10 @@ func turnDatabase(c *Ctx) error {
 	return c.JSON(c.App.Database())
 }
 
+func systemLog(c *Ctx) error {
+	return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
+}
+
 func careForDatabase(c *Ctx) error {
 	v := c.App.Database()
 	if v.Busy {
