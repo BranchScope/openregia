@@ -62,10 +62,13 @@ export function PrivacyPage() {
   )
 }
 
+/** What people write in the form. It starts over only when this changes on the server, not each time the page asks again. */
+const typed = ({ on, who, address, email, officer, server, code, more, lang }: Privacy) => JSON.stringify([on, who, address, email, officer, server, code, more, lang])
+
 function TheNotice() {
   const s = useStation()
   const q = useQuery({ queryKey: [s.id, 'privacy'], queryFn: () => api.get<View>(s.base + '/privacy') })
-  return q.error && !q.data ? <ErrorBox error={q.error} retry={q.refetch} /> : !q.data ? <Loading /> : <Writing key={q.dataUpdatedAt} v={q.data} />
+  return q.error && !q.data ? <ErrorBox error={q.error} retry={q.refetch} /> : !q.data ? <Loading /> : <Writing key={typed(q.data.privacy)} v={q.data} />
 }
 
 function Writing({ v }: { v: View }) {
