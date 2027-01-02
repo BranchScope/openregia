@@ -1,5 +1,5 @@
 # The round: every live test (backend/livetest), divided among many computers at work together, each with a copy of OpenRegia of its own.
-# It starts with a branch called round/..., or by hand. Nothing leaves these computers: the services around OpenRegia are pretended.
+# It starts with a branch called round/..., or by hand. A line "Tests: t4 t9" in the message of the last commit asks for those only. Nothing leaves these computers: the services around OpenRegia are pretended.
 name: Round
 on:
   push:
@@ -13,14 +13,18 @@ concurrency:
   group: round-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  PARTS: 14
-
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    outputs: { tests: "${{ steps.plan.outputs.tests }}", count: "${{ steps.plan.outputs.count }}", parts: "${{ steps.plan.outputs.parts }}" }
     steps:
       - uses: actions/checkout@v7
+      - id: plan
+        env: { MESSAGE: "${{ github.event.head_commit.message }}", MOST: 16 }
+        run: |
+          t=$(printf '%s\n' "$MESSAGE" | sed -n 's/^Tests: //p' | tr -dc 'a-z0-9. '); n=$(wc -w <<< "$t")
+          if [ "$n" = 0 ] || [ "$n" -gt "$MOST" ]; then n=$MOST; fi
+          { echo "tests=$t"; echo "count=$n"; echo "parts=[$(seq -s, 1 "$n")]"; } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -45,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        part: ${{ fromJSON(needs.prepare.outputs.parts) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -57,8 +61,8 @@ jobs:
           docker run --rm -i --user 0 --entrypoint tar -v openregia-ci-bin:/out openregia-base -C /out -x < programs.tar
       - name: The tests of this part
         working-directory: backend/livetest
-        env: { PART: "${{ matrix.part }}/${{ env.PARTS }}", LANES: 1, READY: 1 }
-        run: bash all.sh 2>&1 | tee out.txt; exit "${PIPESTATUS[0]}"
+        env: { PART: "${{ matrix.part }}/${{ needs.prepare.outputs.count }}", TESTS: "${{ needs.prepare.outputs.tests }}", LANES: 1, READY: 1 }
+        run: bash all.sh $TESTS 2>&1 | tee out.txt; exit "${PIPESTATUS[0]}"
       - if: always()
         run: mkdir -p part-${{ matrix.part }} && cp -r backend/livetest/.results/. backend/livetest/out.txt part-${{ matrix.part }}/
       - if: always()
@@ -66,11 +70,11 @@ jobs:
         with: { name: "part-${{ matrix.part }}", path: "part-${{ matrix.part }}", retention-days: 7 }
 
   sum:
-    needs: part
-    if: always()
+    needs: [prepare, part]
+    if: always() && needs.prepare.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with: { pattern: part-*, path: parts }
-      - run: bash backend/livetest/sum.sh parts "$PARTS"
+      - run: bash backend/livetest/sum.sh parts ${{ needs.prepare.outputs.count }}

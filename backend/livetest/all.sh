@@ -2,7 +2,7 @@
 # Every live test, on several copies of OpenRegia at the same time, each with its own database and network.
 #   ./all.sh              every test            ./all.sh t4 t9        only these
 #   LANES=4 ./all.sh      how many copies; without it, as many as the computer can take, up to 10
-#   PART=3/14 ./all.sh   the third of fourteen parts that take about the same time: .github/workflows/round.yml gives one to each computer
+#   PART=3/16 ./all.sh   the third of sixteen parts that take about the same time: .github/workflows/round.yml gives one to each computer
 # It prints what went wrong and one last line. The full output of each test stays in the folder .results
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
