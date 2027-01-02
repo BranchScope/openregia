@@ -92,7 +92,7 @@ export function heard(x, base) {
   const out = []
   for (let i = 1; i < x.length; i++) if (Math.abs(x[i]) > 0.12 && i - (out.at(-1)?.i ?? -1e9) > RATE * 0.25) out.push({ i })
   for (const o of out) { const y = x.subarray(o.i, o.i + RATE * 0.08); if (y.length < RATE * 0.08) { o.n = -1; continue } let top = -200; for (let n = 0; n < 50; n++) { const v = level(y, base + 20 * n); if (v > top) (top = v), (o.n = n) } }
-  return out.filter((o) => o.n >= 0).map((o) => ({ at: o.i / RATE, n: o.n }))
+  return out.filter((o) => o.n >= 0 && o.i > RATE * 0.005).map((o) => ({ at: o.i / RATE, n: o.n })) // one that is there from the first sample began before the recording
 }
 /** A file of the computer on a deck: 0 or 1. */
 export const put = async (p, deck, ...files) => { const l = await p.$$('input[type=file][accept="audio/*"]'); await l[deck].uploadFile(...files) }
