@@ -1,4 +1,4 @@
-import { Cable, ChevronRight, ListMusic, Music2, RotateCcw, SlidersVertical } from 'lucide-react'
+import { Cable, ChevronRight, Keyboard, ListMusic, Music2, RotateCcw, SlidersVertical } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import { act, hearMidi, keyName, learning, useAct, useLearning } from '@/lib/acts'
@@ -9,6 +9,7 @@ import { pointKeys } from '@/lib/points'
 import { safetyKeys } from '@/lib/safety'
 import { Again } from './again'
 import { Beds, bedKeys } from './beds'
+import { YourButtons } from './buttons'
 import { FullMixer } from './full-mixer'
 import { busyTyping } from './pads'
 import { PointsAndLoops } from './points'
@@ -27,6 +28,7 @@ const tools: [string, () => string, ReactNode, ComponentType<Tool>][] = [
   ['points', () => t('points_and_loops'), <ListMusic className="size-4" />, PointsAndLoops],
   ['beds', () => t('music_beds'), <Music2 className="size-4" />, Beds],
   ['again', () => t('play_that_again'), <RotateCcw className="size-4" />, Again],
+  ['buttons', () => t('your_buttons'), <Keyboard className="size-4" />, YourButtons],
 ]
 
 export function DeskTools({ mixer, m, dj }: Tool) {

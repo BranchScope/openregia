@@ -98,6 +98,30 @@ The seconds are in the memory of the page, about 5 MB, and nowhere else: closing
 
 In a show with [seconds of safety](going-live.md#the-key-that-saves-you), **Backspace** throws away what was just said, and to play something again you press the button. What you throw away is gone from here too: the seconds start again from there.
 
+## Your buttons
+
+_From version 1.20.0._ Everything you do on the desk with the mouse can have a real button: a key of a MIDI controller, a pedal, a Stream Deck, or any key of the keyboard. In **Live shows > Studio** open **Your buttons** under the decks.
+
+1. Press **Add a button**, then the real button.
+2. Choose what it does: turn the microphone on and off, keep it on or off only while you hold the button, start and pause the decks, play the next track, a jingle, a camera, the key that saves you, a call to the control room, or a knob of the mixer.
+3. Press it. That's all: there is nothing to turn on before a show.
+
+**A pedal** that types a key is a keyboard for the computer, so it works as it is. If its program lets you choose the key, take one from **F13** to **F24**: no keyboard has them, and they work even while you write in a field.
+
+**A Stream Deck** talks with this page by itself, without its program. Close that program first, or the two of them draw on the same keys. Press **Connect a Stream Deck** and choose it in the window of the browser. Its keys appear on the page: touch one to choose what the real one does, its name and its color. **Fill the free keys for me** puts the microphone, the decks, your jingles and the rest in a good order. A key is dark while what it does is not happening, and bright with a frame while it is: you see from the table whether the microphone is on. It works with the models of 6, 15 and 32 keys, with the **Stream Deck +**, whose dials turn the volumes, and with the **Pedal**.
+
+**Lights.** On a MIDI controller that turns on its lights when it gets back its own note, the lights follow too.
+
+What to expect:
+
+- A Stream Deck and a MIDI controller need Chrome or Edge, on a computer. Firefox has MIDI and not the Stream Deck; Safari has neither. The keyboard and the pedals that type a key work everywhere.
+- The keyboard is heard only while this page is in front. A MIDI controller and a Stream Deck are heard even while you look at another window.
+- The buttons are kept in this browser, because they are plugged in here. On another computer you choose them again.
+- While a window of the page is open, such as the one to choose a track, the buttons do nothing.
+- We tried the messages of the Stream Deck with an imitation, and not with a real one of each model.
+
+The keys given out with **MIDI keys**, and those of the single jingles, go on working and are listed here too.
+
 ## The director's headset
 
 _From version 1.20.0._ Somebody else of the team can follow your live show from another computer, or from a phone, and talk in your headphones while you are on air. The listeners never hear them.

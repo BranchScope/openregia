@@ -17,6 +17,7 @@ import { DeskTools } from './desk-tools'
 import { Cuts } from './cuts'
 import { TwoNetworks } from './networks'
 import { Guests } from './guests'
+import { useButtons } from './buttons'
 import { DeskCues } from './cues'
 import { SafetyChoice, SafetyKey } from './safety'
 import { DjPads, StationPads } from './pads'
@@ -91,6 +92,7 @@ export function Console({ url, creds, library, room, after, late, short, phone, 
       toast(e.message, 'error')
     }
   }
+  useButtons({ table, m, mixer, own, far: !!far, mic, camera: room && !head && cameraSupported() ? camera : undefined, c: cam.current })
   const goLive = () => {
     const c = creds?.() ?? { user: '', password: '' }
     void mixer().live(url, c.user, c.password)
