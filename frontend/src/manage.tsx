@@ -114,6 +114,8 @@ const InstallmentPage = page(() => import('./pages/installments'), 'InstallmentP
 const OnThisDayPage = page(() => import('./pages/on-this-day'), 'OnThisDayPage')
 const MemoryPage = page(() => import('./pages/memory'), 'MemoryPage')
 const PersonPage = page(() => import('./pages/memory'), 'PersonPage')
+const TapesPage = page(() => import('./pages/tapes'), 'TapesPage')
+const TapePage = page(() => import('./pages/tapes'), 'TapePage')
 const SourcesPage = page(() => import('./pages/sources'), 'SourcesPage')
 const StandbyPage = page(() => import('./pages/standby'), 'StandbyPage')
 const IntegrationsPage = page(() => import('./pages/integrations'), 'IntegrationsPage')
@@ -334,6 +336,8 @@ export function Manage() {
           <Route path="on-this-day" element={<OnThisDayPage />} />
           <Route path="memory/people/:id" element={<PersonPage />} />
           <Route path="memory/*" element={<MemoryPage />} />
+          <Route path="tapes" element={<TapesPage />} />
+          <Route path="tapes/:id" element={<TapePage />} />
           <Route path="jingles" element={<JinglesPage />} />
           <Route path="beds" element={<BedsPage />} />
           <Route path="auditions" element={<AuditionsPage />} />

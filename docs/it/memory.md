@@ -1,6 +1,6 @@
 # Il passato della tua stazione
 
-Due pagine guardano indietro a quello che è andato in onda: una trova ciò che merita di essere riascoltato, l'altra ricorda chi c'era e di che cosa si è parlato. Ci sono tutte e due dalla versione 1.18.0, nel menu sotto **Pubblico**.
+Tre pagine guardano indietro: una trova ciò che merita di essere riascoltato, una ricorda chi c'era e di che cosa si è parlato, e una accoglie i nastri di tanto tempo fa. Sono nel menu sotto **Pubblico**. Le prime due ci sono dalla versione 1.18.0.
 
 ## In questo giorno
 
@@ -53,3 +53,38 @@ Dopo un sì, il suo nome nel podcast diventa un link alla sua pagina. Può cambi
 ### Quando qualcuno chiede di essere dimenticato
 
 **Dimentica questa persona** cancella nome, foto, appunti e pagina, e nessuna puntata dice più che c'era. Non torna da sola. Le registrazioni restano: per trovare anche quelle, usa [Qualcuno chiede i propri dati](privacy.md#qualcuno-chiede-i-propri-dati).
+
+## Vecchie registrazioni
+
+_Dalla versione 1.20.0._
+
+Hai una scatola di cassette di trent'anni fa? Copiale sul computer, e aggiungi i file in **Pubblico > Vecchie registrazioni**: molti insieme, anche di parecchie ore l'uno (fino a 32 GB e 16 ore per file). Il server ci lavora da solo:
+
+1. **sistema il suono**: il ronzio della corrente, il fruscio, gli scricchiolii, un lato più forte dell'altro, e la velocità quando il nastro andava di qualche punto percentuale troppo veloce o troppo lento;
+2. **distingue il parlato dalla musica**, e scrive quello che si dice;
+3. **cerca la data**: nel nome del file, in quello che qualcuno dice («Oggi è domenica tre maggio»), e nei dettagli del file;
+4. **propone i pezzi**: ne comincia uno nuovo dopo un lungo silenzio, e dove qualcuno dice che è un altro giorno.
+
+Poi tocca a te. Apri una registrazione, ascolta ogni pezzo, correggi titolo, data e chi c'era, e premi **Metti nella memoria**. Quello che confermi entra nella [memoria della stazione](#memoria-della-stazione). Ogni parola si trova anche con **DJ e registrazioni > Cerca nelle parole**.
+
+### Prima di cominciare
+
+Quando scegli i file, la pagina ti dice quanto spazio serve e quanto dura il lavoro. La prima volta è una stima; poi è il passo del tuo server.
+
+La coda lavora su una registrazione alla volta, e solo quando nessuno è in diretta e il processore è tranquillo. Può metterci giorni: puoi chiudere la pagina, spegnere il server, e va avanti da dov'era. Quando è tutto pronto, chi si occupa dei podcast riceve un messaggio su Telegram.
+
+### Che cosa puoi fare con una registrazione
+
+- **Confrontare**: in **Suono** senti la copia sistemata, e l'originale dallo stesso punto.
+- **Sistemala di nuovo**: nel menu in alto, togli quello che deve restare com'era, per esempio il fruscio.
+- **Quando è stato**: la pagina mostra ogni data che ha trovato e perché. Se qualcuno dice solo il giorno della settimana, elenca gli anni in cui quel giorno era domenica.
+- **Dividere un pezzo**: ferma l'ascolto dove comincia la seconda parte, e premi il pulsante con le forbici.
+- **Elimina l’originale**: resta finché non decidi tu. Eliminalo quando la copia ti va bene, per fare spazio.
+
+### Che cosa non sa fare
+
+- **La velocità si corregge solo se si può misurare.** Serve che sul nastro, insieme alle voci, ci sia il ronzio della corrente. Senza, la velocità resta com'è, e la pagina non dice che è sbagliata.
+- **Il parlato su una musica bassa** viene spesso preso per solo parlato.
+- **Il fruscio sotto una musica forte** si toglie meno che sotto le voci, perché la musica resti intera.
+- **Le parole difficili da sentire restano difficili da scrivere.** I nomi sono spesso sbagliati: correggili nel pezzo.
+- Quello che è perso è perso: una parte che si è cancellata, o su cui si è registrato sopra, non torna.

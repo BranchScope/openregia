@@ -32,14 +32,19 @@ var saving [64]sync.Mutex // by name
 func receiveChunk(c *Ctx) (string, error) { return receivePart(c, itoa(c.User.ID)) }
 
 // receivePart is receiveChunk for who has no account too: nobody continues the file of somebody else.
-func receivePart(c *Ctx, who string) (string, error) {
+func receivePart(c *Ctx, who string) (string, error) { return receiveUpTo(c, who, maxUpload) }
+
+func receiveUpTo(c *Ctx, who string, most int64) (string, error) {
 	id := c.Q("id")
 	if !uploadID.MatchString(id) {
 		return "", bad("invalid_upload")
 	}
 	offset, _ := strconv.ParseInt(c.Q("offset"), 10, 64)
 	total, err := strconv.ParseInt(c.Q("total"), 10, 64)
-	if err != nil || total <= 0 || total > maxUpload {
+	if err != nil || total <= 0 || total > most {
+		if most != maxUpload {
+			return "", bad("the_file_is_empty_or_larger_than_n_gb", "n", most>>30)
+		}
 		return "", bad("the_file_is_empty_or_larger")
 	}
 	p := c.App.Path("uploads", who+"-"+id)

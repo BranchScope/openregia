@@ -166,6 +166,7 @@ func (a *App) autostart() {
 		return
 	}
 	go a.cleanRecordings()
+	go a.workTapes()
 	var ids []uint // a standby server that takes over has not met them yet
 	a.DB.Model(&model.Station{}).Where("is_enabled").Order("id").Pluck("id", &ids)
 	for _, id := range ids {

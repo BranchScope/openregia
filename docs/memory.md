@@ -1,6 +1,6 @@
 # The past of your station
 
-Two pages look back at what was on air: one finds what is worth playing again, the other remembers who was there and what was talked about. Both are from version 1.18.0, in the menu under **Audience**.
+Three pages look back: one finds what is worth playing again, one remembers who was there and what was talked about, and one takes in the tapes of long ago. They are in the menu under **Audience**. The first two are from version 1.18.0.
 
 ## On this day
 
@@ -53,3 +53,38 @@ After a yes, their name in the podcast becomes a link to their page. They can ch
 ### When somebody asks to be forgotten
 
 **Forget this person** deletes name, photo, notes and page, and no show says any more that they were there. It does not come back by itself. The recordings stay: to find those too, use [Somebody asks for their data](privacy.md#somebody-asks-for-their-data).
+
+## Old recordings
+
+_From version 1.20.0._
+
+Have you got a box of tapes from thirty years ago? Copy them to a computer, and add the files in **Audience > Old recordings**: many together, also of several hours each (up to 32 GB and 16 hours for a file). The server works on them by itself:
+
+1. **it mends the sound**: the hum of the mains, the hiss, the clicks, one side louder than the other, and the speed when the tape ran a few percent too fast or too slow;
+2. **it tells talk from music**, and writes down what is said;
+3. **it looks for the date**: in the name of the file, in what somebody says ("Today is Sunday, the third of May"), and in the details of the file;
+4. **it proposes the pieces**: a new one begins after a long silence, and where somebody says that it is another day.
+
+Then it is up to you. Open a recording, listen to each piece, correct title, date and who was there, and press **Put it in the memory**. What you confirm goes in the [memory of the station](#memory-of-the-station). Every word is found by **DJs and recordings > Search the words** too.
+
+### Before you begin
+
+When you choose the files, the page tells you how much room they need and how long the work takes. The first time it is a guess; later it is the pace of your server.
+
+The queue works on one recording at a time, and only when nobody is live and the processor is quiet. It can take days: you can close the page, turn the server off, and it goes on from where it was. When everything is ready, whoever looks after the podcasts gets a message on Telegram.
+
+### What you can do with a recording
+
+- **Compare**: in **Sound** you hear the mended copy, and the original from the same point.
+- **Mend it again**: in the menu at the top, turn off what should stay as it was, for example the hiss.
+- **When it was**: the page shows each date it found and why. If somebody says only the day of the week, it lists the years when that day was a Sunday.
+- **Divide a piece**: stop the player where the second part begins, and press the button with the scissors.
+- **Delete the original**: it is kept until you say otherwise. Delete it when you are happy with the copy, to make room.
+
+### What it cannot do
+
+- **The speed is put right only if it can be measured.** That needs the hum of the mains to be on the tape, together with the voices. Without it, the speed stays as it is, and the page does not say that it is wrong.
+- **Talk over quiet music** is often taken for talk alone.
+- **The hiss under loud music** is taken away less than under the voices, so that the music stays whole.
+- **Words that are hard to hear stay hard to write down.** Names are often wrong: correct them in the piece.
+- What is lost is lost: a part that faded away, or was recorded over, does not come back.

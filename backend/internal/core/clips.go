@@ -256,7 +256,7 @@ func (a *App) listen(ctx context.Context, key string, precise bool, file func() 
 		return err
 	}
 	defer done()
-	t, err := a.words(ctx, src, precise, set, free)
+	t, err := a.words(ctx, src, nil, precise, set, free)
 	if err != nil {
 		return err
 	}
@@ -279,8 +279,8 @@ func (a *App) keepWords(key string, t *Transcript) error {
 }
 
 // words writes down what is said in a file. The caller holds the turn. When it can wait, free tells whether the server has nothing
-// better to do: the rest of the time it stands still.
-func (a *App) words(ctx context.Context, src string, precise bool, set func(string, float64), free func() bool) (*Transcript, error) {
+// better to do: the rest of the time it stands still. part is what ffmpeg needs to take only a piece of it.
+func (a *App) words(ctx context.Context, src string, part []string, precise bool, set func(string, float64), free func() bool) (*Transcript, error) {
 	h, err := a.hearingFile(ctx, precise, func(p float64) { set("downloading", p) })
 	if err != nil {
 		return nil, err
@@ -292,7 +292,7 @@ func (a *App) words(ctx context.Context, src string, precise bool, set func(stri
 	}
 	defer os.RemoveAll(dir)
 	wav := filepath.Join(dir, "a.wav")
-	if b, err := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "19", "ffmpeg", "-y", "-v", "error"}, audio.In(src), []string{"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav})...).CombinedOutput(); err != nil {
+	if b, err := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "19", "ffmpeg", "-y", "-v", "error"}, part, audio.In(src), []string{"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav})...).CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("%w: %s", err, short(string(b), 300))
 	}
 	done, err := a.heavy(ctx)

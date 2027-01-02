@@ -69,7 +69,7 @@ func (a *App) writeDown(m model.StudioMessage) {
 	defer a.clips.mine()()
 	_, fast, precise := a.Hears()
 	words := ""
-	t, err := a.words(a.ctx, a.MessagePath(m.ID), precise == 0 && fast != 0, func(string, float64) {}, nil)
+	t, err := a.words(a.ctx, a.MessagePath(m.ID), nil, precise == 0 && fast != 0, func(string, float64) {}, nil)
 	if err != nil {
 		slog.Warn("voice message not written down", "message", m.ID, "error", err)
 	} else {

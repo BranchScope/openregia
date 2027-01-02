@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowLeft, AudioLines, Camera, EyeOff, Globe, Mail, MoreVertical, Pencil, Podcast, Trash2, UserRound, Users } from 'lucide-react'
+import { Archive, ArrowLeft, AudioLines, Camera, CassetteTape, EyeOff, Globe, Mail, MoreVertical, Pencil, Podcast, Trash2, UserRound, Users } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -7,6 +7,7 @@ import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { date, dateTime, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
+import { pastDay } from '@/ui/past-day'
 import { Art, Button, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, SearchInput, Select, Tabs, Tag, Textarea, btn, confirm, useAction, useForm } from '@/ui'
 
 interface Guest {
@@ -19,6 +20,7 @@ interface Entry {
   id: number
   session: number
   episode: number
+  piece: number
   at: string
   length: number
   title: string
@@ -31,6 +33,9 @@ interface Entry {
   words: boolean
   podcast: number
   published: number
+  tape: number
+  start: number
+  day: string
 }
 interface Person {
   id: number
@@ -117,9 +122,9 @@ function Row({ m, hears }: { m: Entry; hears: boolean }) {
     <li className="flex items-start gap-3 border-b border-line/60 px-5 py-4 last:border-0">
       <div className="grid min-w-0 flex-1 gap-1.5">
         <p className="num text-note text-muted">
-          {dateTime(m.at, s.overview?.station.timezone)} · {span(m.length)}
+          {m.day ? pastDay(m.day) : m.piece ? date(m.at, { timeZone: s.overview?.station.timezone }) : dateTime(m.at, s.overview?.station.timezone)} · {span(m.length)}
         </p>
-        <h2 className="font-bold wrap-anywhere">{m.name || t(m.session ? 'a_live_show' : 'an_episode')}</h2>
+        <h2 className="font-bold wrap-anywhere">{m.name || t(m.piece ? 'tape' : m.session ? 'a_live_show' : 'an_episode')}</h2>
         {!!m.people.length && (
           <p className="flex flex-wrap gap-1.5">
             {m.people.map((p) => (
@@ -154,7 +159,12 @@ function Row({ m, hears }: { m: Entry; hears: boolean }) {
           </details>
         )}
         <div className="mt-1 flex flex-wrap gap-2 empty:hidden">
-          {m.here && (
+          {m.tape > 0 && (
+            <LinkButton small to={s.link(`tapes/${m.tape}${m.here ? '?at=' + Math.round(m.start) : ''}`)} icon={<CassetteTape className="size-4" />}>
+              {t('the_recording')}
+            </LinkButton>
+          )}
+          {m.here && !m.tape && (
             <LinkButton small to={s.link(`shows/recordings/${m.session}/words`)} icon={<AudioLines className="size-4" />}>
               {t(m.words ? 'recording_and_words' : 'the_recording')}
             </LinkButton>

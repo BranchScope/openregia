@@ -229,6 +229,11 @@ func correctMemory(c *Ctx) error {
 	if err := c.App.SetMemoryPeople(c.DB, m, in.People); err != nil {
 		return err
 	}
+	if m.PieceID != 0 { // the same words are in the page of the old recordings
+		if err := c.DB.Model(&model.ArchivePiece{}).Where("id = ? AND station_id = ?", m.PieceID, c.Station.ID).Updates(map[string]any{"title": title, "story": summary}).Error; err != nil {
+			return err
+		}
+	}
 	c.Audit("update", "memory", m.ID, m.At.In(c.Loc()).Format(time.DateOnly), nil)
 	return c.OK()
 }

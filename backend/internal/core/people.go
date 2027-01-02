@@ -80,6 +80,8 @@ var people = []Personal{
 	{Table: "clips", What: i18n.Key("people_clips"), Told: "guests", Apart: i18n.Key("people_apart_voices")},
 	{Table: "prepared_shows", What: i18n.Key("people_prepared"), Told: "guests", Find: []string{"by"}, Show: []string{"created_at", "title"}, Page: "prepared"},
 	{Table: "memory_people", What: i18n.Key("people_memory"), Told: "guests", Find: []string{"name", "others"}, Words: []string{"notes", "bio"}, Show: []string{"created_at", "link"}},
+	{Table: "tapes", What: i18n.Key("people_tapes"), Told: "guests", Find: []string{"by_name"}, Words: []string{"name", "title"}, Show: []string{"created_at", "day"}, Set: "name = '', title = '', by_name = ''", Ask: i18n.Key("people_ask_tape")},
+	{Table: "archive_pieces", What: i18n.Key("people_pieces"), Told: "guests", Words: []string{"title", "story"}, Show: []string{"created_at", "day"}, Set: "title = '', story = ''"},
 	{Table: "memory_entries", What: i18n.Key("people_memory_shows"), Told: "guests", Words: []string{"title", "subjects", "summary"}, Show: []string{"at"}, Set: "title = '', subjects = '[]', summary = '', by_hand = true"},
 	{Table: "reels", What: i18n.Key("people_reels"), Told: "guests", Find: []string{"by"}, Show: []string{"created_at", "title"}, Page: "reels"},
 	{Table: "episodes", What: i18n.Key("people_episodes"), Told: "guests", Words: []string{"title", "description"}, Of: "t.podcast_id IN (SELECT id FROM podcasts WHERE station_id = @station)", Show: []string{"created_at"}, Page: "podcasts"},
