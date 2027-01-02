@@ -40,6 +40,8 @@
   .tall .center, .tall .scene.center { justify-content: center; align-items: center }
   .card { background: var(--paper); color: var(--ink); border-radius: 26px; box-shadow: 0 30px 80px #0007 }
   .phone { background: var(--paper); color: var(--ink); border: 14px solid #06171a; border-radius: 62px; overflow: hidden; box-shadow: 0 34px 90px #0008; position: relative }
+  :is(#finder, #unnoticed) .stage { text-wrap: balance }
+  .post :is(#finder, #unnoticed) .stage { zoom: 1 }
   .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: var(--deep); overflow: hidden }
   .strip b { position: absolute; top: 24px; height: 62px; border-radius: 8px; background: var(--teal); font: 700 26px/62px Archivo; padding: 0 20px; white-space: nowrap; overflow: hidden }
   .strip b:nth-child(odd) { background: #2c7a78 }
