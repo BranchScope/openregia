@@ -19,6 +19,6 @@ Things to make with your hands: stories to tell, jingles nobody else has, and a 
 **Under the hood**
 
 7. 🔧 **The sound, piece by piece**: compressor, equalizer, width and limiter as blocks to move, turn off and hear one at a time. Every block says what it is doing right now. The ready-made sounds stay, and become a place to start from.
-8. 🔬 **What was that noise?**: somebody writes that at 3:42 pm there was a click. Go to that moment in the recording of the last 24 hours: you see it, hear it slowed down, and read whether it came from the track, from a crossfade or from the line.
+8. 🔬 **What was that noise?**: somebody writes that there was a click at 15:42. Go to that moment in the recording of the last 24 hours: you see it, hear it slowed down, and read whether it came from the track, from a crossfade or from the line.
 9. 📤 **Ready for every place**: one button prepares the same show for the podcast, a video, another station or a CD, each with the volume, the format and the silence that place asks for. With the notes to copy beside it.
 10. 🎼 **The sound sheet of the station**: how loud, how wide and how bright what goes on air is, hour by hour, against a day you liked. If somebody uploads twenty tracks that are too quiet, you find out from here and not from a listener.
