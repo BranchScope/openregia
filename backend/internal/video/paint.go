@@ -53,7 +53,7 @@ func cover(dst *image.RGBA, r image.Rectangle, src image.Image) {
 	k := min(float64(b.Dx())/float64(r.Dx()), float64(b.Dy())/float64(r.Dy()))
 	w, h := int(float64(r.Dx())*k), int(float64(r.Dy())*k)
 	x, y := b.Min.X+(b.Dx()-w)/2, b.Min.Y+(b.Dy()-h)/2
-	draw.CatmullRom.Scale(dst, r, src, image.Rect(x, y, x+w, y+h), draw.Over, nil)
+	resize(dst, r, src, image.Rect(x, y, x+w, y+h))
 }
 
 // initials are the letters on the cover of the tracks that do not have one.
@@ -112,5 +112,5 @@ func contain(dst *image.RGBA, r image.Rectangle, src image.Image, align string) 
 	case "right":
 		x += r.Dx() - w
 	}
-	draw.CatmullRom.Scale(dst, image.Rect(x, y, x+w, y+h), src, b, draw.Over, nil)
+	resize(dst, image.Rect(x, y, x+w, y+h), src, b)
 }
