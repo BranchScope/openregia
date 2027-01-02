@@ -1,0 +1,65 @@
+# The video tour of the README, drawn again at every release x.y.0: English and Italian, wide and tall, each on a computer of its own.
+# They go in the branch "showcase", which has one commit only: they are heavy, and nobody needs the old ones. A branch called videos/... draws
+# them too, and leaves them in the branch "showcase-try" for whoever wants to look at them first.
+name: Showcase
+on:
+  push:
+    tags: ["v*.*.0"]
+    branches: ["videos/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: showcase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { lang: [en, it], shape: [wide, tall] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: The letters of the interface
+        run: cd frontend && npm ci && npm run build
+      - name: Draw
+        env: { LANGUAGE_: "${{ matrix.lang }}", SHAPE: "${{ matrix.shape }}" }
+        run: |
+          docker build -q -t openregia-showcase scripts/showcase
+          mkdir out
+          docker run --rm --network none --user 0 --shm-size 1g -v "$PWD/scripts/showcase:/showcase:ro" -v "$PWD/frontend/dist/assets:/fonts:ro" -v "$PWD/out:/out" -e JOBS="$(nproc)" openregia-showcase bash /showcase/inside.sh "$LANGUAGE_" "$SHAPE"
+      - uses: actions/upload-artifact@v6
+        with: { name: "${{ matrix.lang }}-${{ matrix.shape }}", path: out, compression-level: 0, retention-days: 1, if-no-files-found: error }
+
+  publish:
+    needs: draw
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { path: out, merge-multiple: true }
+      - name: One commit with all of them
+        env: { TO: "${{ github.ref_type == 'tag' && 'showcase' || 'showcase-try' }}", VERSION: "${{ github.ref_name }}", WHO: "${{ github.actor }}", ID: "${{ github.actor_id }}" }
+        run: |
+          [ "$(ls out | wc -l)" = 12 ] || { echo "::error::$(ls out | tr '\n' ' ')"; exit 1; }
+          cat > out/README.md <<'README'
+          # The video tour of OpenRegia
+
+          These files belong to the [README](https://github.com/BranchScope/openregia#readme): the full video with sound (`.mp4`), the one that moves by itself in the page (`.avif`) and a still picture (`.webp`), in English and Italian, wide and tall.
+
+          They are drawn by [`scripts/showcase`](https://github.com/BranchScope/openregia/tree/main/scripts/showcase), and replaced at every release.
+          README
+          git config user.name "$WHO"; git config user.email "$ID+$WHO@users.noreply.github.com"
+          git checkout -q --orphan fresh; git rm -rq --cached .; git --work-tree=out add -A
+          git commit -qm "Showcase of version ${VERSION#*[v/]}"
+          git push --force origin "HEAD:refs/heads/$TO"
+          [ "$TO" = showcase ] || exit 0
+          for f in out/*.*; do curl -sf -o /dev/null "https://purge.jsdelivr.net/gh/$GITHUB_REPOSITORY@showcase/$(basename "$f")" || true; done # the copy it keeps is the old one
