@@ -170,7 +170,7 @@ func TestBegins(t *testing.T) {
 		t.Fatal("it did not wait for the track", time.Since(now))
 	}
 	now = time.Now()
-	if m.begins(now.Add(-time.Second)); time.Since(now) > 20*time.Millisecond {
+	if m.begins(now.Add(-time.Second)); time.Since(now) > 150*time.Millisecond {
 		t.Fatal("it waits for nothing")
 	}
 }

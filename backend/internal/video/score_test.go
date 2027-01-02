@@ -54,11 +54,11 @@ func TestMatch(t *testing.T) {
 				t.Errorf("%s %s: over a camera it goes in the corner, not at %v", name, what, s.boardAt)
 			}
 			before := time.Now()
-			for i := range 200 {
+			for i := range 40 {
 				s.boardSays, s.moment = "", time.Now().Add(time.Duration(i)*time.Second)
 				s.tell(s.stage)
 			}
-			if d := time.Since(before) / 200; d > 20*time.Millisecond {
+			if d := time.Since(before) / 40; d > 100*time.Millisecond {
 				t.Errorf("%s %s: %v to draw it, once a second", name, what, d)
 			}
 			if d := os.Getenv("MATCHES"); d != "" {

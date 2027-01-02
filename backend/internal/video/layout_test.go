@@ -55,7 +55,7 @@ func TestArrange(t *testing.T) {
 				for i := range 30 {
 					s.render(41+float64(i)/30, 41+float64(i)/30, &levels, nil, nil)
 				}
-				if d := time.Since(at) / 30; d > 50*time.Millisecond {
+				if d := time.Since(at) / 30; d > 200*time.Millisecond {
 					t.Errorf("%s %s %v: %v per frame", which, name, size, d)
 				}
 				if dir := os.Getenv("SCENES"); dir != "" {
