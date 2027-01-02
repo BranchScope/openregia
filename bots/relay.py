@@ -1,4 +1,4 @@
-"""What a Telegram call receives: the sound of the station and its picture, through two pipes that never end.
+"""What a Telegram call receives: the sound of the station, a packet at a time, and its picture, through a pipe that never ends.
 
 OpenRegia is replaced at every update, and it may crash. The sound comes from the carrier, which does not stop for that. The picture
 comes from OpenRegia in pieces of a second, each with its own copy of the sound: comparing the two sounds tells which moment of the
@@ -26,6 +26,7 @@ LEAD = 1.0  # how early everything goes to the library
 LOW = 2.2  # seconds of picture left when it is time to prepare for the worst
 REST = 0.125  # between two pictures while the last one stays
 TURN = 2**33 / 90000  # the times of MPEG-TS begin again after 26 hours and a half
+BEST = 510  # kbit/s, the most that Opus can do, and the sound of the station as it arrives
 SILENCE = b"\xfc\xff\xfe"  # a packet of Opus that says nothing, in stereo
 
 
@@ -498,33 +499,78 @@ class Picture:
 # ---------------------------------------------------------------- one call
 
 
-class Plain:
-    """Takes the sound out of its packets, in stereo. The library compresses it again, at the rate of the call, and it has to be so: given
-    packets that are ready, it throws one away whenever the processor makes it wait for 20 milliseconds, and on a busy server that
-    is heard. At 510 kbit/s what the second time adds stays far below what an ear can notice."""
+class Coder:
+    """The sound of a call at the quality somebody chose for it. At the best one the packets of the station go out as they are.
 
-    def __init__(self, joined: bool = False):
-        self.joined = joined  # the same sound on the left and on the right
-        self.opus = ctypes.CDLL("libopus.so.0")
-        self.opus.opus_decoder_create.restype = ctypes.c_void_p
-        self.opus.opus_decode.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int32, ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
-        self.opus.opus_decoder_destroy.argtypes = [ctypes.c_void_p]
-        self.decoder, self.size = self.opus.opus_decoder_create(48000, 2, None), round(48000 * STEP)
-        self.room = (ctypes.c_int16 * (2 * self.size))()
+    The encoder of the library would do it too, but it always asks Opus to repeat something of the packet before, and then, as soon as
+    one packet in a hundred is lost while somebody speaks, Opus leaves the coding made for music for the one made for voices."""
 
-    def sound(self, packet: bytes) -> bytes:
-        """Always as long as a packet: what cannot be read is silence."""
-        import numpy as np
+    opus = None
 
-        if self.opus.opus_decode(self.decoder, packet, len(packet), self.room, self.size, 0) != self.size:
-            return bytes(4 * self.size)
-        if not self.joined:
-            return bytes(self.room)
-        both = np.frombuffer(self.room, np.int16).reshape(-1, 2).astype(np.int32)
-        return np.repeat((both[:, :1] + both[:, 1:]) >> 1, 2, 1).astype(np.int16).tobytes()
+    def __init__(self, kbps: int = 0, joined: bool = False):
+        """joined: left and right together."""
+        self.coder = self.decoder = None
+        if not kbps or kbps >= BEST and not joined:
+            return
+        if not Coder.opus:
+            o = Coder.opus = ctypes.CDLL("libopus.so.0")
+            o.opus_encoder_create.restype = o.opus_decoder_create.restype = ctypes.c_void_p
+            o.opus_encoder_ctl.argtypes = [ctypes.c_void_p, ctypes.c_int]  # the rest has no fixed type
+            o.opus_encode.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_int32]
+            o.opus_decode.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int32, ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+            o.opus_encoder_destroy.argtypes = o.opus_decoder_destroy.argtypes = [ctypes.c_void_p]
+        n = 1 if joined else 2
+        self.size = round(48000 * STEP)
+        self.pcm, self.room = (ctypes.c_int16 * (n * self.size))(), ctypes.create_string_buffer(1500)
+        self.decoder = self.opus.opus_decoder_create(48000, n, None)  # told one channel, it puts the two together by itself
+        self.coder = self.opus.opus_encoder_create(48000, n, 2049, None)  # OPUS_APPLICATION_AUDIO
+        for what, value in ((4002, kbps * 1000), (4006, 0), (4024, 3002)):  # the rate, always the same, and it is music
+            self.opus.opus_encoder_ctl(self.coder, what, ctypes.c_int(value))
+
+    def packet(self, p: bytes) -> bytes:
+        if not self.coder:
+            return p
+        if self.opus.opus_decode(self.decoder, p, len(p), self.pcm, self.size, 0) != self.size:
+            ctypes.memset(self.pcm, 0, ctypes.sizeof(self.pcm))  # it cannot be read
+        n = self.opus.opus_encode(self.coder, self.pcm, self.size, self.room, len(self.room))
+        return self.room.raw[:n] if n > 0 else SILENCE
 
     def __del__(self):
-        self.opus.opus_decoder_destroy(self.decoder)
+        if self.coder:
+            self.opus.opus_encoder_destroy(self.coder)
+            self.opus.opus_decoder_destroy(self.decoder)
+
+
+class Gate:
+    """Tells when the library has sent what it was given.
+
+    It sends the packets from a thread of its own. When that one waits for the processor, as on a busy server, and wakes up with two
+    packets to send, it throws the older one away, and that is heard. So the next packet is handed over only when the thread is asleep
+    again: nothing is lost, it all leaves a little later."""
+
+    LONG = 1.0  # seconds: more than this and something else is wrong
+
+    def __init__(self):
+        self.threads, self.at = [], -9.0
+
+    def busy(self) -> bool:
+        now = time.monotonic()
+        if now - self.at > 1:  # a new connection has a new one
+            self.threads, self.at = [t for t in os.listdir("/proc/self/task") if "AudioEncoder" in self._read(t, "comm")], now
+        return any(self._read(t, "stat").rpartition(")")[2][1:2] not in ("S", "") for t in self.threads)
+
+    @staticmethod
+    def _read(thread: str, what: str) -> str:
+        try:
+            with open(f"/proc/self/task/{thread}/{what}") as f:
+                return f.read()
+        except OSError:  # it has just ended
+            return ""
+
+    async def free(self) -> None:
+        end = time.monotonic() + self.LONG
+        while self.busy() and time.monotonic() < end:
+            await asyncio.sleep(0.001)
 
 
 class Pipe(asyncio.BaseProtocol):
@@ -562,18 +608,19 @@ class Pipe(asyncio.BaseProtocol):
 
 
 class Relay:
-    """The two pipes of a call: between open() and close(), the library can read sound_command and picture_command."""
+    """What goes into a call. After open() the library can read picture_command, and after start() the sound leaves too."""
 
-    def __init__(self, http: aiohttp.ClientSession, voice: str, video: str = "", joined: bool = False):
-        self.sound, self.plain = Sound(http, voice), Plain(joined)
+    def __init__(self, http: aiohttp.ClientSession, voice: str, video: str = "", kbps: int = 0, joined: bool = False):
+        self.sound, self.coder, self.gate = Sound(http, voice), Coder(kbps, joined), Gate()
         self.picture = Picture(http, video, self.sound) if video else None
         self.tasks: list[asyncio.Task] = []
-        self.pipes: list[Pipe] = []
+        self.said: collections.deque[bytes] = collections.deque(maxlen=5)  # the last that left
+        self.ready: collections.deque[bytes] = collections.deque()  # the sound of the next second
+        self.pipe: Pipe | None = None
         self.folder = None
-        self.start = 0.0
+        self.first = 0.0  # the moment of the broadcast it begins from
 
-    sound_command = property(lambda self: self.pipes[0].command)
-    picture_command = property(lambda self: self.pipes[1].command)
+    picture_command = property(lambda self: self.pipe.command)
 
     async def open(self) -> None:
         """Returns when there is enough to begin. TimeoutError: the station cannot be heard, or seen."""
@@ -584,12 +631,31 @@ class Relay:
                 async with asyncio.timeout(30):
                     while not self._begin():
                         await asyncio.sleep(0.05)
-            self.folder = tempfile.TemporaryDirectory(prefix="call-")
-            self.pipes = [Pipe(f"{self.folder.name}/{n}") for n in ("sound", "picture")[: 2 if self.picture else 1]]
-            self.tasks.append(asyncio.create_task(self._play()))
+                self.folder = tempfile.TemporaryDirectory(prefix="call-")
+                self.pipe = Pipe(f"{self.folder.name}/picture")
         except BaseException:
             await self.close()
             raise
+
+    def start(self, push, over) -> None:
+        """The call is there: push takes a packet of sound, and over is called if nothing leaves any more. The library shows the picture as
+        soon as it arrives, so the two begin together."""
+
+        async def work(what):
+            try:
+                await what
+            except Exception as e:
+                log.warning("what goes into a call: %s", type(e).__name__)
+            await asyncio.sleep(2)  # if somebody closed the call, Telegram has the time to say so
+            over()
+
+        self.tasks += [asyncio.create_task(work(self._play())), asyncio.create_task(work(self._speak(push)))]
+
+    def tune(self, kbps: int, joined: bool) -> None:
+        """Another quality from the next packet on."""
+        self.coder = Coder(kbps, joined)
+        for p in self.said:  # each packet leans on those before it
+            self.coder.packet(p)
 
     async def close(self) -> None:
         for t in self.tasks:
@@ -597,8 +663,8 @@ class Relay:
         if self.picture and self.picture.making:
             self.picture.making.cancel()
         await asyncio.gather(*self.tasks, self.sound.close(), return_exceptions=True)
-        for p in self.pipes:
-            p.close()
+        if self.pipe:
+            self.pipe.close()
         if self.folder:
             self.folder.cleanup()
 
@@ -611,22 +677,23 @@ class Relay:
             self.sound.begin(whole[-4])
         else:
             self.sound.begin()
-        self.start = self.sound.heard
+        self.first = self.sound.heard
         return True
 
     async def _play(self) -> None:
         try:
-            await asyncio.gather(*(p.open() for p in self.pipes))
+            if self.pipe:
+                await self.pipe.open()
             self._begin()  # joining the call took its time
             loop, film = asyncio.get_running_loop(), Matroska()
-            began, start = loop.time(), self.start
+            began, start = loop.time(), self.first
             sent = start  # when the packet that comes next leaves. It is late on its own moment if there was a hole
             if p := self.picture:
                 while p.line[0].at < start:
                     p.line.popleft()
-                self.pipes[1].write(film.opening(p.line[0], p.line[1].at - p.line[0].at))
+                self.pipe.write(film.opening(p.line[0], p.line[1].at - p.line[0].at))
                 p.last = start - 0.01
-            while not any(x.gone.is_set() for x in self.pipes):
+            while not (self.pipe and self.pipe.gone.is_set()):
                 played = start + loop.time() - began
                 until = played + LEAD
                 while sent <= until:
@@ -634,11 +701,26 @@ class Relay:
                         if sent > played + 0.2:
                             break  # it is still in time
                         packet = SILENCE
-                    self.pipes[0].write(self.plain.sound(packet))
+                    self.ready.append(packet)
                     sent += STEP
                 while p and (s := p.due(until, played, sent - self.sound.heard)):
-                    self.pipes[1].write(film.write(s))
+                    self.pipe.write(film.write(s))
                 await asyncio.sleep(0.02)
         finally:
-            for x in self.pipes:  # the library notices, and the call starts again
-                x.close()
+            if self.pipe:
+                self.pipe.close()
+
+    async def _speak(self, push) -> None:
+        """A packet every 20 milliseconds, by the clock: what was late catches up."""
+        loop = asyncio.get_running_loop()
+        while not self.ready:
+            await asyncio.sleep(0.002)
+        began, n = loop.time(), 0
+        while True:
+            await asyncio.sleep(max(began + n * STEP - loop.time(), 0))
+            await self.gate.free()
+            while not self.ready:
+                await asyncio.sleep(0.002)
+            self.said.append(self.ready.popleft())
+            await push(self.coder.packet(self.said[-1]))
+            n += 1
