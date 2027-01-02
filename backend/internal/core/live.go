@@ -200,6 +200,23 @@ func (a *App) KnownStreamer(stationID uint, user, pass string) (*model.Streamer,
 	return &s, a.djNow(a.Engine(stationID), &s)
 }
 
+// StillDJ tells why a DJ who came in a while ago could not come in now. With next, also why they could not take the line.
+func (a *App) StillDJ(station, dj uint, next bool) error {
+	var s model.Streamer
+	if err := a.DB.Preload("Schedule").Where("station_id = ?", station).First(&s, dj).Error; unreachable(err) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	if !s.IsActive {
+		return i18n.Err("this_dj_account_is_turned_off")
+	}
+	if next {
+		return a.Engine(station).mayRelieve(&s)
+	}
+	return a.djNow(a.Engine(station), &s)
+}
+
 func (e *Engine) readDJs() (l []model.Streamer, err error) {
 	return l, e.app.DB.Preload("Schedule").Where("station_id = ?", e.id).Find(&l).Error
 }
