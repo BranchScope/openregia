@@ -132,7 +132,7 @@ A role, a DJ and an API key can have a beginning and an end: for a guest of this
 - The day before, a message tells the person and who looks after the accounts: on their devices, on Telegram, and by email if the server can send it.
 - **Who comes in now, and until when**, at the bottom of the same page, lists people, DJs and keys, first those who are about to leave. **Everybody** also shows who has no end.
 
-Who comes in for a time can't give anybody what lasts longer than their own access, and can't make what opens a door by itself, like a user for the file transfer, a key for a keypad or a computer for the videos. What they set up while they were there, like playlists and shows, stays. An administrator without an end must always remain.
+Who comes in for a time can't give anybody what lasts longer than their own access, and can't make what opens a door by itself, like a user for the file transfer, a key for a keypad or a computer for the videos. What they set up while they were there, like playlists and shows, stays. An administrator without an end must always remain. And an administrator for a few days is still an administrator: while they are in, they can read the backups and change the settings of the server, so for a guest choose a smaller role.
 
 ### Two yeses
 
