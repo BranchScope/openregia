@@ -41,6 +41,7 @@ All fifteen ideas planned for this version are here. They are off, or out of the
 - 🔁 With the rotation by age turned on, a playlist that is off for the rest of the year now plays during its special period. Before, there was nothing to play
 - ⏹️ A show in pieces or an installment that is over no longer starts again until the end of a special period that kept it on air
 - 🎬 A live video that begins while a film is on shows the film at once
+- 🔔 If the sound engine started again during a silence, the alarm of the next silence never came, and the check-up went on saying that the station was silent. Both are right now
 - 🖼️ The logo of a station is kept up to 1200 pixels, as the directories ask. Before it was 600: if yours was larger, upload it again
 
 ## 1.19.1
