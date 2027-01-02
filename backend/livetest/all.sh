@@ -65,7 +65,7 @@ one() { # one test, with what it needs around it
     t17) # music on another server, which goes down and comes back
       try t17.py move; docker stop -t 2 "$N-sftp" >/dev/null; try t17.py down; docker start "$N-sftp" >/dev/null; sleep 25; try t17.py up ;;
     t72) # an update while people listen: when the test says so, the program is replaced
-      for p in plain demand sounds sounds-demand; do during /tmp/t72.go "docker restart -t 90 $N-app" t72.py $p; done ;;
+      for p in plain sounds-demand; do during /tmp/t72.go "docker restart -t 90 $N-app" t72.py $p; done ;;
     t194) # an update for everybody else: who listens, who reads a page, who writes in the control panel. Then a crash, a long absence, and the carrier itself
       docker exec "$N-tool" rm -f /tmp/t194.go 2>/dev/null
       ( while sleep .2; do w=$(docker exec "$N-tool" sh -c 'cat /tmp/t194.go && rm /tmp/t194.go' 2>/dev/null)

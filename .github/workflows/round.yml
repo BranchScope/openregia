@@ -75,7 +75,7 @@ jobs:
           docker run --rm -i --user 0 --entrypoint tar -v openregia-ci-bin:/out openregia-base -C /out -x < programs.tar
       - name: The tests of this part
         working-directory: backend/livetest
-        env: { PART: "${{ matrix.part }}/${{ needs.prepare.outputs.count }}", TESTS: "${{ needs.prepare.outputs.tests }}", LANES: 2, READY: 1 }
+        env: { PART: "${{ matrix.part }}/${{ needs.prepare.outputs.count }}", TESTS: "${{ needs.prepare.outputs.tests }}", LANES: 1, READY: 1 }
         run: bash all.sh $TESTS 2>&1 | tee out.txt; exit "${PIPESTATUS[0]}"
       - if: always()
         run: mkdir -p part-${{ matrix.part }} && cp -r backend/livetest/.results/. backend/livetest/out.txt part-${{ matrix.part }}/
