@@ -26,6 +26,7 @@ class Mail(socketserver.StreamRequestHandler):
             elif l.startswith("QUIT"): say("221 bye"); return
             else: say("250 ok")
 for port,h in ((9102,Hub),(9103,Tg)): threading.Thread(target=http.server.ThreadingHTTPServer(("",port),h).serve_forever,daemon=True).start()
+socketserver.ThreadingTCPServer.allow_reuse_address=True # the test before may have just used the same port
 threading.Thread(target=socketserver.ThreadingTCPServer(("",2525),Mail).serve_forever,daemon=True).start()
 def wait(f,t=75,every=1):
     e=time.time()+t
@@ -53,7 +54,7 @@ left=c.get("/api/settings"); left["auto_update"]=="" or c.put("/api/settings",{"
 s=c.get("/api/settings"); check("off at first",s["auto_update"]=="" and (s["auto_update_from"],s["auto_update_to"])==(2,6) or s["auto_update"]=="",s["auto_update"])
 for bad in ({"auto_update":"yes"},{"auto_update_from":24},{"auto_update_to":-1}): r=c.put("/api/settings",bad); check("refused: "+str(bad),c.status==400 and r["error"],(c.status,r))
 c.put("/api/system/telegram",{"token":"12345:"+"a"*35}); code=c.post("/api/me/telegram")["url"].split("start=")[1]; f={"id":77,"first_name":"Ann","language_code":"en"}; news.put({"update_id":1,"message":{"message_id":1,"from":f,"chat":{"id":77,"type":"private"},"text":"/start "+code}})
-c.put("/api/settings",{"smtp_host":"openregia-ci-tool","smtp_port":2525,"smtp_secure":False,"smtp_from":"radio@example.test"}); check("Telegram is there",wait(lambda: told,40),told)
+c.put("/api/settings",{"smtp_host":"openregia-ci-tool","smtp_port":2525,"smtp_secure":False,"smtp_user":"","smtp_from":"radio@example.test"}); check("Telegram is there",wait(lambda: told,40),told)
 while not 4<=datetime.now(timezone.utc).minute<=45: time.sleep(5) # it does not begin at the turn of the hour
 h=datetime.now(timezone.utc).hour
 c.post(U+"/check"); far=(h+5)%24; c.put("/api/settings",{"auto_update":"fixes","auto_update_from":far,"auto_update_to":(far+2)%24}); n=night(); check("it says which version, and when",n["version"]==fix and int(n["next"][11:13]) in (far,(far+1)%24),n)

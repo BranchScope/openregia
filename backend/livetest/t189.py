@@ -62,11 +62,11 @@ ann.post(f"{D}/{a['id']}/try"); m=wait(lambda: of("ann")); check("one to try",an
 print("== requests, messages, guests")
 v=C(); songs=v.get(P+"/requests")["rows"]
 def ask(i,name): w=C(); w.req("POST",P+"/requests",{"id":songs[i]["id"],"name":name,"message":"for my sister"}); return w.status
-for r in c.get(S+"/requests"): c.delete(f"{S}/requests/{r['id']}")
+for r in c.get(S+"/reports/requests"): c.delete(f"{S}/reports/requests/{r['id']}")
 if songs:
     ask(0,"Ada"); m=wait(lambda: of("ann","Ada")); check("a request rings, with the dedication",m and m[0]["title"]==st["name"] and "for my sister" in m[0]["body"] and m[0]["url"]==f"/station/{uid}/inbox",(m,got)); check("not for who may not decide",not of("ben"),of("ben"))
-    for r in c.get(S+"/requests"): c.delete(f"{S}/requests/{r['id']}")
-v.post(P+"/message",{"name":"Leo","text":"hello from the sea"}); m=wait(lambda: of("ann","hello from the sea")); check("a message too",m and "Leo" in m[0]["body"],(v.status,got[-2:]))
+    for r in c.get(S+"/reports/requests"): c.delete(f"{S}/reports/requests/{r['id']}")
+v.post(P+"/messages",{"name":"Leo","text":"hello from the sea"}); m=wait(lambda: of("ann","hello from the sea")); check("a message too",m and "Leo" in m[0]["body"],(v.status,got[-2:]))
 class Line:
     def __init__(s,path,who=None,**hello):
         h={"Cookie":who.ck} if who and isinstance(who.ck,str) else {}
@@ -85,15 +85,15 @@ h.k.close(); time.sleep(1); g=Line(P+"/guest",token=T,name="Marco"); i=g.wait("i
 
 print("== what each one chooses")
 ann.put(D+"/choice",{"off":["messages","nonsense"],"silent":[sid,99999]}); x=ann.get(D); check("kept, without what is not there",x["off"]==["messages"] and x["silent"]==[sid],x)
-ann.put(D+"/choice",{"off":["messages"],"silent":[]}); time.sleep(31); n=len(of("ann")); C().post(P+"/message",{"name":"Leo","text":"second hello"}); time.sleep(3); check("a kind that is off does not ring",len(of("ann"))==n,of("ann")[n:]); ann.put(D+"/choice",{"off":[],"silent":[]})
+ann.put(D+"/choice",{"off":["messages"],"silent":[]}); time.sleep(31); n=len(of("ann")); C().post(P+"/messages",{"name":"Leo","text":"second hello"}); time.sleep(3); check("a kind that is off does not ring",len(of("ann"))==n,of("ann")[n:]); ann.put(D+"/choice",{"off":[],"silent":[]})
 
 print("== off the air and back")
 c.post(S+"/restart"); time.sleep(4); wait(lambda: c.get(S+"/overview")["status"]["running"],60); time.sleep(22); check("starting again is not news",not [m for m in of("ann") if "📴" in m["body"]],of("ann")[-1:])
 c.post(S+"/stop"); m=wait(lambda: of("ann","📴"),35); check("a station that stops is",m and m[0]["alarm"] and m[0]["url"]==f"/station/{uid}",m); c.post(S+"/start"); wait(lambda: c.get(S+"/overview")["status"]["running"],60); m=wait(lambda: of("ann","✅"),80); check("and when it is back",m and m[0]["tag"]==of("ann","📴")[0]["tag"],m)
 
 print("== when they stop")
-c.put(f"/api/roles/{annrole}",{"name":"T189 Ann","stations":[{"station_id":sid,"actions":["reports"]}]}); time.sleep(1); got.clear(); C().post(P+"/message",{"name":"Leo","text":"third hello"}); time.sleep(4); check("without the permission nothing arrives",not of("ann"),of("ann"))
-c.put(f"/api/roles/{annrole}",{"name":"T189 Ann","stations":[{"station_id":sid,"actions":["studio"]}]}); answer["ann"]=410; time.sleep(30); C().post(P+"/message",{"name":"Leo","text":"fourth hello"}); check("a browser that is gone is taken away",wait(lambda: ann.get(D)["devices"]==[],20),ann.get(D)["devices"]); answer.clear()
+c.put(f"/api/roles/{annrole}",{"name":"T189 Ann","stations":[{"station_id":sid,"actions":["reports"]}]}); time.sleep(1); got.clear(); C().post(P+"/messages",{"name":"Leo","text":"third hello"}); time.sleep(4); check("without the permission nothing arrives",not of("ann"),of("ann"))
+c.put(f"/api/roles/{annrole}",{"name":"T189 Ann","stations":[{"station_id":sid,"actions":["studio"]}]}); answer["ann"]=410; time.sleep(30); C().post(P+"/messages",{"name":"Leo","text":"fourth hello"}); check("a browser that is gone is taken away",wait(lambda: ann.get(D)["devices"]==[],20),ann.get(D)["devices"]); answer.clear()
 ann.post(D,sub("ann")); two=C(); two.post("/api/auth/login",{"email":"t189-ann@example.test","password":PW2}); two.post(D,sub("ann2")); check("two devices",len(ann.get(D)["devices"])==2)
 two.post("/api/auth/logout"); check("who signs out gets nothing there",[x["here"] for x in ann.get(D)["devices"]]==[True],ann.get(D)["devices"])
 two.post("/api/auth/login",{"email":"t189-ann@example.test","password":PW2}); two.post(D,sub("ann2")); ann.post("/api/me/password",{"current":PW2,"password":PW2+"x"}); check("a new password leaves only this one",ann.status==200 and [x["here"] for x in ann.get(D)["devices"]]==[True],ann.get(D)["devices"])

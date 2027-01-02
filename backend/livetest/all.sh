@@ -7,8 +7,8 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=($(ls t[0-9]*.py | sed 's/[.]py$//' | grep -vx 't1\|t2' | sort -V) t9.restart t141 t143 t159 t168 t193 t193.b t193.c) # every file there is, and the tests made of something else
-alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 t141 t142 t143 t159 t161 t162 t193 t193.b t193.c t194 t195 t196 t198 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
+all=($(ls t[0-9]*.py | sed 's/[.]py$//' | grep -vx 't1\|t2' | sort -V) t9.restart t141 t143 t159 t168 t181 t182 t183 t184 t193 t193.b t193.c) # every file there is, and the tests made of something else
+alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 t141 t142 t143 t159 t161 t162 t181 t182 t183 t184 t190 t193 t193.b t193.c t194 t195 t196 t198 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 together="t25 t48 t69 t173|t141 t142 t143|t18 t86" # they need the same big thing around them: in the same part
 if [ -n "${PART:-}" ]; then
@@ -153,8 +153,8 @@ one() { # one test, with what it needs around it
     t193*) # the search of the settings, in a real browser: a third of them at a time
       case $1 in t193) a=1/3 ;; t193.b) a=2/3 ;; *) a=3/3 ;; esac
       SHARE=$a NET="openregia-test$L" H=openregia-ci-app ADMIN_PASS="$(cat ".pass$L")" timeout 900 bash desk/run.sh t193.mjs 2>&1 ;;
-    t141|t142|t143) # the desk of the Studio, in a real browser; the points of a track have a part that needs none
-      [ "$1" = t142 ] && try t142.py
+    t141|t142|t143|t181|t182|t183|t184|t190) # pages in a real browser; the points of a track and what is easy to read have a part that needs none
+      [ -f "$1.py" ] && try "$1.py"
       NET="openregia-test$L" H=openregia-ci-app ADMIN_PASS="$(cat ".pass$L")" timeout 900 bash desk/run.sh "$1.mjs" 2>&1 ;;
     t134) T=1700 try t134.py ;; # it may have to wait for the hour to begin
     t154) T=900 try t154.py ;; # the letters leave slowly on purpose

@@ -20,7 +20,7 @@ async function open(path = home, b = br) {
   await p.goto(B + path); await p.waitForSelector('main h1', { timeout: 30000 }); return p
 }
 const text = (p, q) => p.$$eval(q, (l) => l.map((e) => e.innerText.replace(/\s+/g, ' ').trim()))
-const ask = async (p, words) => { await p.$eval('dialog[open] input', (e) => e.select()); await p.keyboard.type(words); await sleep(0.15); return p.$$eval('[role=option]', (l) => l.map((e) => [...e.children].map((x) => x.innerText.replace(/\s+/g, ' ').trim()))) }
+const ask = async (p, words) => { await p.$eval('dialog[open] input', (e) => e.select()); await p.keyboard.type(words); await sleep(0.15); return p.$$eval('[role=option]', (l) => l.map((e) => [...e.querySelector('[data-words]').children].map((x) => x.innerText.replace(/\s+/g, ' ').trim()))) }
 const lit = (p) => p.waitForSelector('[data-lit]', { timeout: 12000 }).then((e) => e.evaluate((x) => x.dataset.set ?? x.dataset.title ?? x.innerText), () => '')
 
 let p = await open()
@@ -34,7 +34,7 @@ l = await ask(p, 'COUNTRIES bloc'); check('the words in another order, with the 
 l = await ask(p, 'blokced contries'); check('two words written wrong', l[0]?.[0] === 'Blocked countries', l.slice(0, 3))
 l = await ask(p, 'loudness'); check('the word other people use', l.some((x) => /volume/i.test(x[0])), l.slice(0, 5))
 l = await ask(p, 'smtp'); check('from a station, the settings of the server too: the path says so', l.some((x) => /^System/.test(x[1])), l.slice(0, 5))
-l = await ask(p, 'qwertyuiop'); check('nothing found: a line says what to do', !l.length && /another word/.test((await text(p, 'dialog[open] [role=status]'))[0]), await text(p, 'dialog[open]'))
+l = await ask(p, 'qwertyuiop'); await p.waitForFunction(() => /another word/.test(document.querySelector('dialog[open] [role=status]')?.innerText), { timeout: 5000 }).catch(() => {}); check('nothing found: a line says what to do', !l.length && /another word/.test((await text(p, 'dialog[open] [role=status]'))[0]), await text(p, 'dialog[open]'))
 await ask(p, 'blocked'); await p.keyboard.press('ArrowDown'); check('the arrows move the choice', await p.$eval('dialog[open] input', (e) => document.getElementById(e.getAttribute('aria-activedescendant'))?.getAttribute('aria-selected') === 'true' && e.getAttribute('aria-activedescendant').endsWith('1')))
 await p.keyboard.press('Escape'); await sleep(0.2); check('Esc closes it', !(await p.$('dialog[open]')))
 await p.keyboard.down('Control'); await p.keyboard.press('k'); await p.keyboard.up('Control'); await p.waitForSelector('dialog[open] [role=combobox]'); await ask(p, 'blocked countries'); await p.keyboard.press('Enter')

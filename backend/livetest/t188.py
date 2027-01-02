@@ -1,7 +1,7 @@
 """t188.py: the mail from the artists. What arrives from people nobody knows is the most exposed thing of a station: most of this test
 tries to get something through that is not a track. The mail server is played by this test."""
 from lib import *
-import email, email.policy, itertools, struct, uuid, zlib
+import email, email.policy, itertools, random, struct, uuid, zlib
 from aiosmtpd.controller import Controller
 c=admin(); S="/api/stations/demo"; A=S+"/submissions"; P="/api/public/demo/artists"; PW2="sample-T188-2026"
 def wait(f,t=20,every=.3):
@@ -17,7 +17,7 @@ class Post:
 ct=Controller(Post(),hostname="0.0.0.0",port=2525); ct.start()
 nets=itertools.count(1)
 def somebody(): # everybody writes from a connection of their own
-    x=C(); ip=f"203.0.113.{next(nets)}"; go=x.req; x.req=lambda m,p,body=None,raw=None,headers=None,want=None: go(m,p,body,raw,{"X-Forwarded-For":ip,**(headers or {})},want); x.ip=ip; return x
+    x=C(); ip=f"198.18.{random.randrange(256)}.{next(nets)%250+1}"; go=x.req; x.req=lambda m,p,body=None,raw=None,headers=None,want=None: go(m,p,body,raw,{"X-Forwarded-For":ip,**(headers or {})},want); x.ip=ip; return x
 def sound(name,*a): subprocess.run(["ffmpeg","-y","-v","error",*a,"/tmp/"+name],check=True); return open("/tmp/"+name,"rb").read()
 def tune(s,f=440): return ["-f","lavfi","-i",f"sine=frequency={f}:duration={s}:sample_rate=44100"]
 def piece(w,b,at,total,id,name="x.wav"): return w.req("POST",f"{P}/file?id={id}&offset={at}&total={total}&name={name}",raw=b)
@@ -37,7 +37,7 @@ def clean():
         if r["name"].startswith("T188"): c.delete(f"/api/roles/{r['id']}")
     for p in c.get(S+"/playlists"):
         if p["name"].startswith("T188"): c.delete(f"{S}/playlists/{p['id']}")
-clean(); st=c.get(S); old=c.get("/api/settings"); pg=Pg(); c.put("/api/settings",{"smtp_host":"","base_url":""}); c.put(S,{"enable_public_page":True})
+clean(); st=c.get(S); old=c.get("/api/settings"); pg=Pg(); c.put("/api/settings",{"smtp_host":"","base_url":"","trust_proxy":True}); c.put(S,{"enable_public_page":True})
 wav=sound("t188.wav",*tune(14),"-ac","2","-metadata","comment=where the artist lives"); mp3=sound("t188.mp3",*tune(13,500),"-b:a","192k","-metadata","title=</script><b>","-metadata","comment=a secret"); flac=sound("t188.flac",*tune(12,600),"-ar","96000","-sample_fmt","s32")
 
 print("== closed until somebody opens it")

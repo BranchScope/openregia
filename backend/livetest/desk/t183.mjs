@@ -3,7 +3,7 @@ import { browser, check, done, sleep, sound } from './lib.mjs'
 import { Person, colleague, errors, press, says, until, upload, words } from './panel.mjs'
 const br = await browser(), boss = await Person.enter(br), anna = await colleague(br, boss, 'Anna', ['view', 'studio', 'playlists', 'media']), S = boss.S
 const lines = (p, w) => until(p, (x) => [...document.querySelectorAll('main [role=status]')].some((e) => e.textContent.includes(x)), w)
-const nobody = (p) => until(p, () => ![...document.querySelectorAll('main [role=status]')].some((e) => /Also here|another window|has just/.test(e.textContent)))
+const nobody = (p) => until(p, () => ![...document.querySelectorAll('main [role=status]')].some((e) => /Also here|another window/.test(e.textContent)))
 const value = (p, label) => p.evaluate((l) => [...document.querySelectorAll('label')].find((x) => x.innerText.trim().startsWith(l))?.querySelector('input, textarea, select')?.value ?? [...document.querySelectorAll('input, textarea')].find((x) => x.labels?.[0]?.innerText.trim().startsWith(l))?.value, label)
 /** Writes in a field as a person does. */
 const write = async (p, label, text, where = 'main') => {
@@ -62,11 +62,11 @@ const had = (await boss.ask('GET', S + '/media?flat=1&q=T183&limit=50')).files; 
 const song = (n) => upload(boss, sound(n + '.flac', 4, '0.2*sin(440*2*PI*t)', '0'), `T183 ${n}.flac`), songs = [await song('One'), await song('Two'), await song('Three'), await song('Four')]
 for (const x of await boss.ask('GET', S + '/playlists')) if (/^T183/.test(x.name)) await boss.ask('DELETE', `${S}/playlists/${x.id}`)
 const pl = await boss.ask('POST', S + '/playlists', { name: 'T183', order: 'sequential', is_enabled: false }), P = `${S}/playlists/${pl.id}`
-await boss.ask('POST', P + '/songs', { ids: songs.slice(0, 3).map((x) => x.id) }); let l = await boss.ask('GET', P + '/songs'); check('three tracks', l.length === 3, l)
+await boss.ask('POST', P + '/songs', { ids: [2, 0, 1].map((i) => songs[i].id) }); let l = await boss.ask('GET', P + '/songs'); check('three tracks, in the order they were added', l.map((x) => x.title).join() === 'T183 Three,T183 One,T183 Two', l)
 const c = await boss.open('playlists/' + pl.id), d = await anna.open('playlists/' + pl.id); check('they see each other here too', (await lines(c, 'Anna')) && (await lines(d, 'Also here')))
 await anna.ask('POST', P + '/songs', { ids: [songs[3].id] }); check('a track somebody adds arrives by itself', await until(c, () => document.body.innerText.includes('T183 Four')))
-await Promise.all([boss.ask('PUT', P + '/order', { id: l[2].id, after: 0, before: l[0].id }), anna.ask('POST', P + '/songs/remove', { ids: [l[0].id] })])
-const names = (await boss.ask('GET', P + '/songs')).map((x) => x.title.replace('T183 ', '')).join(' '); check('one moves a track while the other takes one away', names === 'Three Two Four', names)
+await Promise.all([boss.ask('PUT', P + '/order', { id: l[0].id, after: l[2].id, before: 0 }), anna.ask('POST', P + '/songs/remove', { ids: [l[1].id] })])
+const names = (await boss.ask('GET', P + '/songs')).map((x) => x.title.replace('T183 ', '')).join(' '); check('one moves a track while the other takes one away', names === 'Two Three Four', names)
 await boss.ask('PUT', P + '/order', (await boss.ask('GET', P + '/songs')).map((x) => x.id).reverse()); check('the whole order still goes as before', boss.status === 200)
 await press(c, 'When it plays', 'main'); await says(c, 'Settings of'); await press(c, 'What it plays', 'dialog[open]'); await write(c, 'Name', 'T183 by night', 'dialog[open]')
 await anna.ask('PUT', P, { weight: 9, description: 'from Anna' }); await sleep(0.8); await press(c, 'Save', 'dialog[open]'); await sleep(0.8); const now = (await boss.ask('GET', S + '/playlists')).find((x) => x.id === pl.id)

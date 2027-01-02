@@ -24,8 +24,8 @@ check('the handle works with the keyboard too', (await column(p, 'On the right')
 
 // with the mouse
 const at = async (q) => { const r = await (await p.$(q)).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2] }
-await p.evaluate(() => scrollTo(0, 0)); const from = await at('button[aria-label="Move Where to listen"]'), to = await at('[data-block=health]')
-await p.mouse.move(...from); await p.mouse.down(); await p.mouse.move(from[0], from[1] - 20, { steps: 4 }); await p.mouse.move(...to, { steps: 15 }); await sleep(0.3); await p.mouse.up(); await sleep(0.5)
+const size = p.viewport(); await p.setViewport({ ...size, height: 2200 }); await p.evaluate(() => scrollTo(0, 0)); await sleep(0.3); const from = await at('button[aria-label="Move Where to listen"]'), to = await at('[data-block=health]')
+await p.mouse.move(...from); await p.mouse.down(); await p.mouse.move(from[0], from[1] - 20, { steps: 4 }); await p.mouse.move(...to, { steps: 15 }); await sleep(0.3); await p.mouse.up(); await sleep(0.5); await p.setViewport(size)
 check('the mouse drags a block to another column', (await column(p, 'Across the page')).includes('Where to listen'), await column(p, 'Across the page'))
 await press(p, 'Hide Listeners in the last 24 hours'); await press(p, 'Show Next on the schedule on the first page'); await press(p, "Show The team's board on the first page"); await press(p, 'Show Messages from listeners on the first page')
 
