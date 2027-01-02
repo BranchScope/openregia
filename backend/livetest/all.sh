@@ -180,7 +180,10 @@ again_now() { # a test that failed is tried again at once, in the same copy: we 
 }
 lane() {
   L=$1; if [ -z "$L" ] && [ -n "$opened" ]; then export L; N=openregia-ci; else open || return; fi
-  while take; do calm; fresh; run "$t" || again_now "$t"; done
+  while take; do
+    [ "$t" = t134 ] && [ -s $R/queue ] && [ "$(date -u +%-M)" -gt 35 ] && { echo t134 >> $R/queue; continue; } # it has to begin in the first half of an hour, or it waits for the next one
+    calm; fresh; run "$t" || again_now "$t"
+  done
   [ -z "$L" ] || close
 }
 
