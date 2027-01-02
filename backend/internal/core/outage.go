@@ -30,6 +30,8 @@ const (
 
 var errAway = errors.New("the database does not answer")
 
+const closing = "57P" // how the codes of a database that is closing, or opening, begin
+
 // setAside are the numbers kept for the rows that are born while the database is away: whoever needs the number does not wait,
 // and no row is written twice.
 var setAside = map[string]int{"song_histories": 1000, "listeners": 10000, "live_sessions": 20, "air_parts": 50}
@@ -146,6 +148,9 @@ func (o *outage) there() error {
 	ctx, cancel := context.WithTimeout(o.ctx, dbAnswer)
 	defer cancel()
 	c, err := pgx.ConnectConfig(ctx, o.at)
+	if said := (*pgconn.PgError)(nil); errors.As(err, &said) && !strings.HasPrefix(said.Code, closing) {
+		return nil // it is there, and only takes nobody else: who knocks hears why
+	}
 	if err != nil {
 		return err
 	}
@@ -175,7 +180,7 @@ func (o *outage) lost(why error) {
 	wires := slices.Collect(maps.Keys(o.wires))
 	o.mu.Unlock()
 	slog.Error("the database does not answer: the music goes on from memory", "err", why)
-	if said := (*pgconn.PgError)(nil); !errors.As(err, &said) { // otherwise it is there, and only takes nobody else
+	if said := (*pgconn.PgError)(nil); !errors.As(err, &said) { // otherwise it is closing, and finishes with who is inside
 		for _, w := range wires { // who is waiting there would wait for ever
 			w.Conn.Close()
 		}
@@ -267,7 +272,7 @@ func unreachable(err error) bool {
 	case errors.As(err, &connecting):
 		return true
 	case errors.As(err, &said):
-		return strings.HasPrefix(said.Code, "57P") // it is closing, or opening
+		return strings.HasPrefix(said.Code, closing)
 	}
 	return !slices.ContainsFunc([]error{gorm.ErrRecordNotFound, gorm.ErrDuplicatedKey, gorm.ErrForeignKeyViolated, gorm.ErrCheckConstraintViolated, gorm.ErrMissingWhereClause},
 		func(no error) bool { return errors.Is(err, no) })

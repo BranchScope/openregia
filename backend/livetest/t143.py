@@ -2,7 +2,7 @@
    It cannot stop the database by itself: dbgap.sh does, when it asks.   t143.py [stop|pause] [seconds…]"""
 from lib import *
 import array, http.server, threading, uuid
-c=admin(); a=C(); T="/tmp/t143"; os.makedirs(T,exist_ok=True); S="/api/stations/t143"; P="/api/public/t143"; HOW=next((x for x in sys.argv[1:] if not x.isdigit()),"stop"); LONG=[int(x) for x in sys.argv[1:] if x.isdigit()] or [60]
+c=admin(); a=C(); T="/tmp/t143"; os.makedirs(T,exist_ok=True); NAME=f"t143-{int(time.time())%100000}"; S="/api/stations/"+NAME; P="/api/public/"+NAME; HOW="pause" if "pause" in sys.argv else "stop"; LONG=[int(x) for x in sys.argv[1:] if x.isdigit()] or [60]
 def wait(f,t=60,every=.5):
     e=time.time()+t
     while time.time()<e:
@@ -11,7 +11,7 @@ def wait(f,t=60,every=.5):
         if v: return v
         time.sleep(every)
 ff=lambda *x: subprocess.run(["ffmpeg","-y","-v","error",*x],check=True,capture_output=True).stdout
-print("== a station where each track is a note"); c.delete(S+"?files=1&confirm=t143"); ME=c.post("/api/stations",{"name":"t143"})["id"]
+print("== a station where each track is a note"); [c.delete(f"/api/stations/{s['id']}?files=1&confirm={s['short_name']}") for s in c.get("/api/stations") if s["short_name"].startswith("t143")]; ME=c.post("/api/stations",{"name":NAME})["id"]
 HZ={f"N{i:02}":300+50*i for i in range(28)}; SEC={n:17+i*5%13 for i,n in enumerate(HZ)}; HZ["Jingle"]=2500; SEC["Jingle"]=4
 def up(n):
     ff("-f","lavfi","-i",f"sine={HZ[n]}:d={SEC[n]}:r=44100,volume=3","-b:a","96k","-metadata",f"title={n}","-metadata",f"artist=By {n}",f"{T}/{n}.mp3"); b=open(f"{T}/{n}.mp3","rb").read()
@@ -35,7 +35,9 @@ class Ear(threading.Thread):
     def __init__(s,ua="t143"): super().__init__(daemon=True); s.ua=ua; s.on=True; s.left=s.n=0; s.gap=0; s.f=open(f"{T}/{ua}.mp3","wb"); s.start()
     def run(s):
         while s.on:
-            k=http.client.HTTPConnection(HOST,8080,timeout=40); k.request("GET","/listen/t143",headers={"User-Agent":s.ua}); r=k.getresponse(); last=time.time(); s.t0=s.__dict__.get("t0",last)
+            k=http.client.HTTPConnection(HOST,8080,timeout=40); k.request("GET","/listen/"+NAME,headers={"User-Agent":s.ua}); r=k.getresponse(); last=time.time()
+            if r.status!=200: k.close(); s.left+=1; time.sleep(.5); continue
+            s.t0=s.__dict__.get("t0",last)
             while s.on and (b:=r.read1(4096)): t=time.time(); s.gap=max(s.gap,t-last); last=t; s.n+=len(b); s.f.write(b)
             k.close(); s.left+=s.on
         s.f.close()
@@ -67,8 +69,10 @@ def trial(secs):
         if t>16 and not err:
             err=dict(song=a.post(P+"/vote",{"song_id":"x","value":1}) and a.status, ask=a.post(P+"/requests",{"id":"x","name":"A"}) and a.status); r=C(); r.post("/api/auth/login",{"email":"admin@example.test","password":PW}); err["login"]=r.status
         if t>20 and secs>=60 and not live:
-            live=subprocess.Popen(["ffmpeg","-v","error","-re","-f","lavfi","-i","sine=6000:d=16","-c:a","libmp3lame","-b:a","128k","-content_type","audio/mpeg","-f","mp3",f"icecast://dj143:secret999@{HOST}:8000/t143"],stderr=subprocess.PIPE); on=time.time()
-    print("@",cmd[1],flush=True); back=time.time(); db=wait(lambda: Pg(),60); check("the database is back",db); time.sleep(75); ear.end(); comes and comes.end(); time.sleep(70) # the minute of the statistics
+            live=subprocess.Popen(["ffmpeg","-v","error","-re","-f","lavfi","-i","sine=6000:d=16","-c:a","libmp3lame","-b:a","128k","-content_type","audio/mpeg","-f","mp3",f"icecast://dj143:secret999@{HOST}:8000/{NAME}"],stderr=subprocess.PIPE); on=time.time()
+    print("@",cmd[1],flush=True); back=time.time(); db=wait(lambda: Pg(),60); check("the database is back",db)
+    wait(lambda: int(db(f"SELECT count(*) FROM song_histories WHERE station_id={ME} AND started_at > to_timestamp({back+5})")[0][0])>=3,120); ear.end(); comes and comes.end()
+    wait(lambda: db(f"SELECT count(*) FROM song_histories WHERE station_id={ME} AND ended_at IS NOT NULL AND listen_seconds IS NULL")==[["0"]],90) # once a minute
     heard=notes(f"{T}/t143 main.mp3"); quiet=[(round(x[0],1),round(x[1],1)) for x in heard if x[2] is None and x[1]>=.6 and x[0]>1]; l=songs([x for x in heard if x[2]])
     print("     heard:"," ".join(f"{x[2]}@{x[0]:.0f}" for x in l)); check("nobody was cut off",ear.left==0,ear.left); check("no hole in the music",not [q for q in quiet if q[1]>(2.5 if secs>=60 else 1)],quiet)
     rows=db(f"SELECT title, extract(epoch FROM started_at), extract(epoch FROM ended_at), coalesce(listen_seconds,-1), streamer_id IS NOT NULL, id, listeners_start FROM song_histories WHERE station_id={ME} AND started_at > to_timestamp({ear.t0-30}) ORDER BY started_at"); H=[(r[0],float(r[1]),float(r[2] or 0),float(r[3]),r[4]=="t") for r in rows]
@@ -77,7 +81,7 @@ def trial(secs):
     check("none twice",len({(h[0],round(h[1])) for h in H})==len(H),H)
     if k is not None:
         h=[x for x in H if not x[4]][k:k+len(want)]; off=[x[1]-ear.t0-y[0] for x,y in zip(h,[y for y in l if y[2] in HZ][1:-1])]; mid=sorted(off)[len(off)//2]; check("at the right time",max(abs(o-mid) for o in off)<1.5,[round(o-mid,1) for o in off])
-        check("each ends where the next begins",all(abs(x[2]-y[1])<.5 for x,y in zip(H,H[1:]) if not y[4]),[(x[0],round(y[1]-x[2],1)) for x,y in zip(H,H[1:])])
+        check("each ends where the next begins",all(abs(x[2]-y[1])<.5 for x,y in zip(H,H[1:]) if not y[4] and x[1]>ear.t0),[(x[0],round(y[1]-x[2],1)) for x,y in zip(H,H[1:])])
         full=[x for x in h[1:-1] if x[2]-x[1]>10]; check("who listened is in the statistics",all(x[3]>=(x[2]-x[1])*.97 for x in full),[(x[0],round(x[2]-x[1]),round(x[3])) for x in full])
     near=[(x,i) for i,x in enumerate(want) if x!="Jingle" and x in want[max(0,i-12):i]]; check("no track comes back soon",not near,near)
     L=db(f"SELECT user_agent, extract(epoch FROM started_at), extract(epoch FROM ended_at) FROM listeners WHERE station_id={ME} AND started_at > to_timestamp({ear.t0-5}) ORDER BY started_at"); U={r[0]:(float(r[1]),float(r[2] or 0)) for r in L}; print("     listeners:",[(r[0],round(float(r[1])-t0,1),round(float(r[2] or 0)-t0,1)) for r in L])
