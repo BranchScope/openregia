@@ -514,8 +514,8 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 				continue
 			}
 			switch m.Type {
-				e.Farewell(d.ID)
 			case "stop":
+				e.Farewell(d.ID)
 				e.Ends(d.ID)
 				pw.Close()
 				return

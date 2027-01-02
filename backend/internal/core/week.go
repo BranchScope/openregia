@@ -202,7 +202,7 @@ func lookAtMusic(l []weekTrack, now time.Time) *WeekMusic {
 				}
 			}
 		}
-		if y, _ := strconv.Atoi(firstYear.FindString(t.Year)); y >= 1900 && y <= now.Year()+1 {
+		if y, _ := strconv.Atoi(yearIn.FindString(t.Year)); y >= 1900 && y <= now.Year()+1 {
 			m.Dated++
 			add(decades, strconv.Itoa(y/10*10), t).from = y / 10 * 10
 		}
@@ -229,7 +229,7 @@ func lookAtMusic(l []weekTrack, now time.Time) *WeekMusic {
 	return m
 }
 
-var firstYear = regexp.MustCompile(`(19|20)[0-9][0-9]`)
+var yearIn = regexp.MustCompile(`(19|20)[0-9][0-9]`)
 
 // ---------------------------------------------------------------- the week
 

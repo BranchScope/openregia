@@ -41,12 +41,12 @@ type Live struct {
 	Held       float64                // seconds of reserve before it goes on air: see Line
 	cut        atomic.Bool            // see CanReturn
 	shut       atomic.Bool            // somebody closed it: see closedByOthers
-	bye        atomic.Bool // whoever was live ended it: see Farewell
+	bye        atomic.Bool            // whoever was live ended it: see Farewell
 	unheard    atomic.Bool            // see hearing
 	late       *cushion               // nil: it goes out at once. See safety.go
 	to         atomic.Pointer[Relief] // who it gives the line to: see guard.go
 	mp3        *wholes
-	bye        func() // ends it, after what was said until now
+	over       func() // ends it, after what was said until now
 
 	mu     sync.Mutex
 	title  string
@@ -268,10 +268,10 @@ func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client
 	var once sync.Once
 	stop := make(chan struct{})
 	l.close = func() { once.Do(func() { close(stop); closeFn() }) }
-	if l.bye = l.close; line != nil {
-		l.bye = line.fold
+	if l.over = l.close; line != nil {
+		l.over = line.fold
 	} else if d != nil {
-		l.bye = d.fold
+		l.over = d.fold
 	}
 
 	release := func() {

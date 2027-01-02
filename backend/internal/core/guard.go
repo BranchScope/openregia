@@ -182,7 +182,7 @@ func (e *Engine) Give(l *Live) error {
 	if e.TellDesk(map[string]any{"type": "relieved", "name": x.Name}) {
 		wait = guardGrace
 	}
-	time.AfterFunc(wait, l.bye) // a desk that does not answer, or another program
+	time.AfterFunc(wait, l.over) // a desk that does not answer, or another program
 	return nil
 }
 
