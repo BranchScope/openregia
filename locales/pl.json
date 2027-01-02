@@ -5099,7 +5099,8 @@
     "a_new_password_for_name": "Nowe hasło dla {name}",
     "name_without_two_step_verification": "{name} bez weryfikacji dwuetapowej",
     "people_two_yeses": "O co prosili lub co odpowiedzieli przy dwóch zgodach",
-    "you_took_it_from_who_could_say_yes": ""
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "Zmień ustawienia",

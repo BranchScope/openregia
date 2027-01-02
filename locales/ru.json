@@ -5099,7 +5099,8 @@
     "a_new_password_for_name": "Новый пароль для {name}",
     "name_without_two_step_verification": "{name} без двухэтапной проверки",
     "people_two_yeses": "Просьбы и ответы в разделе «Два „да“»",
-    "you_took_it_from_who_could_say_yes": ""
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "Изменить настройки",

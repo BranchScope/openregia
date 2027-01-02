@@ -177,3 +177,95 @@ func TestNobodyMakesThemselvesAlone(t *testing.T) {
 		t.Errorf("eve said yes: %d %s", code, said)
 	}
 }
+
+// To ask for two yeses less often takes the yes of who could say it to what is turned off, whatever else they can do.
+func TestRuleTurnedOffByWhoCouldSayYes(t *testing.T) {
+	x := newTryout(t)
+	db := x.app.DB
+	boss := x.person("boss", nil, x.super())
+	mia := x.person("mia", nil, x.role("music", nil, "view", "media"))
+	pam := x.person("pam", nil, x.role("profile", nil, "view", "profile"))
+	path := fmt.Sprintf("/api/stations/%d/two-yeses", x.st.ID)
+	rule := func(station uint, kinds ...string) {
+		t.Helper()
+		db.Exec("DELETE FROM two_rules")
+		db.Exec("DELETE FROM two_asks")
+		db.Exec("DELETE FROM openregia_undo")
+		if err := db.Create(&model.TwoRule{StationID: station, Kinds: kinds, Many: 5}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	put := func(path string, many int, kinds ...string) (int, string) {
+		return x.does(boss, "PUT", path, map[string]any{"kinds": append([]string{}, kinds...), "many": many})
+	}
+	waiting := func() (l model.TwoAsk) {
+		db.Where("result = ''").Order("id DESC").Limit(1).Find(&l)
+		return l
+	}
+
+	rule(x.st.ID, "tracks")
+	if code, said := put(path, 500, "tracks"); code != 202 {
+		t.Errorf("from more tracks: %d %s", code, said)
+	}
+	rule(x.st.ID, "tracks")
+	if code, said := put(path, 5); code != 202 {
+		t.Fatalf("the rule of the tracks is turned off alone: %d %s", code, said)
+	}
+	if code, _ := x.answers(pam, waiting().ID, true); code == 200 {
+		t.Error("yes from who could not say it for the tracks")
+	}
+	if code, said := x.answers(mia, waiting().ID, true); code != 200 || len(x.app.TwoRule(x.st.ID).Kinds) != 0 {
+		t.Errorf("with the yes of who can: %d %s", code, said)
+	}
+
+	// Two things at once take somebody who can say yes to both.
+	sam := x.person("sam", nil, x.role("stations", []string{"stations"}))
+	rule(x.st.ID, "station", "tracks")
+	if code, said := put(path, 5); code != 202 {
+		t.Fatal(code, said)
+	}
+	if code, _ := x.answers(mia, waiting().ID, true); code == 200 {
+		t.Error("yes from who could say it for the tracks alone")
+	}
+	if code, said := x.answers(sam, waiting().ID, true); code != 200 {
+		t.Error(code, said)
+	}
+
+	// What was agreed for the tracks is not good for what was added in the meantime.
+	rule(x.st.ID, "tracks")
+	put(path, 5)
+	db.Model(&model.TwoRule{}).Where("station_id = ?", x.st.ID).Select("kinds").Updates(&model.TwoRule{Kinds: []string{"station", "tracks"}})
+	if code, said := x.answers(mia, waiting().ID, true); code != 409 || len(x.app.TwoRule(x.st.ID).Kinds) != 2 {
+		t.Errorf("something else went off too: %d %s", code, said)
+	}
+
+	// The rule of the whole server, when the other administrator has left.
+	bea := x.person("bea", nil, x.role("backups", []string{"backups"}))
+	rule(0, "station", "backup", "admins")
+	if code, said := put("/api/two-yeses", 50, "station", "admins"); code != 202 {
+		t.Errorf("the backups of the server: %d %s", code, said)
+	}
+	if code, said := x.answers(bea, waiting().ID, true); code != 200 {
+		t.Error(code, said)
+	}
+	rule(0, "station", "backup", "admins")
+	if code, said := put("/api/two-yeses", 50); code != 400 || !strings.Contains(said, "one at a time") {
+		t.Errorf("nobody can say yes to both: %d %s", code, said)
+	}
+	db.Exec("DELETE FROM user_roles WHERE user_id = ?", sam)
+	rule(0, "tracks", "admins")
+	if code, said := put("/api/two-yeses", 50, "admins"); code != 202 {
+		t.Errorf("who looks after the tracks of one station: %d %s", code, said)
+	}
+
+	// Alone for real, and alone by their own doing.
+	rule(x.st.ID, "tracks")
+	x.must(boss, "PUT", fmt.Sprint("/api/users/", mia), map[string]any{"role_ids": []uint{}})
+	if code, said := put(path, 5); code != 400 || !strings.Contains(said, "7 days") {
+		t.Errorf("after taking mia away: %d %s", code, said)
+	}
+	db.Exec("DELETE FROM openregia_undo")
+	if code, said := put(path, 5); code != 200 {
+		t.Errorf("nobody else: %d %s", code, said)
+	}
+}

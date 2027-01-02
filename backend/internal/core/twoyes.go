@@ -47,15 +47,12 @@ func (a *App) TwoRule(station uint) model.TwoRule {
 // NeedsTwo tells whether a thing takes two yeses, and for the tracks from how many.
 func (a *App) NeedsTwo(kind string, station uint) (bool, int) {
 	all := a.TwoRule(0)
-	if kind == "admins" || kind == "rules" && station == 0 { // who could change the administrators alone could make the second person, or unmake it
+	if kind == "admins" { // who could change the administrators alone could make the second person, or unmake it
 		return len(all.Kinds) > 0, 0
 	}
 	need, many := slices.Contains(all.Kinds, kind), all.Many
 	if station > 0 {
 		x := a.TwoRule(station)
-		if kind == "rules" {
-			return len(x.Kinds) > 0, 0
-		}
 		if slices.Contains(x.Kinds, kind) {
 			if !need || x.Many < many {
 				many = x.Many
@@ -66,13 +63,20 @@ func (a *App) NeedsTwo(kind string, station uint) (bool, int) {
 	return need, many
 }
 
-// Allowed tells whether somebody has the permission of an address.
+// Allowed tells whether somebody has the permission of an address, or all of them when there are more, with a + in between.
 func Allowed(u *model.User, access string, station uint) bool {
+	if one, more, ok := strings.Cut(access, "+"); ok {
+		return Allowed(u, one, station) && Allowed(u, more, station)
+	}
 	switch kind, action, _ := strings.Cut(access, ":"); kind {
 	case "global":
 		return CanGlobal(u, action)
 	case "station":
 		return CanStation(u, station, action)
+	case "somewhere": // in a station, whichever it is
+		return CanStation(u, 0, action) || slices.ContainsFunc(u.Roles, func(r model.Role) bool {
+			return slices.ContainsFunc(r.Permissions, func(p model.RolePermission) bool { return CanStation(u, p.StationID, action) })
+		})
 	case "super":
 		return IsSuper(u)
 	}
@@ -84,7 +88,7 @@ func second(u *model.User, x *model.TwoAsk) bool {
 	if u.ID == x.UserID {
 		return false
 	}
-	return IsSuper(u) || x.Kind != "admins" && x.Kind != "restore" && !(x.Kind == "rules" && x.StationID == 0) && Allowed(u, x.Access, x.StationID)
+	return IsSuper(u) || x.Kind != "admins" && x.Kind != "restore" && Allowed(u, x.Access, x.StationID)
 }
 
 // MaySecond tells why somebody cannot say the second yes.

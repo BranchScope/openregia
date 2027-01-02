@@ -4985,7 +4985,8 @@
     "a_new_password_for_name": "Een nieuw wachtwoord voor {name}",
     "name_without_two_step_verification": "{name} zonder tweestapsverificatie",
     "people_two_yeses": "Wat ze bij twee keer ja hebben gevraagd of geantwoord",
-    "you_took_it_from_who_could_say_yes": ""
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "De instellingen wijzigen",

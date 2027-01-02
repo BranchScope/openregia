@@ -4985,7 +4985,8 @@
     "a_new_password_for_name": "Ein neues Passwort für {name}",
     "name_without_two_step_verification": "{name} ohne Bestätigung in zwei Schritten",
     "people_two_yeses": "Was sie beim doppelten Ja gefragt oder geantwortet haben",
-    "you_took_it_from_who_could_say_yes": ""
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "Einstellungen ändern",

@@ -5099,7 +5099,8 @@
     "a_new_password_for_name": "O parolă nouă pentru {name}",
     "name_without_two_step_verification": "{name} fără verificare în doi pași",
     "people_two_yeses": "Ce au cerut sau au răspuns la cele două acorduri",
-    "you_took_it_from_who_could_say_yes": ""
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "Schimbă setările",

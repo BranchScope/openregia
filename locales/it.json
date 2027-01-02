@@ -4985,7 +4985,8 @@
     "a_new_password_for_name": "Una nuova password per {name}",
     "name_without_two_step_verification": "{name} senza verifica in due passaggi",
     "people_two_yeses": "Quello che hanno chiesto o risposto nei due sì",
-    "you_took_it_from_who_could_say_yes": "Negli ultimi 7 giorni hai tolto il permesso a chi poteva dare il secondo sì, perciò non puoi ancora farlo senza un’altra persona. Finisce da sé dopo 7 giorni da allora. Prima, sul server, ./openregia.sh one-yes spegne i due sì"
+    "you_took_it_from_who_could_say_yes": "Negli ultimi 7 giorni hai tolto il permesso a chi poteva dare il secondo sì, perciò non puoi ancora farlo senza un’altra persona. Finisce da sé dopo 7 giorni da allora. Prima, sul server, ./openregia.sh one-yes spegne i due sì",
+    "nobody_can_say_yes_to_all_of_these": "Nessun altro può dire di sì a tutte queste insieme: spegnile una alla volta"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",

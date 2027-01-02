@@ -4871,7 +4871,8 @@
     "a_new_password_for_name": "{name}さんの新しいパスワード",
     "name_without_two_step_verification": "{name}さんの2段階認証をオフ",
     "people_two_yeses": "2人の承認での依頼と回答",
-    "you_took_it_from_who_could_say_yes": ""
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "設定を変更する",

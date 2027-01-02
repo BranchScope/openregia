@@ -4871,7 +4871,8 @@
     "a_new_password_for_name": "{name} 的新密码",
     "name_without_two_step_verification": "{name} 不使用两步验证",
     "people_two_yeses": "两人同意中的请求和答复",
-    "you_took_it_from_who_could_say_yes": ""
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "更改设置",
