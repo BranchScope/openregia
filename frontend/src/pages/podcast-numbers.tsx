@@ -57,11 +57,11 @@ export function PodcastNumbers({ p, words }: { p: Period; words: PeriodWords }) 
               <Lead>
                 {t('period_podcasts_had_n_listens', { period: words.name, listens: plural(n.listens, 'n_listens') })} <Change now={n.listens} before={n.before} />
               </Lead>
-              {(pods.data?.length ?? 0) > 1 && (
+              {pods.data && pods.data.length > 1 && (
                 <Field label={t('podcast')} className="w-full sm:w-64">
                   <Select value={podcast} onChange={(e) => setSearch((x) => (e.target.value ? x.set('podcast', e.target.value) : x.delete('podcast'), x), { replace: true })}>
                     <option value="">{t('all_the_podcasts')}</option>
-                    {pods.data!.map((x) => (
+                    {pods.data.map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.title}
                       </option>
