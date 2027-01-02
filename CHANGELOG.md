@@ -34,6 +34,27 @@ All ten ideas planned for this version are here. Whoever goes live today finds t
 
 - 🔎 [Find a setting](docs/upkeep.md#find-a-setting): write a word and each result shows the way to get there, such as **Station > Settings > Who can listen**. Press it: the page opens where the setting is, and the setting lights up. At the top of the menu, or with Ctrl+K from any page
 
+**Also fixed**
+
+*On the public page*
+
+- 🧩 A quiz asked a second time can be answered again by everybody. Before, who had already played read that their answer had arrived
+- 💬 In the listeners' room, a message approved while the phone was away appears once. Before, it appeared twice
+- 📅 The schedule on a page that stays open on a screen is updated every five minutes. Two quick taps on **Send** make one message to the studio
+
+*Stations and music*
+
+- 👻 A new station with the same name as one you have just deleted is heard at once. Before, if somebody was listening when you deleted it, the old one went on answering in its place until a restart
+- 📦 One song that cannot be read no longer makes a whole remote storage count as down. Moving to another storage brings along every track, or says which one is missing
+- 🔑 What you write in **DJs and recordings > Recordings > Consent of the guests** stays there when you go to another tab and come back
+- 🚚 [Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here): a backup larger than the free disk stops before the disk is full, and a station with its music in an S3 no longer takes the music of the others
+
+*Copies*
+
+- 🛟 The second copy and the standby server never delete a file only because a folder of the first disk could not be read for a moment. The backup of the day waits when another one is running, and no longer says that it failed
+- 🧹 An SFTP upload cut by the line leaves nothing behind
+- 🔗 Integrations hear "the station is on" and "the station is off" in the right order
+
 ## 1.14.2
 
 **Somebody else's trouble is no longer yours**
