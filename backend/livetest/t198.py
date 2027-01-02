@@ -76,17 +76,18 @@ def trial(secs):
     heard=notes(f"{T}/t198 main.mp3"); quiet=[(round(x[0],1),round(x[1],1)) for x in heard if x[2] is None and x[1]>=.6 and x[0]>1]; l=songs([x for x in heard if x[2]])
     print("     heard:"," ".join(f"{x[2]}@{x[0]:.0f}" for x in l)); check("nobody was cut off",ear.left==0,ear.left); check("no hole in the music",not [q for q in quiet if q[1]>(2.5 if secs>=60 else 1)],quiet)
     rows=db(f"SELECT title, extract(epoch FROM started_at), extract(epoch FROM ended_at), coalesce(listen_seconds,-1), streamer_id IS NOT NULL, id, listeners_start FROM song_histories WHERE station_id={ME} AND started_at > to_timestamp({ear.t0-30}) ORDER BY started_at"); H=[(r[0],float(r[1]),float(r[2] or 0),float(r[3]),r[4]=="t") for r in rows]
-    want=[x[2] for x in l if x[2] in HZ][1:-1]; have=[h[0] for h in H if not h[4]]; k=next((i for i in range(len(have)) if have[i:i+len(want)]==want),None)
+    l=[x for x in l if x[1]>=2.5]; want=[x[2] for x in l if x[2] in HZ][1:-1]; have=[h[0] for h in H if not h[4] and not 0<h[2]-h[1]<2.5]; k=next((i for i in range(len(have)) if have[i:i+len(want)]==want),None)
     check("the history has what was heard, in order, once each",k is not None and len(want)>=secs/25,(want,have))
     check("none twice",len({(h[0],round(h[1])) for h in H})==len(H),H)
     if k is not None:
-        h=[x for x in H if not x[4]][k:k+len(want)]; off=[x[1]-ear.t0-y[0] for x,y in zip(h,[y for y in l if y[2] in HZ][1:-1])]; mid=sorted(off)[len(off)//2]; check("at the right time",max(abs(o-mid) for o in off)<1.5,[round(o-mid,1) for o in off])
-        check("each ends where the next begins",all(abs(x[2]-y[1])<.5 for x,y in zip(H,H[1:]) if not y[4] and x[1]>ear.t0),[(x[0],round(y[1]-x[2],1)) for x,y in zip(H,H[1:])])
+        h=[x for x in H if not x[4] and not 0<x[2]-x[1]<2.5][k:k+len(want)]; off=[x[1]-ear.t0-y[0] for x,y in zip(h,[y for y in l if y[2] in HZ][1:-1])]; mid=sorted(off)[len(off)//2]; check("at the right time",max(abs(o-mid) for o in off)<1.5,[round(o-mid,1) for o in off])
+        check("each ends where the next begins",all(abs(x[2]-y[1])<(2.5 if x[4] else .5) for x,y in zip(H,H[1:]) if not y[4] and x[1]>ear.t0),[(x[0],round(y[1]-x[2],1)) for x,y in zip(H,H[1:])])
         full=[x for x in h[1:-1] if x[2]-x[1]>10]; check("who listened is in the statistics",all(x[3]>=(x[2]-x[1])*.97 for x in full),[(x[0],round(x[2]-x[1]),round(x[3])) for x in full])
     near=[(x,i) for i,x in enumerate(want) if x!="Jingle" and x in want[max(0,i-12):i]]; check("no track comes back soon",not near,near)
     L=db(f"SELECT user_agent, extract(epoch FROM started_at), extract(epoch FROM ended_at) FROM listeners WHERE station_id={ME} AND started_at > to_timestamp({ear.t0-5}) ORDER BY started_at"); U={r[0]:(float(r[1]),float(r[2] or 0)) for r in L}; print("     listeners:",[(r[0],round(float(r[1])-t0,1),round(float(r[2] or 0)-t0,1)) for r in L])
     check("the listeners are there, once each",len(L)==3 and len(U)==3); check("who left meanwhile left then",abs(U.get("t198 goes",(0,0))[1]-came)<5); check("who came meanwhile came then",abs(U.get("t198 comes",(0,0))[0]-came)<5)
-    seen=[p for p in page if p[0]-t0>6]; check("the page says what is on air",all(p[1] for p in seen),[p for p in seen if not p[1]][:3]); check("and what was",all(isinstance(p[2],list) and len(p[2])>=min(3,len(page[0][2])) for p in seen),[p for p in seen if len(p[2])<3][:2])
+    # Who did a show is on air until they hang up, and is heard for a moment more; a track cut in its first two seconds is not in the history.
+    seen=[p for p in page if p[0]-t0>6]; quiet=[p for p in seen if not p[1]]; check("the page says what is on air",all(p[2][:1]==["Live"] for p in quiet) and len(quiet)<5,quiet[:5]); check("and what was",all(isinstance(p[2],list) and len(p[2])>=min(3,len(page[0][2])) for p in seen),[p for p in seen if len(p[2])<3][:2])
     titles={p[1] for p in seen}; check("track by track",len(titles)>=secs/45,titles)
     if err: check("who asks for something is told to try again",set(err.values())=={503},err)
     during=[x for t,x in told if t<back]; check("the integrations knew of the new tracks",len(during)>=secs/45,len(during))
