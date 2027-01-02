@@ -114,11 +114,11 @@ func TestWhatIsThrownAwayIsNeverHeard(t *testing.T) {
 	moved := 0
 	d := New(5, func(n int) { moved += n })
 	out := run(d, sound(200, tone(440)))
-	var said []string
-	d.At(Gone, func() { said = append(said, "picture") })
-	d.At(Last, func() { said = append(said, "old title") })
-	d.At(Last, func() { said = append(said, "title") })
-	d.At(Still, func() { said = append(said, "end") })
+	said := make(chan string, 8)
+	d.At(Gone, func() { said <- "picture" })
+	d.At(Last, func() { said <- "old title" })
+	d.At(Last, func() { said <- "title" })
+	d.At(Still, func() { said <- "end" })
 	out = append(out, run(d, sound(3, tone(3000)))...) // the wrong word, still inside
 	jingle := make([]int16, 2*3*Rate)
 	for i, v := 0, sound(3, tone(1500)); i < len(jingle); i++ {
@@ -150,11 +150,19 @@ func TestWhatIsThrownAwayIsNeverHeard(t *testing.T) {
 	if want := d.have() - opening; math.Abs(float64(moved-want)) > Rate/10 {
 		t.Errorf("it says that the sound moved by %d frames, and it moved by %d", moved, want)
 	}
-	time.Sleep(50 * time.Millisecond)
 	d.Close()
-	time.Sleep(50 * time.Millisecond)
-	if len(said) != 2 || said[0]+said[1] != "titleend" {
-		t.Errorf("what was waiting for its sound: %v", said)
+	for _, want := range []string{"title", "end"} {
+		select {
+		case got := <-said:
+			if got != want {
+				t.Errorf("waiting for its sound: %q, want %q", got, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Errorf("%q never came", want)
+		}
+	}
+	if len(said) > 0 {
+		t.Errorf("one too many: %q", <-said)
 	}
 }
 
