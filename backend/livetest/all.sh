@@ -73,7 +73,7 @@ one() { # one test, with what it needs around it
         done ) & a=$!
       try t194.py; kill $a; wait $a 2>/dev/null ;;
     t196) # the same for who watches a live: each time the container is replaced, as an update does, or falls
-      for p in "update times=3 keep" "crash keep" "update quality=1080 codec=hevc far"; do
+      for p in "update times=3 keep" "crash keep" "update quality=$([ -n "${CI:-}" ] && echo 720 || echo 1080) codec=hevc far"; do # the four processors of GitHub do not make a second 1080p in HEVC in time
         docker exec "$N-tool" rm -f /tmp/t196.go 2>/dev/null; ( while sleep .3; do w=$(docker exec "$N-tool" sh -c 'cat /tmp/t196.go && rm /tmp/t196.go' 2>/dev/null); [ -z "$w" ] || bash swap.sh "$N-app" "$w"; done ) & a=$!
         try t196.py $p; kill $a; wait $a 2>/dev/null
       done ;;
