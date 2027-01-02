@@ -238,6 +238,7 @@ func (a *App) cleanup() {
 	a.tendPractices()
 	a.tendShows()
 	a.tendReels()
+	a.tendBeds()
 	a.tendAsks()
 	a.DB.Where("opened_at < ?", now.AddDate(-heartsKept, 0, 0)).Delete(&model.HeartList{})
 	a.DB.Where("until < ?", now.AddDate(0, -2, 0)).Delete(&model.Shift{})

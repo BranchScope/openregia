@@ -1,6 +1,6 @@
-import { Cable, ChevronRight, ListMusic, RotateCcw, SlidersVertical } from 'lucide-react'
+import { Cable, ChevronRight, ListMusic, Music2, RotateCcw, SlidersVertical } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import { act, hearMidi, keyName, learning, useAct, useLearning } from '@/lib/acts'
 import { t } from '@/lib/i18n'
 import { midiSupported } from '@/lib/midi'
@@ -8,6 +8,7 @@ import type { Mixer } from '@/lib/mixer'
 import { pointKeys } from '@/lib/points'
 import { safetyKeys } from '@/lib/safety'
 import { Again } from './again'
+import { Beds, bedKeys } from './beds'
 import { FullMixer } from './full-mixer'
 import { busyTyping } from './pads'
 import { PointsAndLoops } from './points'
@@ -18,15 +19,17 @@ import { Button, IconButton, cx, toast } from '.'
 export interface Tool {
   mixer: () => Mixer
   m: Mixer | null
+  dj?: { short: string; creds: () => { user: string; password: string } } // who has no account
 }
 const KEY = 'openregia-desk'
 const tools: [string, () => string, ReactNode, ComponentType<Tool>][] = [
   ['mixer', () => t('full_mixer'), <SlidersVertical className="size-4" />, FullMixer],
   ['points', () => t('points_and_loops'), <ListMusic className="size-4" />, PointsAndLoops],
+  ['beds', () => t('music_beds'), <Music2 className="size-4" />, Beds],
   ['again', () => t('play_that_again'), <RotateCcw className="size-4" />, Again],
 ]
 
-export function DeskTools({ mixer, m }: Tool) {
+export function DeskTools({ mixer, m, dj }: Tool) {
   const [open, setOpen] = useState<string[]>(() => (localStorage.getItem(KEY) ?? '').split(' ').filter((x) => tools.some(([id]) => id === x)))
   const id = useId()
   const any = open.length > 0
@@ -39,6 +42,7 @@ export function DeskTools({ mixer, m }: Tool) {
       const k = e.key.length === 1 ? e.key.toUpperCase() : '-'
       const side = (['a', 'b'] as const).find((x) => pointKeys[x].includes(k)) // the numbers with Shift are the cameras: see cuts.tsx
       const what = !e.shiftKey ? (e.key === 'Backspace' && !safetyKeys.on ? 'again' : '') : side ? `${side}:point:${pointKeys[side].indexOf(k) + 1}` : ''
+      const what = !e.shiftKey ? (e.key === 'Backspace' ? 'again' : '') : side ? `${side}:point:${pointKeys[side].indexOf(k) + 1}` : bedKeys.includes(k) ? `bed:${bedKeys.indexOf(k) + 1}` : ''
       if (!what || !act(what)) return
       e.preventDefault()
       e.stopImmediatePropagation() // the jingles have the same letters, without Shift
@@ -85,7 +89,7 @@ export function DeskTools({ mixer, m }: Tool) {
       )}
       {tools.map(([x, , , Body]) => open.includes(x) && (
         <div key={x} id={id + x}>
-          <Body mixer={mixer} m={m} />
+          <Body mixer={mixer} m={m} dj={dj} />
         </div>
       ))}
     </>
@@ -104,12 +108,13 @@ export function useKeyed(id: string, f: (down: boolean, value?: number) => void)
   }
 }
 /** A button of that kind. */
-export function Act({ id, label, on, disabled, onPress, children, className, icon, keys }: { id: string; label?: string; keys?: string; on?: boolean; disabled?: boolean; onPress: () => void; children: ReactNode; className?: string; icon?: boolean }) {
+export function Act({ id, label, on, disabled, onPress, children, className, icon, keys, style }: { id: string; style?: CSSProperties; label?: string; keys?: string; on?: boolean; disabled?: boolean; onPress: () => void; children: ReactNode; className?: string; icon?: boolean }) {
   const k = useKeyed(id, (down) => down && !disabled && onPress())
   const p = {
     'aria-pressed': k.learns ? k.picked : on,
     'aria-keyshortcuts': keys,
     disabled: !k.learns && disabled,
+    style,
     onClick: k.learns ? k.pick : onPress,
     className: cx(className, k.learns && 'outline-2 outline-offset-1 outline-dashed', k.picked ? 'outline-lamp' : k.learns && 'outline-brand'),
   }

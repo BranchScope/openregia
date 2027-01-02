@@ -52,10 +52,7 @@ func TestPartIsExact(t *testing.T) {
 			for i := range x {
 				x[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[i*8:]))
 			}
-			want := math.Ceil(from) - from
-			if want == 0 {
-				want = 0
-			}
+			want := math.Floor(from) + 1 - from
 			skip := int(max(0, want-0.05) * hz) // the tail of the knock before
 			at := float64(skip+onset(x[skip:])) / hz
 			if d := at - want; math.Abs(d) > 0.0025 {

@@ -1,6 +1,8 @@
 import { t } from '@/lib/i18n'
 import { toast } from '@/ui'
 import { handheld } from './where'
+import { BedPlayer } from './bed-player'
+import { handheld } from './camera'
 import { Player } from './deck'
 import { Line, PIECE } from './line'
 import type { LineView } from './line'
@@ -159,6 +161,7 @@ export class Mixer implements Table {
   private sounds = new Map<number, Promise<AudioBuffer>>()
   private playing = new Map<number, Playing>()
   private shared?: MediaStreamAudioSourceNode // see bring
+  readonly beds: BedPlayer // music that lasts as long as who talks
   private lift = 1
   private heard = 0 // how loud the voice was lately
   private listen = 0
@@ -215,6 +218,7 @@ export class Mixer implements Table {
     this.tone.output.connect(this.strips.mic.input)
     for (const n of [this.gains.mic, this.mics, this.meters.mic]) this.strips.mic.output.connect(n)
     if (this.tone.now.clean || this.tone.now.tone !== 'off') void this.tone.set(this.tone.now).catch(() => undefined)
+    this.beds = new BedPlayer(this.ctx, this.strips.fx.input, () => this.voices(), () => this.onchange())
     this.strips.fx.output.connect(this.fx)
     this.strips.guests.output.connect(this.bus)
     this.fx.connect(this.bus)
@@ -253,6 +257,7 @@ export class Mixer implements Table {
     this.ramp(this.gains.mic.gain, this.micOn ? this.vol.mic : 0, 0.02)
     this.ramp(this.mics.gain, this.micOn || this.talk ? this.vol.mic : 0, 0.02)
     this.ramp(this.music.gain, (this.voices() && this.duck) || [...this.playing.values()].some((p) => p.duck) ? 0.22 : 1, 0.15)
+    this.beds.heard()
     this.onchange()
   }
   setVol(c: Channel, v: number) {
@@ -461,6 +466,7 @@ export class Mixer implements Table {
   }
   hush() {
     for (const p of [...this.playing.values()]) p.stop()
+    this.beds.stop()
   }
   isPlaying(id?: number) {
     return id === undefined ? this.playing.size > 0 : this.playing.has(id)

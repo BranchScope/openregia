@@ -86,6 +86,8 @@ const TransitionsPage = page(() => import('./pages/transitions'), 'TransitionsPa
 const prepared = () => import('./pages/prepared')
 const PreparedPage = page(prepared, 'PreparedPage')
 const PreparedShowPage = page(prepared, 'PreparedShowPage')
+const ReelsPage = page(() => import('./pages/reels'), 'ReelsPage')
+const ReelPage = page(() => import('./pages/reel'), 'ReelPage')
 const RundownsPage = page(() => import('./pages/rundowns'), 'RundownsPage')
 const RundownPage = page(() => import('./pages/rundowns'), 'RundownPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
@@ -93,6 +95,7 @@ const EventsPage = page(() => import('./pages/events'), 'EventsPage')
 const AdSalesPage = page(() => import('./pages/adsales'), 'AdSalesPage')
 const NumbersSetup = page(() => import('./pages/numbers'), 'NumbersSetup')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
+const BedsPage = page(() => import('./pages/beds'), 'BedsPage')
 const JinglesPage = page(() => import('./pages/jingles'), 'JinglesPage')
 const AuditionsPage = page(() => import('./pages/auditions'), 'AuditionsPage')
 const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
@@ -271,6 +274,8 @@ export function Manage() {
           <Route path="rundowns/:id" element={<RundownPage />} />
           <Route path="prepared" element={<PreparedPage />} />
           <Route path="prepared/:id" element={<PreparedShowPage />} />
+          <Route path="reels" element={<ReelsPage />} />
+          <Route path="reels/:id" element={<ReelPage />} />
           <Route path="studio" element={<StudioPage />} />
           <Route path="board" element={<BoardPage />} />
           <Route path="practice" element={<PracticePage />} />
@@ -299,6 +304,7 @@ export function Manage() {
           <Route path="sponsors" element={<SponsorsPage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="jingles" element={<JinglesPage />} />
+          <Route path="beds" element={<BedsPage />} />
           <Route path="auditions" element={<AuditionsPage />} />
           <Route path="podcasts" element={<PodcastsPage />} />
           <Route path="podcasts/:id" element={<PodcastPage />} />

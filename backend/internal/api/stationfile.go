@@ -59,6 +59,7 @@ var fileParts = []part{
 	{name: "sponsors", field: "Name", of: campaigns, stays: true},
 	{name: "goals", field: "Title", of: goals, stays: true},
 	{name: "studio_buttons", field: "MediaID", of: pads},
+	{name: "music_beds", field: "MediaID", of: beds},
 	{name: "integrations", kind: "integration", field: "Name", of: webhooks},
 	{name: "live_videos", kind: "live", field: "Name", of: liveVideos},
 	{name: "automations", field: "Name", of: automations},

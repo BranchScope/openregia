@@ -259,12 +259,13 @@ func lowered(talks [][2]float64, t float64) float64 {
 		if t < x[0]-duckIn/2 {
 			break
 		}
+		up, full := max(x[0]+duckIn/2, x[1]-duckOut*2/3), x[1]+duckOut/3
 		switch {
-		case t > x[1]+duckOut/3:
+		case t > full:
 		case t < x[0]+duckIn/2:
 			g = min(g, 1-(1-underVoice)*(t-x[0]+duckIn/2)/duckIn)
-		case t > x[1]-duckOut*2/3:
-			g = min(g, underVoice+(1-underVoice)*(t-x[1]+duckOut*2/3)/duckOut)
+		case t > up:
+			g = min(g, underVoice+(1-underVoice)*(t-up)/(full-up))
 		default:
 			g = underVoice
 		}

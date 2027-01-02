@@ -35,9 +35,9 @@ func heardAs(t *testing.T, s *reelShape) []float64 {
 func TestReelShape(t *testing.T) {
 	c := model.ReelClip{Key: "a", At: 10, From: 3, Length: 8, Level: -6, In: 2, Out: 1, Line: []model.ReelPoint{{T: 6, V: 1}, {T: 7, V: 0.5}}}
 	tr := model.ReelTrack{Kind: "music", Under: true, Clips: []model.ReelClip{c}}
-	x := heardAs(t, shapeOf(&tr, &tr.Clips[0], [][2]float64{{15, 16}}, 0))
+	x := heardAs(t, shapeOf(&tr, &tr.Clips[0], [][2]float64{{14.4, 16.3}}, 0))
 	g := math.Pow(10, -6.0/20)
-	for _, k := range []struct{ at, want float64 }{{0, 0}, {1, g * math.Sin(math.Pi/4)}, {2.5, g}, {3.5, g * 0.75}, {4.5, g * 0.5}, {5.3, g * 0.5 * underVoice}, {6.9, g * 0.5}, {7.5, g * 0.5 * math.Sin(math.Pi/4)}, {7.9999, 0}} {
+	for _, k := range []struct{ at, want float64 }{{0, 0}, {1, g * math.Sin(math.Pi/4)}, {2.5, g}, {3.5, g * 0.75}, {4.1, g * 0.5}, {5.2, g * 0.5 * underVoice}, {6.9, g * 0.5}, {7.5, g * 0.5 * math.Sin(math.Pi/4)}, {7.9999, 0}} {
 		if v := x[int(k.at*reelHz)]; math.Abs(v-k.want) > 0.004 {
 			t.Errorf("at %v s: %.4f instead of %.4f", k.at, v, k.want)
 		}

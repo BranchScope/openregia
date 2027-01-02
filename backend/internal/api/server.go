@@ -298,6 +298,8 @@ func New(app *core.App) *Server {
 	s.studioRoutes()
 	s.roomRoutes()
 	s.padRoutes()
+	s.bedRoutes()
+	s.boxRoutes()
 	s.practiceRoutes()
 	s.preparedRoutes()
 	s.reelRoutes()

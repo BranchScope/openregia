@@ -454,6 +454,7 @@ func (a *App) relinkFolders(storageID uint, tracks []model.Media) {
 	var fs []model.PlaylistFolder
 	a.DB.Raw(`SELECT f.* FROM playlist_folders f JOIN playlists p ON p.id = f.playlist_id JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = ? ORDER BY f.id`, storageID).Scan(&fs)
 	belongs := func(path, folder string) bool { return storage.Under(path, folder) && (folder != "" || !IsApart(path)) }
+	belongs := func(path, folder string) bool { return storage.Under(path, folder) && (folder != "" || !standsApart(path)) }
 	for part := range slices.Chunk(tracks, 1000) {
 		ids, paths := make([]uint, len(part)), make(map[uint]string, len(part))
 		for i, m := range part {
@@ -554,6 +555,7 @@ func (a *App) SyncFolder(storageID, playlist uint, dir string) int64 {
 	var ids []uint
 	for _, m := range ms {
 		if storage.Under(m.Path, dir) && !(dir == "" && IsApart(m.Path)) {
+		if storage.Under(m.Path, dir) && !(dir == "" && standsApart(m.Path)) {
 			ids = append(ids, m.ID)
 		}
 	}

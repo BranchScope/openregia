@@ -111,6 +111,18 @@ func RenderJingle(dst string) error {
 }
 
 func writeWAV(dst string, L, R []float64, sr int) error {
+	round := func(l []float64) []float64 {
+		out := make([]float64, len(l))
+		for i, v := range l {
+			out[i] = math.Tanh(v*1.3) * 30000 / 32767
+		}
+		return out
+	}
+	return writePlain(dst, round(L), round(R), sr)
+}
+
+// writePlain writes it as it is: nothing is louder than 1.
+func writePlain(dst string, L, R []float64, sr int) error {
 	f, err := os.Create(dst)
 	if err != nil {
 		return err
@@ -129,8 +141,8 @@ func writeWAV(dst string, L, R []float64, sr int) error {
 	binary.Write(w, binary.LittleEndian, size)
 	var b [4]byte
 	for i := range L {
-		binary.LittleEndian.PutUint16(b[0:], uint16(int16(math.Tanh(L[i]*1.3)*30000)))
-		binary.LittleEndian.PutUint16(b[2:], uint16(int16(math.Tanh(R[i]*1.3)*30000)))
+		binary.LittleEndian.PutUint16(b[0:], uint16(int16(L[i]*32767)))
+		binary.LittleEndian.PutUint16(b[2:], uint16(int16(R[i]*32767)))
 		w.Write(b[:])
 	}
 	return w.Flush()

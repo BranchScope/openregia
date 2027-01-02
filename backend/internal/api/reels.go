@@ -18,7 +18,7 @@ import (
 // they already can put things.
 func (s *Server) reelRoutes() {
 	const base = station + "/reels"
-	handle := func(method, path, title string, f func(*Ctx) error) {
+	on := func(method, path, title string, f func(*Ctx) error) {
 		s.handle(method, path, "station:view", title, func(c *Ctx) error {
 			if !core.CanStation(c.User, c.Station.ID, "media") && !core.CanStation(c.User, c.Station.ID, "podcasts") {
 				return errDenied
@@ -26,7 +26,7 @@ func (s *Server) reelRoutes() {
 			return f(c)
 		})
 	}
-	handle("GET", base, "pieces_of_the_editing_desk", func(c *Ctx) error {
+	on("GET", base, "pieces_of_the_editing_desk", func(c *Ctx) error {
 		l := []model.Reel{}
 		if err := c.DB.Where("station_id = ?", c.Station.ID).Order("updated_at DESC, id DESC").Limit(300).Find(&l).Error; err != nil {
 			return err
@@ -46,7 +46,7 @@ func (s *Server) reelRoutes() {
 		}
 		return c.JSON(out)
 	})
-	handle("POST", base, "begin_a_piece_at_the_editing_desk", func(c *Ctx) error {
+	on("POST", base, "begin_a_piece_at_the_editing_desk", func(c *Ctx) error {
 		r := model.Reel{StationID: c.Station.ID, By: c.User.Name, Tracks: []model.ReelTrack{}, CreatedAt: time.Now(), UpdatedAt: time.Now()}
 		if err := readReel(c, &r); err != nil {
 			return err
@@ -57,8 +57,31 @@ func (s *Server) reelRoutes() {
 		c.Audit("create", "reel", r.ID, r.Title, nil)
 		return c.JSON(r)
 	})
+	on("GET", base+"/recordings", "recordings_to_put_on_the_desk", func(c *Ctx) error {
+		if !hearsRecordings(c) {
+			return errDenied
+		}
+		var l []model.LiveSession
+		if err := c.DB.Preload("Streamer").Where("station_id = ? AND recording_path <> '' AND ended_at IS NOT NULL", c.Station.ID).Order("started_at DESC").Limit(200).Find(&l).Error; err != nil {
+			return err
+		}
+		type row struct {
+			ID   uint      `json:"id"`
+			Host string    `json:"host"`
+			At   time.Time `json:"at"`
+			Long float64   `json:"long"`
+		}
+		out := make([]row, len(l))
+		for i, x := range l {
+			out[i] = row{x.ID, x.Host, x.StartedAt, x.EndedAt.Sub(x.StartedAt).Seconds()}
+			if x.Streamer != nil {
+				out[i].Host = x.Streamer.Name()
+			}
+		}
+		return c.JSON(out)
+	})
 	one := func(method, path, title string, f func(*Ctx, *model.Reel) error) {
-		handle(method, base+"/{id}"+path, title, func(c *Ctx) error {
+		on(method, base+"/{id}"+path, title, func(c *Ctx) error {
 			r, err := own[model.Reel](c)
 			if err != nil {
 				return err
@@ -119,6 +142,21 @@ func (s *Server) reelRoutes() {
 			return &Error{400, err, ""}
 		}
 		return c.JSON(map[string]any{"done": true, "length": long})
+	})
+	one("POST", "/effects/{sound}", i18n.Note("an_effect_of_the_box_for_the_editing_desk"), func(c *Ctx, r *model.Reel) error {
+		key := c.Q("key")
+		if !pieceKey.MatchString(key) {
+			return bad("invalid_upload")
+		}
+		src, err := c.App.BoxFile(c.R.Context(), c.R.PathValue("sound"))
+		if err != nil {
+			return &Error{404, err, ""}
+		}
+		long, err := c.App.AddReelSound(r, key, src, false)
+		if err != nil {
+			return &Error{400, err, ""}
+		}
+		return c.JSON(map[string]any{"length": long})
 	})
 	one("GET", "/look", i18n.Note("the_wave_of_a_sound"), func(c *Ctx, r *model.Reel) error {
 		x, err := reelSource(c)

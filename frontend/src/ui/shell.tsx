@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Download, Ear, Megaphone,
-  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Disc3, Gauge, Gift, Headphones, History, HandCoins, KeyRound, Layers, LayoutGrid, ListMusic, ListOrdered, LogOut, Mail, Menu as MenuIcon, BadgeEuro, Languages, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Palette, PartyPopper, Pause, Pin, Play, Podcast,
-  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
+  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Disc3, Gauge, Gift, Headphones, History, HandCoins, KeyRound, Layers, LayoutGrid, ListMusic, ListOrdered, LogOut, Mail, Menu as MenuIcon, BadgeEuro, Languages, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Music2, Palette, PartyPopper, Pause, Pin, Play, Podcast,
+  Radio, RefreshCw, Scissors, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
@@ -429,6 +429,7 @@ export function StationShell() {
             { to: s.link('queue'), label: t('queue'), icon: <ListOrdered /> },
             { to: s.link('announcements'), label: t('announcements'), icon: <MessageSquareQuote /> },
             { to: s.link('jingles'), label: t('jingle_factory'), icon: <Megaphone /> },
+            { to: s.link('beds'), label: t('music_beds'), icon: <Music2 />, show: s.can('studio') || s.can('practice') },
             { to: s.link('chart'), label: t('weekly_chart'), icon: <Trophy /> },
             { to: s.link('auditions'), label: t('listening_test'), icon: <Ear /> },
             { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro />, badge: useAsks()?.waiting.length },
@@ -440,6 +441,7 @@ export function StationShell() {
             { to: s.link('studio'), label: t('studio'), icon: <Mic />, show: s.can('studio') },
             { to: s.link('practice'), label: t('practice_studio'), icon: <MicOff />, show: s.can('practice') },
             { to: s.link('prepared'), label: t('shows_in_pieces'), icon: <Layers />, show: s.can('studio') },
+            { to: s.link('reels'), label: t('editing_desk'), icon: <Scissors />, show: s.can('media') || s.can('podcasts') },
             { to: s.link('rundowns'), label: t('rundowns'), icon: <ScrollText />, show: s.can('studio') },
             { to: s.link('djs'), label: t('djs_and_recordings'), icon: <AudioLines /> },
             { to: s.link('inbox'), label: t('messages_and_requests'), icon: <MessageSquare />, badge: unread },

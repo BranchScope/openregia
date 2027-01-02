@@ -204,7 +204,7 @@ export function Console({ url, creds, library, room, after, late, short, phone, 
           </div>
         </Panel>
       </div>
-      {!far && <DeskTools mixer={mixer} m={own} />}
+      {!far && <DeskTools mixer={mixer} m={own} dj={creds && short ? { short, creds } : undefined} />}
       {creds ? short && <DjPads short={short} creds={creds} mixer={table} m={m} /> : <StationPads mixer={table} m={m} />}
       {room && <Guests {...room} phone={phone} room={call} beside={beside.current} sit={sit} creds={creds} mixer={mixer} m={own} live={live} far={far} golive={() => goLive()} camera={camera} c={cam.current} mic={(v) => void mic(v)} />}
       {!head && !far && <CameraPanel camera={camera} c={cam.current} m={own} short={short} title={title} />}

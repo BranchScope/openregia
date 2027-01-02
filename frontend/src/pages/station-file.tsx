@@ -45,6 +45,7 @@ const partName = (k: string) =>
     sponsors: t('sponsors'),
     goals: t('goals_and_thanks'),
     studio_buttons: t('buttons_of_the_studio'),
+    music_beds: t('music_beds'),
     integrations: t('integrations'),
     live_videos: t('live_video'),
     automations: t('automations'),
