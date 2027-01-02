@@ -719,10 +719,10 @@ export function Tabs({ items }: { items: { to: string; label: ReactNode; end?: b
   )
 }
 
-export const Empty = ({ title, children, action, icon }: { title: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode }) => (
+export const Empty = ({ title, children, action, icon, as: Title = 'p' }: { title: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode; as?: 'p' | 'h1' }) => (
   <div className="grid justify-items-center gap-2 px-6 py-12 text-center">
     <span className="mb-1 text-muted [&>svg]:size-8 [&>svg]:stroke-[1.5]">{icon ?? <Inbox />}</span>
-    <p className="text-base font-bold">{title}</p>
+    <Title className="text-base font-bold">{title}</Title>
     {children && <div className="max-w-md text-sm leading-relaxed text-muted">{children}</div>}
     {action && <div className="mt-3 flex flex-wrap justify-center gap-2">{action}</div>}
   </div>

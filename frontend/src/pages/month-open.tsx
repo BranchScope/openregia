@@ -23,7 +23,7 @@ export function MonthPage() {
   const q = useQuery({ queryKey: ['month', station, key, params.get('m')], retry: false, queryFn: () => api.get<Opened>(`/public/${station}/month/${key}${qs({ m: params.get('m') })}`) })
   const d = q.data
   useTitle(d ? (d.page ? `${monthName(d.page.month)}, ${d.station}` : d.station) : '')
-  if (q.error) return <main className="mx-auto max-w-xl p-5">{(q.error as { status?: number }).status === 404 ? <Empty title={t('this_link_does_not_work_any_more')}>{t('ask_the_station_for_a_new_one')}</Empty> : <ErrorBox error={q.error} retry={q.refetch} />}</main>
+  if (q.error) return <main className="mx-auto max-w-xl p-5">{(q.error as { status?: number }).status === 404 ? <Empty as="h1" title={t('this_link_does_not_work_any_more')}>{t('ask_the_station_for_a_new_one')}</Empty> : <ErrorBox error={q.error} retry={q.refetch} />}</main>
   if (!d) return <Loading rows={12} />
   return (
     <main className="mx-auto grid max-w-4xl gap-4 p-3 sm:p-6">

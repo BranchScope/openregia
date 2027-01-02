@@ -22,7 +22,7 @@ export function NumbersPage() {
   const q = useQuery({ queryKey: ['numbers', station, key], retry: false, queryFn: () => api.get<Opened>(`/public/${station}/numbers/${key}`) })
   const d = q.data
   useTitle(d?.station ?? '')
-  if (q.error) return <main className="mx-auto max-w-xl p-5">{(q.error as { status?: number }).status === 404 ? <Empty title={t('this_link_does_not_work_any_more')}>{t('ask_the_station_for_a_new_one')}</Empty> : <ErrorBox error={q.error} retry={q.refetch} />}</main>
+  if (q.error) return <main className="mx-auto max-w-xl p-5">{(q.error as { status?: number }).status === 404 ? <Empty as="h1" title={t('this_link_does_not_work_any_more')}>{t('ask_the_station_for_a_new_one')}</Empty> : <ErrorBox error={q.error} retry={q.refetch} />}</main>
   if (!d) return <Loading rows={12} />
   return (
     <main className="mx-auto grid max-w-4xl gap-4 p-3 sm:p-6">

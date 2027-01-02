@@ -46,7 +46,7 @@ export function SponsorPage() {
   const box = useRef<HTMLDivElement>(null)
   const d = q.data
   useTitle(d ? `${d.sponsor}, ${d.station}` : '')
-  if (q.error && !d) return <main className="mx-auto max-w-xl p-5">{(q.error as { status?: number }).status === 404 ? <Empty title={t('this_link_does_not_work_any_more')}>{t('ask_the_station_for_a_new_one')}</Empty> : <ErrorBox error={q.error} retry={q.refetch} />}</main>
+  if (q.error && !d) return <main className="mx-auto max-w-xl p-5">{(q.error as { status?: number }).status === 404 ? <Empty as="h1" title={t('this_link_does_not_work_any_more')}>{t('ask_the_station_for_a_new_one')}</Empty> : <ErrorBox error={q.error} retry={q.refetch} />}</main>
   if (!d) return <Loading rows={12} />
   const again = () => q.refetch()
   const draft = d.asks.find((x) => x.state === 'draft')
