@@ -24,6 +24,7 @@ type Turn struct {
 	DJ     uint      `json:"dj"`
 	Name   string    `json:"name"`
 	For    string    `json:"for"`    // whose place it is, when it is not theirs
+	Owner  uint      `json:"-"`      // and their id
 	Asking uint      `json:"asking"` // the request for somebody to take it, still open
 	Note   string    `json:"note"`
 }
@@ -64,7 +65,7 @@ func (a *App) turnsIn(seasons []model.Season, station, dj uint, from, to time.Ti
 			t := Turn{Start: s.Start, End: s.End, DJ: d.ID, Name: names[d.ID]}
 			if k := slices.IndexFunc(swaps, func(x model.Shift) bool { return x.StreamerID == d.ID && sameShift(x.Start, s.Start) }); k >= 0 {
 				if x := swaps[k]; x.TakenBy != nil && names[*x.TakenBy] != "" {
-					t.DJ, t.Name, t.For = *x.TakenBy, names[*x.TakenBy], t.Name
+					t.DJ, t.Name, t.For, t.Owner = *x.TakenBy, names[*x.TakenBy], t.Name, t.DJ
 				} else {
 					t.Asking, t.Note = x.ID, x.Note
 				}

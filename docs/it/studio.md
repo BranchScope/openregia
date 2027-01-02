@@ -140,6 +140,29 @@ Se i DJ hanno degli orari in **DJ e registrazioni**, OpenRegia sa quando tocca a
 
 Chi gestisce la stazione vede i turni di tutti in **DJ e registrazioni > Prossimi turni**, e può dare a chi vuole quello che nessuno ha preso.
 
+## Se chi conduce non c'è
+
+_Dalla versione 1.20.0._ Un programma è alle nove e nessuno è in diretta: dopo i minuti che dici tu, va in onda da solo quello che hai scelto. È spento finché non lo scegli, in **DJ e registrazioni > Se chi conduce non c'è**.
+
+Premi **Scegli cosa va in onda** e indica:
+
+- **Quanto aspettare** dopo l'orario del programma. Gli orari sono quelli dei DJ: senza orari nessuno può essere in ritardo.
+- Cosa va in onda. **Una playlist** suona fino alla fine del programma, e può essere una che il resto del tempo è spenta. **Una replica** è l'ultima registrazione dello stesso programma, oppure quella che scegli, e serve che tu dica che le tue registrazioni possono andare di nuovo in onda. Il nome del brano dice che è una replica. **Una puntata a pezzi** è una che hai [già registrato](going-live.md#una-puntata-registrata-a-pezzi).
+- **Un messaggio prima**, se vuoi: parole lette da una voce, o una tua registrazione.
+- **Anche quando una diretta si interrompe**: se la linea cade e la diretta non riprende entro gli stessi minuti, quando mancano più di dieci minuti alla fine.
+
+Quello che scegli vale per tutti i programmi. In **Un programma diverso dagli altri** uno di loro può avere qualcosa di suo, oppure niente.
+
+Quando parte, chi conduce lo sa da Telegram, se l'ha collegato, e lo sa anche la squadra, sui suoi dispositivi e su Telegram. Lo **Studio** e questa pagina dicono cosa è in onda, con **Fermalo**: torna la solita musica, e per quella volta non parte altro. Quando chi conduce arriva preme **Vai in diretta** come sempre, e prende il posto di quello che c'era.
+
+- Prima finisce il brano in onda, a meno che non gli manchino più di cinque minuti.
+- Alla fine dell'orario del programma una replica si ferma, anche se non è finita.
+- Un programma in cui qualcuno è in diretta non si tocca mai, anche se non è il DJ di quell'orario.
+- Chi chiude dallo Studio ha salutato. Gli altri programmi non distinguono un saluto da un guasto: con quelli, chiudere prima conta come un'interruzione.
+- Una registrazione con un ospite che [ha detto no alle repliche](shows.md#cosa-si-può-fare-della-registrazione) non viene mai usata.
+- Se OpenRegia riparte a metà di una replica, continua la solita musica.
+
+
 ## La bacheca della squadra
 
 Dalla versione 1.13.0, in **La bacheca della squadra**, subito sotto **Panoramica**, chi lavora in stazione si scrive le cose invece di perderle in una chat. Ce ne sono di tre tipi:
@@ -159,3 +182,30 @@ Chiunque può entrare nella stazione legge la bacheca, ci scrive e spunta quello
 Mentre scegli una persona, la finestra dice come le arriva il messaggio. Se niente può raggiungerla, dice anche quello.
 
 Quello che è fatto resta in **Fatto** (si vedono gli ultimi 50) finché qualcuno non lo cancella. La nota su un brano o un episodio se ne va insieme a lui, e torna se annulli. È una bacheca, non un programma per gestire progetti: niente passaggi, niente file, niente commenti, e al massimo 500 cose aperte.
+
+## Il diario del turno
+
+_Dalla versione 1.20.0._ Alla fine di una diretta c'è una scheda già scritta, e chi viene dopo la legge prima di andare in onda. È spento: accendilo in **La bacheca della squadra**, con **Scrivi una scheda per ogni diretta**.
+
+Nella scheda c'è:
+
+- chi conduceva, in quale programma, da che ora a che ora
+- cosa è andato in onda: i brani di cui è arrivato il titolo a OpenRegia
+- quanti messaggi sono arrivati, e quanti a voce; quante telefonate e quanti ospiti sono entrati dallo studio
+- cosa si è rotto: la diretta interrotta e per quanto, il silenzio, il motore audio che si è fermato, cosa [è andato in onda al suo posto](#se-chi-conduce-non-cè)
+- quante persone erano in ascolto al massimo, e quando
+
+**Due righe per chi viene dopo** serve per le parole che nessuna macchina può scrivere: "il secondo microfono gracchia". Chi conduceva trova il pulsante in **Dirette > Studio** appena la diretta è finita. Un DJ senza account lo trova nella sua pagina, `tuo-dominio/radio/dj`, sotto **I miei turni**.
+
+Chi viene dopo trova l'ultima scheda nello Studio quando nessuno è in diretta, e nella pagina dei DJ. Tutte le schede sono in **La bacheca della squadra**.
+
+**I messaggi da tenere** hanno una stella: premila in **Dirette > Studio > Messaggi degli ascoltatori**, e il messaggio è nella scheda. Non è una copia: quando il messaggio viene eliminato, o finiscono i suoi 30 giorni, sparisce anche dalla scheda. Vale lo stesso per i nomi degli ospiti. Chi non può aprire lo Studio vede quanti messaggi c'erano, non cosa dicono.
+
+**Per quanto si tengono** lo decidi tu: 7, 30, 90 o 365 giorni, 30 se non scegli. Poi le schede si cancellano da sole. **Non scrivere più schede** spegne tutto: quello che era scritto non si vede più, e si cancella al massimo dopo 30 giorni. Se lo riaccendi prima, lo ritrovi.
+
+Cosa non può sapere:
+
+- una diretta più corta di un minuto non ha una scheda, e una che torna entro mezz'ora continua la stessa
+- senza i titoli dal programma di chi conduce, l'elenco dei brani è vuoto
+- il silenzio viene scritto solo se il suo avviso è acceso, in **Radio > Audio**
+- i programmi come BUTT chiudono il collegamento allo stesso modo quando la diretta è finita e quando si bloccano: risulta interrotta solo se la diretta torna

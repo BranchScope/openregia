@@ -6,18 +6,20 @@ import { Link } from 'react-router'
 import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { bytes, clock, dateTime, dayShort, hour, span } from '@/lib/format'
+import { breakText } from '@/lib/breaks'
 import { useStation } from '@/lib/station'
 import type { Podcast, ShowPage, ShowRecording, Streamer } from '@/lib/types'
 import { Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Names, Notice, Page, Panel, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
 import { PosterDialog } from '@/ui/poster'
 import { SaidTags, saidLine, useSaid } from '@/ui/said'
 import { useShared } from '@/ui/same-page'
+import { EpisodeNumber, ShowSeasons } from '@/ui/show-seasons'
 import { slotText } from '@/ui/schedule-editor'
 import { useElsewhere } from '@/ui/templates'
 import { usePlaylists } from '@/ui/tape'
 import { SharedShows } from './shared'
 
-const EMPTY: Partial<ShowPage> = { name: '', text: '', hosts: [], playlists: [], streamers: [], podcast_id: null, auto_publish: false, alerts: true, announce: 0, is_enabled: true }
+const EMPTY: Partial<ShowPage> = { name: '', text: '', hosts: [], playlists: [], streamers: [], podcast_id: null, auto_publish: false, alerts: true, announce: 0, is_enabled: true, seasons: [], break_playlist: 0 }
 
 export function ShowsPage() {
   const s = useStation()
@@ -83,7 +85,7 @@ export function ShowsPage() {
                   />
                 </div>
                 {!!x.hosts.length && <p className="truncate text-sm text-muted">{x.hosts.join(', ')}</p>}
-                <p className="text-sm">{x.next ? t('next_time_day_time', { day: dayShort(x.next, st?.timezone), time: hour(x.next, st?.timezone) }) : t('no_times_in_the_next_week')}</p>
+                <p className="text-sm">{x.break ? breakText(x.break, st?.timezone) : x.next ? t('next_time_day_time', { day: dayShort(x.next, st?.timezone), time: hour(x.next, st?.timezone) }) : t('no_times_in_the_next_week')}</p>
                 <span className="mt-1 flex flex-wrap gap-1.5">
                   {!x.is_enabled && <Tag>{t('hidden')}</Tag>}
                   {x.alerts && <Tag tone={x.followers ? 'brand' : 'neutral'}>{plural(x.followers, 'n_people_follow_it')}</Tag>}
@@ -113,7 +115,8 @@ function ShowForm({ x, row, onClose, onSaved }: { x: Partial<ShowPage>; row?: Sh
     set: f.setV,
     fields: { name: [t('name')], text: [t('description')], hosts: [t('hosts')], podcast_id: [t('podcast_of_the_recordings'), (n) => pods.find((p) => p.id === n)?.title ?? '?'], announce: [t('announce_it_with_a_poster'), (n) => (n < 0 ? t('dont_announce_it') : t('time_before', { time: span((n || 30) * 60) }))] },
   })
-  const pls = (usePlaylists().data ?? []).filter((p) => p.schedule?.some((i) => i.start_time !== i.end_time))
+  const every = usePlaylists().data ?? []
+  const pls = every.filter((p) => p.schedule?.some((i) => i.start_time !== i.end_time))
   const djs = useQuery({ queryKey: [s.id, 'streamers'], queryFn: () => api.get<Streamer[]>(s.base + '/streamers') }).data ?? []
   const pods = (useQuery({ queryKey: [s.id, 'podcasts'], queryFn: () => api.get<Podcast[]>(s.base + '/podcasts') }).data ?? []).filter((p) => p.source === 'manual')
   const tick = (k: 'playlists' | 'streamers', id: number) => (on: boolean) => f.set(k, on ? [...(f.v[k] ?? []), id] : (f.v[k] ?? []).filter((y) => y !== id))
@@ -174,6 +177,7 @@ function ShowForm({ x, row, onClose, onSaved }: { x: Partial<ShowPage>; row?: Sh
           <Switch {...f.flag('auto_publish')} label={t('publish_every_recording_by_itself')} help={t('mind_the_music_in_the_recordings')} />
         </>
       )}
+      <ShowSeasons v={f.v} set={(o) => f.setV((v) => ({ ...v, ...o }))} playlists={every} since={x.created_at?.slice(0, 10)} />
       <Switch {...f.flag('alerts')} label={t('alerts_on_the_phone')} help={t('whoever_wants_gets_a_notification')} />
       <Field label={t('announce_it_with_a_poster')} help={rich('a_poster_with_name_time_and_hosts_goes', { a: (y) => <Link target="_blank" className="font-semibold underline" to={s.link('integrations')}>{y}</Link> })}>
         <Select value={f.v.announce ?? 0} onChange={(e) => f.set('announce', Number(e.target.value))}>
@@ -224,6 +228,7 @@ function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {
                   {r.host}
                   {r.end && `, ${clock((Date.parse(r.end) - Date.parse(r.start)) / 1000)}`}, {bytes(r.size)}
                 </p>
+                <EpisodeNumber show={x} r={r} />
                 <SaidTags list={said(r.id)} />
               </div>
               {s.can('podcasts') && r.end && (

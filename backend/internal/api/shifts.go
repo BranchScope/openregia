@@ -57,6 +57,7 @@ func (s *Server) shiftRoutes() {
 		}
 		return s.addBoard(c, x, d.ID)
 	})
+	does("sheet", "a_dj_writes_two_lines_on_their_sheet", noteSheet)
 	does("remind", "when_to_be_reminded_of_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error {
 		if in.Minutes < 0 { // no more messages
 			return c.DB.Where("streamer_id = ?", d.ID).Delete(&model.DJChat{}).Error
@@ -99,7 +100,7 @@ func viewShifts(c *Ctx, d *model.Streamer) error {
 	}
 	var chats int64
 	c.DB.Model(&model.DJChat{}).Where("streamer_id = ?", d.ID).Count(&chats)
-	return c.JSON(map[string]any{"name": cmp.Or(d.DisplayName, d.Username), "turns": c.App.Turns(c.Station.ID, d.ID, now, now.AddDate(0, 0, 28)), "open": open, "board": c.boardItems("kind = 'shift' OR streamer_id = ?", d.ID),
+	return c.JSON(map[string]any{"name": cmp.Or(d.DisplayName, d.Username), "turns": c.App.Turns(c.Station.ID, d.ID, now, now.AddDate(0, 0, 28)), "open": open, "board": c.boardItems("kind = 'shift' OR streamer_id = ?", d.ID), "sheets": c.djSheets(d),
 		"calendar": "/api/public/" + c.Station.ShortName + "/shifts/" + itoa(d.ID) + "/" + c.App.ShiftsKey(d) + ".ics", "bot": c.App.TelegramBot().Name, "connected": chats > 0, "remind_minutes": d.RemindMinutes, "timezone": c.Station.Timezone})
 }
 

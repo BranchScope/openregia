@@ -499,6 +499,7 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 				continue
 			}
 			if m.Type == "stop" {
+				e.Farewell(d.ID)
 				pw.Close()
 				return
 			}

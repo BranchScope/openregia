@@ -38,6 +38,7 @@ func (a *App) runScheduler() {
 	shows := func() { a.alertShows(); a.announceShows(); a.alertEvents() }
 	music := guard("scan", a.SyncAll)
 	chats := guard("chat", a.followChats)
+	plans := guard("plan B", a.plansB)
 	cards := guard("quizzes", func() { a.quizzes(); a.freshCards() })
 	relays := guard("relay", a.pollRelays)
 	jobs := []struct {
@@ -76,6 +77,7 @@ func (a *App) runScheduler() {
 		{30, 9, guard("memory of the stations", a.TendMemory)},
 		{10, 3, guard("board", a.remindBoard)},
 		{1, 0, guard("special periods", a.tendSeasons)},
+		{1, 0, guard("shows that start again", a.tellReturns)},
 		{10, 2, guard("experiments", a.tendExperiments)},
 		{10, 9, guard("where the singing starts", a.inLine(a.resumeSinging))},
 		{10, 7, guard("words of the recordings", a.resumeWords)},
@@ -102,6 +104,8 @@ func (a *App) runScheduler() {
 			a.tendPlays()
 			a.tendBin()
 			a.tendChanges()
+			a.tidyPlans(time.Now())
+			a.tidyShiftLogs(time.Now())
 			a.tendLocal()
 			a.tendReaders()
 			a.tidyPosters()
@@ -138,6 +142,7 @@ func (a *App) runScheduler() {
 		case <-often.C:
 			a.lookAhead()
 			chats()
+			plans()
 			cards()
 		case <-minute.C:
 			for _, j := range jobs {

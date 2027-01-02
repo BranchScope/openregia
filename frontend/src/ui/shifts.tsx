@@ -8,6 +8,8 @@ import { ago, dayShort, hourRange } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Streamer, Turn } from '@/lib/types'
 import { Button, CopyText, Field, FormDialog, Input, Panel, Select, Tag, Textarea, useAction } from '.'
+import { SheetNote, SheetView } from './shift-log'
+import type { Sheet } from './shift-log'
 
 export const remindTimes = (now: number): [number, string][] =>
   [...new Set([0, 15, 30, 60, 120, 1440, now])]
@@ -76,6 +78,7 @@ interface Mine {
   remind_minutes: number
   timezone: string
   board: BoardItem[]
+  sheets: Sheet[]
 }
 /** The page of a DJ: their shifts, the ones left by the others, the calendar and the reminders. */
 export function MyShifts({ short, creds }: { short: string; creds: () => { user: string; password: string } }) {
@@ -84,6 +87,7 @@ export function MyShifts({ short, creds }: { short: string; creds: () => { user:
   const [note, setNote] = useState('')
   const [link, setLink] = useState('')
   const [hand, setHand] = useState(false)
+  const [sheet, setSheet] = useState<Sheet | null>(null)
   const { run, busy } = useAction()
   const go = (what = '', more: object = {}) => api.post<Mine>(`/public/${short}/studio/shifts${what && '/' + what}`, { ...creds(), ...more }).then(setV)
   if (!v)
@@ -124,6 +128,18 @@ export function MyShifts({ short, creds }: { short: string; creds: () => { user:
           <p className="text-sm text-muted">{t('nobody_left_anything_for_you')}</p>
         )}
       </div>
+      {v.sheets.map((x) => (
+        <div key={x.id} className="border-b border-line/60 px-5 py-3">
+          <SheetView x={x} tz={tz}>
+            {x.mine && (
+              <Button small onClick={() => setSheet(x)}>
+                {x.notes ? t('edit') : t('add_two_lines')}
+              </Button>
+            )}
+          </SheetView>
+        </div>
+      ))}
+      {sheet && <SheetNote x={sheet} save={(note) => go('sheet', { id: sheet.id, note })} onClose={() => setSheet(null)} />}
       {!v.turns.length ? (
         <p className="px-5 pb-4 text-sm text-muted">{t('no_shifts_in_the_next_four_weeks')}</p>
       ) : (

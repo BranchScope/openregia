@@ -146,7 +146,7 @@ var undoTables = map[string][]string{
 	"ad_sales": {"last"}, "alarms": nil, "announcements": nil, "archive_pieces": nil, "archive_items": {"state", "error", "of", "made", "path", "size", "length", "left_out", "made_at"}, "auditions": {"yes", "no"}, "automations": {"last_run", "last_error"}, "beds": nil, "board_items": {"reminded"}, "bot_accounts": {"session", "open"}, "bot_calls": {"asked"}, "bulletin_plans": nil,
 	"campaigns": nil, "clips": nil, "clocks": nil, "computers": {"seen_at", "codec", "card", "system", "upload"}, "custom_fields": nil, "deck_keys": {"key", "hash", "used_at"}, "episodes": nil, "events": {"reminded_at", "went"}, "experiments": {"results"},
 	"eyes": {"seen_at", "system", "state", "until", "deaf", "error", "own_hash"}, "feeds": {"key", "key_hash", "bare"}, "gift_doors": nil, "given_shows": {"listeners", "on_air", "seen_at", "page", "partner", "key", "hash"}, "goals": nil, "hls_streams": nil,
-	"jingles": nil, "languages": {"key", "key_hash"}, "live_sessions": {"ended_at", "clean_path", "clean_size", "clean_way", "clean_state", "clean_error", "clean_first"}, "live_videos": nil, "match_steps": nil,
+	"jingles": nil, "languages": {"key", "key_hash"}, "live_sessions": {"ended_at", "ending", "clean_path", "clean_size", "clean_way", "clean_state", "clean_error", "clean_first"}, "live_videos": nil, "match_steps": nil,
 	"matches": {"key", "key_hash", "is_on", "score", "over_at", "session_id"}, "media": {"size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"},
 	"media_details": {"how", "sure", "heard", "recording", "fields", "cover", "looked_at"}, "media_points": nil, "media_xrays": {"faults", "worst", "codec", "kbps", "lossless", "looked_at"}, "month_pages": nil, "month_posts": {"last", "key", "hash"},
 	"month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "news_items": nil, "newscasts": {"take", "last_at", "last_note", "reminded"}, "open_numbers": {"key", "hash"}, "pads": nil, "passages": nil, "memory_entries": {"words_at", "music", "music_in"}, "memory_people": {"person_yes", "person_no", "code"}, "memory_visits": nil,
@@ -156,11 +156,12 @@ var undoTables = map[string][]string{
 	"reels":  {"tracks", "rev", "changed", "updated_at", "state", "goal", "progress", "error", "length", "media_id", "podcast_id", "episode_id"}, // the desk has its own way back
 	"relays": nil, "role_permissions": nil, "roles": nil, "rotation_dates": nil, "rundowns": nil, "schedule_items": nil,
 	"serials": {"marks", "quiet", "length", "next", "at", "state", "error", "made", "mute", "made_at", "lead", "file_length", "file_id", "playlist_id", "last_at"}, "setting_rows": nil, "sftp_users": {"password_hash"}, "shifts": nil,
-	"shows": {"announced_for", "alerted_at"}, "smart_homes": nil, "stations": {"local_ads", "year_shown"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
+	"shows": {"announced_for", "alerted_at", "returned_for"}, "smart_homes": nil, "stations": {"local_ads", "year_shown"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "support_plans": nil, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme", "panel"}, "webhooks": {"last_error", "last_sent"},
 	"seasons":     {"told"},
 	"tapes":       {"clean_path", "clean_size", "clean_long", "found", "parts", "days", "state", "error", "sound_took", "words_took", "words_long", "done_at"},
+	"shift_logs":  {"sessions", "ended_at", "tracks", "played", "messages", "voices", "calls", "guests", "troubles", "peak", "peak_at"},
 	"templates":   nil,
 	"year_pages":  nil,
 	"submissions": {"mailed_at", "size", "problem", "kind", "kbps", "rate", "bits", "length", "sum"},
@@ -751,7 +752,7 @@ func (a *App) stationPutBack(id uint, touched map[string]bool) {
 	if touched["year_pages"] {
 		e.markYear()
 	}
-	if touched["seasons"] {
+	if touched["seasons"] || touched["shows"] {
 		e.tendSeasons(time.Now())
 		a.Bus.Publish(id, "seasons", nil, false)
 	}

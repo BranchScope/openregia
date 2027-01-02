@@ -53,9 +53,23 @@ type LiveSession struct {
 	Client        string      `json:"client"`
 	Host          string      `json:"host"`       // the name of a DJ who was deleted: the recordings can stay
 	EpisodeID     *uint       `json:"episode_id"` // the episode made out of the recording
+	Season        int         `json:"season"`     // of the show, with the number of the episode: see breaks.go
+	Number        int         `json:"number"`
+	Ending        string      `json:"ending"` // how it ended, as far as it can be known: see planb.go
 	PodcastID     uint        `gorm:"-" json:"podcast_id,omitempty"`
 	Matches       []string    `gorm:"-" json:"matches,omitempty"` // the results of the games told in it
 	Streamer      *Streamer   `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
+}
+
+// Length is how long the copy that people hear lasts, more or less.
+func (l *LiveSession) Length() float64 {
+	if l.EditedPath != "" && l.EditedLength > 0 {
+		return l.EditedLength
+	}
+	if l.EndedAt == nil {
+		return 0
+	}
+	return l.EndedAt.Sub(l.StartedAt).Seconds()
 }
 
 // Who was live.

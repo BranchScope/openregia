@@ -41,6 +41,7 @@ type Live struct {
 	Held       float64     // seconds of reserve before it goes on air: see Line
 	cut        atomic.Bool // see CanReturn
 	shut       atomic.Bool // somebody closed it: see closedByOthers
+	bye        atomic.Bool // whoever was live ended it: see Farewell
 	unheard    atomic.Bool // see hearing
 	late       *cushion    // nil: it goes out at once. See safety.go
 
@@ -203,6 +204,7 @@ func (e *Engine) readDJs() (l []model.Streamer, err error) {
 // DJsChanged says that somebody has changed a DJ: who may not go live must not, with the database or without.
 func (e *Engine) DJsChanged() {
 	e.djs.forget()
+	e.planB.turns.forget()
 	go e.djs.get(planKept, e.readDJs)
 }
 
@@ -258,7 +260,7 @@ func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client
 	}
 	st := e.Station()
 	l := &Live{StreamerID: s.ID, Name: djName(s), ArtAt: s.ArtAt, Client: client, Started: time.Now(), Recording: st.Broadcast.RecordStreams, late: d}
-	l.resume = cmp.Or(after, st.Broadcast.AfterLive) != "next"
+	l.resume = cmp.Or(after, st.Broadcast.AfterLive) != "next" && !e.planGivesWay()
 	l.left = !l.resume
 	var once sync.Once
 	stop := make(chan struct{})
@@ -336,6 +338,7 @@ func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client
 	if !goesOn {
 		go e.alertLive(s.ID)
 	}
+	go e.safely(func() { e.shiftBegins(*sess) })
 	if ready != nil {
 		if err = ready(l); err != nil {
 			l.close()
@@ -426,13 +429,15 @@ loop:
 		time.AfterFunc(6*time.Second, func() { e.goOn(0) })
 	}
 	now := time.Now()
-	sess.EndedAt = &now
+	sess.EndedAt, sess.Ending = &now, l.ending(line, reason)
 	_ = e.app.write(func(db *gorm.DB) error {
-		return db.Model(&model.LiveSession{}).Where("id = ?", sess.ID).Update("ended_at", now).Error
+		return db.Model(&model.LiveSession{}).Where("id = ?", sess.ID).Updates(map[string]any{"ended_at": now, "ending": sess.Ending}).Error
 	})
 	if line == nil || line.over() {
 		go e.safely(func() { e.keepShow(sess, s) })
+		go e.safely(func() { e.showOver(sess) })
 	}
+	go e.safely(func() { e.shiftEnds(sess) })
 	e.logf("Live: %s %s", l.Name, reason)
 	e.app.Bus.Publish(e.id, "live", nil, false)
 	e.publish()

@@ -95,6 +95,7 @@ type planner struct {
 	announce []*model.Announcement
 	host     *model.HostConfig // nil when it cannot talk
 	clocks   []*model.Clock
+	covers   []cover // who stands in for somebody: see breaks.go
 	heard    *lately
 
 	aging  *aging // nil: every track plays as often as the others
@@ -181,6 +182,9 @@ func (p *planner) next(at time.Time) []pick {
 	}
 	if k := p.special(at); k != nil {
 		return []pick{*k}
+	}
+	if out := p.covered(at); len(out) > 0 {
+		return out
 	}
 	if on != nil {
 		if out := p.fromSlot(on, at); len(out) > 0 {

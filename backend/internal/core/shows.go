@@ -103,6 +103,7 @@ func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode,
 		return nil, i18n.Err("this_show_was_not_recorded")
 	}
 	var p model.Podcast
+	a.numberLive(sh, l)
 	if sh.PodcastID == nil || a.DB.Where("station_id = ?", sh.StationID).First(&p, *sh.PodcastID).Error != nil {
 		p = model.Podcast{Title: sh.Name, Description: sh.Text, Author: strings.Join(sh.Hosts, ", ")}
 		if err := a.newPodcast(&st, &p); err != nil {
@@ -143,7 +144,12 @@ func (a *App) RecordingEpisode(st *model.Station, l *model.LiveSession, p *model
 
 // episodeOf copies a recording into a podcast, with its day next to the title.
 func (a *App) episodeOf(st *model.Station, p *model.Podcast, l *model.LiveSession, title, about string) (*model.Episode, error) {
-	return a.episode(st, p, l, title+", "+l.StartedAt.In(a.Engine(st.ID).Loc()).Format("2006-01-02"), about)
+	e, err := a.episode(st, p, l, title+", "+l.StartedAt.In(a.Engine(st.ID).Loc()).Format("2006-01-02"), about)
+	if err == nil && l.Number > 0 {
+		e.Season, e.Number = l.Season, l.Number
+		err = a.DB.Model(e).Select("Season", "Number").Updates(e).Error
+	}
+	return e, err
 }
 
 func (a *App) episode(st *model.Station, p *model.Podcast, l *model.LiveSession, title, about string) (*model.Episode, error) {

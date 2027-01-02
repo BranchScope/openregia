@@ -13,6 +13,7 @@ import { ScheduleEditor, slotText } from '@/ui/schedule-editor'
 import { SeasonNote } from '@/ui/season-note'
 import { FeedDialog } from '@/ui/feed'
 import { Shifts, remindTimes } from '@/ui/shifts'
+import { PlanB, PlanNote } from '@/ui/plan-b'
 import { Recordings } from './recordings'
 import type { PastShows } from './recordings'
 
@@ -54,6 +55,7 @@ export function DjsPage() {
         </Notice>
       )}
       <SeasonNote part="djs" />
+      <PlanNote />
       {live && (
         <Notice
           tone="lamp"
@@ -140,6 +142,7 @@ export function DjsPage() {
         )}
       </Panel>
       <Shifts djs={q.data ?? []} />
+      <PlanB djs={q.data ?? []} />
       {s.can('reports') && <Recordings />}
       <Connect />
       {obs > 0 && <FeedDialog id={'dj' + obs} load={() => api.get(`${s.base}/streamers/${obs}/feed`)} change={(o) => api.post(`${s.base}/streamers/${obs}/feed`, o)} onClose={() => setObs(0)} />}

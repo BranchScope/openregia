@@ -106,6 +106,7 @@ var people = []Personal{
 	{Table: "dj_chats", What: i18n.Key("people_telegram"), Told: "team", Like: byDJ, Show: []string{"created_at", "chat_id"}},
 	{Table: "shifts", What: i18n.Key("people_shifts"), Told: "team", Words: []string{"note"}, Like: byDJ, Show: []string{"start", "until"}, Page: "djs"},
 	{Table: "board_items", What: i18n.Key("people_board"), Told: "team", Find: []string{"by_name", "done_by"}, Words: []string{"text"}, Show: []string{"created_at"}, Ask: i18n.Key("people_ask_team")},
+	{Table: "shift_logs", What: i18n.Key("people_shift_logs"), Told: "team", Find: []string{"host", "noted_by"}, Words: []string{"notes"}, Like: byDJ, Show: []string{"started_at", "ended_at"}, Set: "host = '', noted_by = '', notes = ''"},
 	{Table: "news_items", What: i18n.Key("people_news"), Told: "team", Find: []string{"by_name"}, Words: []string{"text"}, Show: []string{"created_at"}, Set: "by_name = ''", Page: "newsroom"},
 	{Table: "newscasts", What: i18n.Key("people_news"), Told: "team", Apart: i18n.Key("people_apart_voices")},
 	{Table: "practices", What: i18n.Key("people_practice"), Told: "team", Find: []string{"name", "note_by"}, Words: []string{"note"}, Show: []string{"created_at", "length"}},
@@ -130,7 +131,7 @@ var people = []Personal{
 // nobody are the tables without data about people: music, schedule, settings, and numbers that are only totals.
 var nobody = []string{"analytics", "announcements", "auditions", "automations", "beds", "bot_calls", "bulletin_issues", "bulletin_plans", "chart_weeks", "clocks", "computers", "custom_fields", "deck_keys", "episode_plays",
 	"events", "experiments", "feeds", "fetches", "gift_doors", "given_shows", "goals", "hls_streams", "instead_plays", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs",
-	"media_points", "media_singings", "media_sounds", "media_xrays", "memory_visits", "month_pages", "mounts", "music_sources", "news_desks", "pads", "passages", "past_credits", "past_marks", "past_mornings", "playlist_folders",
+	"media_points", "media_singings", "media_sounds", "media_xrays", "memory_visits", "month_pages", "mounts", "music_sources", "news_desks", "pads", "passages", "plan_runs", "past_credits", "past_marks", "past_mornings", "playlist_folders",
 	"playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items", "seasons", "serials", "setting_rows", "smart_homes", "social_accounts", "song_histories",
 	"storage_locations", "support_plans", "taken_shows", "templates", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks", "year_pages"}
 

@@ -591,6 +591,21 @@ interface LiveView {
   recording: boolean
   safety?: Safety
 }
+/** A time when the host of a show was not there, and what went on air. */
+export interface PlanRun {
+  id: number
+  host: string
+  show: string
+  session_id: number // the live that was cut off. 0: nobody came
+  start: string
+  end: string
+  started_at: string
+  ended_at: string | null
+  how: '' | 'host' | 'time' | 'over' | 'stopped' | 'failed'
+  what: '' | 'playlist' | 'rerun' | 'prepared'
+  title: string
+  of: string | null
+}
 export interface Overview {
   station: Station
   status: { running: boolean; wanted: boolean; started_at: string | null; restarts: number; last_error: string; asleep: boolean }
@@ -601,6 +616,7 @@ export interface Overview {
   unique: number
   elsewhere: Elsewhere[]
   seasons: { id: number; name: string; color: string; to: string; parts: ('playlists' | 'clocks' | 'djs' | 'theme')[] }[]
+  plan_b: PlanRun | null
 }
 /** The listeners' room, as everybody sees it. */
 export interface RoomLine {
@@ -794,7 +810,7 @@ export interface PlaylistSong {
   key: string
 }
 export interface CalItem {
-  kind: 'playlist' | 'streamer' | 'shared' | 'event'
+  kind: 'playlist' | 'streamer' | 'shared' | 'event' | 'break'
   id: number
   item_id: number
   title: string
@@ -808,6 +824,8 @@ export interface CalItem {
   show?: number
   /** The special period that gives it these times. */
   season?: number
+  /** Of a show on a break: when it starts again. */
+  back?: string
 }
 /** A night, a concert or a special show, with a page of its own. */
 export interface Event {
@@ -857,7 +875,28 @@ export interface TakenShow {
   on_air: boolean
 }
 /** A show as the control panel sees it. */
+/** A run of episodes of a show, with their own numbers. */
+export interface ShowSeason {
+  number: number
+  from: string
+  /** Empty: nobody knows yet. */
+  to: string
+  first: number
+}
+/** A show that is not on air for a while. */
+export interface ShowBreak {
+  /** null: it has never begun. */
+  from: string | null
+  /** null: to be decided. */
+  back: string | null
+  timed: boolean
+  season: number
+}
 export interface ShowPage {
+  seasons: ShowSeason[]
+  break_playlist: number
+  break: ShowBreak | null
+  created_at: string
   announce: number
   art_updated_at: number
   id: number
@@ -884,6 +923,8 @@ export interface Said {
   waiting: boolean
 }
 export interface ShowRecording {
+  season: number
+  number: number
   id: number
   start: string
   end: string | null
@@ -1203,6 +1244,7 @@ export interface StudioMessage {
   /** Its words are being written. */
   writing: boolean
   aired_at: string | null
+  marked: boolean
   is_read: boolean
   created_at: string
 }

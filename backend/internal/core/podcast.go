@@ -266,6 +266,7 @@ func (a *App) SyncPodcast(p *model.Podcast) (added int) {
 			continue
 		}
 		e := a.EpisodeFromMedia(p, &m)
+		a.numberEpisode(p, e)
 		if p.AutoPublish {
 			e.PublishAt = Ptr(time.Now())
 		} else {

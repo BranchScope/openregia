@@ -140,6 +140,29 @@ If a DJ has hours in **DJs and recordings**, OpenRegia knows when it is their tu
 
 Whoever manages the station sees everybody's shifts under **DJs and recordings > Next shifts**, and can give one that nobody took to anyone.
 
+## If the host isn't there
+
+_From version 1.20.0._ A show is at nine and nobody is live: after the minutes you say, what you chose goes on air by itself. It is off until you choose it, in **DJs and recordings > If the host isn't there**.
+
+Press **Choose what goes on air** and say:
+
+- **How long to wait** after the time of the show. The times are those of the DJs: without times nobody can be late.
+- What goes on air. **A playlist** plays until the end of the show, and it can be one that is turned off the rest of the time. **A rerun** is the last recording of the same show, or the one you choose, and it needs your word that your recordings may go on air again. The name of the track says that it is a rerun. **A show in pieces** is one you have [already recorded](going-live.md#a-show-recorded-in-pieces).
+- **A message before**, if you want: words that a voice reads, or a recording of yours.
+- **Also when a live show is cut off**: if the line drops and the show doesn't come back within the same minutes, with more than ten minutes still to go.
+
+What you choose holds for every show. In **A show different from the others** one of them can have something of its own, or nothing.
+
+When it starts, the host is told on Telegram if they connected it, and so is the team, on their devices and on Telegram. The **Studio** and this page say what is on air, with **Stop it**: the usual music comes back, and for that time nothing else starts. When the host arrives they press **Go live** as always, and take the place of what was there.
+
+- The track that is playing ends first, unless it has more than five minutes left.
+- At the end of the time of the show a rerun stops, even if it isn't over.
+- A show where anybody is live is never touched, even if it isn't the DJ of that time.
+- Who ends the show from the Studio has said goodbye. Other programs don't tell a goodbye from a crash: with them, closing early counts as cut off.
+- A recording with a guest who [said no to reruns](shows.md#what-may-be-done-with-the-recording) is never used.
+- If OpenRegia restarts in the middle of a rerun, the usual music goes on.
+
+
 ## The team's board
 
 From version 1.13.0, under **The team's board**, right below **Overview**, the people of the station write to each other instead of losing things in a chat. There are three kinds of things:
@@ -159,3 +182,30 @@ Everybody who can enter the station reads the board, writes on it and ticks what
 While you choose a person, the window says how the message reaches them. If nothing can reach them, it says that too.
 
 What is done stays under **Done** (the last 50 are shown) until somebody deletes it. A note on a track or an episode goes away with it, and comes back if you undo. It is a board, not a project manager: no steps, no files, no comments, and at most 500 open things.
+
+## The log of the shift
+
+_From version 1.20.0._ At the end of a live show a sheet is already written, and whoever comes next reads it before going on air. It is off: turn it on under **The team's board**, with **Write a sheet for each show**.
+
+On the sheet there is:
+
+- who hosted, in which show, from when to when
+- what went on air: the tracks whose title reached OpenRegia
+- how many messages arrived, and how many of them were recorded; how many calls and how many guests came in from the studio
+- what broke: the show cut off and for how long, silence, the audio engine that stopped, what [went on air in its place](#if-the-host-isnt-there)
+- how many people were listening at most, and when
+
+**Two lines for who comes next** is for the words that no machine can write: "the second microphone crackles". Who hosted finds the button in **Live shows > Studio** as soon as the show is over. A DJ without an account finds it in their page, `your-domain/station/dj`, under **My shifts**.
+
+Whoever comes next finds the last sheet in the Studio while nobody is live, and in the page of the DJs. All the sheets are under **The team's board**.
+
+**Messages worth keeping** have a star: press it in **Live shows > Studio > Messages from listeners**, and the message is on the sheet. It is not a copy: when the message is deleted, or its 30 days are over, it goes away from the sheet too. The same is true for the names of the guests. Who cannot open the Studio sees how many messages there were, not what they say.
+
+**How long they are kept** is up to you: 7, 30, 90 or 365 days, 30 if you do not choose. Then the sheets are deleted by themselves. **Write no more sheets** turns everything off: what was written is not shown any more, and is deleted after 30 days at most. If you turn it on again before, it is there.
+
+What it cannot know:
+
+- a show shorter than a minute has no sheet, and one that comes back within half an hour goes on with the same sheet
+- without titles from the program of who hosts, the list of the tracks is empty
+- silence is written only if its alarm is on, under **Station > Audio**
+- programs like BUTT close the connection in the same way when the show is over and when they crash: it is written as cut off only if the show comes back

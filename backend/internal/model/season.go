@@ -27,6 +27,8 @@ type Season struct {
 	State string    `gorm:"-" json:"state"` // draft, coming, on, over
 	From  time.Time `gorm:"-" json:"from"`
 	To    time.Time `gorm:"-" json:"to"`
+
+	Show uint `gorm:"-" json:"-" file:"-"` // not a period, but the break of this show: see breaks.go
 }
 
 // SeasonPlaylist is a playlist that is on or off in a period, maybe at other times.
