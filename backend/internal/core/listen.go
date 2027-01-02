@@ -27,6 +27,8 @@ import (
 
 	"golang.org/x/text/encoding/charmap"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/eye"
 	"openregia/internal/guard"
 	"openregia/internal/i18n"
@@ -103,7 +105,9 @@ func (a *App) hookListeners() {
 					l.IP, l.City, l.Lat, l.Lon = "", "", 0, 0
 					l.Hash = HashToken(c.Hash + a.Settings().Secret + time.Now().Format("2006-01-02"))[:40]
 				}
-				a.DB.Create(l)
+				if err := insert(a, "listeners", l, &l.ID, "station_id = ? AND hash = ? AND started_at = ?", l.StationID, l.Hash, l.StartedAt); err != nil {
+					slog.Warn("a listener is missing from the statistics", "station", l.StationID, "err", err)
+				}
 				c.SetRecord(l.ID)
 			}()
 		}
@@ -116,7 +120,10 @@ func (a *App) hookListeners() {
 		go func() {
 			defer caught("listen")
 			if id := c.Record(); id != 0 {
-				a.DB.Model(&model.Listener{}).Where("id = ?", id).Updates(map[string]any{"ended_at": time.Now(), "bytes": c.Bytes.Load()})
+				now, n := time.Now(), c.Bytes.Load()
+				_ = a.write(func(db *gorm.DB) error {
+					return db.Model(&model.Listener{}).Where("id = ?", id).Updates(map[string]any{"ended_at": now, "bytes": n}).Error
+				})
 			}
 		}()
 		a.Engine(c.StationID).crowdChanged("listener_lost")

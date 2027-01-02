@@ -47,7 +47,7 @@ func (a *App) Heart(station uint, key, song string, on bool) (string, error) {
 		return key, nil
 	}
 	var h model.SongHistory
-	if song == "" || a.DB.Where("station_id = ? AND song_id = ? AND visible", station, song).Order("id DESC").Limit(1).Find(&h).RowsAffected == 0 {
+	if song == "" || a.DB.Where("station_id = ? AND song_id = ? AND visible", station, song).Order("started_at DESC").Limit(1).Find(&h).RowsAffected == 0 {
 		return "", i18n.Err("this_track_was_not_on_air_here")
 	}
 	err := a.DB.Transaction(func(tx *gorm.DB) error {

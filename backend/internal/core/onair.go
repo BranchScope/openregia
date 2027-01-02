@@ -2,17 +2,21 @@ package core
 
 import (
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
+
+	"gorm.io/gorm"
 
 	"openregia/internal/model"
 )
 
 // feedback receives from Liquidsoap the metadata of what is really playing.
 func (e *Engine) feedback(body []byte) {
-	m := tags(body)
-	if e.isLive() { // during a live show the DJ is in charge
+	m, now := tags(body), time.Now() // before waiting for anybody
+	if e.isLive() {                  // during a live show the DJ is in charge
 		return
 	}
 	e.mu.Lock()
@@ -48,7 +52,7 @@ func (e *Engine) feedback(body []byte) {
 		if !ok && e.app.DB.First(&q, qid).Error != nil {
 			q = model.QueueItem{ID: qid, Title: m["title"], Artist: m["artist"], Album: m["album"]}
 		}
-		e.airs(q, time.Time{})
+		e.airs(q, now)
 	} else {
 		if m["title"] == "" && m["artist"] == "" {
 			e.mu.Unlock()
@@ -63,7 +67,7 @@ func (e *Engine) feedback(body []byte) {
 			e.mu.Unlock()
 			return
 		}
-		o = &OnAir{Title: m["title"], Artist: m["artist"], Album: m["album"], SongID: SongID(m["artist"], m["title"])}
+		o = &OnAir{Title: m["title"], Artist: m["artist"], Album: m["album"], SongID: SongID(m["artist"], m["title"]), StartedAt: now}
 		if e.remoteOn != 0 {
 			id := e.remoteOn
 			o.PlaylistID = &id
@@ -89,7 +93,11 @@ func (e *Engine) airs(q model.QueueItem, at time.Time) {
 		RequestID: q.RequestID, CampaignID: q.CampaignID, AnnounceID: q.AnnounceID, Host: q.Host, Duration: q.Duration, Jingle: q.IsJingle, StartedAt: at}
 	e.block = q.Block
 	// An item handed over before this one but never played becomes available again.
-	for _, r := range e.rows() {
+	var rows []model.QueueItem
+	if !e.app.behind() { // some of them may have played already, and the database does not know
+		rows = e.rows()
+	}
+	for _, r := range rows {
 		if r.Sent && r.ID != q.ID && r.SentAt != nil && q.SentAt != nil && r.SentAt.Before(*q.SentAt) {
 			if r.Manual {
 				e.app.DB.Model(&r).UpdateColumn("sent", false)
@@ -98,9 +106,16 @@ func (e *Engine) airs(q model.QueueItem, at time.Time) {
 			}
 		}
 	}
-	e.app.DB.Delete(&model.QueueItem{}, q.ID)
+	now := time.Now()
+	_ = e.app.write(func(db *gorm.DB) error {
+		if q.RequestID != nil {
+			if err := db.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", now).Error; err != nil {
+				return err
+			}
+		}
+		return db.Delete(&model.QueueItem{}, q.ID).Error
+	})
 	if q.RequestID != nil {
-		e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
 		o.Dedication = e.dedicationOf(*q.RequestID)
 	}
 	if q.Prepared {
@@ -137,7 +152,10 @@ func (e *Engine) goOn(qid uint) {
 		o.Show.Begun, o.Show.told = o.Show.Begun.Add(time.Since(e.pausedAt)), 0
 	}
 	// As if it had started later: otherwise the time of the show would count for the track too, and be listened to twice.
-	e.app.DB.Model(&model.SongHistory{}).Where("id = ?", o.HistoryID).Updates(map[string]any{"started_at": o.StartedAt, "ended_at": nil, "listen_seconds": nil})
+	id, at := o.HistoryID, o.StartedAt
+	_ = e.app.write(func(db *gorm.DB) error {
+		return db.Model(&model.SongHistory{}).Where("id = ?", id).Updates(map[string]any{"started_at": at, "ended_at": nil, "listen_seconds": nil}).Error
+	})
 	e.held, e.paused, e.now = 0, nil, o
 	if !o.Jingle {
 		e.visible = o
@@ -173,10 +191,17 @@ func (e *Engine) startSong(o *OnAir) {
 	from := o.PlaylistName // of another radio
 	if o.PlaylistID != nil {
 		var p model.Playlist
-		if e.app.DB.Select("name").First(&p, *o.PlaylistID).Error == nil {
+		switch err := e.app.DB.Select("name").First(&p, *o.PlaylistID).Error; {
+		case err == nil:
 			o.PlaylistName = p.Name
-		} else {
+		case errors.Is(err, gorm.ErrRecordNotFound):
 			o.PlaylistID = nil
+		default: // the database is away: as it was called a moment ago
+			for _, p := range e.plan.get(planKept, e.readPlaylists) {
+				if p.ID == *o.PlaylistID {
+					o.PlaylistName = p.Name
+				}
+			}
 		}
 	}
 	if o.PlaylistID != nil { // its name is known
@@ -184,7 +209,9 @@ func (e *Engine) startSong(o *OnAir) {
 	}
 	h := &model.SongHistory{StationID: e.id, StartedAt: o.StartedAt, SongID: o.SongID, MediaID: o.MediaID, PlaylistID: o.PlaylistID, StreamerID: o.StreamerID, RequestID: o.RequestID, CampaignID: o.CampaignID, AnnounceID: o.AnnounceID, Host: o.Host,
 		Title: o.Title, Artist: o.Artist, Album: o.Album, Duration: o.Duration, Relayed: from, ListenersStart: c.Total, Unique: c.Unique, Visible: !o.Jingle && (o.Show == nil || o.MediaID != nil)}
-	e.app.DB.Create(h)
+	if err := insert(e.app, "song_histories", h, &h.ID, "station_id = ? AND started_at = ?", h.StationID, h.StartedAt); err != nil {
+		slog.Error("a track is missing from the history", "station", e.id, "title", o.Title, "err", err)
+	}
 	o.HistoryID = h.ID
 	e.now = o
 	if !o.Jingle {
@@ -193,23 +220,23 @@ func (e *Engine) startSong(o *OnAir) {
 }
 
 func (e *Engine) endSong(now time.Time) {
-	if e.now == nil {
+	o := e.now
+	if o == nil {
 		return
 	}
-	if e.now.QID == e.airingID {
+	if o.QID == e.airingID {
 		e.endLocal()
 	}
-	c, _ := e.app.Hub.Count(e.id)
-	var h model.SongHistory
-	if e.app.DB.First(&h, e.now.HistoryID).Error == nil {
-		if d := now.Sub(h.StartedAt); d < 2*time.Second && d.Seconds() < h.Duration/2 && !e.now.Live { // skipped before it even started
-			e.app.DB.Delete(&h)
-			e.now = nil
-			return
-		}
-		e.app.DB.Model(&h).Updates(map[string]any{"ended_at": now, "listeners_end": c.Total, "delta": c.Total - h.ListenersStart})
-	}
 	e.now = nil
+	id, d := o.HistoryID, now.Sub(o.StartedAt)
+	skipped := d < 2*time.Second && d.Seconds() < o.Duration/2 && !o.Live // before it even started
+	c, _ := e.app.Hub.Count(e.id)
+	_ = e.app.write(func(db *gorm.DB) error {
+		if skipped {
+			return db.Where("id = ?", id).Delete(&model.SongHistory{}).Error
+		}
+		return db.Model(&model.SongHistory{}).Where("id = ?", id).Updates(map[string]any{"ended_at": now, "listeners_end": c.Total, "delta": gorm.Expr("? - listeners_start", c.Total)}).Error
+	})
 }
 
 func (e *Engine) closeSong() { e.mu.Lock(); e.endSong(time.Now()); e.visible = nil; e.mu.Unlock() }

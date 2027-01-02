@@ -6,6 +6,8 @@ import (
 	"os"
 	"time"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/model"
 )
 
@@ -174,9 +176,11 @@ func (a *App) sampleListeners() {
 	hour := now.Truncate(time.Hour)
 	total := 0
 	add := func(st uint, n int) {
-		a.DB.Exec(`INSERT INTO analytics (station_id, period, moment, min, max, avg, samples, unique_listeners) VALUES (?, 'hour', ?, ?, ?, ?, 1, 0)
-			ON CONFLICT (station_id, period, moment) DO UPDATE SET min = LEAST(analytics.min, excluded.min), max = GREATEST(analytics.max, excluded.max),
-			avg = (analytics.avg * analytics.samples + excluded.avg) / (analytics.samples + 1), samples = analytics.samples + 1`, st, hour, n, n, float64(n))
+		_ = a.write(func(db *gorm.DB) error {
+			return db.Exec(`INSERT INTO analytics (station_id, period, moment, min, max, avg, samples, unique_listeners) VALUES (?, 'hour', ?, ?, ?, ?, 1, 0)
+				ON CONFLICT (station_id, period, moment) DO UPDATE SET min = LEAST(analytics.min, excluded.min), max = GREATEST(analytics.max, excluded.max),
+				avg = (analytics.avg * analytics.samples + excluded.avg) / (analytics.samples + 1), samples = analytics.samples + 1`, st, hour, n, n, float64(n)).Error
+		})
 	}
 	for _, e := range a.Engines() {
 		if !e.st.Load().IsEnabled {

@@ -163,7 +163,7 @@ func (s *Server) voteSong(c *Ctx) error {
 		return errSlow
 	}
 	var h model.SongHistory // only what aired recently can be voted
-	if in.SongID == "" || c.DB.Where("station_id = ? AND song_id = ? AND started_at > ?", c.Station.ID, in.SongID, time.Now().Add(-3*time.Hour)).Order("id DESC").First(&h).Error != nil {
+	if in.SongID == "" || c.DB.Where("station_id = ? AND song_id = ? AND started_at > ?", c.Station.ID, in.SongID, time.Now().Add(-3*time.Hour)).Order("started_at DESC").First(&h).Error != nil {
 		return bad("this_track_is_no_longer")
 	}
 	if in.Value == 0 {
