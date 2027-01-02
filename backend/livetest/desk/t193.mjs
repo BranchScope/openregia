@@ -1,8 +1,9 @@
 // The search of the settings: it opens every setting of the index, as anybody would, and looks whether it is on screen and lit.
 //   node t193.mjs          all of them, in a few windows at a time: some minutes
-//   node t193.mjs audio    only the pages with this in the address        LIST=1: say where each one led
+//   node t193.mjs audio    only the pages with this in the address        LIST=1: say where each one led        SHARE=2/3: the second third of them
 import { B, browser, call, check, done, sleep } from './lib.mjs'
 const only = process.argv[2] ?? '', WINDOWS = Number(process.env.WINDOWS ?? 2)
+const [share, shares] = (process.env.SHARE || '1/1').split('/').map(Number)
 const br = await browser(), errors = new Map()
 const r = await fetch(B + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-OpenRegia': '1' }, body: JSON.stringify({ email: 'admin@example.test', password: process.env.ADMIN_PASS }) })
 if (!r.ok) throw new Error('login ' + r.status)
@@ -21,9 +22,9 @@ const text = (p, q) => p.$$eval(q, (l) => l.map((e) => e.innerText.replace(/\s+/
 const ask = async (p, words) => { await p.$eval('dialog[open] input', (e) => e.select()); await p.keyboard.type(words); await sleep(0.15); return p.$$eval('[role=option]', (l) => l.map((e) => [...e.children].map((x) => x.innerText.replace(/\s+/g, ' ').trim()))) }
 const lit = (p) => p.waitForSelector('[data-lit]', { timeout: 12000 }).then((e) => e.evaluate((x) => x.dataset.set ?? x.dataset.title ?? x.innerText), () => '')
 
-// ---- by hand, as one does
 let p = await open()
 const files = () => p.evaluate(() => performance.getEntriesByType('resource').map((x) => x.name).filter((x) => /\/find-[^/]*\.js$/.test(x)))
+if (share === 1) { // ---- by hand, as one does
 await sleep(3); const before = await p.evaluate(() => performance.getEntriesByType('resource').filter((x) => /\.js$/.test(x.name)).length)
 await p.keyboard.press('/'); await p.waitForSelector('dialog[open] [role=combobox]'); await sleep(0.8)
 check('the index comes only when somebody searches', (await p.evaluate(() => performance.getEntriesByType('resource').filter((x) => /\.js$/.test(x.name)).length)) > before)
@@ -50,13 +51,14 @@ const q = await open(home, own); await q.keyboard.press('/'); await q.waitForSel
 l = await ask(q, 'upload'); check('who takes care of the music finds the music', l.some((x) => /Music/.test(x[1] + x[0])), l.slice(0, 4))
 for (const x of ['blocked countries', 'smtp', 'backup', 'bitrate (aac)']) { l = await ask(q, x); check(`and does not find what they cannot open: ${x}`, !l.some((y) => y[0].toLowerCase().includes(x) || /^System/.test(y[1])), l.slice(0, 4)) }
 await own.close(); await api('DELETE', '/users/' + person.id); await api('DELETE', '/roles/' + role.id)
+}
 
 // ---- every one of them
 await p.keyboard.press('Escape'); await p.keyboard.down('Control'); await p.keyboard.press('k'); await p.keyboard.up('Control'); await p.waitForSelector('dialog[open] [role=combobox]'); await sleep(1)
 const url = (await files())
 const all = await p.evaluate(async (urls) => { for (const u of urls) { const m = await import(u); if (m.settings) return m.settings.map((s, i) => ({ i, ...s, to: m.addressOf(s, location.pathname.split('/')[2]) })) } return [] }, url)
 check('the index is there', all.length > 500, [all.length, url]); await p.close()
-const list = all.filter((s) => s.to.includes(only)), queue = [...list], last = new Map(), ways = { here: [], by: [], inside: [], near: [], no: [] }
+const some = all.filter((s) => s.to.includes(only)), list = some.slice(Math.floor((some.length * (share - 1)) / shares), Math.floor((some.length * share) / shares)), queue = [...list], last = new Map(), ways = { here: [], by: [], inside: [], near: [], no: [] }
 async function look(p, s) {
   // From another page, or from the same one when nothing was opened in it: people do both.
   const was = last.get(p), here = was === s.page && !s.steps.length && s.kind; last.set(p, s.steps.length ? '' : s.page)

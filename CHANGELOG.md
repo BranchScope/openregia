@@ -57,6 +57,11 @@ All ten ideas planned for this version are here. Whoever goes live today finds t
 - 🔑 What you write in **DJs and recordings > Recordings > Consent of the guests** stays there when you go to another tab and come back
 - 🚚 [Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here): a backup larger than the free disk stops before the disk is full, and a station with its music in an S3 no longer takes the music of the others
 
+*Live videos*
+
+- 🎬 When another computer makes the video, turning a live off could, rarely, stop OpenRegia for a moment. It no longer does
+- 🎧 The calls on Discord no longer stutter when the server is busy
+
 *Copies*
 
 - 🛟 The second copy and the standby server never delete a file only because a folder of the first disk could not be read for a moment. The backup of the day waits when another one is running, and no longer says that it failed

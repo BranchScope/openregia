@@ -25,7 +25,7 @@ class Events: # a page that receives live updates
 LRC="[00:05.00]First line\n[00:20.00]Second line"
 subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","aevalsrc=0.4*sin(2*PI*(200*t+12*t*t))*(1-between(t\\,19\\,20)):d=60:s=44100","-metadata","title=Pause","-metadata","artist=Chirpers","-b:a","128k","/tmp/pause.mp3"],check=True)
 b=open("/tmp/pause.mp3","rb").read(); c.req("POST",S+"/media/upload?"+urllib.parse.urlencode({"id":str(uuid.uuid4()),"offset":0,"total":len(b),"name":"pause.mp3","dir":""}),raw=b)
-m=wait(lambda: next((m for m in (c.get(S+"/media?q=Pause") or {}).get("files",[]) if m["title"]=="Pause"),None),40); check("a track with a pause",m,m)
+m=wait(lambda: next((m for m in (c.get(S+"/media?q=Pause") or {}).get("files",[]) if m["title"]=="Pause" and m["loudness"] is not None),None),40); check("a track with a pause",m,m)
 c.put(f"{S}/media/{m['id']}",{**m,"lyrics":LRC}); c.put(S+"/video",{"page":False,"lyrics":True})
 now=lambda: (c.get("/api/public/demo/nowplaying").get("now") or {}).get("title")
 def play(): c.post(f"{S}/media/{m['id']}/queue?when=now"); return wait(lambda: now()=="Pause",30)
