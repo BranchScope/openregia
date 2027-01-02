@@ -75,7 +75,8 @@ role=c.post("/api/roles",{"name":"T145","stations":[{"station_id":sid,"actions":
 print("== on air")
 def go(): # at the next minute that is far enough
     at=datetime.now(timezone.utc)+timedelta(seconds=65); at=(at+timedelta(minutes=1)).replace(second=0,microsecond=0) if at.second else at; c.post(I+"/make",{"air_at":at.isoformat()},want=200); q=wait(lambda: (x:=c.get(I))["state"] in ("ready","failed") and x,60); check("it has its place in the schedule",q["state"]=="ready" and q["playlist_id"] and q["air_at"],q); return q,at
-q,at=go(); day=at.astimezone().strftime("%Y-%m-%d"); cal=c.get(f"{S}/calendar?start={(at-timedelta(days=1)).strftime('%Y-%m-%d')}&end={(at+timedelta(days=2)).strftime('%Y-%m-%d')}"); check("the calendar shows it","T145 show two" in json.dumps(cal),str(cal)[:300])
+al=c.post(S+"/playlists",{"name":"T145 everything","enabled":False}); c.post(f"{S}/playlists/{al['id']}/folders",{"path":""},want=200)
+q,at=go(); inside={r.get("media_id") or (r.get("media") or {}).get("id") for r in c.get(f"{S}/playlists/{al['id']}/songs")}; check("a playlist of all the music has the tracks, not the show",M[0]["id"] in inside and q["media_id"] not in inside,(q["media_id"],sorted(x for x in inside if x))); day=at.astimezone().strftime("%Y-%m-%d"); cal=c.get(f"{S}/calendar?start={(at-timedelta(days=1)).strftime('%Y-%m-%d')}&end={(at+timedelta(days=2)).strftime('%Y-%m-%d')}"); check("the calendar shows it","T145 show two" in json.dumps(cal),str(cal)[:300])
 mount=c.get(S+"/overview")["nowplaying"]["mounts"][0]["url"].split("/listen/")[1]; icy=[]
 def titles(stop): # those written in the stream, for the players
     k=http.client.HTTPConnection(HOST,8080,timeout=20); k.request("GET",f"/listen/{mount}",headers={"Icy-MetaData":"1"}); r=k.getresponse(); n=int(r.getheader("icy-metaint"))
