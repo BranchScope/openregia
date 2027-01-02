@@ -55,6 +55,25 @@ _Dalla versione 1.11.0._ **Sistema > Stato del server > Quanti ascoltatori regge
 
 È una stima. Oltre il numero provato dà per scontato che ogni ascoltatore costi quanto quelli di prima, e non dice mai più di dieci volte quel numero. Un video in diretta, una programmazione più pesante o la linea del fornitore in una sera affollata possono abbassarla, quindi tieniti ben sotto. Se intanto il server fa altro, la pagina avverte che il numero del processore è meno sicuro: riprova quando è tranquillo. L'ultimo risultato resta lì con la sua data.
 
+### Prova d'emergenza
+
+_Dalla versione 1.17.0._ **Sistema > Stato del server > Prova d'emergenza > Avvia la prova.** Scopri che cosa sentirebbe chi ascolta se si rompesse qualcosa, prima che succeda. OpenRegia fa una piccola copia di una stazione, con pezzi di otto suoi brani, e tre finti ascoltatori. Lì rompe quattro cose, una alla volta:
+
+| Che cosa si rompe | Come |
+| --- | --- |
+| Il motore audio | viene chiuso senza una parola, come quando si blocca |
+| Il database | non risponde per un minuto |
+| Il disco | per un minuto non si può scrivere nemmeno un byte, e il database si ferma con lui |
+| L'archivio della musica | la linea cade per quasi due minuti, con solo tre brani [tenuti pronti](storage.md) sul server. Solo se la musica è su un [archivio esterno](storage.md) |
+
+Per ognuna la pagina dice quanti secondi di silenzio si sono sentiti, quanti sono stati scollegati, quanto ci ha messo a tornare a posto, se manca qualche brano dalla cronologia, e che cosa fare se succede davvero.
+
+**La tua stazione va avanti come sempre.** La copia ha un suo database con un utente che non può vedere altro, una sua cartella, e indirizzi che esistono solo dentro il server. Nessuno le dice dove sono quelli veri. Il disco vero non viene riempito, e il database vero non viene fermato: sono solo i programmi della copia a non poter scrivere e a non poter raggiungere i loro. Se il server si spegne a metà, la copia sparisce alla prossima accensione.
+
+- Dura cinque o sei minuti, e vuole 600 MB di memoria libera e poco più di 1 GB di disco. Si ferma da sola quando comincia una diretta, e puoi fermarla quando vuoi.
+- **Non è tutta la verità.** I brani della copia sono pezzi da 20 secondi, quindi in un minuto ne cominciano tre o quattro: con i tuoi, un guasto deve durare molto di più per fare lo stesso. La pagina dice quanto.
+- Non prova il server che si spegne, o la sua linea verso internet che cade: per quelli c'è il [server di riserva](standby-server.md).
+
 ### Quando il disco si blocca
 
 Anche il disco di un server a noleggio è spesso condiviso, e a volte non risponde per qualche secondo. Dalla versione 1.10.1 la stazione va avanti da sola: i pezzi della qualità automatica e del video stanno in memoria, ogni brano viene letto prima del suo turno e una registrazione aspetta senza fermare il DJ.

@@ -256,3 +256,40 @@ func (m *meter) speed() (in, out float64) {
 	}
 	return m.inNow, m.outNow
 }
+
+// drillRoutes are the fire drill and the file to ask for help. See core/drill.go and core/helpfile.go.
+func (s *Server) drillRoutes() {
+	s.handle("GET", "/api/system/drill", "user", "how_the_fire_drills_went", func(c *Ctx) error {
+		if !seesServer(c) {
+			return errDenied
+		}
+		return c.JSON(map[string]any{"work": c.App.DrillWork(), "drills": c.App.Drills()})
+	})
+	s.handle("POST", "/api/system/drill", "global:settings", "start_a_fire_drill", func(c *Ctx) error {
+		var in struct {
+			Station uint `json:"station"`
+		}
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		var st model.Station
+		if c.DB.First(&st, in.Station).Error != nil || !core.CanStation(c.User, st.ID, "view") {
+			return bad("station_not_found")
+		}
+		if err := c.App.StartDrill(st.ID); err != nil {
+			return err
+		}
+		c.Audit("action", "system", "", i18n.Note("fire_drill"), nil)
+		return c.JSON(c.App.DrillWork())
+	})
+	s.handle("DELETE", "/api/system/drill", "global:settings", "stop_the_fire_drill", func(c *Ctx) error {
+		c.App.StopTest("drill")
+		return c.OK()
+	})
+	s.handle("GET", "/api/system/help", "super", "the_file_to_ask_for_help", func(c *Ctx) error {
+		if !s.limit.Allow("help|"+itoa(c.User.ID), 20, 10*time.Minute) {
+			return errSlow
+		}
+		return c.JSON(map[string]string{"text": c.App.HelpFile(c.R.Context()), "name": "openregia-help-" + time.Now().UTC().Format("2006-01-02") + ".txt"})
+	})
+}

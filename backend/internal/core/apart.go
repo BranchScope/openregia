@@ -18,11 +18,11 @@ import (
 )
 
 // Long work that nobody is waiting for is done by another copy of this program, which gives way to everything else and can be
-// stopped at any moment: the trial of the backups, and the pretend listeners. One at a time, and never during a live show.
+// stopped at any moment: the trial of the backups, the pretend listeners and the fire drill. One at a time, and never during a live show.
 
 type apart struct {
 	mu   sync.Mutex
-	what string                  // trial, crowd
+	what string                  // trial, crowd, drill
 	stop context.CancelCauseFunc // nil: nothing is running
 	done chan struct{}
 }
@@ -103,7 +103,7 @@ func (x *apart) end(what string, why error) {
 	}
 }
 
-// StopTest ends a trial of the backups or a crowd, if it is there. StopTests is for when the program is about to leave.
+// StopTest ends a trial of the backups, a crowd or a drill, if it is there. StopTests is for when the program is about to leave.
 func (a *App) StopTest(what string) { a.apart.end(what, errStopped) }
 func (a *App) StopTests()           { a.apart.end("", errLeaving) }
 

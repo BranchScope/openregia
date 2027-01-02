@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -75,6 +76,14 @@ func env(k, def string) string {
 	return def
 }
 
+// envInt is for the ports inside this computer: only the fire drill changes them, to keep away from those of the radio.
+func envInt(k string, def int) int {
+	if n, err := strconv.Atoi(os.Getenv(k)); err == nil {
+		return n
+	}
+	return def
+}
+
 func LoadConfig() Config {
 	data := env("DATA_DIR", "/var/openregia")
 	return Config{
@@ -82,13 +91,13 @@ func LoadConfig() Config {
 		DataDir:     data, WebDir: env("WEB_DIR", "/app/web"), LocalesDir: env("LOCALES_DIR", "/app/locales"),
 		HTTPAddr: env("HTTP_ADDR", ":8080"), HTTPSAddr: env("HTTPS_ADDR", ":8443"),
 		StreamAddr: env("STREAM_ADDR", ":8000"), ShoutAddr: env("SHOUTCAST_ADDR", ":8001"), SFTPAddr: env("SFTP_ADDR", ":2022"),
-		InternalAddr: "127.0.0.1:6010", SRTAddr: "127.0.0.1:6011", PublicIP: strings.TrimSpace(os.Getenv("PUBLIC_IP")),
+		InternalAddr: env("INTERNAL_ADDR", "127.0.0.1:6010"), SRTAddr: env("SRT_ADDR", "127.0.0.1:6011"), PublicIP: strings.TrimSpace(os.Getenv("PUBLIC_IP")),
 		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"), PublicHTTP3: port(env("PUBLIC_HTTP3_PORT", "443")),
 		KeyDir:  env("KEY_DIR", filepath.Join(data, "secret")),
 		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), AlexaCerts: os.Getenv("ALEXA_CERTS"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
 		Proxy: os.Getenv("TRUSTED_PROXY"), CrowdAddress: os.Getenv("CROWD_ADDRESS"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
 		Small:      Small(),
-		HarborBase: 10000,
+		HarborBase: envInt("HARBOR_BASE", 10000),
 	}
 }
 
@@ -169,6 +178,7 @@ type appState struct {
 	coming     arrivals // playlists and points of another program, waiting for a yes
 	eyes       eyes
 	autos      automations
+	homes      homes
 	farOff     *http.Client // the same, for streams that never end
 	weathers   weathers
 	lyrics     lyricsDesk
@@ -178,8 +188,8 @@ type appState struct {
 	apart      apart
 	crowd      pretenders
 	trying     atomic.Pointer[TrialWork] // the trial of the backups
+	drilling   atomic.Pointer[DrillWork] // the fire drill
 	lines      lines
-	homes      homes
 	quick      quick
 	leaving    leaving
 	airSending sync.Mutex // the files of what goes on air leave one at a time
@@ -452,6 +462,7 @@ func (a *App) Start() {
 	go a.keepCertificate()
 	go a.runMoments()
 	go a.TendPhones()
+	go a.TendHomes()
 	a.EyesChanged()
 	if s := a.standby.Load(); s != nil {
 		go a.runStandby(s)
@@ -462,7 +473,6 @@ func (a *App) Stop() {
 	a.stop()
 	a.SavePlays()
 	if d := a.doors.Load(); d != nil { // who comes in from now on waits for the next one
-	go a.TendHomes()
 		d.Close()
 	}
 	kept := []uint{0}
@@ -473,6 +483,7 @@ func (a *App) Stop() {
 	}
 	var wg sync.WaitGroup
 	wg.Go(a.TendPhones)
+	wg.Go(a.TendHomes)
 	for _, e := range a.Engines() {
 		wg.Go(func() { e.shutdown(true) })
 	}
@@ -483,7 +494,6 @@ func (a *App) Stop() {
 	a.DB.WithContext(ctx).Model(&model.Listener{}).Where("ended_at IS NULL AND station_id NOT IN ?", kept).Update("ended_at", now)
 }
 
-	wg.Go(a.TendHomes)
 // Engines are the stations of this server, in order.
 func (a *App) Engines() []*Engine {
 	a.emu.RLock()

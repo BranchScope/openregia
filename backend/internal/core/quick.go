@@ -35,9 +35,7 @@ func (q *quick) open(root, data string) {
 	if syscall.Statfs(root, &fs) != nil || int64(fs.Type) != tmpfs {
 		return
 	}
-	h := fnv.New32a()
-	_, _ = io.WriteString(h, data)
-	dir := filepath.Join(root, "openregia-"+strconv.FormatUint(uint64(h.Sum32()), 36))
+	dir := filepath.Join(root, quickName(data))
 	if os.RemoveAll(dir) != nil || os.MkdirAll(dir, 0o700) != nil {
 		return
 	}
@@ -45,6 +43,13 @@ func (q *quick) open(root, data string) {
 	if m := totalMemory(); m > 0 {
 		q.room = min(q.room, m/8)
 	}
+}
+
+// quickName is the folder of this copy of OpenRegia: there can be others in the same memory.
+func quickName(data string) string {
+	h := fnv.New32a()
+	_, _ = io.WriteString(h, data)
+	return "openregia-" + strconv.FormatUint(uint64(h.Sum32()), 36)
 }
 
 // at is where a folder is now. disk is where it would be without memory.

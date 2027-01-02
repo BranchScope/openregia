@@ -8340,5 +8340,60 @@
     "deck_another_address": "Another address",
     "deck_another_address_sure": "Give {name} another address?",
     "deck_another_address_body": "The one it has stops working: you have to put the new one in your keypad."
+  },
+  "fire_drills": {
+    "fire_drill": "Fire drill",
+    "the_fire_drill_needs_n_mb_of_memory": "The fire drill needs {need} MB of free memory, and there are {free} MB. Try when the server has less to do.",
+    "the_fire_drill_needs_n_gb": "The fire drill needs {need} GB of free space, and there are {free} GB.",
+    "the_fire_drill_needs_some_music": "The fire drill needs at least three tracks longer than 30 seconds in the library of the station.",
+    "the_copy_for_the_drill_did_not_start": "The copy of the station didn’t start within two minutes. Try when the server has less to do.",
+    "how_the_fire_drills_went": "How the fire drills went",
+    "start_a_fire_drill": "Start a fire drill",
+    "stop_the_fire_drill": "Stop the fire drill",
+    "drill_intro": "See what your listeners would hear if something broke. A small copy of the station starts next to the real one, with three pretend listeners; there the audio engine crashes, the database stops, the disk fills up and the storage doesn’t answer. The real station goes on as always: the copy has its own database and its own folder, and knows nothing of the real ones.",
+    "drill_start": "Start the drill",
+    "drill_sure": "Start the fire drill?",
+    "drill_sure_body": "It takes about six minutes, and the server works a little harder meanwhile. It stops by itself when a live show starts. You can stop it whenever you want.",
+    "drill_copying": "Making the copy of the station…",
+    "drill_starting": "Waiting for the copy to be heard…",
+    "drill_engine_now": "In the copy the audio engine crashes…",
+    "drill_database_now": "In the copy the database is stopped…",
+    "drill_disk_now": "In the copy the disk is full…",
+    "drill_storage_now": "In the copy the storage doesn’t answer…",
+    "drill_did_not_end": "The last drill didn’t get to the end: {error}",
+    "drill_when": "{when}, with a copy of {station}: {minutes} minutes, {people} pretend listeners.",
+    "drill_engine": "The audio engine crashes",
+    "drill_database": "The database stops",
+    "drill_disk": "The disk is full",
+    "drill_storage": "The storage of the music doesn’t answer",
+    "drill_fine": "Nobody noticed",
+    "drill_heard": "It was heard",
+    "drill_bad": "It didn’t recover",
+    "drill_not_tried": "Not tried",
+    "drill_storage_skipped": "The music of this station is on the disk of the server: there is no line that can drop.",
+    "drill_lasted": {
+      "one": "It lasted {n} second.",
+      "other": "It lasted {n} seconds."
+    },
+    "drill_quiet": "Listeners heard {n} seconds of silence.",
+    "drill_no_quiet": "The music never stopped.",
+    "drill_left": {
+      "one": "{n} connection was closed.",
+      "other": "{n} connections were closed."
+    },
+    "drill_nobody_left": "Nobody was disconnected.",
+    "drill_back": "All was well {n} seconds after the end.",
+    "drill_back_at_once": "All was well as soon as it ended.",
+    "drill_not_back": "A minute and a half after the end it still wasn’t well.",
+    "drill_lost": {
+      "one": "{n} track that was played isn’t in the history.",
+      "other": "{n} tracks that were played aren’t in the history."
+    },
+    "drill_none_lost": "Every track is in the history.",
+    "drill_engine_do": "If it happens: nothing, it restarts by itself. If it happens often, the log of the audio engine in the settings of the station says why.",
+    "drill_database_do": "If it happens: look at the free space in this page, then run ./openregia.sh restart on the server. Meanwhile the control panel doesn’t work, and the music goes on.",
+    "drill_disk_do": "If it happens: make room with old recordings, old backups and the bin. What can’t be written meanwhile, such as the recording of a live show, is lost.",
+    "drill_storage_do": "If it happens: look at whether the storage works from its own page. To last longer, raise the space for the music kept ready in System > Settings.",
+    "drill_scale": "In the copy the tracks are pieces of 20 seconds, so many more of them start during a break. With your tracks, a minute here is like about {minutes} minutes."
   }
 }

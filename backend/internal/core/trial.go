@@ -259,8 +259,8 @@ func (a *App) trialName() string {
 	return "openregia_trial_" + HashToken(u.Path)[:10]
 }
 
-// makeThrowaway creates a database, and the only user who can write in it.
-func (a *App) makeThrowaway(ctx context.Context) (address string, err error) {
+// makeThrowaway creates a database, and the only user who can write in it. doors: how many connections it may have.
+func (a *App) makeThrowaway(ctx context.Context, doors int) (address string, err error) {
 	if err := a.dropThrowaway(ctx); err != nil {
 		return "", err
 	}
@@ -278,7 +278,7 @@ func (a *App) makeThrowaway(ctx context.Context) (address string, err error) {
 	}
 	name, password := a.trialName(), HashToken(Token(24))
 	n := quoteName(name)
-	todo := []string{fmt.Sprintf("CREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 8 PASSWORD '%s' VALID UNTIL '%s'", n, password, time.Now().Add(trialMost+time.Hour).UTC().Format(time.RFC3339))}
+	todo := []string{fmt.Sprintf("CREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT %d PASSWORD '%s' VALID UNTIL '%s'", n, doors, password, time.Now().Add(trialMost+time.Hour).UTC().Format(time.RFC3339))}
 	if !me.Super {
 		todo = append(todo, "GRANT "+n+" TO CURRENT_USER")
 	}
@@ -359,7 +359,7 @@ func (a *App) tryOne(ctx context.Context, o trialOrders) (p TrialPart, err error
 			slog.Warn("the database of the trial is still there: it goes at the next start", "err", e)
 		}
 	}()
-	if o.Database, err = a.makeThrowaway(ctx); err != nil {
+	if o.Database, err = a.makeThrowaway(ctx, 8); err != nil {
 		return p, err
 	}
 	ctx, full := context.WithCancelCause(ctx)

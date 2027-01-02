@@ -55,6 +55,25 @@ _From version 1.11.0._ **System > Server status > How many listeners it can take
 
 It is an estimate. Beyond the number it tried, it takes for granted that each listener costs as much as the ones before, and it never says more than ten times that number. A live video, a heavier program, or the line of the provider on a busy evening can lower it, so stay well below. If the server is doing other things meanwhile, the page says that the number of the processor is less certain: try again when it is quiet. The last result stays there with its date.
 
+### Fire drill
+
+_From version 1.17.0._ **System > Server status > Fire drill > Start the drill.** You find out what your listeners would hear if something broke, before it does. OpenRegia makes a small copy of a station, with pieces of eight of its tracks, and three pretend listeners. There it breaks four things, one at a time:
+
+| What breaks | How |
+| --- | --- |
+| The audio engine | it is closed without a word, as when it crashes |
+| The database | it does not answer for a minute |
+| The disk | for a minute not one byte can be written, and the database stops with it |
+| The storage of the music | the line drops for almost two minutes, with only three tracks [kept ready](storage.md) on the server. Only if the music is on an [external storage](storage.md) |
+
+For each one the page says how many seconds of silence were heard, how many were disconnected, how long it took to be well again, whether any track is missing from the history, and what to do if it happens for real.
+
+**Your station goes on as always.** The copy has a database of its own with a user who can see nothing else, a folder of its own, and addresses that exist only inside the server. Nobody tells it where the real ones are. The real disk is not filled, and the real database is not stopped: only the programs of the copy are kept from writing and from reaching theirs. If the server turns off halfway, the copy goes away at the next start.
+
+- It takes five or six minutes, 600 MB of free memory and a little more than 1 GB of disk. It stops by itself when a live show starts, and you can stop it whenever you want.
+- **It is not the whole truth.** The tracks of the copy are pieces of 20 seconds, so in a minute three or four of them begin: with yours, a break has to last much longer to do the same. The page says how much.
+- It does not try the server turning off, or its line to the internet going down: for those there is the [standby server](standby-server.md).
+
 ### When the disk stops
 
 The disk of a rented server is often shared too, and sometimes it does not answer for a few seconds. From version 1.10.1 the station goes on by itself: the pieces of the automatic quality and of the video are kept in memory, each track is read before its turn, and a recording waits without stopping the DJ.

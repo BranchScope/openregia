@@ -11,6 +11,7 @@ import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, Fil
 import { CostsPanel } from '@/ui/cost'
 import { CrowdPanel } from './crowd'
 import { DatabasePanel } from './database'
+import { DrillPanel } from './drill'
 import { KeyPanel, useKeys } from './keys'
 import { Continuous, GoBack } from './moments'
 import { BackupTest } from './trial'
@@ -931,6 +932,7 @@ export function StatusPage() {
       {me.global.includes('settings') && <DatabasePanel />}
       <CostsPanel />
       <CrowdPanel stations={s.stations.filter((x) => x.status.running)} change={me.global.includes('settings')} />
+      <DrillPanel stations={s.stations} change={me.global.includes('settings')} />
       <Prometheus />
       {log.data && (
         <Panel flush title={t('openregias_log')}>

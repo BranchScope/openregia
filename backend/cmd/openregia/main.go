@@ -103,11 +103,8 @@ func main() {
 			break
 		}
 		err = decrypt(os.Args[2], os.Args[3])
-	case "test-backup", "crowd": // OpenRegia starts them by itself: see core/trial.go and core/crowd.go
-		work := core.TryBackup
-		if cmd == "crowd" {
-			work = core.Crowd
-		}
+	case "test-backup", "crowd", "fire-drill": // OpenRegia starts them by itself: see core/trial.go, core/crowd.go and core/drill.go
+		work := map[string]func(context.Context, io.Reader, io.Writer) error{"test-backup": core.TryBackup, "crowd": core.Crowd, "fire-drill": core.FireDrill}[cmd]
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 		err = work(ctx, os.Stdin, os.Stdout)
 		stop()
@@ -190,6 +187,7 @@ func serve() error {
 	log := openLog(filepath.Join(cfg.DataDir, "openregia.log"))
 	defer log.finish()
 	slog.SetDefault(slog.New(slog.NewTextHandler(io.MultiWriter(os.Stdout, log), nil)))
+	signal.Ignore(syscall.SIGXFSZ) // a file that cannot grow is an error like the others, here and in the programs we start: the fire drill makes some
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 

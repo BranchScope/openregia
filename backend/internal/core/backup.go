@@ -170,7 +170,7 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 	defer os.Remove(sql)
 	ctx, cancel := context.WithTimeout(a.ctx, time.Hour)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "nice", "-n", "10", a.pgTool("pg_dump"), "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exclude-table-data=public.openregia_undo", "--exclude-table-data=public.room_messages", "--exclude-table-data=public.listener_days", // these are deleted after a few hours: a copy would keep them
+	cmd := exec.CommandContext(ctx, "nice", "-n", "10", a.pgTool("pg_dump"), "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exclude-table-data=public.openregia_undo", "--exclude-table-data=public.room_messages", "--exclude-table-data=public.listener_days", // the first two are deleted after a few hours, and a copy would keep them. The days are worked out again
 		"-f", sql)
 	cmd.Env = env
 	if out, err := cmd.CombinedOutput(); err != nil {
