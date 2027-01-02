@@ -87,6 +87,7 @@ export function DirectPage() {
             <section aria-label={t('your_voice_in_their_headphones')} className={cx('grid gap-4 rounded-panel p-5 text-white transition-colors', b!.talking ? 'bg-[#1f5f63]' : 'bg-rail')}>
               <div role="status">
                 <p className="wide text-2xl leading-tight font-extrabold break-words">{b!.state !== 'in' ? t('connection_lost_reconnecting') : v?.host ? t('name_is_live_right_now', { name: v.host }) : t('nobody_is_live_right_now')}</p>
+                {v?.next && <p className="mt-1 font-semibold break-words">{t(v.next.ready ? 'name_is_ready_to_take_over' : 'name_comes_next', { name: v.next.name })}</p>}
                 <p className="mt-1 text-white/80">{far ? t('they_use_another_program_no_voice') : b!.sound === 'here' ? t('you_hear_the_studio_as_it_is') : v?.host ? t('the_sound_of_the_studio_is_coming') : t('leave_this_page_open_it_starts')}</p>
               </div>
               {!far && (

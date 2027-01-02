@@ -19,6 +19,7 @@ import { TwoNetworks } from './networks'
 import { Guests } from './guests'
 import { useButtons } from './buttons'
 import { DeskCues } from './cues'
+import { NextHost, TakeOver } from './guard'
 import { SafetyChoice, SafetyKey } from './safety'
 import { DjPads, StationPads } from './pads'
 import { StagePanel } from './stage'
@@ -27,7 +28,7 @@ import type { Tone } from '@/lib/voice'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
 /** The desk: two decks, microphone, output and the red button. With a head of its own it is the desk of who practices, and has no red button. */
-export function Console({ url, creds, library, room, after, late, short, phone, head }: { url: string; head?: (mixer: () => Mixer, m: Mixer | null) => ReactNode; phone?: () => void; short?: string; after?: string; late?: number; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
+export function Console({ url, creds, library, room, after, late, short, phone, head, ahead }: { url: string; ahead?: string; head?: (mixer: () => Mixer, m: Mixer | null) => ReactNode; phone?: () => void; short?: string; after?: string; late?: number; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const mx = useRef<Mixer | null>(null)
   const cam = useRef<Camera | null>(null)
@@ -111,8 +112,8 @@ export function Console({ url, creds, library, room, after, late, short, phone, 
       {head?.(mixer, own) ?? (
         <section className={cx('grid gap-5 rounded-panel p-5 transition-colors lg:grid-cols-[1fr_auto] lg:items-center', onAir ? 'bg-[#8f1d15] text-white' : 'bg-rail text-rail-ink')}>
           <div className="grid gap-3">
-            <p role={live ? undefined : 'status'} className="wide text-2xl font-extrabold">
-              {live ? t('youve_been_live_for_time', { time: clock((now - m!.since) / 1000) }) : onAir ? t('connection_lost_reconnecting') : m?.state === 'connecting' ? t('connecting') : t('ready_to_go_live')}
+            <p id="desk-status" tabIndex={-1} role={live ? undefined : 'status'} className="wide text-2xl font-extrabold outline-none">
+              {live ? t('youve_been_live_for_time', { time: clock((now - m!.since) / 1000) }) : onAir ? t('connection_lost_reconnecting') : m?.state === 'connecting' ? t('connecting') : m?.state === 'next' ? t('you_come_next') : t('ready_to_go_live')}
             </p>
             <Meter key={far ? 'far' : 'near'} get={ready ? () => (far ?? mx.current)?.level('out') ?? 0 : undefined} label={t('output')} />
             <form
@@ -157,7 +158,7 @@ export function Console({ url, creds, library, room, after, late, short, phone, 
           </div>
           <button
             type="button"
-            disabled={m?.state === 'connecting'}
+            disabled={m?.state === 'connecting' || m?.state === 'next'}
             onClick={() => {
               const x = mixer()
               if (far) onAir ? far.stop() : far.live()
@@ -171,6 +172,8 @@ export function Console({ url, creds, library, room, after, late, short, phone, 
         </section>
       )}
       <DeskCues m={m} near={own} />
+      {!far && own?.onAir && own.booth && <NextHost booth={own.booth} give={() => own.give()} agree={(on) => own.agree(on)} />}
+      {!far && !head && <TakeOver ahead={ahead} url={url} short={short} creds={creds} mixer={mixer} m={own} dev={dev} golive={goLive} />}
       <div className="grid gap-5 xl:grid-cols-[1fr_1fr_18rem]">
         <Deck k="a" name={t('deck_a')} mixer={table} m={m} library={library} now={now} near={!far} />
         <Deck k="b" name={t('deck_b')} mixer={table} m={m} library={library} now={now} near={!far} />

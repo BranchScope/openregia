@@ -15,7 +15,7 @@ wait(lambda: c.get(S+"/overview")["status"]["running"])
 def raw(path,key=None):
     r=subprocess.run(["curl","-s","-o","got.bin","-w","%{http_code}",*(["-H","X-OpenRegia-Computer: "+key] if key else []),B+path],capture_output=True,text=True).stdout; return r,open("got.bin","rb").read()
 
-c.put(S+"/video",{"no_clips":True}) # a track with a film of its own, left by another test: who takes over has to open it, and for a moment shows the card
+c.put(S+"/video",{"no_clips":True}) # a track with a film of its own, left by another test, would begin or end in the middle: a jump that is right
 
 print("== who may do it")
 k=c.post(S+"/computers",{"name":"Studio PC","key":"mine","card":"invented"}); check("a computer",c.status==201 and k["name"]=="Studio PC" and not k["online"] and not k["card"],k); check("  its key is not shown around","key" not in k and "key_hash" not in k,k)

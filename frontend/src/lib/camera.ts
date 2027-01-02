@@ -259,7 +259,7 @@ export class Camera {
 
   /** Called whenever something changes on the desk. */
   sync() {
-    if (this.clock && this.mixer.state === 'live' && this.mixer.line?.air !== false) this.enter()
+    if (this.clock && this.mixer.state === 'live' && this.mixer.line?.air !== false && !this.mixer.early) this.enter()
     else return this.leave()
     const want = this.stage.active || this.faces.length > 0 && (this.mode === 'always' || (this.mode === 'voice' && this.mixer.voices()))
     if (want) {

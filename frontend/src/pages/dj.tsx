@@ -53,7 +53,7 @@ export function PublicDj() {
       {obs && <FeedDialog id="dj" load={() => api.post(`/public/${short}/studio/feed`, cred.current)} change={(o) => api.post(`/public/${short}/studio/feed`, { ...cred.current, ...o })} onClose={() => setObs(false)} />}
       {q.data?.live.active && <DjSafety short={short} creds={() => cred.current} />}
       <MyShifts short={short} creds={() => cred.current} />
-      <Console short={short} url={`${location.origin}/api/public/${short}/studio/live`} room={{ url: `${location.origin}/api/public/${short}/studio/room`, link: `${location.origin}/${short}/guest` }} creds={() => cred.current} />
+      <Console short={short} ahead={q.data?.live.active ? q.data.live.streamer : undefined} url={`${location.origin}/api/public/${short}/studio/live`} room={{ url: `${location.origin}/api/public/${short}/studio/room`, link: `${location.origin}/${short}/guest` }} creds={() => cred.current} />
       <Preferences className="border-t border-line pt-3 text-muted" />
     </main>
   )

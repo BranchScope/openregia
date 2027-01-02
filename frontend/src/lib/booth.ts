@@ -22,6 +22,12 @@ export interface BoothView {
   directors: { id: string; name: string; talks: boolean; wide: boolean }[]
   cues: Cue[]
   called: boolean
+  host_id: number
+  /** When the time of who is live is over, and in how many seconds. */
+  ends: string | null
+  left: number
+  /** Who comes after them. */
+  next: { name: string; ready: boolean; agreed: boolean } | null
 }
 /** The ready cues, in the order of the buttons. */
 export const READY: Record<string, () => string> = {
@@ -37,7 +43,7 @@ export const READY: Record<string, () => string> = {
 export const cueText = (c: Pick<Cue, 'kind' | 'text'>) => READY[c.kind]?.() ?? c.text
 
 /** When each cue came, by the clock of this page: the seconds go on by themselves. */
-export const dated = (v: BoothView) => ({ ...v, cues: v.cues.map((c) => ({ ...c, at: Date.now() - c.ago * 1000 })) })
+export const dated = (v: BoothView) => ({ ...v, over: Date.now() + v.left * 1000, cues: v.cues.map((c) => ({ ...c, at: Date.now() - c.ago * 1000 })) })
 export type Booth = ReturnType<typeof dated>
 
 const TONE = 'openregia-cue-tone'
@@ -89,11 +95,12 @@ export class Earpiece {
   }
 }
 
-/** The line with the booth: the side of who directs, and that of a page that only shows the cues. */
+/** The line with the booth: the side of who directs, that of a page that only shows the cues, and that of who comes next. */
 export class BoothLine {
   state: 'off' | 'connecting' | 'in' | 'error' = 'off'
   error = ''
   me = ''
+  dj = 0 // who they are live as
   view?: Booth
   /** The sound of the studio: there is none, it is on its way, it is here. */
   sound: 'none' | 'coming' | 'here' = 'none'
@@ -115,7 +122,7 @@ export class BoothLine {
 
   constructor(
     private url: string,
-    private as: 'direct' | 'read',
+    private as: 'direct' | 'read' | 'next',
     private creds?: () => { user: string; password: string },
   ) {}
 
@@ -168,6 +175,7 @@ export class BoothLine {
     if (m.type === 'in') {
       this.retry = 0
       this.me = m.id
+      this.dj = m.n ?? 0
       this.set('in')
     } else if (m.type === 'room') {
       this.silence()
@@ -229,6 +237,12 @@ export class BoothLine {
   }
   seen() {
     this.send({ type: 'seen' })
+  }
+  give() {
+    this.send({ type: 'give' })
+  }
+  agree(on: boolean) {
+    this.send({ type: 'agree', on })
   }
   loud(v: number) {
     this.volume = v

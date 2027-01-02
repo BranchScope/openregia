@@ -314,6 +314,7 @@ type helloMsg struct {
 	Upto     int64   // with rescue: the last piece recorded when the key was pressed
 	On       bool    // with mic: it is open. With answer: yes
 	Cue      string  // with answer: see booth.go
+	Next     bool    // they take the place of who is live, when their turn comes: see core/guard.go
 }
 
 // dj finds the DJ who signs in with their own name and password. Whoever keeps guessing has to wait. The check says
@@ -332,7 +333,12 @@ func (s *Server) dj(c *Ctx, check func(station uint, user, password string) (*mo
 
 // liveDJ is for whoever is about to go on air.
 func (s *Server) liveDJ(c *Ctx) func(helloMsg) (*model.Streamer, error) {
-	return func(m helloMsg) (*model.Streamer, error) { return s.dj(c, c.App.AuthStreamer, m.User, m.Password) }
+	return func(m helloMsg) (*model.Streamer, error) {
+		if m.Next { // it may not be their time yet: core.Relieve looks at it
+			return s.dj(c, c.App.KnownStreamer, m.User, m.Password)
+		}
+		return s.dj(c, c.App.AuthStreamer, m.User, m.Password)
+	}
 }
 
 // fromDesk does what the host asks during the show.
@@ -354,6 +360,10 @@ func (s *Server) fromDesk(ctx context.Context, ws *websocket.Conn, e *core.Engin
 		_ = tell(ctx, ws, map[string]any{"type": "after", "back": e.AfterLive(l, m.After != "next")})
 	case "answer", "call":
 		s.booths.fromDesk(d.StationID, m)
+	case "give":
+		_ = e.Give(l)
+	case "agree":
+		s.booths.agree(d.StationID, l, m.On)
 	case "rescue":
 		if gone, err := e.Rescue(m.Upto); err == nil {
 			_ = tell(ctx, ws, map[string]any{"type": "rescued", "gone": gone})
@@ -454,6 +464,7 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 			continue
 		}
 		if m.Type == "stop" {
+			e.Ends(d.ID)
 			l.Over(m.Total)
 			continue
 		}
@@ -502,19 +513,25 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 			if json.Unmarshal(b, &m) != nil {
 				continue
 			}
-			if m.Type == "stop" {
+			switch m.Type {
 				e.Farewell(d.ID)
+			case "stop":
+				e.Ends(d.ID)
 				pw.Close()
 				return
+			case "take":
+				e.Take(d.ID)
+			default:
+				s.fromDesk(ctx, ws, e, d, m)
 			}
-			s.fromDesk(ctx, ws, e, d, m)
 		}
 	}()
 	if hi.Again {
 		e.LeaveLive(d.ID)
 	}
 	var live *core.Live
-	err := e.GoLiveBrowser(ctx, d, hi.After, hi.Safety, pr, func() { pr.CloseWithError(errors.New("closed")) }, func(l *core.Live) error {
+	hang := func() { pr.CloseWithError(errors.New("closed")) }
+	ready := func(l *core.Live) error {
 		live = l
 		s.rooms.onAir(d.ID)
 		after := "resume"
@@ -525,7 +542,13 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 			go sayHowSafe(ctx, ws, e, l)
 		}
 		return tell(ctx, ws, map[string]string{"type": "ready", "after": after})
-	})
+	}
+	var err error
+	if hi.Next {
+		err = e.Relieve(d, hi.After, hi.Safety, pr, hang, func() { _ = say("waits", "") }, func() { _ = say("turn", "") }, ready)
+	} else {
+		err = e.GoLiveBrowser(ctx, d, hi.After, hi.Safety, pr, hang, ready)
+	}
 	if live != nil { // otherwise they are on air from another page
 		s.rooms.offAir(d.ID)
 	}

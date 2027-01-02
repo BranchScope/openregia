@@ -92,7 +92,7 @@ export function Guests({ url, link, creds, mixer, m, live, far, golive, room, be
     return ref.current
   }
   const open = (renew = false) => make().invite(renew)
-  const directed = !!m?.booth?.directors.length && !far
+  const directed = (!!m?.booth?.directors.length || !!m?.booth?.next) && !far
   useEffect(() => void (directed && guestsSupported() && make().listen()), [directed])
   if (!guestsSupported()) return null
   const on = far ? !!far.token : (near?.state === 'open' && !near.quiet) || !!near?.guests.length

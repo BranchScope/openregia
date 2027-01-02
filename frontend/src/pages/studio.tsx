@@ -68,6 +68,7 @@ export function StudioPage() {
           phone={s.can('streamers') ? () => setPhone(true) : undefined}
           url={`${location.origin}/api${s.base}/studio/live`}
           short={o?.station.short_name}
+          ahead={o?.live?.name}
           after={st?.broadcast.after_live}
           late={st?.broadcast.safety_seconds}
           room={o ? { url: `${location.origin}/api${s.base}/studio/room`, link: `${location.origin}/${o.station.short_name}/guest` } : undefined}

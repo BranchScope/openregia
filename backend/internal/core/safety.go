@@ -54,11 +54,15 @@ type cushion struct {
 	titled string // what the cover is, when it is a track
 	hang   func() // leaves who is sending
 	poured chan struct{}
+	relief *Relief // it is the show of who takes the place of somebody
 }
+
+// long tells whether there is time to throw something away. Who takes the place of somebody has a moment in hand in any case.
+func (d *cushion) long() bool { return d != nil && d.State().Want >= leastSafety }
 
 // Safety tells the host how many seconds can still be thrown away. nil: the show goes out at once.
 func (l *Live) Safety() *safety.State {
-	if l == nil || l.late == nil {
+	if l == nil || !l.late.long() {
 		return nil
 	}
 	s := l.late.State()
@@ -81,12 +85,15 @@ func (e *Engine) goLate(seconds float64, s *model.Streamer, in []string, client,
 			return e.joins(l, in, r, closeFn, ready)
 		}
 	}
+	return e.airsLate(&cushion{Delay: safety.New(seconds, e.hz().Num(), e.filmMoves), hang: closeFn, poured: make(chan struct{})}, in, s, client, after, r, ready)
+}
+
+// airsLate puts on air what comes out of the delay.
+func (e *Engine) airsLate(d *cushion, in []string, s *model.Streamer, client, after string, r io.Reader, ready func(*Live) error) error {
 	ctx, cancel := context.WithCancel(e.app.ctx)
 	defer cancel()
-	hz := e.hz()
-	d := &cushion{Delay: safety.New(seconds, hz.Num(), e.filmMoves), hang: closeFn, poured: make(chan struct{})}
 	defer d.Close()
-	cmd := exec.CommandContext(ctx, "ffmpeg", lateEncoder(hz.String())...)
+	cmd := exec.CommandContext(ctx, "ffmpeg", lateEncoder(e.hz().String())...)
 	cmd.Stdin = d
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -95,6 +102,11 @@ func (e *Engine) goLate(seconds float64, s *model.Streamer, in []string, client,
 	go e.pour(ctx, in, r, d)
 	if err := cmd.Start(); err != nil {
 		return err
+	}
+	if d.relief != nil && !d.relief.waits() {
+		cancel()
+		_ = cmd.Wait()
+		return nil
 	}
 	stop := func() {
 		d.Close()
@@ -111,7 +123,8 @@ func (e *Engine) goLate(seconds float64, s *model.Streamer, in []string, client,
 }
 
 func lateEncoder(rate string) []string {
-	return []string{"-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", rate, "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1"}
+	// Nothing has to be guessed about this sound: looking into it first would keep more than a second of it.
+	return []string{"-hide_banner", "-loglevel", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", rate, "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-id3v2_version", "0", "-f", "mp3", "pipe:1"}
 }
 
 // joins puts a new connection in the place of the one that dropped.
@@ -167,7 +180,7 @@ func (e *Engine) Rescue(upto int64) (float64, error) {
 	if l == nil {
 		return 0, i18n.Err("no_dj_is_live")
 	}
-	if l.late == nil {
+	if !l.late.long() {
 		return 0, i18n.Err("this_show_goes_out_at_once")
 	}
 	d := l.late

@@ -38,12 +38,15 @@ type Live struct {
 	Started    time.Time
 	Bytes      atomic.Int64
 	Recording  bool
-	Held       float64     // seconds of reserve before it goes on air: see Line
-	cut        atomic.Bool // see CanReturn
-	shut       atomic.Bool // somebody closed it: see closedByOthers
+	Held       float64                // seconds of reserve before it goes on air: see Line
+	cut        atomic.Bool            // see CanReturn
+	shut       atomic.Bool            // somebody closed it: see closedByOthers
 	bye        atomic.Bool // whoever was live ended it: see Farewell
-	unheard    atomic.Bool // see hearing
-	late       *cushion    // nil: it goes out at once. See safety.go
+	unheard    atomic.Bool            // see hearing
+	late       *cushion               // nil: it goes out at once. See safety.go
+	to         atomic.Pointer[Relief] // who it gives the line to: see guard.go
+	mp3        *wholes
+	bye        func() // ends it, after what was said until now
 
 	mu     sync.Mutex
 	title  string
@@ -265,38 +268,50 @@ func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client
 	var once sync.Once
 	stop := make(chan struct{})
 	l.close = func() { once.Do(func() { close(stop); closeFn() }) }
+	if l.bye = l.close; line != nil {
+		l.bye = line.fold
+	} else if d != nil {
+		l.bye = d.fold
+	}
 
-	// If the previous slot is ending right now, wait a few seconds.
-	deadline := time.Now().Add(6 * time.Second)
-	for {
+	release := func() {
 		e.lmu.Lock()
-		if e.live == nil {
-			e.live = l
-			e.lmu.Unlock()
-			break
+		if e.live == l {
+			e.live = nil
 		}
-		other, leaving := e.live.Name, e.live.leaving()
 		e.lmu.Unlock()
-		if time.Now().After(deadline) && !leaving {
-			return i18n.Err("name_is_already_live", "name", other)
+	}
+	hb, err := e.takes(l), error(nil)
+	if hb == nil {
+		// If the previous slot is ending right now, wait a few seconds.
+		deadline := time.Now().Add(6 * time.Second)
+		for {
+			e.lmu.Lock()
+			if e.live == nil {
+				e.live = l
+				e.lmu.Unlock()
+				break
+			}
+			other, leaving := e.live.Name, e.live.leaving()
+			e.lmu.Unlock()
+			if time.Now().After(deadline) && !leaving {
+				return i18n.Err("name_is_already_live", "name", other)
+			}
+			time.Sleep(150 * time.Millisecond)
 		}
-		time.Sleep(150 * time.Millisecond)
-	}
-	release := func() { e.lmu.Lock(); e.live = nil; e.lmu.Unlock() }
-	e.Arouse(context.Background(), false)
-	e.takeOver()
+		e.Arouse(context.Background(), false)
+		e.takeOver()
 
-	how := "off"
-	if l.resume {
-		how = "on"
+		how := "off"
+		if l.resume {
+			how = "on"
+		}
+		_, _ = e.command("openregia.resume " + how)
+		if hb, err = e.dialHarbor(ctype, st.HarborPass); err != nil {
+			release()
+			return err
+		}
 	}
-	_, _ = e.command("openregia.resume " + how)
-	hb, err := e.dialHarbor(ctype, st.HarborPass)
-	if err != nil {
-		release()
-		return err
-	}
-	defer hb.Close()
 
 	sess := line.session()
 	goesOn := sess != nil
@@ -330,7 +345,7 @@ func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client
 	}
 	e.logf("Live: %s connected (%s)", l.Name, client)
 	e.liveTitle(l, "")
-	if d != nil {
+	if d.long() {
 		go e.safely(func() { e.prepareCover(l) })
 	}
 	go e.app.Fire(e.id, "live_connect", nil)
@@ -386,7 +401,7 @@ loop:
 				rec.in <- b
 			}
 			head.see(b)
-			if away {
+			if b = l.whole(e.Next() != nil, b); away || len(b) == 0 {
 				continue
 			}
 			_ = hb.SetWriteDeadline(time.Now().Add(10 * time.Second))
@@ -413,9 +428,18 @@ loop:
 		}
 	}
 	idle.Stop()
+	asked := l.closedByOthers()
 	l.close()
 	long.Stop()
-	hb.Close()
+	passed := e.handsOn(l, hb, away, asked)
+	if passed {
+		reason = "gave the line to who came next"
+	} else {
+		hb.Close()
+	}
+	if line != nil && l.to.Load() != nil { // or it would wait to be on air again
+		line.fold()
+	}
 	if away {
 		go func() {
 			if c := <-back; c != nil {
@@ -424,8 +448,10 @@ loop:
 		}()
 	}
 	release()
-	e.closeSong()
-	if l.Resumes() { // in case the audio engine does not say that it is back
+	if !passed {
+		e.closeSong()
+	}
+	if !passed && l.Resumes() { // in case the audio engine does not say that it is back
 		time.AfterFunc(6*time.Second, func() { e.goOn(0) })
 	}
 	now := time.Now()
