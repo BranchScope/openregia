@@ -90,6 +90,14 @@ export function PreparedShowPage() {
   const [waiting, setWaiting] = useState<string[]>([]) // voices that are only on this device
   const [behind, setBehind] = useState('') // why the server does not have the last changes
   const alive = useRef(true)
+  const list = useRef<HTMLOListElement>(null)
+  /** The button that was pressed goes away: who uses the keyboard goes on from the list, and not from the top of the page. */
+  const leaves = useRef(false)
+  const stay = () => void (leaves.current = true)
+  useEffect(() => {
+    if (leaves.current && document.activeElement === document.body) list.current?.focus({ preventScroll: true })
+    leaves.current = false
+  }, [pieces, talking])
   useEffect(() => ((alive.current = true), () => void (alive.current = false)), [])
   const speaks = useRef(false)
   speaks.current = !!talking
@@ -207,7 +215,7 @@ export function PreparedShowPage() {
   const { at, length } = layOut(pieces, p.cross)
   const slot = (i: number) =>
     talking?.at === i && !talking.again ? (
-      <Booth key="booth" show={id} before={pieces[i - 1]} next={pieces[i]} take={{ after: pieces[i - 1]?.key ?? '' }} onClose={() => setTalking(null)} onDone={(key, long) => done(i, key, long)} />
+      <Booth key="booth" show={id} before={pieces[i - 1]} next={pieces[i]} take={{ after: pieces[i - 1]?.key ?? '' }} onClose={() => (setTalking(null), stay())} onDone={(key, long) => done(i, key, long)} />
     ) : (
       <button type="button" disabled={!!talking} onClick={() => setTalking({ at: i })} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-panel border-2 border-dashed border-line text-sm font-semibold text-muted transition hover:border-brand hover:text-ink disabled:opacity-50">
         <Mic className="size-4" />
@@ -216,6 +224,7 @@ export function PreparedShowPage() {
     )
   const done = (i: number, key: string, long: number, old?: ShowPiece) => {
     setTalking(null)
+    stay()
     setWaiting((w) => [...w, key])
     const piece: ShowPiece = { ...joint(now.current[i - 1], long), ...(old && { over: old.over, under: old.under }), key, length: long }
     change((l) => (old ? l.with(i, piece) : l.toSpliced(i, 0, piece)))
@@ -240,7 +249,7 @@ export function PreparedShowPage() {
             <Input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onBlur={() => title.trim() && title !== p.title && void api.put<PreparedShow>(base, { title }).then(() => q.refetch(), (e) => toast(e.message, 'error'))} />
           </Field>
         </Panel>
-        <ol className="grid gap-3" aria-label={t('what_is_in_the_show')}>
+        <ol ref={list} tabIndex={-1} className="grid gap-3 outline-none" aria-label={t('what_is_in_the_show')}>
           {pieces.map((x, i) => (
             <li key={x.key} className="grid gap-3">
               {!isTalk(x) && !isTalk(pieces[i - 1]) && slot(i)}
@@ -259,12 +268,12 @@ export function PreparedShowPage() {
                   <IconButton label={t('move_down')} disabled={i === pieces.length - 1 || !!talking} onClick={() => move(i, 1)}>
                     <ArrowDown className="size-4" />
                   </IconButton>
-                  <IconButton label={t('remove')} disabled={!!talking} onClick={() => change((l) => l.filter((y) => y.key !== x.key))}>
+                  <IconButton label={t('remove')} disabled={!!talking} onClick={() => (change((l) => l.filter((y) => y.key !== x.key)), stay())}>
                     <Trash2 className="size-4" />
                   </IconButton>
                 </div>
               ) : talking?.at === i ? (
-                <Booth show={id} before={pieces[i - 1]} next={pieces[i + 1]} take={{ after: pieces[i - 1]?.key ?? '', instead: x.key }} onClose={() => setTalking(null)} onDone={(key, long) => done(i, key, long, x)} />
+                <Booth show={id} before={pieces[i - 1]} next={pieces[i + 1]} take={{ after: pieces[i - 1]?.key ?? '', instead: x.key }} onClose={() => (setTalking(null), stay())} onDone={(key, long) => done(i, key, long, x)} />
               ) : (
                 <Talk
                   base={base}
@@ -280,6 +289,7 @@ export function PreparedShowPage() {
                     if (!(await confirm({ title: t('remove_what_you_said'), action: t('remove'), danger: true }))) return
                     await forgetTake(x.key)
                     change((l) => l.filter((y) => y.key !== x.key))
+                    stay()
                   }}
                 />
               )}
@@ -315,7 +325,9 @@ function Booth({ show, before, next, take, onClose, onDone }: { show: number; be
   const key = useRef(newKey())
   const live = useRef<Recorder | null>(null)
   const turn = useRef(0)
+  const button = useRef<HTMLButtonElement>(null)
   useAwake(!!rec)
+  useEffect(() => button.current?.focus(), [])
   // The page goes away: what was said so far stays on the device, and comes back with it.
   useEffect(() => () => (turn.current++, void live.current?.stop()), [])
   const start = async () => {
@@ -337,7 +349,7 @@ function Booth({ show, before, next, take, onClose, onDone }: { show: number; be
   return (
     <section aria-label={t('talk_here')} className={cx('grid gap-4 rounded-panel p-4', rec ? 'bg-[#8f1d15] text-white' : 'border border-line bg-sunken')}>
       {!rec && before && !isTalk(before) && <Neighbor x={near(before)} end label={t('before_you')} />}
-      <button type="button" onClick={() => void (rec ? stop() : start())} className={cx('flex min-h-20 items-center justify-center gap-3 rounded-panel text-lg font-extrabold', rec ? 'bg-white text-[#8f1d15]' : 'bg-[#d32f25] text-white hover:brightness-110')}>
+      <button ref={button} type="button" onClick={() => void (rec ? stop() : start())} className={cx('flex min-h-20 items-center justify-center gap-3 rounded-panel text-lg font-extrabold', rec ? 'bg-white text-[#8f1d15]' : 'bg-[#d32f25] text-white hover:brightness-110')}>
         {rec ? <Square className="size-5" /> : <Mic className="size-5" />}
         {rec ? t('stop_time', { time: clock((now - rec.since) / 1000) }) : t('start_recording')}
       </button>
