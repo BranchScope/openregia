@@ -58,7 +58,7 @@ If you want everybody to take the station wherever they like, turn on **Anyone c
 
 ## What it costs the server
 
-The bots take the sound of the station [before any address compresses it](sound.md). OpenRegia compresses it once for all the calls, at the most that the format allows. For each call of Telegram the bot compresses it again at the [quality you choose](#the-sound-of-a-telegram-call), and this takes about 1% of one core, at any quality. The picture of the video is passed on as it is. On Discord the server decides the quality, and the bot adapts the sound to it: up to 96 kbit/s, or 384 with the highest boost level. Each call takes about the bandwidth of one listener. With the video on, the server also has to draw it: see [live video](live-video.md#what-the-server-needs).
+The bots take the sound of the station [before any address compresses it](sound.md). OpenRegia compresses it once for all the calls, at the most that the format allows. For each call of Telegram the bot compresses it again at the [quality you choose](#the-sound-of-a-telegram-call), and this takes about 1.5% of one core of a recent processor. The picture of the video is passed on as it is. On Discord the server decides the quality, and the bot adapts the sound to it: up to 96 kbit/s, or 384 with the highest boost level. Each call takes about the bandwidth of one listener. With the video on, the server also has to draw it: see [live video](live-video.md#what-the-server-needs).
 
 A [standby server](standby-server.md) does not start the Telegram account when it takes over: the same account signed in from two places gets signed out by Telegram.
 

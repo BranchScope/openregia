@@ -58,7 +58,7 @@ Se vuoi che tutti portino la stazione dove preferiscono, accendi **Chiunque può
 
 ## Quanto costa al server
 
-I bot prendono il suono della stazione [prima che un indirizzo lo comprima](sound.md). OpenRegia lo comprime una volta per tutte le chiamate, al massimo che il formato permette. Per ogni chiamata di Telegram il bot lo comprime di nuovo alla [qualità che scegli](#il-suono-di-una-chiamata-telegram), e questo prende circa l'1% di un core, a qualsiasi qualità. L'immagine del video viene inoltrata così com'è. Su Discord la qualità la decide il server, e il bot adatta il suono: fino a 96 kbit/s, o 384 con il livello di potenziamento più alto. Ogni chiamata usa circa la banda di un ascoltatore. Con il video acceso il server deve anche disegnarlo: vedi la [diretta video](live-video.md#cosa-serve-al-server).
+I bot prendono il suono della stazione [prima che un indirizzo lo comprima](sound.md). OpenRegia lo comprime una volta per tutte le chiamate, al massimo che il formato permette. Per ogni chiamata di Telegram il bot lo comprime di nuovo alla [qualità che scegli](#il-suono-di-una-chiamata-telegram), e questo prende circa l'1,5% di un core di un processore recente. L'immagine del video viene inoltrata così com'è. Su Discord la qualità la decide il server, e il bot adatta il suono: fino a 96 kbit/s, o 384 con il livello di potenziamento più alto. Ogni chiamata usa circa la banda di un ascoltatore. Con il video acceso il server deve anche disegnarlo: vedi la [diretta video](live-video.md#cosa-serve-al-server).
 
 Un [server di riserva](standby-server.md) non accende l'account Telegram quando subentra: lo stesso account collegato da due posti viene disconnesso da Telegram.
 
