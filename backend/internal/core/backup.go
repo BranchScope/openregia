@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -56,6 +57,55 @@ func IsBackup(name string) bool {
 
 // alwaysKept are the folders that every backup takes with it. The words of the recordings took hours of work to write.
 var alwaysKept = []string{"art", "branding", "keys", "pieces", "reels", "transcripts"}
+
+// keptSounds are the files that every backup takes from folders where the rest can be made again: the emergency tracks, the
+// openings of the addresses and the news read by a person.
+var keptSounds = []string{"newscasts/*.flac", "stations/*/courtesy-*", "stations/*/intro-*"}
+
+// inEveryBackup tells whether a backup has a file also when it is without the music.
+func inEveryBackup(name string) bool {
+	first, _, _ := strings.Cut(name, "/")
+	return slices.Contains(alwaysKept, first) || isKeptSound(name)
+}
+
+func isKeptSound(name string) bool {
+	if base := path.Base(name); strings.HasSuffix(base, ".tmp") || strings.HasPrefix(name, "newscasts/") && strings.Contains(base, "-") { // not finished yet
+		return false
+	}
+	return slices.ContainsFunc(keptSounds, func(p string) bool { ok, _ := path.Match(p, name); return ok })
+}
+
+// eachKept goes through the files of every backup, each with the name it has in there.
+func (a *App) eachKept(add func(file, name string) error) error {
+	for _, d := range alwaysKept {
+		if err := eachFile(a.Path(d), d, add); err != nil {
+			return err
+		}
+	}
+	for _, p := range keptSounds {
+		l, _ := filepath.Glob(a.Path(filepath.FromSlash(p)))
+		for _, f := range l {
+			rel, err := filepath.Rel(a.Cfg.DataDir, f)
+			if fi, e := os.Lstat(f); err != nil || e != nil || !fi.Mode().IsRegular() || !isKeptSound(filepath.ToSlash(rel)) {
+				continue
+			}
+			if err := add(f, filepath.ToSlash(rel)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func eachFile(root, prefix string, add func(file, name string) error) error {
+	return filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() || strings.HasPrefix(d.Name(), ".") {
+			return nil
+		}
+		rel, _ := filepath.Rel(root, p)
+		return add(p, prefix+"/"+filepath.ToSlash(rel))
+	})
+}
 
 type keepOpen struct{ io.Writer }
 
@@ -211,25 +261,13 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 		_, err = io.CopyN(tw, in, fi.Size())
 		return err
 	}
-	dir := func(root, prefix string) error {
-		return filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !d.Type().IsRegular() || strings.HasPrefix(d.Name(), ".") {
-				return nil
-			}
-			rel, _ := filepath.Rel(root, p)
-			return add(p, prefix+"/"+filepath.ToSlash(rel))
-		})
-	}
-	err = add(sql, "database.sql")
-	for _, d := range alwaysKept {
-		if err == nil {
-			err = dir(a.Path(d), d)
-		}
+	if err = add(sql, "database.sql"); err == nil {
+		err = a.eachKept(add)
 	}
 	if err == nil && withMedia {
 		for _, l := range a.onThisDisk() {
 			if rel, e := filepath.Rel(a.Cfg.DataDir, l.Path); e == nil && err == nil {
-				err = dir(l.Path, filepath.ToSlash(rel))
+				err = eachFile(l.Path, filepath.ToSlash(rel), add)
 			}
 		}
 	}
