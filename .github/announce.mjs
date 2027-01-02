@@ -12,6 +12,7 @@ import { basename } from 'node:path'
 const { GITHUB_REPOSITORY: repo = 'BranchScope/openregia', GITHUB_API_URL = 'https://api.github.com', GH_TOKEN, BOT_TOKEN, CHANNEL = 'openregia', PAGES = 'https://t.me', TELEGRAM_API = 'https://api.telegram.org' } = process.env
 const home = `https://github.com/${repo}`
 
+const since = (version, from) => version.localeCompare(from, 'en', { numeric: true }) >= 0
 /** What the changelog says about a version: its text and its pictures. */
 function news(version) {
   const all = readFileSync('CHANGELOG.md', 'utf8').replaceAll('\r', '').split(/^## /m)
@@ -19,7 +20,7 @@ function news(version) {
   const pictures = [...text.matchAll(/^!\[(.*?)\]\((.+?)\)$/gm)].map(([, alt, path]) => ({ alt, path }))
   const dir = `docs/releases/${version}/channel`
   const own = (existsSync(dir) ? readdirSync(dir) : []).filter((x) => /\.(mp4|jpg)$/.test(x)).sort().map((x) => ({ alt: '', path: dir + '/' + x }))
-  const media = (own.length ? own : pictures).slice(0, 10)
+  const media = (own.length ? own : pictures).slice(0, since(version, '1.15.0') ? 20 : 10) // ten in a group: the older versions have one only
   return { text: text.replace(/^!\[.*?\]\(.+?\)$/gm, '').replace(/\n{3,}/g, '\n\n').trim(), pictures, media }
 }
 const absolute = (path, tag, kind) => (/^https?:/.test(path) ? path : kind === 'raw' ? `https://raw.githubusercontent.com/${repo}/main/${path}` : `${home}/blob/${tag}/${path}`)
@@ -52,6 +53,7 @@ const forTelegram = (text, tag) =>
     .replace(/^- /gm, '• ')
     .replace(/^#+ (.+)$/gm, '<b>$1</b>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/^\*([^*\n]+)\*$/gm, '<i>$1</i>')
     .replace(/`(.+?)`/g, '<code>$1</code>')
     .replace(/\[(.+?)\]\((.+?)\)/g, (_, a, b) => `<a href="${absolute(b, tag)}">${a}</a>`)
 /** The animated version of each emoji. Telegram lets a bot use them in private and in groups if its owner has Premium;
@@ -67,6 +69,13 @@ async function alive(text) {
 }
 const plain = (x) => x.replaceAll('\uFE0F', '')
 const visible = (s) => s.replace(/<[^>]+>/g, '').replace(/&\w+;/g, '_').length
+/** A message holds 4096 characters. What is longer becomes more of them, each with whole chapters. */
+function messages(body) {
+  const parts = ['']
+  const add = (x) => (visible(parts.at(-1)) + visible(x) > 4000 && parts.push(''), (parts[parts.length - 1] += (parts.at(-1) && '\n\n') + x))
+  for (const chapter of body.split(/\n\n(?=<b>[^\n]+<\/b>\n)/)) visible(chapter) > 4000 ? chapter.split('\n\n').forEach(add) : add(chapter)
+  return parts
+}
 
 async function telegram(method, fields, files = []) {
   const f = new FormData()
@@ -77,6 +86,16 @@ async function telegram(method, fields, files = []) {
     if (r.ok) return r.result
     if (r.error_code !== 429 || again > 5) throw Error(`Telegram, ${method}: ${r.description}`)
     await new Promise((f) => setTimeout(f, (r.parameters?.retry_after ?? 5) * 1000 + 500))
+  }
+}
+
+/** The post of a version that stopped after its pictures, and how many there are: what is missing goes after them. */
+async function begun(version) {
+  const page = await (await fetch(`${PAGES}/s/${CHANNEL}?${Date.now()}`)).text()
+  for (const m of page.split('tgme_widget_message_wrap').reverse()) {
+    const said = m.match(/js-message_text"[^>]*>(.*?)<\/div>/s)?.[1].replace(/<[^>]+>/g, '').trim()
+    const number = Number(m.match(/data-post="[^"/]+\/(\d+)"/)?.[1])
+    if (number && said?.endsWith(`OpenRegia ${version}`)) return { message_id: number, pictures: new Set(m.match(/\/\d+\?single/g)).size || 1 }
   }
 }
 
@@ -93,10 +112,12 @@ async function publish(version, silent, post) {
   const kind = (x) => (/\.mp4$/.test(x.path) ? 'video' : 'photo')
   const file = (x) => 'attach://' + basename(x.path)
   const under = pictures.length === 1 && visible(body) <= 1024
+  const texts = messages(body)
+  const last = (i) => (i === texts.length - 1 ? reply_markup : undefined)
   if (post) {
     const edit = (method, o) => telegram(method, { chat_id: all.chat_id, parse_mode: 'HTML', ...o }).catch((e) => /not modified/.test(e.message) || console.log(`::warning::${version}: ${e.message}`))
     if (pictures.length) await edit('editMessageCaption', { message_id: post, caption: under ? body : title, reply_markup: under ? reply_markup : undefined })
-    if (!under) await edit('editMessageText', { message_id: post + pictures.length, text: body, reply_markup, link_preview_options: { is_disabled: true } })
+    if (!under) for (const [i, text] of texts.entries()) await edit('editMessageText', { message_id: post + pictures.length + i, text, reply_markup: last(i), link_preview_options: { is_disabled: true } })
     return { url: `https://t.me/${CHANNEL}/${post}`, words: under ? post : post + pictures.length }
   }
   let first, words
@@ -104,12 +125,22 @@ async function publish(version, silent, post) {
     const [x] = pictures
     first = await telegram(kind(x) === 'video' ? 'sendVideo' : 'sendPhoto', { ...all, [kind(x)]: file(x), caption: body, reply_markup }, [x.path])
   } else {
-    if (pictures.length === 1) [first] = [await telegram(kind(pictures[0]) === 'video' ? 'sendVideo' : 'sendPhoto', { ...all, [kind(pictures[0])]: file(pictures[0]), caption: title }, [pictures[0].path])]
-    else if (pictures.length) {
-      const media = pictures.map((x, i) => ({ type: kind(x), media: file(x), ...(i ? {} : { caption: title, parse_mode: 'HTML' }) }))
-      ;[first] = await telegram('sendMediaGroup', { chat_id: all.chat_id, disable_notification: silent, media }, pictures.map((x) => x.path))
+    const before = pictures.length ? await begun(version) : undefined
+    first = before
+    for (let i = before?.pictures ?? 0; i < pictures.length; i += 10) {
+      const some = pictures.slice(i, i + 10)
+      const words = i ? {} : { caption: title, parse_mode: 'HTML' }
+      const to = { chat_id: all.chat_id, disable_notification: silent || i > 0 }
+      const sent =
+        some.length === 1
+          ? [await telegram(kind(some[0]) === 'video' ? 'sendVideo' : 'sendPhoto', { ...to, [kind(some[0])]: file(some[0]), ...words }, [some[0].path])]
+          : await telegram('sendMediaGroup', { ...to, media: some.map((x, k) => ({ type: kind(x), media: file(x), ...(k ? {} : words) })) }, some.map((x) => x.path))
+      first ??= sent[0]
     }
-    words = await telegram('sendMessage', { ...all, disable_notification: silent || !!first, text: body, reply_markup, link_preview_options: { is_disabled: true }, ...(first && { reply_parameters: { message_id: first.message_id } }) })
+    for (const [i, text] of texts.entries()) {
+      const sent = await telegram('sendMessage', { ...all, disable_notification: silent || !!first, text, reply_markup: last(i), link_preview_options: { is_disabled: true }, ...(first && !i && { reply_parameters: { message_id: first.message_id } }) })
+      words ??= sent
+    }
     first ??= words
   }
   return { url: `https://t.me/${CHANNEL}/${first.message_id}`, words: (words ?? first).message_id }
@@ -169,6 +200,10 @@ async function ideas(files) {
   }
 }
 
+process.on('uncaughtException', (e) => {
+  console.log(`::error::${e.message}`) // the page of the action shows it
+  process.exit(1)
+})
 if (process.argv[2] === 'notes') console.log(notes(process.argv[3]))
 else if (!BOT_TOKEN) console.log('::notice::No BOT_TOKEN among the secrets of the repository: nothing goes to Telegram.')
 else if (process.argv[2] === 'ideas') await ideas(process.argv.length > 3 ? process.argv.slice(3) : ['docs/it/ideas.md'])
