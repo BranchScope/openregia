@@ -115,7 +115,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **[Shows in common](docs/shows.md#shows-in-common-with-other-radios)**: two stations with OpenRegia broadcast the same show. At the right time yours moves over to the other, then goes back to its music without a hole.
 - **[Editing from the words](docs/shows.md#editing-a-recording-from-its-words)**: take a sentence out of the text of a recording, and it disappears from the sound.
 - **[Search the words](docs/shows.md#searching-what-was-said)**: find the minute where you talked about something, in every recording and podcast. From the words come [the chapters of an episode](docs/shows.md#chapters-of-an-episode) too.
-- **[Live sports](docs/live-sports.md)**: score, clock and scorers in the video and on the page, kept from a phone at the pitch. And [the show in other languages](docs/languages.md), with an interpreter.
+- **[Live sports](docs/live-sports.md)**: score, clock and scorers in the video and on the page, kept from a phone at the field. And [the show in other languages](docs/languages.md), with an interpreter.
 - **[Events](docs/shows.md#events)**: nights, concerts and special shows on your page, with "I'll be there", the calendar and a reminder on the phone.
 - **[Themes](docs/themes.md)**: six ready-made looks for the public page, and an editor to make your own by dragging blocks around, with your texts, pictures and buttons.
 - **Statistics**: which songs and playlists people really listen to, when they tune in, what makes them leave, [what to change](docs/statistics.md), where they are and on which device, and how many follow you on Telegram, YouTube, Twitch and Kick. Every chart has its table of numbers, and the rankings download as CSV.

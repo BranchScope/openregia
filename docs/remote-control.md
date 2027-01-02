@@ -22,7 +22,7 @@ Then each person who works at a station opens **My profile** and presses **Conne
 - **Send a voice message**, and choose: on air after this track, or kept among the music.
 - Move from one station to another, if you work at more than one.
 
-With **Alerts** on, the bot writes to you when a listener leaves a message, written or spoken, when the station goes silent and when the sound comes back. If the station chose so, [the page of the month](statistics.md#the-month-on-one-page) arrives here too, for who can see the statistics.
+With **Alerts** on, the bot writes to you when a listener leaves a message, written or spoken, when the station goes silent and when the sound comes back. If the station chose so, [the page of the month](statistics.md#the-month-on-one-page) arrives here too, for those who can see the statistics.
 
 ## Who can do what
 

@@ -10,7 +10,7 @@ import { Preferences } from '@/ui/preferences'
 
 const NAME = 'openregia-guest'
 
-/** The page of who keeps the score from the pitch, opened with a private link. */
+/** The page of who keeps the score from the field, opened with a private link. */
 export function MatchPage() {
   const short = useParams().station!
   const [token] = useState(() => location.hash.slice(1))

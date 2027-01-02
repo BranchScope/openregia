@@ -72,7 +72,7 @@ It is off to begin with. Turn it on for everybody in **Audio > Live shows and de
 The key **Throw away what was just said** is:
 
 - in the **Studio**, in the red box, for who goes live from the browser. Who sits beside the host has it too. The `Delete` key of the keyboard does the same, and so does a button of a MIDI controller, if you assign one;
-- in the **Studio** and in the **Overview** of who manages the station, when the DJ uses another program;
+- in the **Studio** and in the **Overview** of those who manage the station, when the DJ uses another program;
 - on the page of the DJs, `your-domain/station/dj`, with **I am live from another program: show me the key**.
 
 Next to the key you read how many seconds can be thrown away at that moment.

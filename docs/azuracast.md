@@ -48,7 +48,7 @@ This page compares OpenRegia 1.15.0 with AzuraCast 0.24.5, both as they were in 
 | [Automatic host](between-the-songs.md#automatic-host) and [news](between-the-songs.md#news) | Yes | No |
 | [Automations](automations.md) | When something happens, do something in the station too | Webhooks to other services |
 | Votes of the listeners | They can bring a track back sooner, or [choose the next one](between-the-songs.md#listeners-choose-the-next-track) | No |
-| [Goals and thanks](goals.md) for who supports the station | A bar and the names, on the page and in the video | No |
+| [Goals and thanks](goals.md) for those who support the station | A bar and the names, on the page and in the video | No |
 | [Quizzes, dedications and a weekly chart](listeners.md) | On the page, in the comments of the lives and on air | No |
 | [Listening test](listeners.md#listening-test) | Listeners hear ten seconds of a new track and say if they like it | No |
 | [My tracks](listeners.md#my-tracks) | A heart, a list that stays without signing up, and [what you learn from it](statistics.md#hearts) | No |

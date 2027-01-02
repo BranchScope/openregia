@@ -33,7 +33,7 @@ The phones send their pictures to your server, which passes them on to your brow
 
 Measured with the video of the page made by the server at 720p, and a browser without a graphics card, in parts of one processor core:
 
-| Cameras | Server | Browser of who hosts |
+| Cameras | Server | Browser of the host |
 | --- | --- | --- |
 | The one of the computer, as before | 79% | 60% |
 | 1 phone | 84% | 70% |

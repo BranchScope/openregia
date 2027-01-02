@@ -17,18 +17,19 @@ All ten ideas planned for this version are here. Whoever goes live today finds t
 **While you talk**
 
 - 🚨 [The key that saves you](docs/going-live.md#the-key-that-saves-you): the show goes out from 5 to 20 seconds late. If a swear word or a phone number slips out, a key throws it away and nobody hears it. With any program you go live from. In **Audio > Live shows and delay > Seconds of safety**
-- 🎚️ [Microphones that balance themselves](docs/shows.md#microphones-that-balance-themselves): with four guests, listeners hear the noise of one room and not of four. Who talks stays clear. In **Live shows > Studio > The call with your guests**
+- 🎚️ [Microphones that balance themselves](docs/shows.md#microphones-that-balance-themselves): with four guests, listeners hear the noise of one room and not of four. The voice of whoever talks stays clear. In **Live shows > Studio > The call with your guests**
 - 📶 [Two networks at once](docs/two-networks.md): a computer on two networks sends the show by both. We cut each one for 20 seconds, and nobody would have heard it. Before, it was 13 seconds of silence. In **Live shows > Studio**
 
 **In front of the cameras**
 
 - 🎥 [Several cameras](docs/cameras.md): up to six phones around the table, with one link and no app. The video shows who is speaking, or the camera you choose. In **Live shows > Studio > Several cameras**
-- ⚽ [Live sports](docs/live-sports.md): score, clock and scorers in the video and on your page. A friend keeps them from the phone at the pitch, also where the line comes and goes. In **Live shows > Live sports**
+- ⚽ [Live sports](docs/live-sports.md): score, clock and scorers in the video and on your page. A friend keeps them from the phone at the field, also where the line comes and goes. In **Live shows > Live sports**
 
-**For who is not there**
+**For those who are not there**
 
 - 🎙️ [A show recorded in pieces](docs/going-live.md#a-show-recorded-in-pieces): you record only when you talk, from the phone too. OpenRegia puts the tracks in between, and each one counts as a play. In **Live shows > Shows in pieces**
 - 🌐 [The show in other languages](docs/languages.md): an interpreter listens to you from a link and talks over you, at an address of its own. People choose the language on your page. In **Live shows > Other languages**
+
 **In the whole panel**
 
 - 🔎 [Find a setting](docs/upkeep.md#find-a-setting): write a word and each result shows the way to get there, such as **Station > Settings > Who can listen**. Press it: the page opens where the setting is, and the setting lights up. At the top of the menu, or with Ctrl+K from any page

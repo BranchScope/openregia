@@ -5,7 +5,7 @@ _From version 1.15.0._ An interpreter listens to your show from a link and talks
 ## How to set it up
 
 1. Press **Add a language** and write its name the way the people who speak it write it: English, Español, Deutsch.
-2. Send the **Link for the interpreter** to who will do it. Who opens it can talk on your station in that language, so treat it like a key. **Make a new link** closes the old one, also for who is inside.
+2. Send the **Link for the interpreter** to the person who will do it. Whoever opens it can talk on your station in that language, so treat it like a key. **Make a new link** closes the old one, also for those who are inside.
 3. The interpreter opens it on a phone or a computer, wears headphones, writes their name and presses **Come in**. They hear the show as it leaves your server and talk when they open the microphone.
 
 There is no app to install. The microphone works only if your station is on a secure address (https).
@@ -26,7 +26,7 @@ Each language has an address of its own, such as `https://radio.example.com/list
 - One interpreter at a time for each language. Opening the same link somewhere else takes the place of who was there, which is also how two people take turns.
 - The interpreter needs about 0.4 Mbit/s in each direction.
 - It is for the sound. The live video keeps the original.
-- When you update OpenRegia, who is listening to a language reconnects.
+- When you update OpenRegia, those who are listening to a language reconnect.
 
 ## What it costs the server
 

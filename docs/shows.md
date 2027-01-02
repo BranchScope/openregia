@@ -153,21 +153,21 @@ Everybody in the call has a card, and yours is the first one. It shows their cam
 
 ### Microphones that balance themselves
 
-_From version 1.15.0._ With four people in four rooms, listeners hear the noise of all four, even when one person talks. Turn on **Microphones that balance themselves**, in the **Studio**, under **The call with your guests**: who talks stays clear, and who is silent goes down by themselves. The sum is always that of one open microphone. Nobody has to open and close the microphones during the talk.
+_From version 1.15.0._ With four people in four rooms, listeners hear the noise of all four, even when one person talks. Turn on **Microphones that balance themselves**, in the **Studio**, under **The call with your guests**: the voice of whoever talks stays clear, and the others go down by themselves. The sum is always that of one open microphone. Nobody has to open and close the microphones during the talk.
 
 It is off until you turn it on. Then this browser remembers it, and it works each time there are two guests or more. With one guest, or none, the sound goes as it always did.
 
 We measured it with four voices in four rooms, each with its own noise:
 
-- while one person talks, the noise of the other rooms goes down by 29 dB or more. Listeners are left with the noise of the room of who talks;
+- while one person talks, the noise of the other rooms goes down by 29 dB or more. Listeners are left with the noise of the room of the person who talks;
 - when nobody talks, the noise of the four rooms together goes down by 6 dB;
-- the voice of who talks does not change, and neither do its first 50 thousandths of a second. The noise moves by less than 2 dB, nearly as it does with all the microphones open;
+- the voice of the person who talks does not change, and neither do its first 50 thousandths of a second. The noise moves by less than 2 dB, nearly as it does with all the microphones open;
 - when two people talk together, each one goes down by 3 dB, so that together they are as loud as one.
 
 To do it, the voices go on air 11 thousandths of a second later. What to know:
 
 - It only changes what listeners hear. Guests hear each other as before, and the [voices one by one](going-live.md#the-voices-one-by-one) are recorded as they are.
-- It does not take away the noise of the room of who talks. For your microphone there is [Remove the background noise](studio.md#how-your-voice-sounds).
+- It does not take away the noise of the room of the person who talks. For your microphone there is [Remove the background noise](studio.md#how-your-voice-sounds).
 - Somebody who plays an instrument softly while another person talks goes down, as if it were noise. For a song, turn it off.
 - If someone breaks in while another person talks, and their first letter is very soft, that letter goes down for some hundredths of a second. The voice of the other person covers it anyway.
 

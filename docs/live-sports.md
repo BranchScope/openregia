@@ -1,10 +1,10 @@
 # Live sports
 
-_From version 1.15.0._ Tell a match with its score, its clock and who scored, in the video and on your page. Somebody at the pitch can keep it with their phone. It is under **Live shows > Live sports**, for those who can use the Studio.
+_From version 1.15.0._ Tell a match with its score, its clock and who scored, in the video and on your page. Somebody at the field can keep it with their phone. It is under **Live shows > Live sports**, for those who can use the Studio.
 
 ## A match
 
-1. Press **New match** and choose the sport: football, basketball, volleyball or another one. The periods and the clock come already filled in, and you can change their names, their length and how many there are.
+1. Press **New match** and choose the sport: soccer, basketball, volleyball or another one. The periods and the clock come already filled in, and you can change their names, their length and how many there are.
 2. Write the two teams.
 3. Press **Show it** when you want people to see it. One match at a time is shown; the others wait in the list.
 
@@ -12,16 +12,16 @@ The buttons are on this page and in the **Studio**: one for each team, the clock
 
 | Sport | Clock | Counted apart |
 |---|---|---|
-| Football | Goes up, and after 45 says 45:00 +1:20 | The penalties |
+| Soccer | Goes up, and after 45 says 45:00 +1:20 | The penalties |
 | Basketball | Goes down to zero. Buttons for 1, 2 and 3 points | |
-| Volleyball | None | The points of each set: when you go to the next one, who has more wins it |
+| Volleyball | None | The points of each set: when you go to the next one, the team with more wins it |
 | Other | Up or down, or none | |
 
 **Take back** cancels the last thing, whatever it was: a goal, the end of the match, a clock started too early. Press it again for the one before.
 
-## A friend at the pitch
+## A friend at the field
 
-**Link for a friend** opens a page with the same buttons, large, on any phone. Who has the link can keep the score of that match, so send it only to who will do it. **Make a new link** closes the old one.
+**Link for a friend** opens a page with the same buttons, large, on any phone. Anyone with the link can keep the score of that match, so send it only to the person who will do it. **Make a new link** closes the old one.
 
 It is made for bad lines:
 
@@ -42,7 +42,7 @@ When the match is over the final score stays in the video for five minutes and o
 
 ## A jingle for each goal
 
-In the match choose the **Jingle when somebody scores** among those of the buttons in your Studio. It starts by itself from the Studio of whoever is live from the browser, also when it is your friend who presses the goal. Who is live with another program has to play it by hand.
+In the match choose the **Jingle when somebody scores** among those of the buttons in your Studio. It starts by itself from the Studio of whoever is live from the browser, also when it is your friend who presses the goal. Whoever is live with another program has to play it by hand.
 
 ## Afterwards
 

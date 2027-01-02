@@ -1513,7 +1513,7 @@
     "live_on_station": "Live on {station}",
     "where_you_are_it_is": "Where you are: {when}",
     "live_sports": "Live sports",
-    "score_clock_and_scorers_everywhere": "The score, the clock and who scored, in your video and on your page. You keep them from here, or a friend does from the pitch with a link.",
+    "score_clock_and_scorers_everywhere": "The score, the clock and who scored, in your video and on your page. You keep them from here, or a friend at the field does it with a link.",
     "new_match": "New match",
     "no_matches_yet": "No matches yet",
     "write_the_two_teams_and_keep_the_score": "Write the two teams, press \"Show it\", and the score appears in the video and on the page.",
@@ -1521,7 +1521,7 @@
     "the_score": "The score",
     "edit_the_match": "Edit the match",
     "sport": "Sport",
-    "football": "Football",
+    "football": "Soccer",
     "basketball": "Basketball",
     "volleyball": "Volleyball",
     "another_sport": "Other",
@@ -4344,7 +4344,7 @@
     "keep_the_score_from_a_phone": "Keep the score from a phone",
     "phones_used_as_cameras_websocket": "Phones used as cameras in a live show (WebSocket)",
     "phones_used_as_cameras_with_dj": "Phones used as cameras, for a DJ without an account (WebSocket)",
-    "be_a_camera_of_a_live_show": "Be a camera of a live show, with the link of who hosts it (WebSocket)"
+    "be_a_camera_of_a_live_show": "Be a camera of a live show, with the link of its host (WebSocket)"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -6767,7 +6767,7 @@
     "it_tells_each_browser_its_own_address": "It tells each browser its own address on the internet. No sound goes through it. Write “none” to do without, for example on a local network.",
     "this_address_starts_with_kind": "The address “{address}” must start with {kind}",
     "microphones_that_balance_themselves": "Microphones that balance themselves",
-    "who_talks_stays_clear": "With two guests or more, who talks stays clear and who is silent goes down. Listeners hear the noise of one room, not of all of them.",
+    "who_talks_stays_clear": "With two guests or more, the voice of whoever talks stays clear and the others go down. Listeners hear the noise of one room, not of all of them.",
     "this_browser_cannot_balance": "This browser can't balance the microphones: they go on air as they are. Try an up-to-date Chrome, Edge, Firefox or Safari.",
     "other_languages": "Other languages",
     "show_in_other_languages": "The show in other languages",
