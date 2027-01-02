@@ -99,6 +99,7 @@ const BedsPage = page(() => import('./pages/beds'), 'BedsPage')
 const JinglesPage = page(() => import('./pages/jingles'), 'JinglesPage')
 const AuditionsPage = page(() => import('./pages/auditions'), 'AuditionsPage')
 const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
+const NewsroomPage = page(() => import('./pages/newsroom'), 'NewsroomPage')
 const SourcesPage = page(() => import('./pages/sources'), 'SourcesPage')
 const StandbyPage = page(() => import('./pages/standby'), 'StandbyPage')
 const IntegrationsPage = page(() => import('./pages/integrations'), 'IntegrationsPage')
@@ -303,6 +304,7 @@ export function Manage() {
           <Route path="numbers" element={<NumbersSetup />} />
           <Route path="sponsors" element={<SponsorsPage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="newsroom" element={<NewsroomPage />} />
           <Route path="jingles" element={<JinglesPage />} />
           <Route path="beds" element={<BedsPage />} />
           <Route path="auditions" element={<AuditionsPage />} />

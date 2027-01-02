@@ -101,6 +101,29 @@ Dalla versione 1.7.0 un annuncio può leggere le notizie. Scrivi il testo e prem
 
 OpenRegia legge i titoli come sono e non cambia niente. Le parole sono di chi le ha scritte: usa siti che lo permettono.
 
+### La redazione
+
+_Dalla versione 1.18.0._ Le notizie della tua stazione, scritte da voi: **Programmazione > Redazione**, per chi può usare lo Studio. Tutti scrivono sulla stessa pagina, e agli orari che scegli qualcuno legge in onda le notizie ancora valide.
+
+1. Premi **Scrivi una notizia** e di' fino a quando vale: tutto oggi, fino a domani sera, per una settimana, fino a un momento che scegli tu, o finché non la togli. Quando il suo tempo è finito nessuno la legge più, e la trovi sotto **Non si leggono più**.
+2. Mettile in ordine: prendi una notizia dalla maniglia e spostala. Si leggono dall'alto.
+3. Premi **Nuovo giornale radio** e scegli gli orari, i giorni, quante notizie al massimo, e cosa si dice prima e dopo. Lo fa una volta sola chi si occupa della programmazione.
+
+Chi legge:
+
+- **Una voce sintetica**, una di quelle degli [annunci](#annunci). Il suono si prepara qualche minuto prima, così è pronto in tempo anche su un server piccolo.
+- **Tu, dal telefono.** Premi **Leggilo tu**: le notizie riempiono lo schermo a caratteri grandi, e registri mentre leggi. La tua voce va in onda al prossimo orario, una volta. Se qualcuno corregge o elimina una notizia dopo che hai registrato, la registrazione non si usa: la voce sintetica legge il testo nuovo, oppure registri di nuovo.
+- Con **Solo una persona**, se nessuno ha registrato non va in onda niente. Mezz'ora prima, un messaggio su Telegram lo ricorda a chi usa lo Studio e l'ha collegato.
+
+**Da altri siti** mostra i titoli dei siti di cui ti fidi: fino a sei indirizzi, dello stesso tipo di sopra. Ti vengono solo proposti: **niente di quello che arriva da fuori va in onda finché qualcuno non preme Aggiungi**, lo legge e lo salva. Scrivilo con parole tue e di' da dove viene: le parole sono di chi le ha scritte.
+
+Buono a sapersi:
+
+- Il giornale radio aspetta la fine del brano. Con **In punto** lo interrompe.
+- Se non ci sono notizie da leggere, non va in onda niente. Lo stesso se c'è qualcuno in diretta, o se è in onda qualcosa che dura più di un quarto d'ora: sotto il giornale radio leggi com'è andata l'ultima volta.
+- Dai tre puntini lo mandi in onda in qualsiasi momento, **Trasmetti adesso** o **Dopo questo brano**. **Senti come suona** è solo per te.
+- Una stazione può avere fino a 200 notizie insieme, ciascuna di 600 caratteri, e un giornale radio ne legge fino a 20.
+
 ## Speaker automatico
 
 Dalla versione 1.7.0, nella pagina **Annunci**, **Una voce parla tra un brano e l'altro** dà alla stazione uno speaker per quando non c'è nessuno. Dice che cosa è passato, che cosa arriva, chi ha chiesto un brano, il nome della stazione e l'ora.

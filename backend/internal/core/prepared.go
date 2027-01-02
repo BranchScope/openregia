@@ -47,13 +47,18 @@ func (a *App) TalkFile(id uint, key string) string { return filepath.Join(a.talk
 
 // AddTalk keeps what a phone recorded, a little more even than it was, and measures it.
 func (a *App) AddTalk(p *model.PreparedShow, key, tmp string) (model.ShowPiece, error) {
-	x := model.ShowPiece{Key: key}
+	x, err := a.keepTalk(p.StationID, a.TalkFile(p.ID, key), tmp)
+	x.Key = key
+	return x, err
+}
+
+// keepTalk does it for a voice that goes anywhere.
+func (a *App) keepTalk(station uint, to, tmp string) (x model.ShowPiece, err error) {
 	if i, err := audio.Probe(tmp); err != nil {
 		return x, i18n.Err("the_recording_cant_be_read")
 	} else if i.Duration > TalkMost.Seconds()+5 {
 		return x, i18n.Err("talk_for_n_minutes_at_most", "n", int(TalkMost.Minutes()))
 	}
-	to := a.TalkFile(p.ID, key)
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return x, err
 	}
@@ -63,6 +68,8 @@ func (a *App) AddTalk(p *model.PreparedShow, key, tmp string) (model.ShowPiece, 
 	defer os.Remove(out)
 	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map_metadata", "-1", "-ac", "1", "-af", "aresample=async=1:first_pts=0,highpass=f=70,acompressor=threshold=-21dB:ratio=2.5:attack=6:release=180", "-ar", a.Engine(p.StationID).hz().String(), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
 		slog.Warn("a voice could not be read", "show", p.ID, "error", err, "said", string(b))
+	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map_metadata", "-1", "-ac", "1", "-af", "aresample=async=1:first_pts=0,highpass=f=70,acompressor=threshold=-21dB:ratio=2.5:attack=6:release=180", "-ar", strconv.Itoa(showRate), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
+		slog.Warn("a voice could not be read", "station", station, "error", err, "said", string(b))
 		return x, i18n.Err("the_recording_cant_be_read")
 	}
 	i, err := audio.Probe(out)
@@ -78,7 +85,7 @@ func (a *App) AddTalk(p *model.PreparedShow, key, tmp string) (model.ShowPiece, 
 	}
 	x.From = max(0, m.CueIn-0.05)
 	x.Length = min(i.Duration, m.CueOut+0.15) - x.From
-	x.Gain = min(showTarget(a.Engine(p.StationID).Station().Broadcast)-m.Loudness, 30)
+	x.Gain = min(showTarget(a.Engine(station).Station().Broadcast)-m.Loudness, 30)
 	return x, os.Rename(out, to)
 }
 

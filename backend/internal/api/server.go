@@ -303,6 +303,7 @@ func New(app *core.App) *Server {
 	s.practiceRoutes()
 	s.preparedRoutes()
 	s.reelRoutes()
+	s.newsroomRoutes()
 	s.boardRoutes()
 	s.sponsorRoutes()
 	s.numbersRoutes()

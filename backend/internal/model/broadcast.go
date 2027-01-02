@@ -12,6 +12,7 @@ type QueueItem struct {
 	CampaignID *uint      `gorm:"index" json:"campaign_id"`
 	AnnounceID *uint      `json:"announce_id"`
 	MessageID  *uint      `json:"message_id"`                             // the voice of a listener
+	NewscastID *uint      `json:"newscast_id"`                            // the news of the newsroom
 	Host       bool       `json:"host"`                                   // the synthetic voice that presents the tracks
 	Says       *Spoken    `gorm:"serializer:json;type:jsonb" json:"says"` // words for that voice, already written
 	URI        string     `json:"-"`

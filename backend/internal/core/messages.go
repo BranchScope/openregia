@@ -158,7 +158,7 @@ func (a *App) cleanMessages(before time.Time) {
 // ---------------------------------------------------------------- what is said between the tracks
 
 func spoken(q *model.QueueItem) bool {
-	return q.AnnounceID != nil || q.MessageID != nil || q.Host || q.Says != nil
+	return q.AnnounceID != nil || q.MessageID != nil || q.NewscastID != nil || q.Host || q.Says != nil
 }
 
 // said prepares the sound of an item of the queue made of words.
@@ -168,6 +168,8 @@ func (e *Engine) said(q *model.QueueItem) (*model.Media, string, error) {
 		return e.hostBreak(q)
 	case q.Says != nil:
 		return e.says(q)
+	case q.NewscastID != nil:
+		return e.newscast(*q.NewscastID)
 	case q.MessageID != nil:
 		file := e.app.MessagePath(*q.MessageID)
 		if _, err := os.Stat(file); err != nil {

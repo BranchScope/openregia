@@ -101,6 +101,29 @@ From version 1.7.0 an announcement can read the news. Write its text and press *
 
 OpenRegia reads the titles as they are and changes nothing. The words belong to whoever wrote them: use sites that allow it.
 
+### The newsroom
+
+_From version 1.18.0._ The news of your station, written by you: **Programming > Newsroom**, for who can use the Studio. Everybody writes on the same page, and at the times you choose somebody reads on air the news that still hold.
+
+1. Press **Write a news item** and say until when it holds: all of today, until tomorrow night, for a week, until a moment you choose, or until you take it away. When its time is over nobody reads it anymore, and you find it under **No longer read**.
+2. Put them in order: take a news item by its handle and move it. They are read from the top.
+3. Press **New newscast** and choose the times, the days, how many news at most, and what is said before and after. Who looks after the schedule does this, once.
+
+Who reads:
+
+- **A synthetic voice**, one of those of the [announcements](#announcements). The sound is made some minutes before, so it is ready on time also on a small server.
+- **You, from your phone.** Press **Read it yourself**: the news fill the screen in big letters, and you record while you read. Your voice goes on air at the next time, once. If somebody corrects or deletes a news item after you recorded, the recording is not used: the synthetic voice reads the new text, or you record again.
+- With **Only a person**, when nobody has recorded nothing goes on air. Half an hour before, a message on Telegram reminds who uses the Studio and has connected it.
+
+**From other sites** shows the headlines of the sites you trust: up to six addresses, the same kind as above. They are only offered: **nothing that comes from outside goes on air until somebody presses Add**, reads it, and saves it. Write it in your own words and say where it comes from: the words belong to whoever wrote them.
+
+Good to know:
+
+- A newscast waits for the end of the track. With **On the dot** it cuts it.
+- With no news to read, nothing goes on air. The same when somebody is live, or when a show that lasts longer than a quarter of an hour is on: under the newscast you read what happened the last time.
+- From the three dots you can send it on air at any moment, **Play it now** or **After this track**. **Hear how it sounds** is only for you.
+- A station can have up to 200 news items at once, each of 600 characters, and a newscast reads up to 20.
+
 ## Automatic host
 
 From version 1.7.0, in the **Announcements** page, **A voice talks between the tracks** gives the station a host for when nobody is there. It says what has played, what comes next, who asked for a track, the name of the station and the time.

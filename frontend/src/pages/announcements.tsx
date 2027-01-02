@@ -273,7 +273,7 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
 }
 
 /** The sites the news comes from: each is tried as soon as it is written. */
-function Feeds({ value, onChange }: { value: string[]; onChange: (l: string[]) => void }) {
+export function Feeds({ value, onChange }: { value: string[]; onChange: (l: string[]) => void }) {
   const s = useStation()
   const [url, setUrl] = useState('')
   const { run, busy } = useAction()

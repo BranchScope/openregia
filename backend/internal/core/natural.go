@@ -263,7 +263,7 @@ func (e *Engine) Synthetic() bool {
 	st := e.st.Load()
 	natural := func(key string) bool { _, _, _, ok := naturalVoice(key); return ok }
 	return st.Host.Enabled && natural(st.Host.Voice) || st.Chart.Enabled && st.Chart.Air && natural(st.Chart.Voice) ||
-		e.app.DB.Select("id").Where("station_id = ? AND is_enabled AND voice LIKE 'st3-%'", e.id).Limit(1).Find(&model.Announcement{}).RowsAffected == 1
+		e.app.DB.Select("id").Where("station_id = ? AND is_enabled AND voice LIKE 'st3-%'", e.id).Limit(1).Find(&model.Announcement{}).RowsAffected == 1 || e.readsNews()
 }
 
 // voiceSoon tells whether a natural voice is about to speak: it needs a couple of seconds to get ready.

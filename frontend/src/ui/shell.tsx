@@ -3,6 +3,8 @@ import {
   Download, Ear, Megaphone,
   Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Disc3, Gauge, Gift, Headphones, History, HandCoins, KeyRound, Layers, LayoutGrid, ListMusic, ListOrdered, LogOut, Mail, Menu as MenuIcon, BadgeEuro, Languages, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Music2, Palette, PartyPopper, Pause, Pin, Play, Podcast,
   Radio, RefreshCw, Scissors, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
+  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Disc3, Gauge, Gift, Headphones, History, HandCoins, KeyRound, Layers, LayoutGrid, ListMusic, ListOrdered, LogOut, Mail, Menu as MenuIcon, BadgeEuro, Languages, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Newspaper, Palette, PartyPopper, Pause, Pin, Play, Podcast,
+  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
@@ -428,6 +430,7 @@ export function StationShell() {
             { to: s.link('schedule'), label: t('schedule'), icon: <CalendarDays /> },
             { to: s.link('queue'), label: t('queue'), icon: <ListOrdered /> },
             { to: s.link('announcements'), label: t('announcements'), icon: <MessageSquareQuote /> },
+            { to: s.link('newsroom'), label: t('newsroom'), icon: <Newspaper />, show: s.can('studio') },
             { to: s.link('jingles'), label: t('jingle_factory'), icon: <Megaphone /> },
             { to: s.link('beds'), label: t('music_beds'), icon: <Music2 />, show: s.can('studio') || s.can('practice') },
             { to: s.link('chart'), label: t('weekly_chart'), icon: <Trophy /> },

@@ -261,7 +261,12 @@ func (e *Engine) bulletin(ctx context.Context, n *model.Announcement, parts []st
 	if err := cmp.Or(wrong...); err != nil {
 		return "", err
 	}
-	intro, bed := e.under(n.IntroID), e.under(n.BedID)
+	return e.dress(ctx, files, n.IntroID, n.BedID)
+}
+
+// dress puts the voices one after the other, with the jingle before and the music under them.
+func (e *Engine) dress(ctx context.Context, files []string, introID, bedID *uint) (string, error) {
+	intro, bed := e.under(introID), e.under(bedID)
 	id := sha256.Sum256([]byte(fmt.Sprint("news 1|", strings.Join(files, "|"), "|", intro, "|", bed)))
 	to := e.app.Path("cache", "speech", hex.EncodeToString(id[:12])+".wav")
 	if _, err := os.Stat(to); err == nil {

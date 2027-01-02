@@ -96,6 +96,8 @@ var people = []Personal{
 	{Table: "dj_chats", What: i18n.Key("people_telegram"), Told: "team", Like: byDJ, Show: []string{"created_at", "chat_id"}},
 	{Table: "shifts", What: i18n.Key("people_shifts"), Told: "team", Words: []string{"note"}, Like: byDJ, Show: []string{"start", "until"}, Page: "djs"},
 	{Table: "board_items", What: i18n.Key("people_board"), Told: "team", Find: []string{"by_name", "done_by"}, Words: []string{"text"}, Show: []string{"created_at"}, Ask: i18n.Key("people_ask_team")},
+	{Table: "news_items", What: i18n.Key("people_news"), Told: "team", Find: []string{"by_name"}, Words: []string{"text"}, Show: []string{"created_at"}, Set: "by_name = ''", Page: "newsroom"},
+	{Table: "newscasts", What: i18n.Key("people_news"), Told: "team", Apart: i18n.Key("people_apart_voices")},
 	{Table: "practices", What: i18n.Key("people_practice"), Told: "team", Find: []string{"name", "note_by"}, Words: []string{"note"}, Show: []string{"created_at", "length"}},
 	{Table: "podcasts", What: i18n.Key("people_podcasts"), Told: "team", Find: []string{"author", "email"}, Show: []string{"created_at", "title"}, Page: "podcasts"},
 	{Table: "shows", What: i18n.Key("people_shows"), Told: "team", Find: []string{"hosts"}, Show: []string{"created_at", "name"}, Page: "shows"},
@@ -119,6 +121,8 @@ var nobody = []string{"analytics", "announcements", "auditions", "automations", 
 	"hls_streams", "instead_plays", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs", "media_points", "media_singings", "media_sounds", "media_xrays", "month_pages", "mounts",
 	"music_sources", "pads", "passages", "past_credits", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items",
 	"setting_rows", "smart_homes", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
+	"music_sources", "news_desks", "pads", "passages", "past_credits", "playlist_folders", "playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items",
+	"setting_rows", "song_histories", "storage_locations", "support_plans", "taken_shows", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks"}
 
 // ---------------------------------------------------------------- who is looked for
 
