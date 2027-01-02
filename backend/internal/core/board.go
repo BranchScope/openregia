@@ -34,8 +34,8 @@ func Called(u *model.User) string {
 	return cmp.Or(u.Name, name)
 }
 
-// ofAccount tells which account goes live from the browser with this DJ. 0: they are a DJ of their own.
-func ofAccount(d *model.Streamer) uint {
+// OfAccount tells which account goes live from the browser with this DJ. 0: they are a DJ of their own.
+func OfAccount(d *model.Streamer) uint {
 	id, ok := strings.CutPrefix(d.Username, "studio-")
 	n, err := strconv.ParseUint(id, 10, 64)
 	if !ok || err != nil {
@@ -68,7 +68,7 @@ func (a *App) BoardPeople(station uint) []BoardPerson {
 		}
 	}
 	for i := range ds {
-		if d := &ds[i]; ofAccount(d) == 0 {
+		if d := &ds[i]; OfAccount(d) == 0 {
 			p := BoardPerson{DJ: true, ID: d.ID, Name: djName(d)}
 			if slices.Contains(djs, d.ID) {
 				p.By = "telegram"
@@ -107,7 +107,7 @@ func (a *App) TellBoard(x *model.BoardItem, byDJ uint) {
 		if a.DB.First(&d, *dj).Error != nil {
 			return
 		}
-		if u := ofAccount(&d); u != 0 {
+		if u := OfAccount(&d); u != 0 {
 			user, dj = &u, nil
 		}
 	}

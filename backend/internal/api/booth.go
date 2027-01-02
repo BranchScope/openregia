@@ -420,8 +420,8 @@ func (b *booths) speaks(me *aide, l *core.Live) bool {
 	}
 	var d model.Streamer
 	b.s.app.DB.Select("username").Limit(1).Find(&d, l.StreamerID)
-	id, account := strings.CutPrefix(d.Username, "studio-") // see studioDJ
-	return !account || id == itoa(me.user)
+	account := core.OfAccount(&d)
+	return account == 0 || account == me.user
 }
 
 func (b *booths) waiting(t *booth) (n int) {
