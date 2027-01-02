@@ -32,6 +32,33 @@ Without a domain that can move, only the pages and players that are already open
 
 To move the domain, create an API token on Cloudflare with the **Edit zone DNS** template, limited to your domain, and paste it on the standby server together with the name of the domain. OpenRegia changes only the A record of that name.
 
+## A spare domain
+
+A standby server helps when a machine stops. A spare domain helps when the machine is fine and the address is not: the domain expired, its DNS has a fault, a provider blocks it. It is a second address of the same server, and you can have it with or without a standby server.
+
+1. Get a second domain, better from another seller and with another ending: what stops one then does not stop the other.
+2. Add a DNS record of type A that leads to this server, as you did for the first.
+3. Write it in **System > Settings**, under **Spare domain**. Its certificate arrives and renews by itself, and the page tells you when it is ready. Until then nobody is sent there.
+
+From then on:
+
+- **The page of the station** notices when the first address does not answer, goes on from the second, and comes back to the first when it answers again. Listeners do nothing.
+- **Whoever has already opened the page once** can open it again even while the first address is down: the browser remembers the second one. The alerts on the phone open from there too.
+- **The .m3u and .pls lists** have both addresses, one after the other.
+- **Podcasts** say in the feed where else each episode is, and the whole feed can also be read from the spare domain.
+- OpenRegia looks every five minutes where both domains lead. If one no longer leads to this server it tells you among the warnings, after about a quarter of an hour.
+
+When the first address goes away, in our measures with Chromium and WebKit the music does not stop in HLS, and stops for about 5 seconds at most with MP3 and the other direct addresses. On the way back nobody hears anything.
+
+What it cannot do:
+
+- A radio receiver, or an app where somebody typed one address, knows only that one. Give both addresses to whoever lets you write two. With a list, it is the player that decides whether to try the second.
+- Who has never opened your page and types the first address while it is down finds nothing. Write the second one somewhere too: on your social pages, for example.
+- A player on somebody else's site, opened while the first address is down, does not appear. One that is already open goes on.
+- Podcast apps read the feed at the address they know. While that is down they show no new episodes, and not every app uses the second address of an episode.
+- Hearts, volume and the other choices kept in the browser belong to one address: on the second they start from zero.
+- The links in the emails have the first address. To manage the station you can sign in at the spare one too, with the password: a passkey belongs to the address where you made it.
+
 ## Planned maintenance
 
 On the standby server press **Go on air from here**: it takes over and stays on air until you stop it, so you can restart or update the main server without silence.

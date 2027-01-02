@@ -46,20 +46,24 @@ func pageRules(scripts string, secure, embeddable bool) string {
 // there by itself: nobody on the way can hold it back on the plain address.
 func (s *Server) onlyHTTPS(w http.ResponseWriter, r *http.Request) (sent bool) {
 	st := s.app.Settings()
-	if st.HTTPSDomain == "" || !strings.EqualFold(r.Host, st.HTTPSDomain) {
+	domain, ready := st.HTTPSDomain, s.app.CertReady()
+	if s.app.OnSpare(r) {
+		domain, ready = st.SpareDomain, s.app.SpareAddress() != ""
+	}
+	if domain == "" || !strings.EqualFold(r.Host, domain) {
 		return false
 	}
 	secure := s.app.Secure(r)
-	if secure && s.app.CertReady() {
+	if secure && ready {
 		s.app.SayHTTP3(w, r)
 	}
 	switch {
 	case secure && !st.ForceHTTPS: // whoever changed their mind must be able to come back
 		w.Header().Set("Strict-Transport-Security", "max-age=0")
-	case secure && s.app.CertReady():
+	case secure && ready:
 		w.Header().Set("Strict-Transport-Security", "max-age=2592000") // as long as a certificate has left when it is renewed
-	case !secure && st.ForceHTTPS && s.app.CertReady():
-		http.Redirect(w, r, "https://"+st.HTTPSDomain+r.URL.RequestURI(), http.StatusPermanentRedirect)
+	case !secure && st.ForceHTTPS && ready:
+		http.Redirect(w, r, "https://"+domain+r.URL.RequestURI(), http.StatusPermanentRedirect)
 		return true
 	}
 	return false

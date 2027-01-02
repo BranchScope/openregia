@@ -31,7 +31,7 @@ func (s *Server) publicRoutes() {
 	s.mux.HandleFunc("OPTIONS /api/public/", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-OpenRegia")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-OpenRegia, X-Language")
 		w.Header().Set("Access-Control-Max-Age", "86400")
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -127,7 +127,7 @@ func stationPage(a *core.App, st *model.Station) map[string]any {
 	if st.EnableOnDemand {
 		a.DB.Model(&model.Media{}).Select("1").Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Limit(1).Scan(&od) // one is enough to show the list
 	}
-	return map[string]any{"standby": a.StandbyAddress(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "together": st.EnableTogether && st.EnableHLS, "votes": st.EnableVotes, "hearts": st.EnableHearts, "room": st.Room.Enabled, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "auditions": a.Engine(st.ID).Auditions(), "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
+	return map[string]any{"standby": a.StandbyAddress(), "addresses": a.Addresses(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "together": st.EnableTogether && st.EnableHLS, "votes": st.EnableVotes, "hearts": st.EnableHearts, "room": st.Room.Enabled, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "auditions": a.Engine(st.ID).Auditions(), "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
 		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": n.Podcasts, "shows": n.Shows, "events": n.Events, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink, "gives": gives(a, st), "letter": a.BulletinOn(st.ID)}
 }
 

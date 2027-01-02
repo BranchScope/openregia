@@ -5,6 +5,7 @@ import type { Sent } from './cast'
 import { Chase } from './chase'
 import { Feed, canFeed } from './feed'
 import { heard } from './heard'
+import { base, hasOther, moved, onMove } from './spare'
 import type { Chapter } from './types'
 
 interface Track {
@@ -88,6 +89,7 @@ class RadioPlayer {
   private down = false
   /** Tells the server which connection this is: see heard. */
   private tag = ''
+  private asked = '' // the address this sound comes from: see spare.ts
   /** Where in the past this connection starts from, in milliseconds. */
   private from: { url: string; at: number } | null = null
   /** What was playing here before the sound went to a speaker or a TV. */
@@ -128,6 +130,13 @@ class RadioPlayer {
     addEventListener('online', () => {
       if (this.want && this.s.state === 'retry') void this.connect()
       else if (this.down) this.hls?.startLoad()
+    })
+    onMove(() => {
+      if (!this.want || this.s.file) return
+      if (this.hls && this.el.buffered.length) {
+        this.hls.stopLoad() // what was on its way will not come. What is already here plays on
+        this.hls.startLoad()
+      } else if (this.s.state !== 'on' || this.idle > 2000) void this.connect()
     })
     setInterval(() => this.watch(), 1000)
     setInterval(() => this.s.state === 'on' && this.s.cast !== 'on' && this.chase?.tick(), 500)
@@ -184,11 +193,19 @@ class RadioPlayer {
     const end = b.length ? b.end(b.length - 1) : 0
     if (this.src?.aside && this.hls) this.keepStep()
     if (end !== this.got.end) this.got = { end, at: now }
+    if (hasOther() && !this.src?.hls && !this.from) {
+      if (this.asked !== base() && this.idle > 1500) return void this.connect() // the news of the page noticed first
+      if (this.idle > 2500) void moved()
+    }
     if (time !== this.seen.t) this.seen = { t: time, at: now }
     else if (this.src?.aside && this.hls && end && now - this.seen.at < 90_000) return // what comes next is still on the server: see keepStep
     // Connected but silent: start again. Before ten seconds without news the browser would send the new request
     // through the same dead line, without even checking it. It may have more of them: the first attempts are short.
     else if (end ? now - this.seen.at > 2000 && now - this.got.at > 9500 : now - this.seen.at > (this.tries && this.tries < 5 ? 5000 : 12_000)) this.dropped()
+  }
+  /** For how long nothing has come. Some browsers do not say what they have received: then, for how long it has been silent. */
+  private get idle() {
+    return Date.now() - (this.got.end ? this.got.at : this.seen.at)
   }
   /** After a tunnel longer than what was set aside one is further behind: 2% faster, like a record on a quick turntable, until it
    *  is right again. Nobody hears it, and nothing is skipped. */
@@ -206,6 +223,7 @@ class RadioPlayer {
     return left < 1 ? 0 : Math.ceil(left / 10) * 10
   }
   private dropped() {
+    void moved()
     if (this.from) this.from = { ...this.from, at: this.moment()! } // it goes on from here
     clearTimeout(this.timer)
     if (this.s.file && this.tries > 6) { // it is not there any more, or nothing gets through: who listens can try again
@@ -235,6 +253,7 @@ class RadioPlayer {
   /** After three failed attempts it tries the two servers in turn. */
   private where(url: string) {
     const u = new URL(url, location.href)
+    if (base() && /^\/(listen|hls)\//.test(u.pathname)) return base() + u.pathname + u.search
     return this.standby && this.tries >= 3 && this.tries % 2 && /^\/(listen|hls)\//.test(u.pathname) ? this.standby + u.pathname + u.search : url
   }
   private async connect() {
@@ -242,6 +261,7 @@ class RadioPlayer {
     const { src: s, s: { file } } = this
     if (!this.want || (!s && !file)) return
     this.clear()
+    this.asked = base()
     if (file) {
       this.set({ state: 'wait' })
       this.el.src = file.url
@@ -257,16 +277,24 @@ class RadioPlayer {
       this.el.src = `${this.where(this.from.url)}?from=${Math.round(this.from.at)}&tag=${this.tag}`
       return this.start()
     }
-    // Chrome plays these lists by itself too, but not in bits, and it keeps little aside: only Apple's devices do.
-    const alone = this.el.canPlayType('application/vnd.apple.mpegurl') && !((s.low || s.aside) && 'MediaSource' in window && !('getStartDate' in this.el))
+    // Chrome plays these lists by itself too, but not in bits, with little aside, and from one address: only Apple's devices do.
+    const alone = this.el.canPlayType('application/vnd.apple.mpegurl') && !((s.low || s.aside || hasOther()) && 'MediaSource' in window && !('getStartDate' in this.el))
     if (s.hls && !alone) {
       const { turn } = this
       const { default: Hls } = await import('hls.js/light')
       if (this.turn !== turn || !this.want) return
       if (s.aside) Object.assign(this.el, { preservesPitch: false, webkitPreservesPitch: false }) // to stretch the sound would spoil it
-      const h = new Hls(s.aside ? patient(s.aside) : s.low ? { liveSyncDuration: 2.3, liveMaxLatencyDuration: 8 } : { liveSyncDurationCount: 2 })
+      const how = s.aside ? patient(s.aside) : s.low ? { liveSyncDuration: 2.3, liveMaxLatencyDuration: 8 } : { liveSyncDurationCount: 2 }
+      // Every piece is asked where the station answers now: going from one address to the other is not heard.
+      const ask = (x: XMLHttpRequest, url: string) => {
+        const late = setTimeout(() => void moved(), 1500)
+        x.addEventListener('loadend', () => clearTimeout(late))
+        x.open('GET', this.where(url))
+      }
+      const h = new Hls(hasOther() ? { ...how, xhrSetup: ask } : how)
       h.on(Hls.Events.ERROR, (_: unknown, d: any) => {
         if (this.hls !== h || !this.want) return
+        if (d.type === Hls.ErrorTypes.NETWORK_ERROR) void moved()
         if (s.aside && d.type === Hls.ErrorTypes.NETWORK_ERROR && this.el.buffered.length) {
           this.down = true
           if (d.fatal) this.timer = window.setTimeout(() => this.hls === h && h.startLoad(), 1000)

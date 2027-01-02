@@ -7,6 +7,7 @@ import { first } from '@/lib/first'
 import { radio, remember, useRadio } from '@/lib/radio'
 import { handheld, ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
+import { addresses } from '@/lib/spare'
 import type { PublicMatch } from '@/lib/score'
 import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, RoomNews, Thanks, Theme } from '@/lib/types'
 import type { Tried } from './audition'
@@ -34,6 +35,7 @@ export interface Pub {
   nowplaying: NowPlaying
   branding: Brand
   standby: string
+  addresses?: string[] | null // the first and the spare one
   votes: boolean
   hearts: boolean
   room: boolean
@@ -70,7 +72,9 @@ export function usePub(short: string) {
   const [, radio] = useRadio()
   const q = useQuery({ queryKey: ['pub', short], enabled: !!short, queryFn: () => api.get<Pub>(`/public/${short}`), staleTime: 60_000, ...first<Pub>(`/public/${short}`, true) })
   useEffect(() => {
-    if (q.data) radio.standby = q.data.standby
+    if (!q.data) return
+    radio.standby = q.data.standby
+    addresses(q.data.addresses)
   }, [q.data]) // eslint-disable-line
   return q
 }

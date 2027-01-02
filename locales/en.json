@@ -3062,7 +3062,10 @@
     "cost_video_1080": "A live video at 1080p",
     "cost_words": "The words of a recording, while it listens",
     "cost_another": "One more station on the air",
-    "cost_voices": "The natural voices, while they read"
+    "cost_voices": "The natural voices, while they read",
+    "spare_domain": "Spare domain",
+    "spare_domain_help": "Another domain of yours, better if bought elsewhere, with an A record that leads to this same server. When the first one expires or does not answer, whoever is on your page goes on from this one, and comes back by themselves.",
+    "certificate_active_players_go_there": "Certificate active: when the first address does not answer, players go to {address}. It renews automatically before {date}."
   },
   "users_and_roles": {
     "live_shows_only": "Live shows only",
@@ -4237,7 +4240,10 @@
     "nothing_found_about_this_person": "There is nothing about this person",
     "write_an_email_address": "Write a whole email address, such as name@example.com",
     "no_graphics_card_works_here": "No graphics card works here, so the processor goes on making the videos. Check that the driver is installed on the server, then run ./openregia.sh card on in the folder of OpenRegia and try again.",
-    "the_database_is_already_being_looked_after": "The database is already being looked after: wait for it to finish."
+    "the_database_is_already_being_looked_after": "The database is already being looked after: wait for it to finish.",
+    "the_spare_domain_is_another_one": "The spare domain has to be different from the first, and the first has to be there: write it in Public address",
+    "the_domain_no_longer_leads_here": "The domain {domain} no longer leads to this server",
+    "look_if_it_expired_or_was_moved": "Look on the site where you bought it if it expired, and if its DNS A record has the address of this server"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",

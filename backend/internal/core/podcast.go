@@ -124,6 +124,18 @@ type item struct {
 	Episode     int         `xml:"itunes:episode,omitempty"`
 	Image       itunesImage `xml:"itunes:image"`
 	Chapters    *chapters   `xml:"podcast:chapters"`
+	Sources     *sources    `xml:"podcast:alternateEnclosure"`
+}
+
+// sources are the places the same file can be taken from, for the apps that know how to look in another.
+type sources struct {
+	Type    string   `xml:"type,attr"`
+	Length  int64    `xml:"length,attr"`
+	Default bool     `xml:"default,attr"`
+	List    []source `xml:"podcast:source"`
+}
+type source struct {
+	URI string `xml:"uri,attr"`
 }
 type chapters struct {
 	URL  string `xml:"url,attr"`
@@ -141,7 +153,8 @@ type enclosure struct {
 
 var clockTime = regexp.MustCompile(`\d:[0-5]\d`)
 
-func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]byte, error) {
+// PodcastFeed writes the feed with its addresses on base. spare: where the sound is too, or nothing.
+func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base, spare string) ([]byte, error) {
 	var eps []model.Episode
 	// Without the error, a database that fails for a moment would be an empty feed: and podcast apps take away what is no longer in there.
 	if err := a.DB.Where("podcast_id = ? AND "+PublishedRows, p.ID).Order("coalesce(publish_at, created_at) DESC").Limit(1000).Find(&eps).Error; err != nil {
@@ -199,6 +212,10 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 		f.Channel.Items = append(f.Channel.Items, item{Title: e.Title, Link: l, Description: about, Chapters: marks, GUID: guid{"false", e.GUID}, PubDate: d.UTC().Format(time.RFC1123Z),
 			Enclosure: enclosure{fmt.Sprintf("%s/episodes/%d/audio.%s", api, e.ID, ext), size, e.Mime}, Duration: int(e.Length + .5), Explicit: strconv.FormatBool(e.Explicit || p.Explicit),
 			Season: e.Season, Episode: e.Number, Image: itunesImage{fmt.Sprintf("%s/episodes/%d/art.jpg?v=%d", api, e.ID, e.ArtAt)}})
+		if spare != "" {
+			x := &f.Channel.Items[i]
+			x.Sources = &sources{e.Mime, size, true, []source{{x.Enclosure.URL}, {spare + strings.TrimPrefix(x.Enclosure.URL, base)}}}
+		}
 	}
 	b, err := xml.MarshalIndent(f, "", "  ")
 	return append([]byte(xml.Header), b...), err

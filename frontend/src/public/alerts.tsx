@@ -1,6 +1,7 @@
 import { Bell, BellRing } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { t } from '@/lib/i18n'
+import { worker } from '@/lib/spare'
 import { api } from '@/lib/api'
 import { cx } from '@/ui'
 import { say } from './data'
@@ -16,7 +17,7 @@ export const current = async () => (await navigator.serviceWorker.getRegistratio
 
 export async function subscribe(short: string): Promise<PushSubscription> {
   const { key } = await api.get<{ key: string }>(`/public/${short}/alerts`)
-  await navigator.serviceWorker.register('/sw.js')
+  await navigator.serviceWorker.register(worker())
   const reg = await navigator.serviceWorker.ready
   const old = await reg.pushManager.getSubscription()
   const same = old?.options.applicationServerKey && String(new Uint8Array(old.options.applicationServerKey)) === String(bytes(key))

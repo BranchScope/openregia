@@ -306,7 +306,11 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, station, id string
 			base = "https://" + r.Host
 		}
 	}
-	b, err := s.app.PodcastFeed(st, &p, strings.TrimRight(base, "/"))
+	spare := s.app.SpareAddress()
+	if spare != "" && s.app.OnSpare(r) { // the app that asks here did not find the first
+		base, spare = spare, base
+	}
+	b, err := s.app.PodcastFeed(st, &p, strings.TrimRight(base, "/"), strings.TrimRight(spare, "/"))
 	if err != nil {
 		http.Error(w, "feed not available", http.StatusInternalServerError)
 		return

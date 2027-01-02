@@ -327,6 +327,12 @@ func servePlaylistFile(w http.ResponseWriter, r *http.Request, a *App, st *model
 	}
 	u := strings.TrimRight(base, "/") + "/listen/" + st.ShortName + "/" + url.PathEscape(m.Name)
 	all := []string{u}
+	if b := a.SpareAddress(); b != "" {
+		all = append(all, b+"/listen/"+st.ShortName+"/"+url.PathEscape(m.Name))
+		if a.OnSpare(r) { // the first does not answer, or they would be there
+			slices.Reverse(all)
+		}
+	}
 	if b := a.StandbyAddress(); b != "" { // players go to the second address when the first doesn't answer
 		all = append(all, b+"/listen/"+st.ShortName+"/"+url.PathEscape(m.Name))
 	}

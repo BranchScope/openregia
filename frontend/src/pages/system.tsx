@@ -18,6 +18,11 @@ import { Prometheus, ServerHistory, Warnings, WhoWorks, type Warning, type Work 
 import { LogText, SaveBar } from './settings'
 import { StorageGuide } from './storage-guide'
 
+interface Cert {
+  domain: string
+  expires: string | null
+  error: string
+}
 export interface Settings {
   instance_name: string
   base_url: string
@@ -27,6 +32,7 @@ export interface Settings {
   locale: string
   trust_proxy: boolean
   https_domain: string
+  spare_domain: string
   force_https: boolean
   analytics_level: 'full' | 'anonymous' | 'none'
   history_days: number
@@ -62,7 +68,8 @@ export interface Settings {
   backup_last_error: string
   backup_test: boolean
   geo: { installed: boolean; type?: string; built_at?: string }
-  cert: { domain: string; expires: string | null; error: string } | null
+  cert: Cert | null
+  spare_cert: Cert | null
   ports: { stream: string; shoutcast: string; sftp: string }
 }
 
@@ -79,7 +86,7 @@ function useSettings() {
   }, [q.data]) // eslint-disable-line
   const ready = !!f.v.ports
   const save = async () => {
-    const { geo, ports, cert, ...b } = f.v
+    const { geo, ports, cert, spare_cert, ...b } = f.v
     await api.put('/settings', b)
     toast(t('settings_saved'))
     await qc.invalidateQueries({ queryKey: ['settings'] })
@@ -89,11 +96,11 @@ function useSettings() {
 }
 
 /** The certificate is obtained automatically: this shows how it is going, without reloading. */
-function Certificate({ domain }: { domain: string }) {
+function Certificate({ domain, spare }: { domain: string; spare?: boolean }) {
   const c = useQuery({
-    queryKey: ['cert'],
+    queryKey: ['cert', !!spare],
     enabled: !!domain,
-    queryFn: () => api.get<Settings>('/settings').then((x) => ({ domain: x.https_domain, cert: x.cert })),
+    queryFn: () => api.get<Settings>('/settings').then((x) => (spare ? { domain: x.spare_domain, cert: x.spare_cert } : { domain: x.https_domain, cert: x.cert })),
     refetchInterval: (x) => (x.state.data?.cert?.expires ? false : 5000),
   }).data
   if (!domain || !c || c.domain !== domain) return null // not saved yet
@@ -101,7 +108,7 @@ function Certificate({ domain }: { domain: string }) {
   if (c.cert.error) return <Notice tone="amber">{c.cert.error}. {t('it_will_be_retried_automatically_theres')}</Notice>
   return (
     <Notice tone="ok">
-      {rich('certificate_active_the_station', {
+      {rich(spare ? 'certificate_active_players_go_there' : 'certificate_active_the_station', {
         address: (
           <a className="font-semibold underline" href={`https://${domain}`}>
             https://{domain}
@@ -211,6 +218,12 @@ export function SystemPage() {
             <Input placeholder="radio.example.com" {...f.text('https_domain')} />
           </Field>
           <Certificate domain={f.v.https_domain} />
+          {(f.v.https_domain || f.v.base_url || f.v.spare_domain) && (
+            <Field label={t('spare_domain')} help={t('spare_domain_help')}>
+              <Input placeholder="radio.example.net" {...f.text('spare_domain')} />
+            </Field>
+          )}
+          <Certificate domain={f.v.spare_domain} spare />
           <Switch {...f.flag('force_https')} label={t('always_send_visitors_to_https')} help={t('it_only_starts_when_the_certificate')} />
           <Http3 domain={f.v.https_domain} />
           <Switch {...f.flag('trust_proxy')} label={t('theres_another_proxy_in_front')} help={t('takes_listeners_addresses_from_what')} />

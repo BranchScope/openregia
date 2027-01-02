@@ -121,7 +121,7 @@ func (e *Engine) checkOutside(ctx context.Context) []Check {
 		return nil // already said
 	}
 	host := u.Hostname()
-	page := func() []Check {
+	page := func(base string) []Check {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(base, "/")+"/healthz", nil)
 		if err != nil {
 			return nil
@@ -143,7 +143,7 @@ func (e *Engine) checkOutside(ctx context.Context) []Check {
 				c = Check{"warning", c.Title, "", "/system", i18n.Note("open_the_settings")}
 			}
 			out = append(out, c)
-		} else if u.Scheme != "https" {
+		} else if !strings.HasPrefix(base, "https://") {
 			out = append(out, Check{"warning", i18n.Note("visitors_arrive_without_https"), i18n.Note("browsers_then_block_microphone_and_notifications"), "/system", i18n.Note("open_the_settings")})
 		}
 		return out
@@ -159,7 +159,10 @@ func (e *Engine) checkOutside(ctx context.Context) []Check {
 			return []Check{{Level: "ok", Title: i18n.Note("port_port_is_open", "port", port, "name", name)}}
 		}
 	}
-	list := []func() []Check{page}
+	list := []func() []Check{func() []Check { return page(base) }}
+	if d := a.Settings().SpareDomain; d != "" {
+		list = append(list, func() []Check { return page("https://" + d) })
+	}
 	if e.Station().EnableStreamers {
 		list = append(list, door(i18n.Note("dj"), a.Cfg.PublicStream))
 	}

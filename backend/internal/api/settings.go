@@ -28,7 +28,7 @@ func settingsView(s *core.Settings) map[string]any {
 func checkSettings(c *Ctx, old, n *core.Settings) error {
 	if !core.IsSuper(c.User) { // from here one could read everyone's email, and with it get into their accounts
 		n.AutoUpdate, n.AutoUpdateFrom, n.AutoUpdateTo = old.AutoUpdate, old.AutoUpdateFrom, old.AutoUpdateTo
-		n.BaseURL, n.HTTPSDomain, n.ForceHTTPS, n.TrustProxy = old.BaseURL, old.HTTPSDomain, old.ForceHTTPS, old.TrustProxy
+		n.BaseURL, n.HTTPSDomain, n.SpareDomain, n.ForceHTTPS, n.TrustProxy = old.BaseURL, old.HTTPSDomain, old.SpareDomain, old.ForceHTTPS, old.TrustProxy
 		n.SMTPHost, n.SMTPPort, n.SMTPSecure, n.SMTPUser, n.SMTPPassword, n.SMTPFrom, n.SMTPFromName = old.SMTPHost, old.SMTPPort, old.SMTPSecure, old.SMTPUser, old.SMTPPassword, old.SMTPFrom, old.SMTPFromName
 	}
 	n.HTTP3 = old.HTTP3               // it has a switch of its own: see turnHTTP3
@@ -68,6 +68,11 @@ func checkSettings(c *Ctx, old, n *core.Settings) error {
 	if n.HTTPSDomain = strings.ToLower(strings.TrimSpace(n.HTTPSDomain)); n.HTTPSDomain != "" && !domainName.MatchString(n.HTTPSDomain) {
 		return bad("only_write_the_domain_for_example")
 	}
+	if n.SpareDomain = strings.ToLower(strings.TrimSpace(n.SpareDomain)); n.SpareDomain != "" && !domainName.MatchString(n.SpareDomain) {
+		return bad("only_write_the_domain_for_example")
+	} else if n.SpareDomain != "" && (n.BaseURL == "" && n.HTTPSDomain == "" || n.SpareDomain == n.HTTPSDomain || "https://"+n.SpareDomain == n.BaseURL) {
+		return bad("the_spare_domain_is_another_one")
+	}
 	if n.Locale = i18n.Match(n.Locale); n.Locale == "" {
 		return bad("unknown_language")
 	}
@@ -104,7 +109,7 @@ func (s *Server) settingsRoutes() {
 func getSettings(c *Ctx) error {
 	m := settingsView(c.App.Settings())
 	m["geo"] = c.App.Geo.Info()
-	m["cert"] = c.App.Cert()
+	m["cert"], m["spare_cert"] = c.App.Cert(), c.App.SpareCert()
 	m["ports"] = map[string]string{"stream": c.App.Cfg.PublicStream, "shoutcast": c.App.Cfg.PublicShout, "sftp": c.App.Cfg.PublicSFTP}
 	return c.JSON(m)
 }

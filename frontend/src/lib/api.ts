@@ -1,5 +1,6 @@
 import { away } from '@/lib/away'
 import { lang, t } from '@/lib/i18n'
+import { base, moved } from './spare'
 
 export class ApiError extends Error {
   constructor(
@@ -16,16 +17,17 @@ type Body = unknown
 /** The last thing that was changed and can go back, for the message that says it is done. */
 export const changed = { id: '', of: '', at: 0 }
 
-async function request<T>(method: string, path: string, body?: Body, raw?: BodyInit, signal?: AbortSignal): Promise<T> {
+async function request<T>(method: string, path: string, body?: Body, raw?: BodyInit, signal?: AbortSignal, again = false): Promise<T> {
   let res: Response
   try {
-    res = await fetch('/api' + path, {
+    res = await fetch(base() + '/api' + path, {
       method,
       headers: { 'X-OpenRegia': '1', 'X-Language': lang, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
       signal,
     })
   } catch {
+    if (!again && !signal?.aborted && (await moved())) return request(method, path, body, raw, signal, true)
     throw new ApiError(t('openregia_isnt_responding_check_your_connection'), 0)
   }
   const text = await res.text()
@@ -54,7 +56,7 @@ export const api = {
 }
 
 /** Covers and streams of this installation are taken from the address the user came in with: the public one may not be active yet, or may be http while the page is https. */
-export const here = (u: string) => u.replace(/^https?:\/\/[^/]+(?=\/(api\/public|listen|hls)\/)/, '')
+export const here = (u: string) => u.replace(/^https?:\/\/[^/]+(?=\/(api\/public|listen|hls)\/)/, base())
 
 /** Builds ?a=1&b=2, skipping empty values. */
 export function qs(o: Record<string, string | number | boolean | undefined | null>): string {

@@ -540,6 +540,7 @@ type Settings struct {
 	MainHome       bool   `json:"main_home"`       // the home page is the page of the main station
 	TrustProxy     bool   `json:"trust_proxy"`
 	HTTPSDomain    string `json:"https_domain"`
+	SpareDomain    string `json:"spare_domain"` // it leads here too: for when the first one does not answer
 	ForceHTTPS     bool   `json:"force_https"`
 	HTTP3          bool   `json:"http3"`           // see http3.go
 	VideoCard      bool   `json:"video_card"`      // the graphics card of this server makes the live videos: see card.go

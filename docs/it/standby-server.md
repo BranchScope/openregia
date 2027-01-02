@@ -32,6 +32,33 @@ Senza un dominio che si può spostare, solo le pagine e i player già aperti tro
 
 Per spostare il dominio crea un token API su Cloudflare con il modello **Modifica DNS zona**, limitato al tuo dominio, e incollalo sul server di riserva insieme al nome del dominio. OpenRegia cambia solo il record A di quel nome.
 
+## Un dominio di riserva
+
+Un server di riserva serve quando si ferma una macchina. Un dominio di riserva serve quando la macchina sta bene e l'indirizzo no: il dominio è scaduto, il suo DNS ha un guasto, un operatore lo blocca. È un secondo indirizzo dello stesso server, e puoi averlo con o senza un server di riserva.
+
+1. Prendi un secondo dominio, meglio da un altro venditore e con un'altra estensione: così quello che ferma uno non ferma l'altro.
+2. Aggiungi un record DNS di tipo A che porta a questo server, come hai fatto per il primo.
+3. Scrivilo in **Sistema > Impostazioni**, in **Dominio di riserva**. Il certificato arriva e si rinnova da solo, e la pagina ti dice quando è pronto. Fino ad allora nessuno viene mandato lì.
+
+Da quel momento:
+
+- **La pagina della stazione** si accorge quando il primo indirizzo non risponde, continua dal secondo, e torna al primo quando risponde di nuovo. Chi ascolta non fa niente.
+- **Chi ha già aperto la pagina una volta** può riaprirla anche mentre il primo indirizzo è fermo: il browser si ricorda del secondo. Anche gli avvisi sul telefono si aprono da lì.
+- **Le liste .m3u e .pls** hanno tutti e due gli indirizzi, uno dopo l'altro.
+- **I podcast** dicono nel feed dove altro si trova ogni episodio, e tutto il feed si può leggere anche dal dominio di riserva.
+- OpenRegia guarda ogni cinque minuti dove portano i due domini. Se uno non porta più a questo server te lo dice fra gli avvisi, dopo circa un quarto d'ora.
+
+Quando il primo indirizzo sparisce, nelle nostre misure con Chromium e WebKit la musica non si ferma in HLS, e si ferma al massimo per circa 5 secondi con MP3 e gli altri indirizzi diretti. Al ritorno nessuno sente niente.
+
+Cosa non può fare:
+
+- Una radio da tavolo, o un'app dove qualcuno ha scritto un indirizzo, conosce solo quello. Dai tutti e due gli indirizzi a chi ti permette di scriverne due. Con una lista è il lettore a decidere se provare il secondo.
+- Chi non ha mai aperto la tua pagina e scrive il primo indirizzo mentre è fermo non trova niente. Scrivi il secondo anche da qualche altra parte: sulle tue pagine social, per esempio.
+- Un lettore sul sito di qualcun altro, aperto mentre il primo indirizzo è fermo, non compare. Uno già aperto continua.
+- Le app di podcast leggono il feed all'indirizzo che conoscono. Mentre è fermo non mostrano episodi nuovi, e non tutte usano il secondo indirizzo di un episodio.
+- Cuori, volume e le altre scelte tenute nel browser appartengono a un indirizzo: sul secondo ripartono da zero.
+- I link nelle email hanno il primo indirizzo. Per gestire la stazione puoi entrare anche da quello di riserva, con la password: una passkey appartiene all'indirizzo dove l'hai creata.
+
 ## Manutenzione programmata
 
 Sul server di riserva premi **Vai in onda da qui**: subentra e resta in onda finché non lo fermi, così puoi riavviare o aggiornare il server principale senza silenzio.

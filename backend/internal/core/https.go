@@ -29,7 +29,8 @@ type Cert struct {
 	Domain  string     `json:"domain"`
 	Expires *time.Time `json:"expires"`
 	Error   string     `json:"error"`
-	Late    string     `json:"late"` // it should have been renewed by now: why it was not
+	Late    string     `json:"late"`           // it should have been renewed by now: why it was not
+	Gone    *time.Time `json:"gone,omitempty"` // since when the domain no longer leads here: only looked at with a spare one
 	ended   *time.Time // it was good until then
 }
 
@@ -37,7 +38,8 @@ type httpsState struct {
 	acme  *autocert.Manager
 	http  http.Handler // answers the checks from Let's Encrypt
 	cert  atomic.Pointer[Cert]
-	probe string // secret answer: whoever gives it when the domain is called is this server
+	spare atomic.Pointer[Cert] // of the spare domain
+	probe string               // secret answer: whoever gives it when the domain is called is this server
 }
 
 const probePath = "/.well-known/acme-challenge/openregia"
@@ -49,7 +51,7 @@ func (a *App) initHTTPS() {
 			if h, _, err := net.SplitHostPort(host); err == nil { // port other than 80, behind another router
 				host = h
 			}
-			if d := a.Settings().HTTPSDomain; d == "" || !strings.EqualFold(d, host) {
+			if s := a.Settings(); host == "" || !strings.EqualFold(s.HTTPSDomain, host) && !strings.EqualFold(s.SpareDomain, host) {
 				return errors.New("no domain set")
 			}
 			return nil
@@ -103,27 +105,42 @@ func (a *App) CertReady() bool {
 	return c != nil && c.Error == "" && c.Domain == a.Settings().HTTPSDomain
 }
 
-// keepCertificate gets the certificate as soon as there is a domain, without waiting for the first visit:
-// nginx sits in front and reads the finished files. autocert renews it, one month before it expires.
+// SpareAddress is the second address of this server, when people can already be sent there.
+func (a *App) SpareAddress() string {
+	d, c := a.Settings().SpareDomain, a.https.spare.Load()
+	if d == "" || c == nil || c.Error != "" || c.Domain != d {
+		return ""
+	}
+	return "https://" + d
+}
+
+// OnSpare tells whether somebody came from the spare domain.
+func (a *App) OnSpare(r *http.Request) bool {
+	d := a.Settings().SpareDomain
+	return d != "" && strings.EqualFold(r.Host, d)
+}
+
+func (a *App) SpareCert() *Cert { return a.https.spare.Load() }
+
+// Addresses are the first and the second address of this server. Nothing: there is only one.
+func (a *App) Addresses() []string {
+	first, spare := strings.TrimRight(a.Settings().BaseURL, "/"), a.SpareAddress()
+	if first == "" || spare == "" || first == spare {
+		return nil
+	}
+	return []string{first, spare}
+}
+
+// keepCertificate gets the certificates as soon as there is a domain, without waiting for the first visit:
+// nginx sits in front and reads the finished files. autocert renews them, one month before they expire.
 func (a *App) keepCertificate() {
-	var t certTry
+	var first, spare certTry
 	for {
-		d := a.Settings().HTTPSDomain
-		if d != t.domain {
-			t = certTry{domain: d}
-			a.https.cert.Store(nil)
-		}
-		if d != "" && time.Now().After(t.next) {
-			c := a.obtain(&t)
-			if old := a.Cert(); c.Error != "" && (old == nil || old.Error != c.Error) {
-				slog.Warn("HTTPS certificate not obtained", "domain", d, "reason", c.Error)
-			} else if c.Error == "" && (old == nil || old.Error != "") {
-				slog.Info("HTTPS certificate ready", "domain", d, "expires", c.Expires)
-			}
-			a.https.cert.Store(c)
-		}
+		s := a.Settings()
+		a.keepOne(&first, s.HTTPSDomain, &a.https.cert)
+		a.keepOne(&spare, s.SpareDomain, &a.https.spare)
 		if a.CertReady() && a.Settings().SetupDone && temporaryURL(a.Settings().BaseURL) { // links used the IP address until now
-			_ = a.UpdateSettings(func(s *Settings) error { s.BaseURL = "https://" + d; return nil })
+			_ = a.UpdateSettings(func(s *Settings) error { s.BaseURL = "https://" + s.HTTPSDomain; return nil })
 		}
 		select {
 		case <-a.ctx.Done():
@@ -133,6 +150,51 @@ func (a *App) keepCertificate() {
 	}
 }
 
+func (a *App) keepOne(t *certTry, d string, at *atomic.Pointer[Cert]) {
+	if d != t.domain {
+		*t = certTry{domain: d}
+		at.Store(nil)
+	}
+	if d == "" {
+		return
+	}
+	old := at.Load()
+	if time.Now().After(t.next) {
+		c := a.obtain(t)
+		if c.Error != "" && (old == nil || old.Error != c.Error) {
+			slog.Warn("HTTPS certificate not obtained", "domain", d, "reason", c.Error)
+		} else if c.Error == "" && (old == nil || old.Error != "") {
+			slog.Info("HTTPS certificate ready", "domain", d, "expires", c.Expires)
+		}
+	}
+	if a.Settings().SpareDomain == "" {
+		t.led, t.gone = false, nil
+	} else if t.last.Error == "" && time.Now().After(t.look) {
+		a.follow(t)
+	}
+	c := *t.last
+	if c.Gone = t.gone; old == nil || *old != c {
+		at.Store(&c)
+	}
+}
+
+// follow looks where a domain leads. One that expired keeps its certificate for weeks, and nobody would notice. Where this server cannot
+// call itself it never led here, and nothing is said.
+func (a *App) follow(t *certTry) {
+	t.look = time.Now().Add(goneLook)
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	switch now := time.Now(); {
+	case a.pointsHere(ctx, t.domain):
+		t.led, t.gone = true, nil
+	case t.led && t.gone == nil:
+		t.gone = &now
+	}
+}
+
+// goneLook is how often, goneFor is how long before somebody is told.
+var goneLook, goneFor = 5 * time.Minute, 14 * time.Minute
+
 // certTry remembers the attempts for a domain.
 type certTry struct {
 	domain string
@@ -141,10 +203,16 @@ type certTry struct {
 	fails  int
 	looks  int  // checks so far
 	here   bool // at the last check the domain led here
+
+	last *Cert
+	look time.Time  // next time it is followed, with a spare domain
+	led  bool       // it has led here at least once
+	gone *time.Time // since when it does not
 }
 
-func (a *App) obtain(t *certTry) *Cert {
-	c := &Cert{Domain: t.domain}
+func (a *App) obtain(t *certTry) (c *Cert) {
+	defer func() { t.last = c }()
+	c = &Cert{Domain: t.domain}
 	fail := func(s string) *Cert { c.Error = s; return c }
 	t.next = time.Now().Add(time.Minute)
 	if t.looks++; t.looks < 7 { // when everything has just been turned on, the first looks come before nginx answers
@@ -167,7 +235,7 @@ func (a *App) obtain(t *certTry) *Cert {
 		}
 		t.here = here
 		if time.Now().Before(t.ask) {
-			return a.Cert()
+			return t.last
 		}
 	}
 	x, err := a.https.acme.GetCertificate(&tls.ClientHelloInfo{ServerName: t.domain, SignatureSchemes: []tls.SignatureScheme{tls.ECDSAWithP256AndSHA256},
@@ -222,15 +290,26 @@ func late(x *x509.Certificate, now time.Time) bool {
 
 // CertTrouble is for who looks after the server: without a certificate nobody can listen over HTTPS any more.
 func (a *App) CertTrouble() *Warning {
-	c := a.Cert()
-	if c == nil || c.Domain != a.Settings().HTTPSDomain || a.Passive() {
+	return a.domainTrouble("certificate", a.Cert(), a.Settings().HTTPSDomain)
+}
+
+// SpareTrouble is the same for the spare domain, which nobody would miss until the day it is needed.
+func (a *App) SpareTrouble() *Warning {
+	return a.domainTrouble("spare_domain", a.SpareCert(), a.Settings().SpareDomain)
+}
+
+func (a *App) domainTrouble(id string, c *Cert, domain string) *Warning {
+	if c == nil || c.Domain != domain || a.Passive() {
 		return nil
 	}
+	if c.Gone != nil && time.Since(*c.Gone) > goneFor {
+		return &Warning{id, i18n.Note("the_domain_no_longer_leads_here", "domain", c.Domain), i18n.Note("look_if_it_expired_or_was_moved")}
+	}
 	if c.Late != "" {
-		return &Warning{"certificate", i18n.Note("the_certificate_expires_and_is_not_renewed", "domain", c.Domain, "date", c.Expires.Format(time.DateOnly), "error", c.Late), i18n.Note("port_80_has_to_reach_this_server")}
+		return &Warning{id, i18n.Note("the_certificate_expires_and_is_not_renewed", "domain", c.Domain, "date", c.Expires.Format(time.DateOnly), "error", c.Late), i18n.Note("port_80_has_to_reach_this_server")}
 	}
 	if c.Error != "" && c.ended != nil {
-		return &Warning{"certificate", i18n.Note("the_certificate_has_expired", "domain", c.Domain, "date", c.ended.Format(time.DateOnly), "error", c.Error), i18n.Note("port_80_has_to_reach_this_server")}
+		return &Warning{id, i18n.Note("the_certificate_has_expired", "domain", c.Domain, "date", c.ended.Format(time.DateOnly), "error", c.Error), i18n.Note("port_80_has_to_reach_this_server")}
 	}
 	return nil
 }

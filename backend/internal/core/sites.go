@@ -133,7 +133,7 @@ func (e *Engine) OwnSites() []string {
 
 func (e *Engine) ownSites() []string {
 	set, l := e.app.Settings(), []string{}
-	for _, s := range []string{set.BaseURL, set.HTTPSDomain, e.app.StandbyAddress(), e.Current().URL} {
+	for _, s := range []string{set.BaseURL, set.HTTPSDomain, set.SpareDomain, e.app.StandbyAddress(), e.Current().URL} {
 		if h, ok := SiteName(s); ok && s != "" && !slices.Contains(l, h) {
 			l = append(l, h)
 		}
