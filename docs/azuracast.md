@@ -23,6 +23,8 @@ This page compares OpenRegia 1.19.0 with AzuraCast 0.24.5, both as they were in 
 | [Shows](shows.md) | A page for each one, past episodes, alerts on the phone | Schedule on the public page |
 | [Sponsors](between-the-songs.md#sponsors) | So many times a day, competitors kept apart, report to hand over | With playlists you set up yourself |
 | [Clock of the radio](clock.md#the-clock) | A typical hour drawn on a wheel | Playlists at a given minute of each hour |
+| [A week in ten minutes](clock.md#a-week-in-ten-minutes) | A few questions, and playlists, hours and clocks are ready, made from your music | No |
+| [If the host isn't there](studio.md#if-the-host-isnt-there) | A playlist, a rerun or a show in pieces, after the minutes you say | The usual music goes on |
 | [Dress rehearsal](clock.md#the-dress-rehearsal) | What would go on air on another day, with what to fix | The tracks in the queue |
 | [The rotation of a big station](clock.md#the-rotation-of-a-big-station) | New music plays often, then less and less, and ages by itself | Playlists with a weight and a schedule |
 | [The energy of the day](clock.md#the-energy-of-the-day) | A curve drawn hour by hour, and the music follows it | No |
@@ -64,6 +66,10 @@ This page compares OpenRegia 1.19.0 with AzuraCast 0.24.5, both as they were in 
 | [Chapters of a podcast](shows.md#chapters-of-an-episode) | By hand, or proposed from the words | No |
 | [Consent of the guests](shows.md#what-may-be-done-with-the-recording) | Asked before they come in, and kept in writing | No |
 | [A page for each sponsor](between-the-songs.md#a-page-of-their-own) | They send the ad and read their results | No |
+| [The director's headset](studio.md#the-directors-headset) | Somebody of the team talks in the ears of the host, and it does not go on air | No |
+| [Your own buttons](studio.md#your-buttons) | Keys, a pedal, a pad or a MIDI keyboard command the desk | No |
+| [Changing hosts](studio.md#change-hosts-without-a-gap) | The next one is ready at their own desk, and the line passes without a gap | One disconnects, and the other connects |
+| [The audience in the room](studio.md#the-audience-in-the-room) | They vote, applaud and write from their phones, on the screen of the venue | No |
 | [A full mixer](studio.md#the-full-mixer-and-your-headphones), loops and tracks at the same beat | In the browser, also with a MIDI controller | Two decks with a volume |
 | [Play that again](studio.md#play-that-again) | The last thirty seconds back on air with a key | No |
 | [The key that saves you](going-live.md#the-key-that-saves-you) | Throws away what was said before anybody hears it | No |
@@ -86,6 +92,8 @@ This page compares OpenRegia 1.19.0 with AzuraCast 0.24.5, both as they were in 
 | [The settings in a file](backups.md#the-settings-in-a-file) | One text that people can read, to compare or copy to another station | No |
 | [Which sites can have your station](listeners.md#on-the-sites-of-others) | You choose, and on the others people hear an invitation to yours | No |
 | ["What song was that?"](listeners.md#what-song-was-that) | A page for each day, that you can search | The last tracks |
+| [A shop, a bar, a waiting room](speakers.md#a-shop-a-bar-a-waiting-room) | A page for their tablet, announcements heard only there, and a notice if it goes silent | No |
+| [Get found](listeners.md#get-found) | What each directory of stations asks, ready to copy, and the file for the radios in cars | No |
 | [Speakers and TVs](speakers.md) | Chromecast and AirPlay from the public page, and a skill for Alexa | No |
 | [Going back](listeners.md#going-back) while listening | Yes, if the station turns it on | No |
 | [Look of the public page](themes.md) | Six themes and an editor with blocks to drag | Pictures and your own CSS and JavaScript |
@@ -93,6 +101,8 @@ This page compares OpenRegia 1.19.0 with AzuraCast 0.24.5, both as they were in 
 | [The month on one page](statistics.md#the-month-on-one-page) | For you and for your sponsors, sent by itself if you want | No |
 | [The story of the year](statistics.md#the-story-of-the-year) | For you, and one for each person who listens | No |
 | [The memory of the station](memory.md) | Who was a guest and what you talked about, show by show, and what was on air a year ago | No |
+| [Old recordings](memory.md#old-recordings) | Digitized tapes are mended, written down, dated and divided, for you to confirm | No |
+| [Open archive](memory.md#open-archive) | The pieces of the past that you choose, for everybody, without the music | No |
 | [An address of their own for supporters](goals.md#an-address-of-their-own-for-supporters) | Without ads, or with a quality only for them | No |
 | [Your numbers on one page, for sponsors](sponsors.md#the-page-for-new-sponsors) | Always up to date, behind a private link | No |
 | [Ad breaks to sell](sponsors.md#ad-breaks-to-sell) | The free ones, your prices, and quotes in PDF | No |
@@ -116,9 +126,12 @@ This page compares OpenRegia 1.19.0 with AzuraCast 0.24.5, both as they were in 
 | [Keys and passwords](encryption.md) of the other services | Encrypted in the database and in the backups, with a recovery code | Written as they are |
 | [Sound encoded only while somebody listens](sound.md#encoded-only-while-somebody-listens) | If you want, address by address | Always encoded |
 | [The sound set by ear](sound.md#the-sound-of-the-station-set-by-ear) | Before and after while you move it, and [a different one for each address](sound.md#a-different-sound-for-each-address) | master_me or Stereo Tool, the same for every address |
+| [How it sounds to them](sound.md#how-it-sounds-to-them) | As from a phone, a car or the ceiling of a shop, and what is lost in words | No |
 | [What the server is doing](upkeep.md#what-the-server-is-doing) | Now and in the last seven days, with warnings, and for Prometheus | Now, and for Prometheus |
 | [How many listeners it can take](upkeep.md#how-many-listeners-it-can-take) | Tried with pretend ones, with what gives in first | No |
 | [What goes out right now](sound.md), measured | Levels, bitrates and videos in a window | Logs |
+| [A page that says how the station is doing](upkeep.md#a-page-that-says-how-the-station-is-doing) | What works, what stopped in 90 days and planned works, for everybody | No |
+| [Permissions with an end](upkeep.md#permissions-with-an-end) | Somebody comes in only for the weekend, and dangerous things can need two people | No |
 | [Check-up](upkeep.md#check-up) | One button tries sound, domain, ports, platforms and server | State of the services, and logs |
 | Restarting a station | Nobody is disconnected | Listeners are disconnected |
 | [Updating to a new version](upkeep.md#who-is-listening-does-not-notice) | The music goes on, nobody is disconnected | Listeners are disconnected |

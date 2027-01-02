@@ -23,6 +23,8 @@ Questa pagina confronta OpenRegia 1.19.0 con AzuraCast 0.24.5, com'erano a genna
 | [Programmi](shows.md) | Una pagina per ognuno, puntate passate, avvisi sul telefono | Palinsesto sulla pagina pubblica |
 | [Sponsor](between-the-songs.md#sponsor) | Tante volte al giorno, concorrenti lontani, resoconto da consegnare | Con playlist da preparare a mano |
 | [Orologio della radio](clock.md#lorologio) | Un'ora tipo disegnata su una ruota | Playlist a un certo minuto di ogni ora |
+| [Una settimana in dieci minuti](clock.md#una-settimana-in-dieci-minuti) | Poche domande, e playlist, orari e orologi sono pronti, fatti con la tua musica | No |
+| [Se chi conduce non c'è](studio.md#se-chi-conduce-non-cè) | Una playlist, una replica o una puntata a pezzi, dopo i minuti che dici tu | Va avanti la solita musica |
 | [Prova generale](clock.md#la-prova-generale) | Che cosa andrebbe in onda un altro giorno, con le cose da sistemare | I brani in coda |
 | [La rotazione di una grande radio](clock.md#la-rotazione-di-una-grande-radio) | La musica nuova passa spesso, poi sempre meno, e invecchia da sola | Playlist con un peso e un orario |
 | [L'energia della giornata](clock.md#lenergia-della-giornata) | Una curva disegnata ora per ora, e la musica la segue | No |
@@ -64,6 +66,10 @@ Questa pagina confronta OpenRegia 1.19.0 con AzuraCast 0.24.5, com'erano a genna
 | [Capitoli di un podcast](shows.md#i-capitoli-di-una-puntata) | A mano, o proposti dalle parole | No |
 | [Consenso degli ospiti](shows.md#cosa-si-può-fare-della-registrazione) | Chiesto prima che entrino, e resta scritto | No |
 | [Una pagina per ogni sponsor](between-the-songs.md#una-pagina-tutta-loro) | Mandano la pubblicità e leggono i loro risultati | No |
+| [La cuffia della regia](studio.md#la-cuffia-della-regia) | Una persona della squadra parla nelle orecchie di chi conduce, e non va in onda | No |
+| [I tuoi pulsanti](studio.md#i-tuoi-pulsanti) | Tasti, un pedale, un pad o una tastiera MIDI comandano la console | No |
+| [Cambiare conduttore](studio.md#cambiare-conduttore-senza-buchi) | Chi arriva è pronto alla sua console, e la linea passa senza un buco | Uno si scollega, e l'altro si collega |
+| [Il pubblico in sala](studio.md#il-pubblico-in-sala) | Vota, applaude e scrive dal telefono, sullo schermo del locale | No |
 | [Un mixer completo](studio.md#il-mixer-completo-e-le-tue-cuffie), ripetizioni e brani allo stesso ritmo | Nel browser, anche con un controller MIDI | Due piatti con il volume |
 | [Riascoltiamolo](studio.md#riascoltiamolo) | Gli ultimi trenta secondi di nuovo in onda con un tasto | No |
 | [Il tasto che ti salva](going-live.md#il-tasto-che-ti-salva) | Butta via quello che è stato detto prima che qualcuno lo senta | No |
@@ -86,6 +92,8 @@ Questa pagina confronta OpenRegia 1.19.0 con AzuraCast 0.24.5, com'erano a genna
 | [Le impostazioni in un file](backups.md#le-impostazioni-in-un-file) | Un testo che si legge, da confrontare o copiare su un'altra stazione | No |
 | [Quali siti possono avere la tua stazione](listeners.md#sui-siti-degli-altri) | Lo scegli tu, e sugli altri si sente un invito a venire sul tuo | No |
 | [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
+| [Un negozio, un bar, una sala d'attesa](speakers.md#un-negozio-un-bar-una-sala-dattesa) | Una pagina per il loro tablet, annunci che si sentono solo lì, e un avviso se tace | No |
+| [Farsi trovare](listeners.md#farsi-trovare) | Quello che chiede ogni elenco delle radio, pronto da copiare, e il file per le autoradio | No |
 | [Casse e TV](speakers.md) | Chromecast e AirPlay dalla pagina pubblica, e una skill per Alexa | No |
 | [Tornare indietro](listeners.md#tornare-indietro) mentre si ascolta | Sì, se la stazione lo accende | No |
 | [Aspetto della pagina pubblica](themes.md) | Sei temi e un editor con i blocchi da trascinare | Immagini, più CSS e JavaScript scritti da te |
@@ -93,6 +101,8 @@ Questa pagina confronta OpenRegia 1.19.0 con AzuraCast 0.24.5, com'erano a genna
 | [Il mese in una pagina](statistics.md#il-mese-in-una-pagina) | Per te e per i tuoi sponsor, si manda da sola se vuoi | No |
 | [La storia dell'anno](statistics.md#la-storia-dellanno) | Per te, e una per ogni persona che ascolta | No |
 | [La memoria della stazione](memory.md) | Chi è stato ospite e di cosa avete parlato, puntata per puntata, e cosa andava in onda un anno fa | No |
+| [Vecchie registrazioni](memory.md#vecchie-registrazioni) | I nastri digitalizzati vengono ripuliti, trascritti, datati e divisi, e tu confermi | No |
+| [Archivio aperto](memory.md#archivio-aperto) | I pezzi del passato che scegli tu, per tutti, senza la musica | No |
 | [Un indirizzo tutto suo per chi ti sostiene](goals.md#un-indirizzo-tutto-suo-per-chi-dona) | Senza pubblicità, o con una qualità solo per lui | No |
 | [I tuoi numeri in una pagina, per gli sponsor](sponsors.md#la-pagina-per-i-nuovi-sponsor) | Sempre aggiornati, con un link privato | No |
 | [Spazi pubblicitari da vendere](sponsors.md#spazi-da-vendere) | Quelli liberi, i tuoi prezzi, e preventivi in PDF | No |
@@ -116,9 +126,12 @@ Questa pagina confronta OpenRegia 1.19.0 con AzuraCast 0.24.5, com'erano a genna
 | [Chiavi e password](encryption.md) degli altri servizi | Cifrate nel database e nei backup, con un codice di recupero | Scritte come sono |
 | [Suono codificato solo mentre qualcuno ascolta](sound.md#codificato-solo-mentre-qualcuno-ascolta) | Se vuoi, indirizzo per indirizzo | Sempre codificato |
 | [Il suono regolato a orecchio](sound.md#il-suono-della-stazione-regolato-a-orecchio) | Prima e dopo mentre lo muovi, e [uno diverso per ogni indirizzo](sound.md#un-suono-diverso-per-ogni-indirizzo) | master_me o Stereo Tool, uguale per ogni indirizzo |
+| [Come suona da loro](sound.md#come-suona-da-loro) | Come da un telefono, da un'auto o dal soffitto di un negozio, e cosa si perde, a parole | No |
 | [Cosa sta facendo il server](upkeep.md#cosa-sta-facendo-il-server) | Adesso e negli ultimi sette giorni, con gli avvisi, e per Prometheus | Adesso, e per Prometheus |
 | [Quanti ascoltatori regge](upkeep.md#quanti-ascoltatori-regge) | Provato con ascoltatori finti, e dice che cosa cede per primo | No |
 | [Che cosa esce adesso](sound.md), misurato | Livelli, bitrate e video in una finestra | Registri di sistema |
+| [Una pagina che dice come sta la stazione](upkeep.md#una-pagina-che-dice-come-sta-la-stazione) | Cosa funziona, cosa si è fermato in 90 giorni e i lavori previsti, per tutti | No |
+| [Permessi a scadenza](upkeep.md#permessi-a-scadenza) | Una persona entra solo per il fine settimana, e per le cose pericolose si può essere in due | No |
 | [Check-up](upkeep.md#check-up) | Un pulsante prova suono, dominio, porte, piattaforme e server | Stato dei servizi, e i log |
 | Riavvio di una stazione | Nessuno viene scollegato | Gli ascoltatori vengono scollegati |
 | [Passaggio a una versione nuova](upkeep.md#chi-ascolta-non-se-ne-accorge) | La musica continua, nessuno viene scollegato | Gli ascoltatori vengono scollegati |
