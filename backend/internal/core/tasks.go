@@ -72,6 +72,8 @@ func (a *App) runScheduler() {
 		{10, 7, guard("shows in pieces", a.makeShows)},
 		{10, 7, guard("editing desk", a.makeReels)},
 		{1, 0, guard("newsroom", a.readNews)},
+		{1, 0, guard("installments", a.TendSerials)},
+		{1, 0, guard("on this day", a.tellPast)},
 		{10, 3, guard("board", a.remindBoard)},
 		{10, 2, guard("experiments", a.tendExperiments)},
 		{10, 9, guard("where the singing starts", a.inLine(a.resumeSinging))},

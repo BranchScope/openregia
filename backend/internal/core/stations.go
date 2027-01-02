@@ -155,6 +155,11 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	a.DB.Model(&model.Reel{}).Where("station_id = ?", id).Pluck("id", &reels)
 	for _, r := range reels {
 		a.discardLocal(a.reelDir(r))
+	var serials []model.Serial
+	a.DB.Where("station_id = ?", id).Find(&serials)
+	for i := range serials {
+		a.forgetSerialWords(&serials[i])
+	}
 	var casts []uint
 	a.DB.Model(&model.Newscast{}).Where("station_id = ?", id).Pluck("id", &casts)
 	for _, x := range casts {
@@ -175,7 +180,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 		a.discardLocal(a.EventArt(e))
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
-	for _, m := range []any{&model.NewsItem{}, &model.Newscast{}, &model.NewsDesk{}, &model.Bed{}, &model.Reel{}, &model.SmartHome{}, &model.DeckKey{}, &model.ListenerDay{}, &model.PersonCode{}, &model.InsteadPlay{}, &model.Experiment{}, &model.EpisodePlay{}, &model.PreparedShow{}, &model.BoardItem{}, &model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.GuestConsent{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Language{}, &model.MatchStep{}, &model.Match{}, &model.Gift{}, &model.GiftDoor{}, &model.SupportPlan{}, &model.Supporter{}, &model.Computer{}, &model.Eye{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.OpenNumbers{}, &model.AdSales{}, &model.Quote{}, &model.BulletinPlan{}, &model.BulletinIssue{}, &model.BulletinReader{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
+	for _, m := range []any{&model.Serial{}, &model.PastMark{}, &model.PastMorning{}, &model.NewsItem{}, &model.Newscast{}, &model.NewsDesk{}, &model.Bed{}, &model.Reel{}, &model.SmartHome{}, &model.DeckKey{}, &model.ListenerDay{}, &model.PersonCode{}, &model.InsteadPlay{}, &model.Experiment{}, &model.EpisodePlay{}, &model.PreparedShow{}, &model.BoardItem{}, &model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.GuestConsent{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Language{}, &model.MatchStep{}, &model.Match{}, &model.Gift{}, &model.GiftDoor{}, &model.SupportPlan{}, &model.Supporter{}, &model.Computer{}, &model.Eye{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.OpenNumbers{}, &model.AdSales{}, &model.Quote{}, &model.BulletinPlan{}, &model.BulletinIssue{}, &model.BulletinReader{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
 		&model.StudioMessage{}, &model.Pad{}, &model.Jingle{}, &model.Audition{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.HeartList{}, &model.RoomMessage{}, &model.RoomPerson{}, &model.Event{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.AirPart{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err

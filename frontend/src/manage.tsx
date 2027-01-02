@@ -100,6 +100,9 @@ const JinglesPage = page(() => import('./pages/jingles'), 'JinglesPage')
 const AuditionsPage = page(() => import('./pages/auditions'), 'AuditionsPage')
 const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
 const NewsroomPage = page(() => import('./pages/newsroom'), 'NewsroomPage')
+const InstallmentsPage = page(() => import('./pages/installments'), 'InstallmentsPage')
+const InstallmentPage = page(() => import('./pages/installments'), 'InstallmentPage')
+const OnThisDayPage = page(() => import('./pages/on-this-day'), 'OnThisDayPage')
 const SourcesPage = page(() => import('./pages/sources'), 'SourcesPage')
 const StandbyPage = page(() => import('./pages/standby'), 'StandbyPage')
 const IntegrationsPage = page(() => import('./pages/integrations'), 'IntegrationsPage')
@@ -305,6 +308,9 @@ export function Manage() {
           <Route path="sponsors" element={<SponsorsPage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="newsroom" element={<NewsroomPage />} />
+          <Route path="installments" element={<InstallmentsPage />} />
+          <Route path="installments/:id" element={<InstallmentPage />} />
+          <Route path="on-this-day" element={<OnThisDayPage />} />
           <Route path="jingles" element={<JinglesPage />} />
           <Route path="beds" element={<BedsPage />} />
           <Route path="auditions" element={<AuditionsPage />} />

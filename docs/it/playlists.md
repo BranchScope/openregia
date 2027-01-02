@@ -113,6 +113,26 @@ Non cambia niente finché non accetti, e si riempiono solo le caselle vuote: que
 - Le copertine sono protette dal diritto d'autore, come la musica. L'archivio non dà una licenza per usarle.
 - Con **Cerca anche i dettagli dei brani nuovi** si cercano anche i brani che arrivano dopo. All'inizio è spento.
 
+## A puntate
+
+_Dalla versione 1.18.0._ Un audiolibro, una commedia o un lungo concerto va in onda un pezzo alla volta, sempre alla stessa ora. **Programmazione > A puntate**.
+
+1. Metti la registrazione intera in **Stazione > Musica**, in un solo file.
+2. Premi **Scegli una registrazione**, poi **Dividi**. Viene tagliata nelle pause più lunghe, o tra due capitoli se il file li ha. Per dieci ore di audio ci vuole qualche minuto, e puoi lasciare la pagina.
+3. Guarda **Le puntate**: il triangolo fa sentire come comincia ognuna. Con la matita le dai un titolo e sposti il taglio a un'altra pausa. Il menu divide una puntata in due, o la unisce alla successiva. Per averle più lunghe o più corte, premi **Dividi di nuovo** nel menu in alto.
+4. Premi **Attiva**, e scegli l'ora, i giorni e il primo giorno.
+
+**Riprende da dove era rimasta.** Se una puntata viene interrotta, da una diretta o perché qualcuno la salta, la volta dopo riprende dalla pausa prima di quel punto. Se a quell'ora la radio era spenta, la volta dopo va in onda la stessa puntata. Per tornare indietro o andare avanti, apri il menu di una puntata e premi **Riprendi da questa puntata**.
+
+**Una voce prima di ogni puntata.** Dice il titolo, il numero della puntata e cosa è successo prima. Quello che succede in una puntata lo scrivi con la sua matita, e viene letto prima della successiva. **Proponilo da quello che si dice** ascolta la puntata e prende le frasi che contano di più: leggile prima di usarle. Serve il [riconoscimento del parlato](shows.md#cercare-in-quello-che-è-stato-detto).
+
+**Buono a sapersi**
+
+- Alla sua ora la puntata taglia il brano in onda. Nel palinsesto e nella pagina pubblica c'è come ogni altra playlist, con il suo titolo.
+- La puntata dopo viene preparata appena ne finisce una. Se non si può, la pagina dice perché, chi cura le playlist riceve un messaggio su Telegram, e OpenRegia ci riprova ogni dieci minuti. Fino ad allora al suo posto non va in onda niente.
+- La puntata in onda è un file nella cartella **Installments** della tua musica, sostituito ogni volta. La registrazione intera non cambia mai.
+- Audiolibri, commedie e concerti hanno diritti propri, che la licenza normale di una radio spesso non copre. Chiedi prima di trasmetterli.
+
 ## Portarle da un altro programma
 
 _Dalla versione 1.14.0._ Se arrivi da un altro programma per la radio, le playlist non vanno rifatte. **Programmazione > Playlist**, pulsante **Da un altro programma**.

@@ -304,6 +304,8 @@ func New(app *core.App) *Server {
 	s.preparedRoutes()
 	s.reelRoutes()
 	s.newsroomRoutes()
+	s.serialRoutes()
+	s.thisDayRoutes()
 	s.boardRoutes()
 	s.sponsorRoutes()
 	s.numbersRoutes()

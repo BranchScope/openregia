@@ -103,6 +103,7 @@ func CheckSmart(r *model.SmartRules) error {
 func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 	q := a.DB.Table("media AS m").Where("m.storage_id = ? AND m.length > 0 AND m.path NOT LIKE ? AND m.path NOT LIKE ? AND m.path NOT LIKE ?", storage, VoiceDir+"/%", "Voci/%", PreparedDir+"/%").
 	q := a.DB.Table("media AS m").Where("m.storage_id = ? AND m.length > 0 AND m.path NOT LIKE ALL(ARRAY[?])", storage, []string{VoiceDir + "/%", "Voci/%", ReelDir + "/%", EffectsDir + "/%"}).
+	q := a.DB.Table("media AS m").Where("m.storage_id = ? AND m.length > 0 AND m.path NOT LIKE ? AND m.path NOT LIKE ? AND m.path NOT LIKE ? AND m.path NOT LIKE ?", storage, VoiceDir+"/%", "Voci/%", SerialDir+"/%", PastDir+"/%").
 		Where("NOT EXISTS (SELECT 1 FROM jingles g WHERE g.media_id = m.id) AND NOT EXISTS (SELECT 1 FROM auditions x WHERE x.media_id = m.id AND x.station_id = ?)", station).
 		Where("NOT EXISTS (SELECT 1 FROM playlist_media j JOIN playlists jp ON jp.id = j.playlist_id WHERE j.media_id = m.id AND jp.station_id = ? AND jp.is_jingle)", station)
 	var parts []string

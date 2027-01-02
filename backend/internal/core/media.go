@@ -497,6 +497,10 @@ func IsVoice(p string) bool {
 
 // IsApart tells the files that a playlist of all the music leaves out: the clips of the studio and the shows recorded in pieces.
 func IsApart(p string) bool { return IsVoice(p) || strings.HasPrefix(p, PreparedDir+"/") }
+// IsApart tells the files that go on air only when somebody says so: a playlist with all the music leaves them out.
+func IsApart(p string) bool {
+	return IsVoice(p) || strings.HasPrefix(p, SerialDir+"/") || strings.HasPrefix(p, PastDir+"/")
+}
 
 // dropJingles takes out of the "all the music" playlists (linked to the root of the storage)
 // whatever is a jingle in the same station: otherwise it would also play as a track.

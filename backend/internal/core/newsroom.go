@@ -371,9 +371,12 @@ func (a *App) NewsOutside(ctx context.Context, station uint) []Outside {
 	return slices.CompactFunc(out[:min(len(out), 40)], func(x, y Outside) bool { return x.Key == y.Key })
 }
 
-// readsNews tells whether a natural voice reads the newscasts of a station.
-func (e *Engine) readsNews() bool {
-	return e.app.DB.Select("id").Where("station_id = ? AND is_enabled AND NOT only_people AND voice LIKE 'st3-%'", e.id).Limit(1).Find(&model.Newscast{}).RowsAffected == 1
+// readsAloud tells whether a natural voice reads the news of a station, or what happened before in its installments.
+func (e *Engine) readsAloud() bool {
+	natural := func(v any, when string) bool {
+		return e.app.DB.Select("id").Where("station_id = ? AND voice LIKE 'st3-%' AND "+when, e.id).Limit(1).Find(v).RowsAffected == 1
+	}
+	return natural(&model.Newscast{}, "is_enabled AND NOT only_people") || natural(&model.Serial{}, "is_on")
 }
 
 // tendTakes deletes what was read for a time that is long gone.

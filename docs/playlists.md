@@ -113,6 +113,26 @@ Nothing changes until you accept, and only the empty boxes are filled: what you 
 - Covers are protected by copyright, like the music. The archive doesn't give a license for them.
 - With **Look for the details of the new tracks too**, tracks that arrive later are looked for as well. It is off to begin with.
 
+## In installments
+
+_From version 1.18.0._ An audiobook, a play or a long concert goes on air a part at a time, always at the same hour. **Programming > In installments**.
+
+1. Put the whole recording in **Station > Music**, as one file.
+2. Press **Choose a recording**, then **Divide it**. It is cut in the longest pauses, or between two chapters if the file has them. Ten hours of audio take a few minutes, and you can leave the page.
+3. Look at **The parts**: the triangle plays how each one starts. With the pencil you give a title and move the cut to another pause. The menu splits a part in two, or joins it with the following one. To have longer or shorter parts, press **Divide it again** in the menu at the top.
+4. Press **Turn on**, and choose the time, the days and the first day.
+
+**It goes on from where it was.** If a part is interrupted, by a live show or because somebody skips it, the next time it goes on from the pause before that point. If the radio was off at that hour, the same part goes on air the next time. To go back or ahead, open the menu of a part and press **Go on from this part**.
+
+**A voice before each part.** It says the title, the number of the part and what happened before. You write what happens in a part with its pencil, and it is read before the next one. **Propose it from what is said** listens to the part and takes the sentences that matter most: read them before you use them. It needs [speech recognition](shows.md#searching-what-was-said).
+
+**Good to know**
+
+- At its time the part cuts the track on air. In the schedule and on the public page it is there like any other playlist, with its title.
+- The next part is prepared as soon as one is over. If it cannot be, the page says why, who looks after the playlists receives a message on Telegram, and OpenRegia tries again every ten minutes. Until then nothing goes on air in its place.
+- The part on air is a file in the **Installments** folder of your music, replaced each time. The whole recording is never changed.
+- Audiobooks, plays and concerts have rights of their own, which the usual license of a radio often doesn't cover. Ask before you broadcast them.
+
 ## Bringing them from another program
 
 _From version 1.14.0._ If you come from another program for the radio, your playlists do not have to be made again. **Programming > Playlists**, button **From another program**.
