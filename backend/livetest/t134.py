@@ -49,6 +49,7 @@ def beat():
 threading.Thread(target=beat,daemon=True).start()
 
 print("== asked for, or not")
+left=c.get("/api/settings"); left["auto_update"]=="" or c.put("/api/settings",{"auto_update":""}) # by a round that was stopped
 s=c.get("/api/settings"); check("off at first",s["auto_update"]=="" and (s["auto_update_from"],s["auto_update_to"])==(2,6) or s["auto_update"]=="",s["auto_update"])
 for bad in ({"auto_update":"yes"},{"auto_update_from":24},{"auto_update_to":-1}): r=c.put("/api/settings",bad); check("refused: "+str(bad),c.status==400 and r["error"],(c.status,r))
 c.put("/api/system/telegram",{"token":"12345:"+"a"*35}); code=c.post("/api/me/telegram")["url"].split("start=")[1]; f={"id":77,"first_name":"Ann","language_code":"en"}; news.put({"update_id":1,"message":{"message_id":1,"from":f,"chat":{"id":77,"type":"private"},"text":"/start "+code}})

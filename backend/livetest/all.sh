@@ -154,6 +154,7 @@ one() { # one test, with what it needs around it
     t141|t142|t143) # the desk of the Studio, in a real browser; the points of a track have a part that needs none
       [ "$1" = t142 ] && try t142.py
       NET="openregia-test$L" H=openregia-ci-app ADMIN_PASS="$(cat ".pass$L")" timeout 900 bash desk/run.sh "$1.mjs" 2>&1 ;;
+    t134) T=1700 try t134.py ;; # it may have to wait for the hour to begin
     t154) T=900 try t154.py ;; # the letters leave slowly on purpose
     t159) # the plugin in a real WordPress
       NET="openregia-test$L" H=openregia-ci-app ADMIN_PASS="$(cat ".pass$L")" SITES=1 timeout 900 bash wordpress/run.sh 2>&1 ;;
