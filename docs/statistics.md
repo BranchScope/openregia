@@ -87,7 +87,7 @@ It looks at the same hours of the weeks before, up to sixteen, and at whether yo
 
 The line is the forecast, and the **band** around it is where the truth ends up eight times out of ten. It is as wide as the forecast was wrong in the last weeks: on a station where every week is different it is wide, and that is the honest answer. Under the page you read how much it was wrong.
 
-**A notice when something is broken.** Turn on **Tell me when far fewer people than usual listen**. When for 20 minutes in a row there are far fewer people than the lower side of the band, so few that chance hardly explains it, a message leaves on the [remote control on Telegram](remote-control.md) for who can see the statistics. Most times it is a fault nobody has noticed: a stream without sound, a broken page, an app with the old address. It writes once, and again only after things have been normal for a quarter of an hour. For an email or a notification on the phone choose the event **Far fewer people than usual are listening** under **Integrations > Notifications**, and for something that happens by itself choose it in the [automations](automations.md).
+**A notice when something is broken.** Turn on **Tell me when far fewer people than usual listen**. When for 20 minutes in a row there are far fewer people than the lower side of the band, so few that chance hardly explains it, a message leaves on the [remote control on Telegram](remote-control.md) for those who can see the statistics. Most of the time it is a fault nobody has noticed: a stream without sound, a broken page, an app with the old address. It writes once, and again only after things have been normal for a quarter of an hour. For an email or a notification on the phone choose the event **Far fewer people than usual are listening** under **Integrations > Notifications**, and for something that happens by itself choose it in the [automations](automations.md).
 
 What to know:
 
@@ -130,7 +130,7 @@ What to know:
 2. Press **New experiment**, choose A, the one of now, and B, the new one, and for how long. To try whether a clock is useful at all, choose **No clock** as A.
 3. Read what is going to happen and press **Start the experiment**. It begins at midnight.
 
-On the days of B the new version takes the place of the old one: the same hours, the same turn among the other playlists. **Nothing you have set up is changed**: when the experiment ends, or when you press **Stop**, the programme is the one of before right away. The [dress rehearsal](clock.md#the-dress-rehearsal) shows both, each on its days.
+On the days of B the new version takes the place of the old one: the same hours, the same turn among the other playlists. **Nothing you have set up is changed**: when the experiment ends, or when you press **Stop**, the program is right away what it was before. The [dress rehearsal](clock.md#the-dress-rehearsal) shows both, each on its days.
 
 **How it decides.** It counts the people who leave for every hour of listening, in the hours when what you compare is on. For a jingle it looks at the three minutes from its start. In two weeks every weekday has both versions, and a Monday is compared with a Monday. Then it asks how often two identical versions would differ as much by chance: fewer than 5 times out of 100, and it says who won. Otherwise it says that it can be chance, and how big a difference had to be to be seen.
 

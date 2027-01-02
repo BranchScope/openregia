@@ -17,7 +17,7 @@ Open **Station > Privacy**. On one side you find a few boxes, on the other the n
 | Guests, phone calls | That voices go on air, whether they are recorded, and what happens to the phone number |
 | Live videos | That comments from the other platforms are read and not kept |
 | Gifts | That people pay on the site of somebody else |
-| An address for who supports you | That you keep their name, their email and when they last used it |
+| An address for supporters | That you keep their name, their email and when they last used it |
 | The weekly letter | That the email is used only for the letter, and is deleted when they stop it |
 | Podcasts | How people are counted, and for how long the code made from their address is kept |
 | The 24-hour recording, backups | That they exist, and for how long |
@@ -29,7 +29,7 @@ Only you know a few things, and they are marked in the text until you write them
 3. **Where the server is**: who you rent it from, and in which country.
 4. **What the code you added to the page does**, only if you added your own code to the public page. OpenRegia can't know what that code does.
 
-Then turn on **Everybody can read it** and save. A **Privacy** link appears at the bottom of the public page, in the place of the text or the link you wrote under **Station > Public page**. The page stays open even if you turn the public page off: who listens from a speaker has the same rights.
+Then turn on **Everybody can read it** and save. A **Privacy** link appears at the bottom of the public page, in the place of the text or the link you wrote under **Station > Public page**. The page stays open even if you turn the public page off: those who listen from a speaker have the same rights.
 
 The notice is in one language, the one you choose in **Language of the notice**.
 
@@ -65,7 +65,7 @@ Accounts, DJs, shows, podcasts and recordings are found, and you delete them fro
 
 ## Who can do it
 
-The notice is for who can change the settings of the station. Looking for people needs a permission of its own, **Find, download and delete the data of a person**, which you give under **System > Users and roles**. The log of the changes writes down that somebody's data was downloaded or deleted, and how much, never whose.
+The notice is for those who can change the settings of the station. Looking for people needs a permission of its own, **Find, download and delete the data of a person**, which you give under **System > Users and roles**. The log of the changes writes down that somebody's data was downloaded or deleted, and how much, never whose.
 
 ## What it cannot do
 

@@ -37,13 +37,13 @@ When a gift arrives, a card with the name appears for twelve seconds on the publ
 
 **You check the name first.** People can write anything as a name, so it waits for **Say thanks**, on this page or in the **Studio**. If you turn that off, names go out by themselves. Who leaves no name is thanked without one, and **Take the name off the page** removes one at any time. The amount is said only if you choose so.
 
-## An address of their own for who gives
+## An address of their own for supporters
 
-_From version 1.16.0._ Who gives a sum you choose, or more, gets a code. With it they hear the station without ads, or with a quality that only they have. It is off until you turn it on: **Live shows > Goals and thanks > Who supports you**, for who can change the station's profile.
+_From version 1.16.0._ Whoever gives a sum you choose, or more, gets a code. With it they hear the station without ads, or with a quality that only they have. It is off until you turn it on: **Live shows > Goals and thanks > Who supports you**, for those who can change the station's profile.
 
-1. Turn on **Give an address to who gives**, and choose the sum, the currency and how many days it lasts. Another donation with the same email makes it longer.
+1. Turn on **Give supporters their own address**, and choose the sum, the currency and how many days it lasts. Another donation with the same email makes it longer.
 2. **Without ads**: while the others hear the ad, they hear some music, from a playlist of yours or from any track. It is not in the list of the tracks played, but it is in the [reports for collecting societies](reports.md), with how many people heard it.
-3. **A quality that only they have**: in **Station > Audio** add a quality and turn on **Only for who supports the station**. The others don't see it, and its address doesn't open without a code.
+3. **A quality that only they have**: in **Station > Audio** add a quality and turn on **Only for supporters**. The others don't see it, and its address doesn't open without a code.
 4. Copy the address of the page where they find the code, and put it among the thanks of the service where people give. On Stripe, use the longer one as the page after the payment: the code appears by itself.
 
 **How the code gets there.** If they left an email to the service and your server can send emails (**System > Settings**), it leaves by email. Otherwise they write the number of the payment on that page. These services pass on the email only if the person left one.
@@ -60,7 +60,7 @@ You can also give an address by hand, to a friend or to who gave in cash, with o
 - Around each ad everybody hears about a second of silence, only while a supporter is listening. Who connects in the few seconds before an ad may hear that one.
 - Donations in another currency, or smaller, give no code by themselves. Nor does a second donation without an email make the first one longer: it makes a new code.
 - Of a subscription on Stripe or Buy Me a Coffee only the first payment arrives here: give more days by hand, or ask for a donation each time.
-- The name and the email of who gives are kept here until you delete the person from the list. They go with the station when you delete it.
+- The name and the email of supporters are kept here until you delete the person from the list. They go with the station when you delete it.
 
 ## Before you ask for money
 

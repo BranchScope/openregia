@@ -1,10 +1,10 @@
 # Finding sponsors
 
-_From version 1.16.0._ What to show to who may become a sponsor. What to do once you have one, the recordings, the hours, the reports and [a page of their own](between-the-songs.md#a-page-of-their-own), is in [Sponsors, announcements, news and votes](between-the-songs.md).
+_From version 1.16.0._ What to show to possible sponsors. What to do once you have one, the recordings, the hours, the reports and [a page of their own](between-the-songs.md#a-page-of-their-own), is in [Sponsors, announcements, news and votes](between-the-songs.md).
 
 ## The page for new sponsors
 
-One page with the numbers of your station, always up to date, to send with a link. It is under **Programming > Sponsors > The page for new sponsors**, for who can change the station's profile.
+One page with the numbers of your station, always up to date, to send with a link. It is under **Programming > Sponsors > The page for new sponsors**, for those who can change the station's profile.
 
 1. Choose **What they see**: hours listened, how many people, at what time, where they listen, with what, and your podcasts. What you turn off doesn't leave your server.
 2. Write a few words about the station, and who to write to.
@@ -18,12 +18,12 @@ The numbers are those of the last 30 days that are over, counted again every hou
 
 - The page always says from how many listens and how many days the numbers come. With fewer than 50 listens it says that they are too few, and shows no times and no places.
 - A city or a country has a name only from the number of people you choose, 3 at least: with fewer, it could tell who they are. Places need the full statistics (**System > Settings**), because with the anonymous ones the same person counts again every day.
-- Each device counts as one person. Who uses two, or changes connection, counts more than once. Programs that listen by themselves don't count.
+- Each device counts as one person. Someone who uses two, or changes connection, counts more than once. Programs that listen by themselves don't count.
 - The listens of a podcast are [counted with the rules of advertisers](statistics.md#podcasts-counted-properly), from the day you update to 1.16.0. Those of platforms that keep a copy, such as YouTube, are not in the number.
 
 ## Ad breaks to sell
 
-How many ad breaks are free in the next four weeks, what each costs, and quotes ready to send. It is under **Programming > Sponsors > Ad breaks to sell**, for who can change the station's profile.
+How many ad breaks are free in the next four weeks, what each costs, and quotes ready to send. It is under **Programming > Sponsors > Ad breaks to sell**, for those who can change the station's profile.
 
 **The money never passes from here.** OpenRegia writes the quote; the customer pays you the way you agree on.
 
@@ -39,7 +39,7 @@ OpenRegia plays one ad at a time, with music in between, so a break is the place
 
 - **Taken**: the ads of your sponsors that are turned on, in the hours in which they will play, and those of the quotes that became a yes.
 - **In quotes waiting for an answer**: they still count as free, but you see how many there are.
-- **Lost**: the hours of your live shows, and those in which another station is on air. There, no ad plays by itself. Who is live can play one by hand.
+- **Lost**: the hours of your live shows, and those in which another station is on air. There, no ad plays by itself. Whoever is live can play one by hand.
 
 The number of ads in an hour is only for counting: it doesn't stop the sponsors you already have.
 

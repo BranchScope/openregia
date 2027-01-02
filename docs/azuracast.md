@@ -85,7 +85,7 @@ This page compares OpenRegia 1.16.0 with AzuraCast 0.24.5, both as they were in 
 | [Look of the public page](themes.md) | Six themes and an editor with blocks to drag | Pictures and your own CSS and JavaScript |
 | [Statistics that give advice](statistics.md) | What makes people leave or stay, and what to do about it | The tracks that gain and lose the most listeners |
 | [The month on one page](statistics.md#the-month-on-one-page) | For you and for your sponsors, sent by itself if you want | No |
-| [An address of their own for who supports you](goals.md#an-address-of-their-own-for-who-gives) | Without ads, or with a quality only for them | No |
+| [An address of their own for supporters](goals.md#an-address-of-their-own-for-supporters) | Without ads, or with a quality only for them | No |
 | [Your numbers on one page, for sponsors](sponsors.md#the-page-for-new-sponsors) | Always up to date, behind a private link | No |
 | [Ad breaks to sell](sponsors.md#ad-breaks-to-sell) | The free ones, your prices, and quotes in PDF | No |
 | [A weekly letter](shows.md#the-weekly-letter) | Writes itself, and leaves with your yes | No |
