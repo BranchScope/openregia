@@ -85,6 +85,15 @@ func TestNobodyMakesThemselvesAlone(t *testing.T) {
 			x.must(sock, "PUT", account(), map[string]any{"role_ids": []uint{}})
 			db.Delete(&model.User{}, sock)
 		},
+		"then the key of the server is changed": func() {
+			x.must(boss, "PUT", account(), map[string]any{"role_ids": []uint{}})
+			if _, err := x.app.ChangeKey(); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := x.app.ChangeKey(); err != nil { // twice is no way around either
+				t.Fatal(err)
+			}
+		},
 	} {
 		back()
 		if code, said := remove(); code != 202 {

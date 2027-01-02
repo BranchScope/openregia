@@ -1,7 +1,10 @@
 package core
 
 import (
+	"context"
+	"strings"
 	"testing"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -69,5 +72,41 @@ func TestAskedAgainKeepsTheLast(t *testing.T) {
 	var l []model.TwoAsk
 	if a.DB.Find(&l); len(l) != 1 || l[0].Body != "last" || l[0].Result != "" || !l[0].ExpiresAt.Equal(l[0].CreatedAt.Add(twoLasts)) {
 		t.Errorf("%+v", l)
+	}
+}
+
+// What a new key throws away cannot be put back, and leaves nothing that is sealed or that says who somebody is: only who could do what.
+func TestForgottenChangesKeepNoSecret(t *testing.T) {
+	a, e := trial(t)
+	ctx, _ := WithChange(context.Background(), "global:users")
+	db := a.With(ctx).DB
+	u := model.User{Email: "bob@example.com", Name: "Bob", PasswordHash: "hash", TotpSecret: "ABCDEF"}
+	if err := db.Create(&u).Error; err != nil {
+		t.Fatal(err)
+	}
+	db.Create(&model.Playlist{StationID: e.id, Name: "Mine"})
+	db.Delete(&u)
+	if _, err := a.ChangeKey(); err != nil {
+		t.Fatal(err)
+	}
+	var l []string
+	a.DB.Raw("SELECT concat(change, tbl, old, new) FROM openregia_undo ORDER BY id").Scan(&l)
+	if len(l) != 2 {
+		t.Fatal(l)
+	}
+	for _, x := range l {
+		if x[0] != '-' || !strings.Contains(x, "set_by") || strings.Contains(x, "bob") || strings.Contains(x, "Bob") || strings.Contains(x, "hash") || strings.Contains(x, "totp") {
+			t.Error(x)
+		}
+	}
+	a.tendChanges()
+	var n int64
+	if a.DB.Raw("SELECT count(*) FROM openregia_undo").Scan(&n); n != 2 {
+		t.Error("the night took it away", n)
+	}
+	a.DB.Exec("UPDATE openregia_undo SET change = change + ?", (8 * 24 * time.Hour).Microseconds())
+	a.tendChanges()
+	if a.DB.Raw("SELECT count(*) FROM openregia_undo").Scan(&n); n != 0 {
+		t.Error("it stays after its time", n)
 	}
 }

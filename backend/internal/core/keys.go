@@ -404,7 +404,7 @@ func (a *App) ChangeKey() (string, error) {
 			return err
 		}
 		// How things were is sealed with the key of before.
-		if err := tx.Exec(`DELETE FROM openregia_undo WHERE tbl NOT LIKE '@%'`).Error; err != nil {
+		if err := forgetChanges(tx, `tbl NOT LIKE '@%'`); err != nil {
 			return err
 		}
 		return a.sealAll(tx)

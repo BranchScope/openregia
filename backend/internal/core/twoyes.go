@@ -136,15 +136,16 @@ func (a *App) MadeAlone(x *model.TwoAsk) (alone bool, err error) {
 		By       uint
 		Agreed   bool
 	}
+	since := time.Now().Add(-twoFresh).UnixMicro()
 	err = a.DB.Transaction(func(tx *gorm.DB) error {
 		var now, rows []row
 		if err := tx.Raw(`SELECT 'users' AS tbl, jsonb_build_object('id', id, 'access', access) AS new FROM users UNION ALL SELECT 'user_roles', to_jsonb(t) FROM user_roles t
 			UNION ALL SELECT 'roles', to_jsonb(t) FROM roles t UNION ALL SELECT 'role_permissions', to_jsonb(t) FROM role_permissions t`).Scan(&now).Error; err != nil {
 			return err
 		}
-		if err := tx.Raw(`SELECT u.tbl, u.old, u.new, u.change, coalesce(w.user_id, 0) AS by, coalesce(w.agreed, false) AS agreed FROM openregia_undo u
-			LEFT JOIN LATERAL (SELECT l.user_id, l.changes ->> 'second' IS NOT NULL AS agreed FROM audit_logs l WHERE l.change = u.change ORDER BY l.id LIMIT 1) w ON true
-			WHERE u.change > ? AND u.tbl IN ('users', 'user_roles', 'roles', 'role_permissions') ORDER BY u.id DESC`, time.Now().Add(-twoFresh).UnixMicro()).Scan(&rows).Error; err != nil {
+		if err := tx.Raw(`SELECT u.tbl, u.old, u.new, abs(u.change) AS change, coalesce(w.user_id, 0) AS by, coalesce(w.agreed, false) AS agreed FROM openregia_undo u
+			LEFT JOIN LATERAL (SELECT l.user_id, l.changes ->> 'second' IS NOT NULL AS agreed FROM audit_logs l WHERE l.change = abs(u.change) ORDER BY l.id LIMIT 1) w ON true
+			WHERE (u.change > ? OR u.change < ?) AND u.tbl IN ('users', 'user_roles', 'roles', 'role_permissions') ORDER BY u.id DESC`, since, -since).Scan(&rows).Error; err != nil {
 			return err
 		}
 		c := crew{}

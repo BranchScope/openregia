@@ -230,7 +230,7 @@ func (a *App) Closed(c *Change, user *model.User, what string, station uint) {
 	var n int64
 	a.DB.Raw(`SELECT count(*) FROM (SELECT 1 FROM openregia_undo WHERE change = ? LIMIT ?) x`, c.ID, changeMost+1).Scan(&n)
 	if n > changeMost && c.files.Load() == 0 {
-		a.DB.Exec(`DELETE FROM openregia_undo WHERE change = ?`, c.ID)
+		_ = forgetChanges(a.DB, `change = ?`, c.ID)
 	}
 	if n > 0 && !c.Said() {
 		ctx := context.WithValue(context.Background(), changeKey{}, c)
@@ -967,8 +967,22 @@ func (a *App) stationPutBack(id uint, touched map[string]bool) {
 	a.Bus.Publish(id, "media", nil, false)
 }
 
+// forgetChanges takes away what some changes left: they cannot be put back any more. Who could do what in the last days stays all the
+// same, because the second yes asks for it (see MadeAlone): without names and without secrets, and under the number of its change with
+// a minus, where nothing finds it to put it back.
+func forgetChanges(db *gorm.DB, where string, args ...any) error {
+	bare := func(c string) string {
+		return c + ` = CASE WHEN tbl = 'users' AND ` + c + ` IS NOT NULL THEN jsonb_build_object('id', ` + c + `->'id', 'access', ` + c + `->'access', 'set_by', ` + c + `->'set_by', 'set_at', ` + c + `->'set_at') ELSE ` + c + ` END`
+	}
+	if err := db.Exec(`UPDATE openregia_undo SET change = -change, `+bare("old")+`, `+bare("new")+` WHERE change > ? AND tbl IN ('users', 'user_roles', 'roles', 'role_permissions') AND (`+where+`)`, append([]any{time.Now().Add(-twoFresh).UnixMicro()}, args...)...).Error; err != nil {
+		return err
+	}
+	return db.Exec(`DELETE FROM openregia_undo WHERE change > 0 AND (`+where+`)`, args...).Error
+}
+
 // tendChanges forgets the old ones.
 func (a *App) tendChanges() {
-	a.DB.Exec(`DELETE FROM openregia_undo WHERE change < ? AND tbl NOT LIKE '@%' AND change NOT IN (SELECT change FROM openregia_undo WHERE tbl LIKE '@%')`, time.Now().AddDate(0, 0, -changesDays).UnixMicro())
-	a.DB.Exec(`DELETE FROM openregia_undo WHERE tbl NOT LIKE '@%' AND id <= (SELECT id FROM openregia_undo ORDER BY id DESC OFFSET ? LIMIT 1)`, changesMost)
+	a.DB.Exec(`DELETE FROM openregia_undo WHERE change < 0 AND change > ?`, -time.Now().Add(-twoFresh).UnixMicro()) // see forgetChanges
+	a.DB.Exec(`DELETE FROM openregia_undo WHERE change BETWEEN 0 AND ? AND tbl NOT LIKE '@%' AND change NOT IN (SELECT change FROM openregia_undo WHERE tbl LIKE '@%')`, time.Now().AddDate(0, 0, -changesDays).UnixMicro())
+	_ = forgetChanges(a.DB, `tbl NOT LIKE '@%' AND id <= (SELECT id FROM openregia_undo ORDER BY id DESC OFFSET ? LIMIT 1)`, changesMost)
 }
