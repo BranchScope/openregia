@@ -43,10 +43,11 @@ type careNotes struct {
 }
 
 // The notes are about the database they are in, and not about the one a backup was made from: a restore leaves them as they were.
+// The triggers of the continuous backup go first: they came back with the tables, and the list they write in did not.
 const (
 	keepCare = `CREATE TEMP TABLE care_kept (value text);
 		DO $$ BEGIN IF to_regclass('public.setting_rows') IS NOT NULL THEN INSERT INTO care_kept SELECT value::text FROM public.setting_rows WHERE key = '` + careRow + `'; END IF; END $$`
-	putCare = `DO $$ BEGIN IF to_regclass('public.setting_rows') IS NOT NULL THEN DELETE FROM public.setting_rows WHERE key = '` + careRow + `';
+	putCare = forgetMoments + `DO $$ BEGIN IF to_regclass('public.setting_rows') IS NOT NULL THEN DELETE FROM public.setting_rows WHERE key = '` + careRow + `';
 		INSERT INTO public.setting_rows (key, value) SELECT '` + careRow + `', value::jsonb FROM pg_temp.care_kept; END IF; END $$`
 )
 

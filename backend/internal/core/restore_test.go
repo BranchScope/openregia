@@ -16,10 +16,24 @@ func TestRestoreAcrossVersions(t *testing.T) {
 	}
 	a, e := trial(t)
 	m := e.music(t, 3, 200)
+	care := func(v string) { // the notes on the database, with the continuous backup looking at every change
+		for _, q := range []string{"DELETE FROM setting_rows WHERE key = '" + careRow + "'", "INSERT INTO setting_rows (key, value) VALUES ('" + careRow + "', '" + v + "')"} {
+			if err := a.DB.Exec(q).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	care(`{"cleaned": {"then": 1}}`)
+	for _, q := range []string{momentsFunction, "CREATE TRIGGER openregia_changed AFTER INSERT OR UPDATE OR DELETE ON setting_rows FOR EACH ROW EXECUTE FUNCTION openregia_changed('key')"} {
+		if err := a.DB.Exec(q).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
 	_, file, err := a.archive(false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
+	care(`{"cleaned": {"now": 1}}`)
 	for _, q := range []string{
 		"CREATE TABLE of_tomorrow (id bigint PRIMARY KEY, media_id bigint REFERENCES media(id))",
 		`CREATE TABLE "Odd name" (id bigint)`,
@@ -50,6 +64,10 @@ func TestRestoreAcrossVersions(t *testing.T) {
 	}
 	if a.DB.Model(&model.Media{}).Where("title <> 'after the backup'").Count(&n); n != 3 {
 		t.Errorf("tracks that came back: %d", n)
+	}
+	var notes string
+	if a.DB.Raw("SELECT value::text FROM setting_rows WHERE key = ?", careRow).Scan(&notes); !strings.Contains(notes, "now") {
+		t.Errorf("the notes on the database are not those of today: %q", notes)
 	}
 	var left []string
 	if a.DB.Raw("SELECT tablename FROM pg_tables WHERE tablename IN ('of_tomorrow', 'Odd name')").Scan(&left); len(left) > 0 {
