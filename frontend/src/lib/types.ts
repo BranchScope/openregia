@@ -23,6 +23,7 @@ export interface Me {
   global: string[]
   stations: { id: number; uuid: string; name: string; short_name: string; is_enabled: boolean; accent: string; room: boolean; permissions: string[] }[]
   locked: boolean // some secrets of the server need a key that is not there
+  small: boolean // a server with little memory: see ui/cost.tsx
 }
 export interface Status {
   setup_done: boolean
@@ -537,7 +538,6 @@ export interface VideoQuality {
   light: number
   audio: number
 }
-export interface VideoInfo {
 export interface ServerCard {
   seen: boolean
   on: boolean
@@ -548,8 +548,9 @@ export interface ServerCard {
   failed_at: string | null
   why: string
 }
-  /** What the platforms get when they share one video. */
+export interface VideoInfo {
   card: ServerCard
+  /** What the platforms get when they share one video. */
   shared: { quality: string; shape: 'horizontal' | 'vertical'; codec: '' | NewerCodec; video: number; audio: number; lives: number[]; frames: string }[] | null
   settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; page_frames?: string; keep_shows: boolean; show_quality: string; show_frames?: string; one_video: boolean; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]

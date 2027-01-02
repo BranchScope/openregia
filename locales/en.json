@@ -3025,7 +3025,22 @@
     "nobody_answers_at_udp_port": "It is running, but nobody answers at UDP port {port} of {domain}. Open it in the firewall of the server, in the router or in the panel of whoever rents you the server. Until then browsers go on with HTTP/2.",
     "http3_needs_the_domain_first": "It is running. It starts to work when the domain has its certificate.",
     "the_part_for_http3_is_off": "The part of OpenRegia that answers is off. Run this once on the server, in the folder of OpenRegia:",
-    "http3_did_not_start": "It did not start: another program, a VPN perhaps, may own that UDP port. Run this on the server to read why:"
+    "http3_did_not_start": "It did not start: another program, a VPN perhaps, may own that UDP port. Run this on the server to read why:",
+    "what_each_feature_costs": "What each feature costs",
+    "this_is_a_small_server": "This installation keeps within a server with little memory: the heavy jobs are done one at a time. Each feature says what it takes before you turn it on.",
+    "measured_on_a_server_with_one_gb": "Measured with the settings for small servers, on a processor of the last years: an older one works more.",
+    "feature": "Feature",
+    "on_this_small_server_it_takes": "On this small server it takes about {memory} of memory and {percent}% of a core.",
+    "cost_station": "OpenRegia with one station on the air",
+    "cost_mp3": "One more MP3 address",
+    "cost_aac": "One more AAC address",
+    "cost_hls": "The automatic quality",
+    "cost_hundred": "A hundred listeners",
+    "cost_video_720": "A live video at 720p",
+    "cost_video_1080": "A live video at 1080p",
+    "cost_words": "The words of a recording, while it listens",
+    "cost_another": "One more station on the air",
+    "cost_voices": "The natural voices, while they read"
   },
   "users_and_roles": {
     "live_shows_only": "Live shows only",

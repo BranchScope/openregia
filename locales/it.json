@@ -3025,7 +3025,22 @@
     "nobody_answers_at_udp_port": "È acceso, ma alla porta UDP {port} di {domain} non risponde nessuno. Aprila nel firewall del server, nel router o nel pannello di chi ti affitta il server. Fino ad allora i browser continuano con HTTP/2.",
     "http3_needs_the_domain_first": "È acceso. Comincia a funzionare quando il dominio ha il suo certificato.",
     "the_part_for_http3_is_off": "La parte di OpenRegia che risponde è spenta. Esegui questo una volta sul server, nella cartella di OpenRegia:",
-    "http3_did_not_start": "Non è partito: forse un altro programma, magari una VPN, usa quella porta UDP. Esegui questo sul server per leggere il motivo:"
+    "http3_did_not_start": "Non è partito: forse un altro programma, magari una VPN, usa quella porta UDP. Esegui questo sul server per leggere il motivo:",
+    "what_each_feature_costs": "Quanto costa ogni funzione",
+    "this_is_a_small_server": "Questa installazione sta in un server con poca memoria: i lavori pesanti si fanno uno alla volta. Ogni funzione dice quanto consuma prima che tu la accenda.",
+    "measured_on_a_server_with_one_gb": "Misurato con le impostazioni per i server piccoli, su un processore degli ultimi anni: uno più vecchio lavora di più.",
+    "feature": "Funzione",
+    "on_this_small_server_it_takes": "Su questo server piccolo consuma circa {memory} di memoria e il {percent}% di un core.",
+    "cost_station": "OpenRegia con una stazione in onda",
+    "cost_mp3": "Un altro indirizzo MP3",
+    "cost_aac": "Un altro indirizzo AAC",
+    "cost_hls": "La qualità automatica",
+    "cost_hundred": "Cento ascoltatori",
+    "cost_video_720": "Una diretta video a 720p",
+    "cost_video_1080": "Una diretta video a 1080p",
+    "cost_words": "Le parole di una registrazione, mentre ascolta",
+    "cost_another": "Un'altra stazione in onda",
+    "cost_voices": "Le voci naturali, mentre leggono"
   },
   "users_and_roles": {
     "live_shows_only": "Solo diretta",

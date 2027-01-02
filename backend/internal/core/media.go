@@ -220,7 +220,7 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 		res.Kept = len(gone)
 		clear(gone)
 	}
-	sem := make(chan struct{}, min(4, max(1, runtime.NumCPU()/2)))
+	sem := make(chan struct{}, a.upTo(min(4, runtime.NumCPU()/2)))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for _, j := range jobs {
@@ -706,7 +706,7 @@ func (j *Jobs) Analyze(id uint) {
 }
 
 func (j *Jobs) Start() {
-	for range min(4, max(1, runtime.NumCPU()/4)) {
+	for range j.app.upTo(min(4, runtime.NumCPU()/4)) {
 		go func() {
 			for {
 				select {

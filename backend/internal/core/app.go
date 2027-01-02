@@ -63,6 +63,7 @@ type Config struct {
 	SRTAddr        string // inside this computer
 	PublicIP       string // where browsers find this server, when it cannot tell by itself
 	DisableEngines bool
+	Small          bool   // a server with little memory: see small.go
 	CloudflareAPI  string // only for the tests
 	AlexaCerts     string // the same: where the certificates of Amazon are, with root.pem next to them
 }
@@ -86,6 +87,7 @@ func LoadConfig() Config {
 		KeyDir:  env("KEY_DIR", filepath.Join(data, "secret")),
 		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), AlexaCerts: os.Getenv("ALEXA_CERTS"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
 		Proxy: os.Getenv("TRUSTED_PROXY"), CrowdAddress: os.Getenv("CROWD_ADDRESS"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
+		Small:      Small(),
 		HarborBase: 10000,
 	}
 }
@@ -123,9 +125,11 @@ type appState struct {
 	channels atomic.Int32 // the test channels that play
 	https    httpsState
 	vitals   vitals
+	one      chan struct{} // see heavy
+	long     sync.Mutex    // see inLine
+	gpu      gpu
 	proxy    frontProxy
 	bots     bots
-	gpu      gpu
 	upd      updates
 	speech   speech
 	viewers  viewers
@@ -214,7 +218,11 @@ func openDB(cfg Config) (*gorm.DB, *keyring, *outage, error) {
 	// more room than the 4 MB it has by itself, the database reads a month of a large radio through them, and not all the years.
 	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
 		_, err := c.Exec(ctx, `SET jit = off; SET random_page_cost = 1.1;
-			SELECT set_config('work_mem', '16MB', false) WHERE pg_size_bytes(current_setting('work_mem')) < 16 * 1024 * 1024`)
+	room := "16MB"
+	if cfg.Small {
+		room = "4MB"
+	}
+			SELECT set_config('work_mem', '`+room+`', false) WHERE pg_size_bytes(current_setting('work_mem')) < pg_size_bytes('`+room+`')`)
 		return err
 	})
 	var db *gorm.DB
@@ -231,8 +239,12 @@ func openDB(cfg Config) (*gorm.DB, *keyring, *outage, error) {
 		return nil, nil, nil, err
 	}
 	if s, err := db.DB(); err == nil {
-		s.SetMaxOpenConns(40)
-		s.SetMaxIdleConns(10)
+		open, idle := 40, 10
+		if cfg.Small { // each one is a process with some megabytes of its own
+			open, idle = 20, 3
+		}
+		s.SetMaxOpenConns(open)
+		s.SetMaxIdleConns(idle)
 		s.SetConnMaxLifetime(30 * time.Minute)
 	}
 	return db, keys, gap, nil
@@ -336,6 +348,7 @@ func New(cfg Config) (*App, error) {
 	a.Geo = NewGeo(a.Path("geo"))
 	a.Jobs = newJobs(a)
 	a.find.program.Dir = a.Path("find")
+	a.one = make(chan struct{}, 1)
 	a.relays.m = map[uint]relayStat{}
 	a.moments.again = make(chan struct{})
 	a.quick.open(quickRoot, cfg.DataDir)
@@ -529,6 +542,7 @@ type Settings struct {
 	BinDays        int    `json:"bin_days"`         // what was deleted can be put back for this long. 0: it is deleted at once
 	UpdateCheck    bool   `json:"update_check"`     // asks GitHub once a day whether a new version is out
 	AutoUpdate     string `json:"auto_update"`      // installs the new versions by itself: see night.go. Empty: never, fixes, all
+	VideoCard      bool   `json:"video_card"`      // the graphics card of this server makes the live videos: see card.go
 	AutoUpdateFrom int    `json:"auto_update_from"` // the hours of the clock between which it may
 	AutoUpdateTo   int    `json:"auto_update_to"`
 	CacheGB        int    `json:"cache_gb"` // local copies of each remote storage
@@ -542,7 +556,6 @@ type Settings struct {
 	SMTPPassword string `json:"smtp_password,omitempty"`
 	SMTPFrom     string `json:"smtp_from"`
 	SMTPFromName string `json:"smtp_from_name"`
-	VideoCard    bool   `json:"video_card"` // the graphics card of this server makes the live videos: see card.go
 
 	StunURL      string `json:"stun_url"` // for the guests of the live shows. Empty: DefaultStun; "none": no server
 	TurnURL      string `json:"turn_url"`

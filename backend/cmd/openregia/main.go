@@ -45,6 +45,7 @@ const usage = `OpenRegia %s
 `
 
 func main() {
+	core.SaveMemory()
 	cmd := "serve"
 	if len(os.Args) > 1 {
 		cmd = os.Args[1]

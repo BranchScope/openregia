@@ -316,6 +316,11 @@ func (a *App) cleanApart(ctx context.Context, job clean.Job, turn *bool, said fu
 	if err != nil {
 		return rep, err
 	}
+	done, err := a.heavy(ctx)
+	if err != nil {
+		return rep, err
+	}
+	defer done()
 	b, err := json.Marshal(job)
 	if err != nil {
 		return rep, err

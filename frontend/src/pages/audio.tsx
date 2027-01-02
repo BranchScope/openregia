@@ -9,6 +9,7 @@ import { hour, int, listed } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
 import type { Broadcast, HlsStream, Meanwhile, Media, Mount, Relay } from '@/lib/types'
 import { Button, Choice, CopyText, Field, FilePick, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tabs, Tag, Textarea, confirm, cx, useAction, useForm } from '@/ui'
+import { Cost } from '@/ui/cost'
 import { SafetySettings } from '@/ui/safety'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 import { usePlaylists } from '@/ui/tape'
@@ -143,6 +144,7 @@ function Quality() {
           action={can && <Switch checked={st.enable_hls} onChange={(on) => void run('hls', () => api.post(s.base + '/quality', { hls: on }).then(again))} label={<span className="sr-only">{t('automatic_quality_hls')}</span>} />}
         >
           {st.enable_hls && <CopyText text={`${location.origin}/hls/${st.short_name}/live.m3u8`} label={t('copy_the_automatic_address')} />}
+          {!st.enable_hls && <Cost of="hls" />}
         </Address>
       </Panel>
 

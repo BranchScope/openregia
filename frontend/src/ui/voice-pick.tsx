@@ -9,6 +9,7 @@ import { useStation } from '@/lib/station'
 import type { Announcement, NaturalVoices, Pronunciation, Station, Voice } from '@/lib/types'
 import { Button, Field, FormDialog, IconButton, Input, Meter, Notice, Select, btn, toast } from '.'
 import { BotsOff } from './bots'
+import { Cost } from './cost'
 
 interface Voices {
   on: boolean
@@ -122,6 +123,7 @@ export function VoicePick({ value, onChange }: { value?: string; onChange: (key:
         </div>
       )}
       {n && !natural.fits && <Notice tone="amber">{t('natural_voices_take_memory')}</Notice>}
+      {n && natural.fits && <Cost of="voices" />}
       {n && (
         <p className="max-w-[75ch] text-note text-muted">
           {rich('natural_voices_by_supertone', {

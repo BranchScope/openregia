@@ -31,6 +31,7 @@ usage() {
   http3 on | off                        whoever changes network goes on listening (UDP port 443)
   updates on | off                      update from the control panel, with a button
   card on | off                         let the graphics card of this server make the live videos
+  small on | off                        for a server with about 1 GB of memory
   uninstall                             stop everything; asks before deleting data
 
 Install options: --version 1.8.0|latest|edge, --http-port N, --https-port N, --unsigned
@@ -230,6 +231,7 @@ cmd_install() {
   [ -z "$domain" ] || put DOMAIN "$domain"
   [ -z "$http" ] || put HTTP_PORT "$http"
   [ -z "$https" ] || put HTTPS_PORT "$https"
+  if ! grep -q "^SMALL=" .env && [ "$(memory)" ] && [ "$(memory)" -lt 1500 ] && ask "This server has $(memory) MB of memory. Use the settings for small servers? You can go back with ./openregia.sh small off"; then put SMALL 1; fi
   up; finish
 }
 
@@ -416,6 +418,23 @@ services:
   esac
 }
 
+memory() { awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null || true; } # in MB
+
+cmd_small() {
+  need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
+  case "${1:-}" in
+    on) put SMALL 1 ;;
+    off) put SMALL '' ;;
+    *) usage; exit 1 ;;
+  esac
+  raise; dc restart db; raise # the database divides the memory when it starts
+  if [ "$1" = off ]; then say "OpenRegia uses the memory it likes again."; return; fi
+  say "OpenRegia now keeps within a small server. What each feature costs is under System > Server status."
+  [ "$(awk '/^SwapTotal/ { print $2 }' /proc/meminfo 2>/dev/null)" != 0 ] || say "This server has no swap, which helps when something needs more memory for a moment. To add 1 GB:
+  sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab"
+}
+
 cmd_uninstall() {
   need_docker
   dc --profile bots --profile http3 --profile updates down --remove-orphans
@@ -443,6 +462,7 @@ main() {
     http3) cmd_http3 "${2:-}" ;;
     updates) cmd_updates "${2:-}" ;;
     card) cmd_card "${2:-}" ;;
+    small) cmd_small "${2:-}" ;;
     uninstall) cmd_uninstall ;;
     *) usage ;;
   esac

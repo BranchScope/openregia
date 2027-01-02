@@ -9,6 +9,7 @@ import { useStation } from '@/lib/station'
 import type { Clip, SpokenPhrase, Transcript, TranscriptState } from '@/lib/types'
 import { beingWritten } from '@/lib/words'
 import { Button, Choice, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Meter, Page, Panel, Segmented, Switch, Tag, btn, confirm, cx, toast, useAction } from '@/ui'
+import { Cost } from '@/ui/cost'
 import { SaidNotice } from '@/ui/said'
 
 /** Short videos made from the recording of a show: what was said becomes text, a piece is chosen, the server draws it. */
@@ -87,6 +88,7 @@ export function Begin({ at: of, d, again, intro = t('short_videos_intro'), actio
         <p className="text-muted">
           {t('speech_stays_here')} {size > 0 && t('downloaded_the_first_time', { size: bytes(size) })}
         </p>
+        {way === 'fast' && <Cost of="words" />}
         <div>
           <Button
             variant="primary"

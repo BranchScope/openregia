@@ -8,6 +8,7 @@ import { plural, t } from '@/lib/i18n'
 import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import { Button, Choice, Empty, ErrorBox, Input, Loading, Meter, Notice, Page, Pager, Panel, Switch, Tag, cx, useAction } from '@/ui'
+import { Cost } from '@/ui/cost'
 
 interface Hit {
   kind: 'recording' | 'episode'
@@ -233,6 +234,7 @@ function Writing({ d }: { d: Work }) {
         )}
         {w.failed > 0 && <Notice tone="amber">{plural(w.failed, 'n_could_not_be_heard')}</Notice>}
         {d.able && <Switch checked={w.mode === 'always'} onChange={(v) => void go(v ? 'always' : running ? 'once' : '')} label={t('words_of_the_new_ones')} help={t('words_of_the_new_ones_help')} />}
+        {d.able && <Cost of="words" />}
       </div>
     </Panel>
   )

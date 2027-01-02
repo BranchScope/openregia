@@ -179,6 +179,45 @@ Buono a sapersi:
 - Una stazione che ritrasmette un altro flusso tutto il giorno non lascia mai un momento buono. In quel caso aggiorna con il pulsante.
 - Controlla che ci sia il suono, non che tutto il resto funzioni come prima.
 
+## Un server con 1 GB di memoria
+
+_Dalla versione 1.17.0._ I server più piccoli ed economici hanno 1 GB di memoria. OpenRegia ci sta, se lo sa: quando lo installi su un server con meno di 1,5 GB ti chiede se usare le impostazioni per i server piccoli. Per accenderle o spegnerle dopo:
+
+```bash
+./openregia.sh small on
+```
+
+Cosa cambia:
+
+- **I lavori pesanti si fanno uno alla volta**: i brani nuovi vengono misurati uno dopo l'altro, e le parole di una registrazione, la pulizia del suo suono, la ricerca dei doppioni e la prova dei backup aspettano il loro turno.
+- **Il database sta in circa 30 MB**, e OpenRegia restituisce prima la memoria.
+- **Le funzioni che pesano dicono quanto consumano prima che tu le accenda**: la diretta video, la qualità automatica, le parole e le voci naturali. L'elenco completo è in **Sistema > Stato del server > Quanto costa ogni funzione**.
+
+Il suono non cambia, e non viene tolto niente: quello che accendi funziona, se c'è posto.
+
+| | Memoria | Processore |
+|---|---|---|
+| OpenRegia con una stazione in onda | 240 MB | 8% di un core |
+| Un'altra stazione | 100 MB | 5% |
+| Un altro indirizzo MP3 | 12 MB | 1% |
+| Un altro indirizzo AAC | 48 MB | 1% |
+| La qualità automatica (HLS) | 30 MB | 2% |
+| Cento ascoltatori | 10 MB | 6% |
+| Una diretta video a 720p | 95 MB | 12% |
+| Una diretta video a 1080p | 235 MB | 22% |
+| Le parole di una registrazione, mentre ascolta | 220 MB | un core, e lascia passare tutto il resto |
+| Le voci naturali, mentre leggono | 1 GB | uno o due core |
+
+La memoria è misurata con queste impostazioni accese, il processore è uno recente: uno più vecchio lavora di più.
+
+**L'abbiamo provato** con tutto OpenRegia chiuso in 700 MB di memoria e senza swap, cioè quello che il sistema e Docker lasciano libero su un server con 1 GB, e due core: due stazioni, 50 ascoltatori, 200 brani caricati e misurati, una diretta di dieci minuti con un video a 720p, un backup nel mezzo. In venti minuti niente è stato chiuso per mancanza di memoria.
+
+**Buono a sapersi**
+
+- Aggiungi un po' di swap: aiuta quando qualcosa ha bisogno di più memoria per un momento. `./openregia.sh small on` ti dice come, se non c'è.
+- Con 1 GB una diretta video a 720p va bene e due sono troppe. Le [voci naturali](between-the-songs.md) vogliono circa 1 GB tutto per loro: serve un server più grande.
+- Va bene per una o due stazioni. Ognuna in più prende circa 100 MB.
+
 ## Chi cambia rete continua ad ascoltare
 
 _Dalla versione 1.14.0._ **Sistema > Impostazioni > Chi cambia rete continua ad ascoltare (HTTP/3).** È spento finché non lo accendi.

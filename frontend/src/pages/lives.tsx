@@ -9,6 +9,7 @@ import type { LiveVideo, NewerCodec, VideoInfo, VideoPlatform, VideoQuality } fr
 import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
 import { Computers, codecs, useComputers } from '@/ui/computers'
 import { GraphicsCard } from '@/ui/card'
+import { Cost } from '@/ui/cost'
 import { Frames } from '@/ui/frames'
 
 const shapes = () => [
@@ -161,8 +162,8 @@ export function Lives() {
         </Panel>
       )}
       <Computers needs={needs} />
-      {info.late > 60 && <Notice tone="lamp">{t('the_processor_cannot_keep_up')}</Notice>}
       <GraphicsCard card={info.card} again={again} />
+      {info.late > 60 && <Notice tone="lamp">{t('the_processor_cannot_keep_up')}</Notice>}
 
       <Panel title={t('what_people_see')} actions={<Segmented label={t('shape')} value={shape} onChange={setShape} options={shapes()} />}>
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -283,6 +284,7 @@ function LiveForm({ l, p, qualities, onClose, again, shared, card }: { l: Partia
         onClose()
       }}
     >
+      <Cost of="video" />
       <div className="rounded-ctl bg-sunken p-3 text-sm">
         <ol className={cx('grid gap-1', p.help.length > 1 && 'list-decimal pl-5')}>
           {p.help.map((h) => (

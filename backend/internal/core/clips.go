@@ -295,6 +295,11 @@ func (a *App) words(ctx context.Context, src string, precise bool, set func(stri
 	if b, err := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "19", "ffmpeg", "-y", "-v", "error"}, audio.In(src), []string{"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav})...).CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("%w: %s", err, short(string(b), 300))
 	}
+	done, err := a.heavy(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
 	cmd := exec.CommandContext(ctx, "nice", "-n", "19", whisperAt, "-m", h, "-f", wav, "-l", "auto", "-t", strconv.Itoa(max(1, min(8, runtime.NumCPU()/2))), "-ojf", "-of", filepath.Join(dir, "a"), "-np", "-pp", "-sns")
 	out, err := cmd.StderrPipe()
 	if err != nil {

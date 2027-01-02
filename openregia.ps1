@@ -40,6 +40,7 @@ Usage: .\openregia.ps1 COMMAND
   http3 on | off                        whoever changes network goes on listening (UDP port 443)
   updates on | off                      update from the control panel, with a button
   card on | off                         let the NVIDIA card of this computer make the live videos
+  small on | off                        for a computer with about 1 GB of memory
   uninstall                             stop everything; asks before deleting data
 
 Install options: -Version 1.8.0|latest|edge, -HttpPort N, -HttpsPort N, -Unsigned
@@ -420,6 +421,16 @@ services:
   }
 }
 
+function Set-Small {
+  if ($Argument -notin 'on', 'off') { Show-Usage; exit 1 }
+  Assert-Docker
+  if (-not (Test-Path $EnvFile)) { Stop-Script 'OpenRegia is not installed here: use .\openregia.ps1 install' }
+  Set-Setting 'SMALL' $(if ($Argument -eq 'on') { '1' } else { '' })
+  Start-Again; docker compose restart db; Start-Again # the database divides the memory when it starts
+  if ($Argument -eq 'on') { Write-Host 'OpenRegia now keeps within a small server. What each feature costs is under System > Server status.' }
+  else { Write-Host 'OpenRegia uses the memory it likes again.' }
+}
+
 function Set-Updates {
   if ($Argument -notin 'on', 'off') { Show-Usage; exit 1 }
   Assert-Docker
@@ -469,6 +480,7 @@ switch ($Command) {
   'http3' { Set-Http3 }
   'updates' { Set-Updates }
   'card' { Set-Card }
+  'small' { Set-Small }
   'uninstall' { Uninstall-Radio }
   default { Show-Usage }
 }

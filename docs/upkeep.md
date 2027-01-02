@@ -179,6 +179,45 @@ Good to know:
 - A station that rebroadcasts another stream all day long never leaves a good moment. In that case update with the button.
 - It checks that there is sound, not that everything else works as before.
 
+## A server with 1 GB of memory
+
+_From version 1.17.0._ The smallest and cheapest servers have 1 GB of memory. OpenRegia fits in them, if it knows: when you install it on a server with less than 1.5 GB it asks whether to use the settings for small servers. To turn them on or off later:
+
+```bash
+./openregia.sh small on
+```
+
+What changes:
+
+- **The heavy jobs are done one at a time**: new tracks are measured one after the other, and the words of a recording, the cleaning of its sound, the search for duplicates and the trial of the backups wait for their turn.
+- **The database keeps to about 30 MB**, and OpenRegia gives memory back sooner.
+- **The features that weigh say what they take before you turn them on**: the live video, the automatic quality, the words and the natural voices. The whole list is in **System > Server status > What each feature costs**.
+
+The sound does not change, and nothing is taken away: what you turn on works, if there is room for it.
+
+| | Memory | Processor |
+|---|---|---|
+| OpenRegia with one station on the air | 240 MB | 8% of a core |
+| One more station | 100 MB | 5% |
+| One more MP3 address | 12 MB | 1% |
+| One more AAC address | 48 MB | 1% |
+| The automatic quality (HLS) | 30 MB | 2% |
+| A hundred listeners | 10 MB | 6% |
+| A live video at 720p | 95 MB | 12% |
+| A live video at 1080p | 235 MB | 22% |
+| The words of a recording, while it listens | 220 MB | one core, and it gives way to everything else |
+| The natural voices, while they read | 1 GB | one or two cores |
+
+The memory was measured with these settings on, the processor on a recent one: an older one works more.
+
+**We tried it** with all of OpenRegia held inside 700 MB of memory and no swap, which is what the system and Docker leave free on a server with 1 GB, and two cores: two stations, 50 listeners, 200 tracks uploaded and measured, a live of ten minutes with a video at 720p, a backup in the middle of it. In twenty minutes nothing was stopped for lack of memory.
+
+**Good to know**
+
+- Add some swap: it helps when something needs more memory for a moment. `./openregia.sh small on` tells you how, if there is none.
+- With 1 GB, one live video at 720p is fine and two are too many. The [natural voices](between-the-songs.md) want about 1 GB for themselves: they need a bigger server.
+- It suits one or two stations. Each one more takes about 100 MB.
+
 ## Whoever changes network goes on listening
 
 _From version 1.14.0._ **System > Settings > Whoever changes network goes on listening (HTTP/3).** It is off until you turn it on.
