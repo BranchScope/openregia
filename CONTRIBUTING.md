@@ -16,6 +16,7 @@ bash openregia.sh install    # builds the image from the code
 | `./dev.sh go test ./...` | Backend tests |
 | `./fe.sh npm run build` | Type check and build of the interface |
 | `./fe.sh npm run locales` | Checks the translations |
+| `./fe.sh npm run settings` | Says how many settings the search of the panel finds, and which stay outside. With `-- list` it writes all of them |
 | `FE_ARGS="-p 5173:5173" ./fe.sh npm run dev` | Interface with live reload on <http://localhost:5173> |
 | `./check-liq.sh` | Has Liquidsoap validate every audio configuration we generate |
 | `bash backend/livetest/all.sh` | Tests on a real, throwaway instance: listening, live shows, delays, SFTP, S3, email, permissions, languages, backups. It runs several copies at once, as many as your computer can take, and prints only what fails. About 20 minutes on 16 threads |
@@ -68,6 +69,8 @@ A few rules:
 - Neapolitan, Barese and Venetian fall back to Italian. They were not written by native speakers: corrections are very welcome.
 
 **If you write code**, never write a text in it. Choose an id, `like_this`, add it with the English text to `locales/en.json`, and use it: `t('skip_track')` in the interface, `bad("the_file_is_empty")` or `i18n.Note(…)` on the server, with values given by name. Then run `./fe.sh npm run locales -- fix`: it adds the id to every language file and tells you what is missing or no longer used. The comments at the top of [`i18n.ts`](frontend/src/lib/i18n.ts) and [`i18n.go`](backend/internal/i18n/i18n.go) show all the cases.
+
+**If you add a setting**, there is nothing else to do for the search of the panel: it reads the code of the pages while building. Use the shared components, such as `Field`, `Switch` and `Section`, with a text of their own, and a page of the menu. The build stops if a file has settings and the search finds none of them.
 
 ## The video of the README
 

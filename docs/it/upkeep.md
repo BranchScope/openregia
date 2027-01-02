@@ -18,6 +18,20 @@ Certi router di casa non lasciano che un computer raggiunga sé stesso dal suo i
 
 Se una chiave di trasmissione è giusta si vede solo andando in diretta. Il check-up ti dice che la piattaforma risponde, non che accetterà la chiave.
 
+## Trova un'impostazione
+
+_Dalla versione 1.15.0._ Le impostazioni sono centinaia. Invece di girare per le pagine, scrivi che cosa cerchi in **Trova un'impostazione**, in cima al menu. Al computer Ctrl+K la apre da qualsiasi pagina, e anche `/` quando non stai scrivendo.
+
+1. Scrivi una o due parole: `volume`, `logo`, `password`. I piccoli errori di battitura vanno bene, e anche il nome in inglese.
+2. Sotto ogni risultato c'è il percorso per arrivarci, per esempio **Stazione > Impostazioni > Chi può ascoltare**.
+3. Premilo: si apre la pagina, con la finestra o la sezione in cui si trova, e l'impostazione si illumina per due secondi.
+
+Trova anche le pagine, e solo quello che il tuo account può aprire. Da una stazione cerca anche nelle impostazioni del server: il percorso comincia con **Sistema**.
+
+- Alcune impostazioni compaiono solo dopo averne accesa un'altra. In quel caso si illumina quella da accendere, e una riga lo dice.
+- Quello che riguarda una cosa sola, come una playlist o una puntata, è dentro quella cosa: si illumina l'elenco in cui si trova.
+- L'indirizzo della pagina porta a quell'impostazione. Copialo per mostrare a qualcuno dov'è.
+
 ## Cosa sta facendo il server
 
 **Sistema > Stato del server**, dalla versione 1.8.0, non mostra solo quanto è pieno il server:

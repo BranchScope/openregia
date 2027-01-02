@@ -18,6 +18,20 @@ Some home routers do not let a computer reach itself through its public address.
 
 Whether a stream key is right can only be seen by going live. The check-up tells you that the platform answers, not that it will take the key.
 
+## Find a setting
+
+_From version 1.15.0._ There are hundreds of settings. Instead of going through the pages, write what you are looking for in **Find a setting**, at the top of the menu. On a computer, Ctrl+K opens it from any page, and so does `/` when you are not writing.
+
+1. Write a word or two: `volume`, `logo`, `password`. Small typing mistakes are fine, and so is the English name.
+2. Under each result there is the way to get there, for example **Station > Settings > Who can listen**.
+3. Press it: the page opens, with the window or the section the setting is in, and the setting lights up for two seconds.
+
+It finds the pages too, and only what your account can open. From a station it also looks in the settings of the server: the way begins with **System**.
+
+- Some settings show up only after another one is on. In that case the one to turn on lights up, and a line says so.
+- What belongs to one thing only, such as a playlist or an episode, is inside that thing: the list it is in lights up.
+- The address of the page leads to that setting. Copy it to show somebody where it is.
+
 ## What the server is doing
 
 **System > Server status**, from version 1.8.0, shows more than how full the server is:
