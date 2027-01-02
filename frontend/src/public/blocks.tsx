@@ -358,12 +358,14 @@ export function Message({ short, voice }: { short: string; voice?: boolean }) {
   const [name, setName] = useState(() => remember.read('openregia-name', ''))
   const [text, setText] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
   return (
     <form
       className="grid gap-4"
       onSubmit={async (e) => {
         e.preventDefault()
         if (speak) return // Enter in the name: the voice has its own button
+        setBusy(true)
         try {
           await api.post(`/public/${short}/messages`, { name, text })
           remember.write('openregia-name', name)
@@ -372,6 +374,7 @@ export function Message({ short, voice }: { short: string; voice?: boolean }) {
         } catch (x) {
           setMsg({ ok: false, text: say(x) })
         }
+        setBusy(false)
       }}
     >
       <Field label={t('your_name_optional')}>
@@ -396,7 +399,9 @@ export function Message({ short, voice }: { short: string; voice?: boolean }) {
         </Field>
       )}
       <div className={cx('flex flex-wrap items-center gap-3', speak && 'hidden')}>
-        <button className={bigBtn}>{t('send')}</button>
+        <button className={bigBtn} disabled={busy}>
+          {t('send')}
+        </button>
         <span role="status" className={cx('text-sm font-medium', msg?.ok ? 'text-ok' : 'text-lamp')}>
           {msg?.text}
         </span>
