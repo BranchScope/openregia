@@ -437,7 +437,10 @@ func (a *App) analyzeMedia(id uint) {
 		}
 	}
 	if r == nil {
-		r, err = audio.Analyze(p, m.Length)
+		r, err = audio.Analyze(a.aside(a.ctx), p, m.Length)
+	}
+	if a.ctx.Err() != nil { // it was stopped halfway: the next time
+		return
 	}
 	if err == nil {
 		up["loudness"], up["true_peak"], up["auto_cue_in"], up["auto_cue_out"] = r.Loudness, r.TruePeak, r.CueIn, r.CueOut
@@ -701,9 +704,15 @@ type Jobs struct {
 	app     *App
 	analyze chan uint
 	measure chan uint // tempo and key
+	line    sync.Mutex
 }
 
-func newJobs(a *App) *Jobs { return &Jobs{a, make(chan uint, 10000), make(chan uint, 10000)} }
+// manySongs is how many tracks wait when they begin to go one at a time.
+const manySongs = 4
+
+func newJobs(a *App) *Jobs {
+	return &Jobs{app: a, analyze: make(chan uint, 10000), measure: make(chan uint, 10000)}
+}
 
 func (j *Jobs) Analyze(id uint) {
 	select {
@@ -718,7 +727,9 @@ func (j *Jobs) Start() {
 			for {
 				select {
 				case id := <-j.analyze:
+					done := j.turn()
 					j.app.analyzeMedia(id)
+					done()
 				case id := <-j.measure:
 					j.app.measureMedia(id)
 				case <-j.app.ctx.Done():
@@ -727,6 +738,17 @@ func (j *Jobs) Start() {
 			}
 		}()
 	}
+}
+
+// turn is for who is about to analyze a track. When many wait nobody is in a hurry for one of them: they go one at a time, and only while
+// the calls, the videos and the rest leave some of the processor. Otherwise an evening of uploads would be an evening of holes.
+func (j *Jobs) turn() (done func()) {
+	if j.Pending() < manySongs {
+		return func() {}
+	}
+	j.line.Lock()
+	j.app.giveWay(j.app.calm)
+	return j.line.Unlock
 }
 
 func (j *Jobs) Pending() int { return len(j.analyze) }

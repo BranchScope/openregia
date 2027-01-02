@@ -295,7 +295,7 @@ func (j *Jobs) Measure(id uint) {
 func (a *App) measureMedia(id uint) {
 	a.measuring.Lock() // one at a time, whatever the number of processors: nobody is in a hurry
 	defer a.measuring.Unlock()
-	a.giveWay()
+	a.giveWay(a.spare)
 	var m model.Media
 	var wanted int64 // its energy
 	a.DB.Table("media AS m").Where("m.id = ? AND "+needEnergy, id).Count(&wanted)
@@ -313,7 +313,10 @@ func (a *App) measureMedia(id uint) {
 	start := time.Now()
 	in, out := cues(&m, model.BroadcastConfig{AutoCue: true})
 	up := &model.Media{Measured: true}
-	energy, t, err := audio.Listen(p, in, out, !m.Measured)
+	energy, t, err := audio.Listen(a.aside(a.ctx), p, in, out, !m.Measured)
+	if a.ctx.Err() != nil { // it was stopped halfway: another time
+		return
+	}
 	if wanted > 0 {
 		a.keepEnergy(m.ID, energy)
 		defer func() { a.pace.Store(time.Since(start).Milliseconds()) }()

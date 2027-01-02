@@ -271,7 +271,7 @@ func saveVoiceClip(c *Ctx) error {
 	// A link between two tracks: its last seconds go over the beginning of the next one.
 	if n := c.QInt("over", 0, 20); n > 0 && m.Length > float64(n)+1 {
 		end := m.Length
-		if a, err := audio.Analyze(out, m.Length); err == nil && a.CueOut > float64(n)+1 { // without the silence at the end
+		if a, err := audio.Analyze(context.Background(), out, m.Length); err == nil && a.CueOut > float64(n)+1 { // without the silence at the end
 			end = a.CueOut
 		}
 		at := end - float64(n)

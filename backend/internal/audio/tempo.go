@@ -39,8 +39,8 @@ var perStep = float64(beatHop) / beatRate // seconds
 const early = 0.028 // a beat shows up as soon as it enters the window, this long before it is in the middle
 
 // samples is the sound of a track, in mono, with what is needed to follow its beats. Whoever asks waits behind everybody else.
-func samples(p string) ([]float64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+func samples(ctx context.Context, p string) ([]float64, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	cmd := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-t", "1200"}, In(p), []string{"-vn", "-ac", "1", "-ar", strconv.Itoa(beatRate), "-f", "s16le", "-"})...)
 	pipe, err := cmd.StdoutPipe()
@@ -50,6 +50,7 @@ func samples(p string) ([]float64, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
+	defer standsAside(ctx, cmd.Process)()
 	raw, err := io.ReadAll(io.LimitReader(pipe, 1200*beatRate*2))
 	if e := cmd.Wait(); err == nil {
 		err = e

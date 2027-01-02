@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
@@ -196,6 +197,16 @@ func (a *App) Speak(ctx context.Context, key, text string, speed float64) (strin
 		return "", i18n.Err("the_voice_did_not_answer")
 	}
 }
+
+// speaking tells whether somebody is waiting for a voice.
+func (a *App) speaking() bool {
+	a.speech.mu.Lock()
+	defer a.speech.mu.Unlock()
+	return len(a.speech.jobs) > 0
+}
+
+// aside is for the works on the music that can wait: they stand still while a voice is being made, which has only a few seconds.
+func (a *App) aside(ctx context.Context) context.Context { return audio.Aside(ctx, a.speaking) }
 
 // cleanSpeech forgets what was said more than a day ago.
 func (a *App) cleanSpeech() {

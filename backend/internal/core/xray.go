@@ -221,7 +221,7 @@ func (a *App) examine(ctx context.Context, m *model.Media, p string, analysis bo
 	if _, err := os.Stat(a.waveformPath(m)); err != nil {
 		w.Points = waves
 	}
-	x, err := audio.Examine(ctx, p, m.Length, w)
+	x, err := audio.Examine(a.aside(ctx), p, m.Length, w)
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}

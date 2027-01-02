@@ -64,7 +64,7 @@ func TestJingle(t *testing.T) {
 	for k := range Effects {
 		for v := range Tones {
 			p, long := make(Jingle{Voice: voice, Bed: bed, BedFrom: 1, Tone: v, Effect: k})
-			x, err := Analyze(p, long)
+			x, err := Analyze(t.Context(), p, long)
 			if err != nil {
 				t.Fatal(err)
 			}

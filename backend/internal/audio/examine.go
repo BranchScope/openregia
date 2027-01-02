@@ -55,7 +55,7 @@ func Examine(ctx context.Context, p string, length float64, w Wish) (*Examined, 
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute+time.Duration(length/10)*time.Second)
 	defer cancel()
 	ch := min(f.Channels, 2)
-	args := slices.Concat([]string{"-hide_banner", "-nostats", "-loglevel", "repeat+level+info"}, In(p), []string{"-map", "0:a:0", "-ac", strconv.Itoa(ch), "-f", "f32le", "pipe:1"})
+	args := slices.Concat([]string{"-hide_banner", "-nostats", "-loglevel", "repeat+level+info", "-threads", "1"}, In(p), []string{"-map", "0:a:0", "-ac", strconv.Itoa(ch), "-f", "f32le", "pipe:1"})
 	if w.Analysis {
 		args = append(args, "-map", "0:a:0", "-af", analysis, "-f", "null", "-")
 	}
@@ -88,6 +88,7 @@ func Examine(ctx context.Context, p string, length float64, w Wish) (*Examined, 
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
+	defer standsAside(ctx, cmd.Process)()
 	for _, e := range cmd.ExtraFiles {
 		e.Close()
 	}

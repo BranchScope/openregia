@@ -74,7 +74,7 @@ func (a *App) keepTalk(station uint, to, tmp string) (x model.ShowPiece, err err
 	if err != nil {
 		return x, err
 	}
-	m, err := audio.Analyze(out, i.Duration)
+	m, err := audio.Analyze(ctx, out, i.Duration)
 	if err != nil {
 		return x, err
 	}
