@@ -83,6 +83,28 @@ func TestTidyCopy(t *testing.T) {
 	}
 }
 
+// A move does not end while a track is still only in the old place.
+func TestLeftBehind(t *testing.T) {
+	dir := t.TempDir()
+	for _, n := range []string{"a", "b"} {
+		if err := errors.Join(os.MkdirAll(filepath.Join(dir, n), 0o755), os.WriteFile(filepath.Join(dir, n, "1.mp3"), nil, 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	src, arrived, tracks := &storage.Local{Root: dir}, map[string]storage.Info{"a/1.mp3": {}}, []string{"a/1.mp3", "gone.mp3", "b/1.mp3"}
+	var came []string
+	bring := func(i storage.Info) error { came = append(came, i.Path); return nil }
+	if err := leftBehind(src, arrived, tracks, bring); err != nil || !slices.Equal(came, []string{"b/1.mp3"}) {
+		t.Errorf("it brought %v, %v", came, err)
+	}
+	if leftBehind(breaking{src, "b"}, arrived, tracks, bring) == nil {
+		t.Error("one cannot be read, and the move goes on")
+	}
+	if leftBehind(src, arrived, tracks, func(storage.Info) error { return syscall.EIO }) == nil {
+		t.Error("one does not arrive, and the move goes on")
+	}
+}
+
 // The standby server deletes only what the main one says is not there. An error, or a server that does not answer, is not an answer.
 func TestSurelyGone(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

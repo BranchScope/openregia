@@ -308,7 +308,7 @@ func (a *App) move(ctx context.Context, id, to uint, p *Transfer) error {
 	if _, _, _, err = a.copyAll(ctx, src, dst, p); err != nil {
 		return err
 	}
-	if err := a.switchStorage(ctx, id, to, dst); err != nil {
+	if err := a.switchStorage(ctx, id, to, src, dst); err != nil {
 		return err
 	}
 	// A file uploaded in the instant of the switch is still in the old place.
@@ -320,11 +320,45 @@ func (a *App) move(ctx context.Context, id, to uint, p *Transfer) error {
 	return err
 }
 
+// leftBehind brings the tracks that the scan of the old place did not see: uploaded a moment ago, or in a folder that could not be read and was
+// passed over. Without their files, after the move they would leave the library, with their places in the playlists.
+func leftBehind(src storage.Driver, arrived map[string]storage.Info, tracks []string, bring func(storage.Info) error) error {
+	for _, p := range tracks {
+		if _, ok := arrived[p]; ok {
+			continue
+		}
+		i, err := src.Stat(p)
+		if err == nil {
+			err = bring(i)
+		} else if storage.Missing(err) {
+			continue
+		}
+		if err != nil {
+			return i18n.Err("name_cant_be_copied_error", "name", p, "error", Explain(err))
+		}
+	}
+	return nil
+}
+
 // switchStorage makes stations, tracks and podcasts point to the new storage. Tracks keep
 // playlists, history and cue points, and are not analyzed again.
-func (a *App) switchStorage(ctx context.Context, id, to uint, dst storage.Driver) error {
+func (a *App) switchStorage(ctx context.Context, id, to uint, src, dst storage.Driver) error {
 	files, err := walk(ctx, dst)
 	if err != nil {
+		return err
+	}
+	var tracks []string
+	if err := a.DB.Model(&model.Media{}).Where("storage_id = ?", id).Pluck("path", &tracks).Error; err != nil {
+		return err
+	}
+	if err := leftBehind(src, files, tracks, func(i storage.Info) error {
+		if err := a.copyFile(src, dst, i); err != nil {
+			return err
+		}
+		o, err := dst.Stat(i.Path)
+		files[i.Path] = o
+		return err
+	}); err != nil {
 		return err
 	}
 	used := total(files)
