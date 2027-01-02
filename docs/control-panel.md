@@ -4,7 +4,7 @@ How to find your way around, and how to make the control panel yours: what you s
 
 ## The guide next to you
 
-_From version 1.19.0._ Press the question mark at the top of any page, or **F1**. The guide of that page opens beside it, and you can go on working while you read. Change page, and the guide changes with it.
+_From version 1.19.0._ Press the question mark at the top of any page, or **F1**. On a phone, in the pages of a station, it is in the menu: **The guide of this page**. The guide of that page opens beside it, and you can go on working while you read. Change page, and the guide changes with it.
 
 - **Ask in your own words.** Write "how do I add a jingle" or "the sound is too low" in the field at the top: it looks in all the guides, and small typing mistakes do not matter.
 - **It comes with the program.** Nothing is asked of the internet, so it also works on a closed network, and it always speaks of the version you have.
@@ -32,7 +32,7 @@ Empty, it shows what you can do right now. You only find what your account can o
 
 _From version 1.19.0._ **Choose what you see**, at the end of the menu of a station and of its first page.
 
-- **The first page**: drag the blocks where you want them, across the page or in one of the two columns, or use the arrows. The cross hides a block, and **Show** brings it back. There are some that you do not see until you choose them: what comes next on the schedule, the last messages, the board of the team.
+- **The first page**: drag the blocks where you want them, across the page or in one of the two columns, or use the arrows. The crossed-out eye hides a block, and **Show** brings it back. There are some that you do not see until you choose them: what comes next on the schedule, the last messages, the board of the team.
 - **The menu**: turn off the pages you don't use. They only leave your menu. They still open from a link and from the search, and while you are on one of them it is in the menu.
 
 It is saved at once. It counts only for your account, in all your stations and on all your devices: the others keep their own, and nobody loses a permission. **Put everything back** returns to how it was at the beginning.

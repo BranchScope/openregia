@@ -10,6 +10,7 @@ import {
   CalendarDays,
   CalendarHeart,
   ChevronsUpDown,
+  CircleHelp,
   CopyPlus,
   Database,
   Disc3,
@@ -88,7 +89,7 @@ import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
 import { FindButton, FindIcon } from './finder'
-import { Guide, GuideButton, useAside, useFrame } from './guide'
+import { Guide, GuideButton, guide, useAside, useFrame } from './guide'
 import { ChooseLink, MenuSwitches, useMenu } from './my-panel'
 import { useDesk } from './room'
 import { Tape } from './tape'
@@ -169,6 +170,11 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
           </button>
         </div>
         <FindButton />
+        {/* On a phone the bar of the station has no room for it. */}
+        <button type="button" className="mx-3 mb-2 flex items-center gap-2.5 rounded-ctl px-3 py-2 text-left text-sm font-medium hover:bg-white/7 sm:hidden" onClick={() => (close(), guide.show())}>
+          <CircleHelp className="size-4.25 shrink-0" />
+          {t('the_guide_of_this_page')}
+        </button>
         <nav aria-label={t('menu')} className="min-h-0 flex-1 overflow-y-auto px-2 pb-4" onClick={close}>
           {children}
         </nav>

@@ -4,7 +4,7 @@ Come orientarsi, e come fare tuo il pannello: cosa vedi per primo, la guida acca
 
 ## La guida accanto a te
 
-_Dalla versione 1.19.0._ Premi il punto interrogativo in alto in qualsiasi pagina, oppure **F1**. La guida di quella pagina si apre lì accanto, e mentre leggi puoi continuare a lavorare. Se cambi pagina, cambia anche la guida.
+_Dalla versione 1.19.0._ Premi il punto interrogativo in alto in qualsiasi pagina, oppure **F1**. Sul telefono, nelle pagine di una stazione, è nel menu: **La guida di questa pagina**. La guida di quella pagina si apre lì accanto, e mentre leggi puoi continuare a lavorare. Se cambi pagina, cambia anche la guida.
 
 - **Chiedi con parole tue.** Scrivi "come metto un jingle" o "il volume è basso" nel campo in alto: cerca in tutte le guide, e i piccoli errori di battitura non contano.
 - **È dentro il programma.** Non chiede niente a internet, quindi funziona anche in una rete chiusa, e parla sempre della versione che hai.
@@ -32,7 +32,7 @@ Vuota, mostra quello che puoi fare adesso. Trovi solo ciò che il tuo account pu
 
 _Dalla versione 1.19.0._ **Scegli cosa vedere**, in fondo al menu di una stazione e alla sua prima pagina.
 
-- **La prima pagina**: trascina i riquadri dove vuoi, a tutta larghezza o in una delle due colonne, oppure usa le frecce. La croce nasconde un riquadro e **Mostra** lo riporta. Alcuni non li vedi finché non li scegli: i prossimi del palinsesto, gli ultimi messaggi, la bacheca della squadra.
+- **La prima pagina**: trascina i riquadri dove vuoi, a tutta larghezza o in una delle due colonne, oppure usa le frecce. L'occhio barrato nasconde un riquadro e **Mostra** lo riporta. Alcuni non li vedi finché non li scegli: i prossimi del palinsesto, gli ultimi messaggi, la bacheca della squadra.
 - **Il menu**: spegni le pagine che non usi. Spariscono solo dal tuo menu. Si aprono ancora da un link e dalla ricerca, e mentre sei in una di loro la trovi nel menu.
 
 Si salva subito. Vale solo per il tuo account, in tutte le tue stazioni e su tutti i tuoi dispositivi: gli altri tengono il loro, e nessuno perde un permesso. **Rimetti tutto com'era** torna a come era all'inizio.
