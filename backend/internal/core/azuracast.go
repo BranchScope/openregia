@@ -491,16 +491,26 @@ func (a *App) moveStation(db dump, s, place row, dir string, stores map[int]uint
 	return nil
 }
 
+// musicOf is the folder of the backup with the music of a place. Nothing if it was in a storage outside: its files are not in the backup, and
+// without a folder of its own it would take the music of all the others.
+func musicOf(place row, dir string) string {
+	p := strings.TrimLeft(path.Clean("/"+place["path"]), "/")
+	if p == "" || cmp.Or(place["adapter"], "local") != "local" {
+		return ""
+	}
+	return filepath.Join(dir, "files", filepath.FromSlash(p))
+}
+
 // moveMusic brings the files and returns the tracks, by the number they had there.
 func (a *App) moveMusic(db dump, s, place row, st *model.Station, dir string, stores map[int]uint, res *MovedStation) (map[int]uint, error) {
 	there := s.num("media_storage_location_id")
 	if stores[there] == 0 {
 		stores[there] = st.MediaStorageID
-		from := filepath.Join(dir, "files", filepath.FromSlash(strings.TrimLeft(path.Clean("/"+place["path"]), "/")))
 		d, err := a.Driver(st.MediaStorageID)
 		if err != nil {
 			return nil, err
 		}
+		from := musicOf(place, dir)
 		err = filepath.WalkDir(from, func(p string, e os.DirEntry, err error) error {
 			if err != nil || e.IsDir() {
 				return nil //nolint:nilerr // no music in the backup

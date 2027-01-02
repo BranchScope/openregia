@@ -89,6 +89,26 @@ func TestNumbersOfAzuraCast(t *testing.T) {
 	}
 }
 
+// The music of a station that kept it in an S3 is not in the backup: that of the other stations is not its own.
+func TestMusicOf(t *testing.T) {
+	for _, x := range []struct {
+		place row
+		want  string
+	}{
+		{row{"adapter": "local", "path": "/var/azuracast/stations/a/media"}, "d/files/var/azuracast/stations/a/media"},
+		{row{"path": "/var/azuracast/stations/a/media"}, "d/files/var/azuracast/stations/a/media"},
+		{row{"adapter": "s3", "path": ""}, ""},
+		{row{"adapter": "s3"}, ""},
+		{row{"adapter": "sftp", "path": "/var/azuracast/stations/a/media"}, ""},
+		{row{"adapter": "local", "path": "/"}, ""},
+		{nil, ""},
+	} {
+		if got := filepath.ToSlash(musicOf(x.place, "d")); got != x.want {
+			t.Errorf("%v: %q", x.place, got)
+		}
+	}
+}
+
 // A backup larger than the disk stops before it is full.
 func TestCareful(t *testing.T) {
 	free := uint64(backupRoom + 120<<20)
