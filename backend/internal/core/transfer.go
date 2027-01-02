@@ -147,6 +147,10 @@ func (a *App) copyAll(ctx context.Context, src, dst storage.Driver, p *Transfer)
 					if err = a.copyFile(src, dst, i); err == nil || ctx.Err() != nil {
 						break
 					}
+					if there, e := storage.Exists(src, i.Path); e == nil && !there { // deleted or renamed in the meantime: a large copy takes hours
+						err = nil
+						break
+					}
 					sleep(ctx, time.Duration(try+1)*3*time.Second)
 				}
 				if err != nil {

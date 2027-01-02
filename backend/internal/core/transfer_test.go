@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -123,5 +124,30 @@ func TestSurelyGone(t *testing.T) {
 	srv.Close()
 	if got := surelyGone(src, []string{"deleted.mp3"}); len(got) > 0 {
 		t.Error("nobody answered:", got)
+	}
+}
+
+// outdated is a storage as it was a moment ago: it still lists a file that somebody has deleted.
+type outdated struct {
+	storage.Driver
+	deleted string
+}
+
+func (b outdated) Walk(ctx context.Context, fn func(storage.Info) error) error {
+	return errors.Join(fn(storage.Info{Path: b.deleted, Size: 1, Mtime: 1}), b.Driver.Walk(ctx, fn))
+}
+
+// A track deleted while a library is being copied does not stop the copy of the others.
+func TestCopyGoesOn(t *testing.T) {
+	one, two := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(one, "song.mp3"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dst := &storage.Local{Root: two}
+	if _, _, _, err := Bare(Config{DataDir: t.TempDir()}).copyAll(t.Context(), outdated{&storage.Local{Root: one}, "a.mp3"}, dst, &Transfer{}); err != nil {
+		t.Error(err)
+	}
+	if there, err := storage.Exists(dst, "song.mp3"); err != nil || !there {
+		t.Error("the others did not arrive:", err)
 	}
 }
