@@ -174,6 +174,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	if err := a.DB.Delete(&st).Error; err != nil {
 		return err
 	}
+	a.dropEngine(id) // who was hearing it may have woken it up again while its row was still there: a new station with its name would not be heard
 	if a.Settings().MainStationID == id {
 		_ = a.UpdateSettings(func(s *Settings) error { s.MainStationID, s.MainHome = 0, false; return nil })
 	}
