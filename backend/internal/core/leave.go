@@ -777,11 +777,20 @@ func aheadEncoder(ctx context.Context, format string, kbps int, hz stream.Hz) (w
 	return stream.Encode(ctx, format, kbps, hz)
 }
 
-// bakeLast does it for the automatic quality. Its turn comes after everything else, and with one processor the time to leave may be over
-// by then: without its pieces who listens there hears nothing until the station is back. So it has a few seconds of its own, which still
-// fit in what Docker gives to the whole farewell.
+// lastTurn is for what comes after everything else: all the time that is left, and a few seconds also when it is over. They still fit in
+// what Docker gives to the whole farewell.
+func lastTurn(ctx context.Context) (context.Context, context.CancelFunc) {
+	least := time.Now().Add(8 * time.Second)
+	if end, ok := ctx.Deadline(); ctx.Err() == nil && (!ok || end.After(least)) {
+		return context.WithCancel(ctx)
+	}
+	return context.WithDeadline(context.WithoutCancel(ctx), least)
+}
+
+// bakeLast does it for the automatic quality. With one processor the time to leave may be over when its turn comes: without its pieces
+// who listens there hears nothing until the station is back.
 func bakeLast(ctx context.Context, h *stream.HLS, t *stream.Tape, before stream.HLSPieces, till, end int64, began time.Time, path string) []carry.File {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 8*time.Second)
+	ctx, cancel := lastTurn(ctx)
 	defer cancel()
 	return h.Bake(ctx, t, before, till, end, aheadEncoder, began, path)
 }

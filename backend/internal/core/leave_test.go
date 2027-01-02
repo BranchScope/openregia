@@ -41,6 +41,27 @@ func TestAutomaticQualityWhenTheTimeIsOver(t *testing.T) {
 	}
 }
 
+// What comes last has all the time that is left, and never less than a few seconds.
+func TestLastTurn(t *testing.T) {
+	for _, x := range []struct{ left, least, most time.Duration }{{50 * time.Second, 49 * time.Second, 50 * time.Second}, {2 * time.Second, 7 * time.Second, 8 * time.Second}, {-time.Second, 7 * time.Second, 8 * time.Second}} {
+		ctx, stop := context.WithTimeout(t.Context(), x.left)
+		last, cancel := lastTurn(ctx)
+		if end, ok := last.Deadline(); last.Err() != nil || !ok || time.Until(end) < x.least || time.Until(end) > x.most {
+			t.Errorf("with %s left it has %s (%v)", x.left, time.Until(end), last.Err())
+		}
+		cancel()
+		stop()
+	}
+	if last, cancel := lastTurn(t.Context()); last.Err() != nil {
+		t.Error("it is over already")
+	} else if _, ok := last.Deadline(); cancel != nil && ok {
+		t.Error("there was no hurry")
+		cancel()
+	} else {
+		cancel()
+	}
+}
+
 // On a slow server there is no time to prepare the sound of an address that has one of its own, and what comes after is that of the
 // station: in Opus too it takes its place without a click.
 func TestOpusGoesOverWithoutAClick(t *testing.T) {
