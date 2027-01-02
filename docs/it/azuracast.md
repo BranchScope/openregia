@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) ha mostrato che chiunque può tenere una radio sul proprio server, e OpenRegia si ispira a lui. L'idea è la stessa: una sola installazione, più stazioni, tutto dal browser. Il motore è nuovo, scritto in Go e React, e non contiene codice, testi o grafica di AzuraCast.
 
-Questa pagina confronta OpenRegia 1.14.0 con AzuraCast 0.24.5, com'erano a gennaio 2027. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
+Questa pagina confronta OpenRegia 1.15.0 con AzuraCast 0.24.5, com'erano a gennaio 2027. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
 
 ## Che cosa aggiunge OpenRegia
 
@@ -125,16 +125,16 @@ Prima di puntare qui il dominio, lascia suonare i due server insieme per un gior
 
 Li abbiamo misurati sullo stesso computer, fianco a fianco, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
 
-| | OpenRegia 1.14.0 | AzuraCast 0.24.5 |
+| | OpenRegia 1.15.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
-| Processore, nessuno in ascolto | 3,0% | 7,9% |
-| Processore, 500 ascoltatori | 13,5% | 17,3% |
-| Memoria, nessuno in ascolto | 221 MB | 869 MB |
-| Memoria, 500 ascoltatori | 271 MB | 914 MB |
-| Dall'avvio alla prima canzone | 4,7 s | 11,5 s |
-| Da scaricare, tutto compreso | 571 MB | 861 MB |
+| Processore, nessuno in ascolto | 2,7% | 7,6% |
+| Processore, 500 ascoltatori | 14,5% | 20,3% |
+| Memoria, nessuno in ascolto | 225 MB | 851 MB |
+| Memoria, 500 ascoltatori | 275 MB | 901 MB |
+| Dall'avvio alla prima canzone | 4,8 s | 11,5 s |
+| Da scaricare, tutto compreso | 572 MB | 861 MB |
 
-Misurato il 1° gennaio 2027. Il tempo fino alla prima canzone è quello di mezzo fra tre avvii.
+Misurato il 2 gennaio 2027. Il tempo fino alla prima canzone è quello di mezzo fra tre avvii.
 
 «Processore» è la quota di un solo core, contando tutti i contenitori. «Memoria» non conta i file che il sistema tiene a portata di mano e libera quando serve spazio. Su un altro computer i numeri cambiano, ma la proporzione dovrebbe restare vicina.
 
