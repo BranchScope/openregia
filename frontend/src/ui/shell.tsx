@@ -22,6 +22,7 @@ import {
   Guitar,
   HandCoins,
   Headphones,
+  Headset,
   History,
   KeyRound,
   Languages,
@@ -462,7 +463,7 @@ function RestartNotice() {
 /** Changes when something went back: the page begins again. Not the Studio, where somebody may be talking. */
 function useAgain() {
   const n = useSyncExternalStore(undone.sub, undone.get)
-  return /\/(studio|practice)$/.test(useLocation().pathname) ? -1 : n
+  return /\/(studio|direct|practice)$/.test(useLocation().pathname) ? -1 : n
 }
 
 function Main({ children, ...p }: { className: string; children?: ReactNode; 'data-corner'?: boolean }) {
@@ -524,6 +525,7 @@ export function StationShell() {
           title={t('live_shows')}
           items={[
             { to: s.link('studio'), label: t('studio'), icon: <Mic />, show: s.can('studio') },
+            { to: s.link('direct'), label: t('direct_a_show'), icon: <Headset />, show: s.can('studio') },
             { to: s.link('practice'), label: t('practice_studio'), icon: <MicOff />, show: s.can('practice') },
             { to: s.link('prepared'), label: t('shows_in_pieces'), icon: <Layers />, show: s.can('studio') },
             { to: s.link('reels'), label: t('editing_desk'), icon: <Scissors />, show: s.can('media') || s.can('podcasts') },

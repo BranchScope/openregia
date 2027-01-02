@@ -27,6 +27,7 @@ const EmbedPage = later(pub, 'EmbedPage')
 // These say much more than the others: their texts come first.
 const PublicDj = later(() => allTexts().then(() => import('./pages/dj')), 'PublicDj')
 const PrompterPage = later(() => allTexts().then(() => import('./pages/prompter')), 'PrompterPage')
+const CuesPage = later(() => allTexts().then(() => import('./pages/cues')), 'CuesPage')
 const GuestPage = later(() => allTexts().then(() => import('./pages/guest')), 'GuestPage')
 const PersonOpen = later(() => allTexts().then(() => import('./pages/person-open')), 'PersonOpen')
 const MyPage = later(() => allTexts().then(() => import('./pages/person-open')), 'MyPage')
@@ -94,6 +95,7 @@ export function App() {
         <Route path="/:station/camera" element={<CameraPage />} />
         <Route path="/:station/interpreter" element={<InterpreterPage />} />
         <Route path="/:station/prompter" element={<PrompterPage />} />
+        <Route path="/:station/cues" element={<CuesPage />} />
         <Route path="/:station/podcast/:id" element={<PublicPodcast />} />
         <Route path="/:station/show/:id" element={<PublicShow />} />
         <Route path="/:station/event/:id" element={<EventPage />} />

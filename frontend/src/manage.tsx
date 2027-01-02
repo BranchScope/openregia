@@ -53,6 +53,7 @@ const CalendarPage = page(() => import('./pages/calendar'), 'CalendarPage')
 const DjsPage = page(() => import('./pages/djs'), 'DjsPage')
 const StudioPage = page(() => import('./pages/studio'), 'StudioPage')
 const BoardPage = page(() => import('./pages/board'), 'BoardPage')
+const DirectPage = page(() => import('./pages/direct'), 'DirectPage')
 const PracticePage = page(() => import('./pages/practice'), 'PracticePage')
 const PracticeReportPage = page(() => import('./pages/practice'), 'PracticeReportPage')
 const InboxPage = page(() => import('./pages/inbox'), 'InboxPage')
@@ -301,6 +302,7 @@ export function Manage() {
           <Route path="reels/:id" element={<ReelPage />} />
           <Route path="studio" element={<StudioPage />} />
           <Route path="board" element={<BoardPage />} />
+          <Route path="direct" element={<DirectPage />} />
           <Route path="practice" element={<PracticePage />} />
           <Route path="practice/:practice" element={<PracticeReportPage />} />
           <Route path="djs" element={<DjsPage />} />

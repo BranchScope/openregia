@@ -6,6 +6,7 @@ import { settle } from './guests'
 const VOICES = 8
 const PHONES = 3
 const FACES = 6
+const EARS = 2 // who directs the show: see booth.ts
 const FAINT = 3000 // how long a line can be weak before it is opened again
 
 export type Tell = (m: { type: string; data?: unknown; n?: number; id?: string }) => void
@@ -15,9 +16,12 @@ export class Hall {
   /** A voice has arrived in a place: null when that person left. */
   onvoice = (_id: string, _voice: MediaStream | null) => {}
   onface = (_id: string, _face: MediaStream | null) => {}
+  /** Who directs, for the headphones and nothing else. */
+  onear = (_id: string, _voice: MediaStream | null) => {}
   onup = (_up: boolean) => {}
   private pc?: RTCPeerConnection
   private places: RTCRtpTransceiver[] = []
+  private ears = 0 // the last ones of them
   private who: string[] = []
   private calls: RTCRtpTransceiver[] = []
   private first?: RTCRtpTransceiver
@@ -31,11 +35,13 @@ export class Hall {
   constructor(
     private send: Tell,
     /** What goes to everybody. */
-    private sound: MediaStreamTrack,
+    private sound: MediaStreamTrack | null,
     /** The voice alone, when it must be recorded. */
     private mic: MediaStreamTrack | null,
     /** Whether this side sees the others and talks to who is on the phone. */
     private desk: boolean,
+    /** Who directs: they hear who is on the phone too, and talk only in the headphones. */
+    private booth = false,
   ) {}
 
   async open() {
@@ -53,13 +59,15 @@ export class Hall {
     const plain = RTCRtpReceiver.getCapabilities('audio')?.codecs.filter((c) => /pcm[ua]/i.test(c.mimeType)) ?? []
     let phones: RTCRtpTransceiver[] = []
     this.calls = []
-    if (this.desk && plain.length && 'setCodecPreferences' in sound) {
+    if ((this.desk || this.booth) && plain.length && 'setCodecPreferences' in sound) {
       phones = Array.from({ length: PHONES }, () => put('audio', 'recvonly'))
-      this.calls = this.dialed.map((x) => put('audio', 'sendonly', x))
+      if (this.desk) this.calls = this.dialed.map((x) => put('audio', 'sendonly', x))
       for (const x of [...phones, ...this.calls]) x.setCodecPreferences(plain)
     }
     const faces = this.desk ? Array.from({ length: FACES }, () => put('video', 'recvonly')) : []
-    this.places = [...voices, ...phones, ...faces]
+    const ears = this.booth ? [] : Array.from({ length: EARS }, () => put('audio', 'recvonly'))
+    this.ears = ears.length
+    this.places = [...voices, ...phones, ...faces, ...ears]
     pc.onconnectionstatechange = () => {
       if (this.pc !== pc) return
       clearTimeout(this.timer)
@@ -72,7 +80,7 @@ export class Hall {
     const d = await settle(pc, await pc.createOffer(), true)
     const mid = (x?: RTCRtpTransceiver) => x?.mid ?? ''
     if (this.pc !== pc) return
-    this.send({ type: 'line', data: { sdp: d.sdp, layout: { sound: mid(sound), mic: mid(mic), camera: mid(this.camera), calls: this.calls.map(mid), voices: voices.map(mid), phones: phones.map(mid), faces: faces.map(mid) } } })
+    this.send({ type: 'line', data: { sdp: d.sdp, layout: { sound: mid(sound), mic: mid(mic), camera: mid(this.camera), calls: this.calls.map(mid), voices: voices.map(mid), phones: phones.map(mid), faces: faces.map(mid), ears: ears.map(mid) } } })
     this.again(8000)
   }
   private again(after: number) {
@@ -97,15 +105,18 @@ export class Hall {
     if (now.length !== this.places.length) return
     this.places.forEach((p, i) => {
       if (now[i] === this.who[i]) return
-      const track = p.receiver.track
-      const tell = (id: string, s: MediaStream | null) => (track.kind === 'video' ? this.onface(id, s) : this.onvoice(id, s))
-      if (this.who[i]) tell(this.who[i], null)
-      if (now[i]) tell(now[i], new MediaStream([track]))
+      if (this.who[i]) this.tell(i, this.who[i], null)
+      if (now[i]) this.tell(i, now[i], new MediaStream([p.receiver.track]))
     })
     this.who = now
   }
+  private tell(i: number, id: string, s: MediaStream | null) {
+    if (i >= this.places.length - this.ears) this.onear(id, s)
+    else if (this.places[i]?.receiver.track.kind === 'video') this.onface(id, s)
+    else this.onvoice(id, s)
+  }
   private lost() {
-    for (const [i, id] of this.who.entries()) if (id) this.places[i]?.receiver.track.kind === 'video' ? this.onface(id, null) : this.onvoice(id, null)
+    for (const [i, id] of this.who.entries()) if (id) this.tell(i, id, null)
     this.who = []
   }
   /** What goes to everybody comes from somewhere else: another microphone. */

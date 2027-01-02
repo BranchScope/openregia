@@ -98,6 +98,22 @@ The seconds are in the memory of the page, about 5 MB, and nowhere else: closing
 
 In a show with [seconds of safety](going-live.md#the-key-that-saves-you), **Backspace** throws away what was just said, and to play something again you press the button. What you throw away is gone from here too: the seconds start again from there.
 
+## The director's headset
+
+_From version 1.20.0._ Somebody else of the team can follow your live show from another computer, or from a phone, and talk in your headphones while you are on air. The listeners never hear them.
+
+1. Who directs opens **Live shows > Direct a show** and presses **Put the headset on**. They hear the studio as it is at that moment, before it goes on air: the host, the music, the guests and the phone calls.
+2. They hold the big button, or the space bar, and talk. You hear them in your headphones, the show goes down a little while they talk, and the desk says who it is. When they let go, it is over.
+3. With **The guests hear me too**, the guests hear them as well. Their page tells them that it is not on air.
+
+**Cues.** With one button they send **Wrap up**, **Thirty seconds**, **Guest on the line** and a few others, or some words of their own. The cue appears large on your desk, and the ones with a countdown show the seconds that are left. You answer with one click: **Got it** or **In a moment**. If you turn on **A short tone when a cue comes**, you also hear two short notes, in the headphones only. Under **Your own cues** the station adds those it uses every day. **Call the control room**, on the desk, tells who directs to look at you.
+
+**If you go live with another program**, such as BUTT or Mixxx, the cues still reach you, the voice does not. On a phone, or beside your program, open the address of your public page followed by `/cues`: the page of who directs has it ready to copy. It asks for the user name and password of the DJ, or for nothing if you are signed in to the control panel.
+
+**Why it cannot go on air.** The voice of who directs reaches your browser on a line of its own, and is played by a part of the page that has no way to the mixer. So it is not in the show, in its recording, in the separate voices or in the video. Keep your headphones on, though: from the loudspeakers it would go back into your microphone, as anything else you play in the room.
+
+Anybody who may use the Studio of the station can direct, up to four people at the same time. Nothing that is said or sent is kept: when the show ends the cues are gone.
+
 ## The practice studio
 
 From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.

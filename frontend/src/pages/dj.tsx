@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Clapperboard, Smartphone } from 'lucide-react'
+import { Clapperboard, Headset, Smartphone } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { useInstall } from '@/lib/install'
 import type { NowPlaying } from '@/lib/types'
-import { Button, Field, Input } from '@/ui'
+import { Button, Field, Input, btn } from '@/ui'
 import { Console } from '@/ui/console'
 import { FeedDialog } from '@/ui/feed'
 import { DjSafety } from '@/ui/safety'
@@ -40,6 +40,10 @@ export function PublicDj() {
         <Button icon={<Clapperboard className="size-4" />} onClick={() => setObs(true)}>
           {t('come_in_from_obs')}
         </Button>
+        <a className={btn()} href={`/${short}/cues`} target="_blank" rel="noreferrer">
+          <Headset className="size-4" />
+          {t('cues_of_who_directs')}
+        </a>
         {install && (
           <Button icon={<Smartphone className="size-4" />} onClick={install}>
             {t('keep_it_as_an_app')}

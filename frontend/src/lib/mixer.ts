@@ -4,6 +4,8 @@ import { BedPlayer } from './bed-player'
 import { Player } from './deck'
 import { Line, PIECE } from './line'
 import type { LineView } from './line'
+import { Earpiece, dated, toneWanted } from './booth'
+import type { Booth, BoothView } from './booth'
 import { loudest } from './meter'
 import { Phones } from './headphones'
 import { Strip } from './strip'
@@ -63,6 +65,10 @@ export interface Table {
   setDuck(on: boolean): void
   readonly safety?: Safety
   rescue(): void
+  /** Who directs the show from another place, and what they say. */
+  readonly booth?: Booth
+  answer(id: number, yes: boolean): void
+  summon(): void
   level(c: Channel | 'out'): number
   prepare(pads: Pad[]): void
   press(p: Pad): Promise<void>
@@ -671,6 +677,26 @@ export class Mixer implements Table {
     this.onchange()
   }
 
+  // ---- who directs: see booth.ts
+  booth?: Booth
+  readonly ear = new Earpiece()
+  private cued = 0
+  private directed(v: BoothView) {
+    this.booth = dated(v)
+    const top = Math.max(0, ...v.cues.map((c) => c.id))
+    if (top > this.cued && toneWanted() && v.cues.some((c) => c.id > this.cued && !c.answer)) this.ear.tone()
+    this.cued = top
+    this.phones.dim(v.directors.some((d) => d.talks))
+    this.onchange()
+  }
+  answer(id: number, yes: boolean) {
+    this.say({ type: 'answer', cue: String(id), on: yes })
+  }
+  /** Asks who directs to look here. */
+  summon() {
+    this.say({ type: 'call' })
+  }
+
   /** Whether the track interrupted by the live show goes on when it ends. It can change until then. */
   resumes?: boolean
   resume(on: boolean) {
@@ -756,6 +782,7 @@ export class Mixer implements Table {
       }
       if (m.type === 'after') this.back(m.back)
       if (m.type === 'state' || m.type === 'rescued') this.safer(m)
+      if (m.type === 'booth') this.directed(m.data)
       if (m.type === 'press') this.outside(m)
     }
     l.onend = (why) => {
@@ -845,6 +872,7 @@ export class Mixer implements Table {
       if (m.type === 'ended' && !m.again) ended = t('the_live_show_was_closed')
       if (m.type === 'after') this.back(m.back)
       if (m.type === 'safety' || m.type === 'rescued') this.safer(m)
+      if (m.type === 'booth') this.directed(m.data)
       if (m.type === 'press') this.outside(m)
     }
     ws.onclose = over
@@ -920,6 +948,10 @@ export class Mixer implements Table {
   private set(s: MixState, error = '') {
     this.state = s
     this.error = error
+    if (this.booth && !this.onAir) {
+      this.booth = undefined
+      this.phones.dim(false)
+    }
     if (s === 'live') windows?.postMessage('me')
     this.onchange()
   }
@@ -930,6 +962,7 @@ export class Mixer implements Table {
     this.load('a', null)
     this.load('b', null)
     this.phones.close()
+    this.ear.close()
     void this.ctx.close()
   }
 }

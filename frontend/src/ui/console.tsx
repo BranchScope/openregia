@@ -17,6 +17,7 @@ import { DeskTools } from './desk-tools'
 import { Cuts } from './cuts'
 import { TwoNetworks } from './networks'
 import { Guests } from './guests'
+import { DeskCues } from './cues'
 import { SafetyChoice, SafetyKey } from './safety'
 import { DjPads, StationPads } from './pads'
 import { StagePanel } from './stage'
@@ -167,6 +168,7 @@ export function Console({ url, creds, library, room, after, late, short, phone, 
           </button>
         </section>
       )}
+      <DeskCues m={m} near={own} />
       <div className="grid gap-5 xl:grid-cols-[1fr_1fr_18rem]">
         <Deck k="a" name={t('deck_a')} mixer={table} m={m} library={library} now={now} near={!far} />
         <Deck k="b" name={t('deck_b')} mixer={table} m={m} library={library} now={now} near={!far} />

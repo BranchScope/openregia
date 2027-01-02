@@ -34,6 +34,7 @@ export const GUIDE: Record<string, string> = {
   '~/ad-sales': 'sponsors#Ad breaks to sell',
   '~/numbers': 'sponsors#The page for new sponsors',
   '~/studio': 'studio',
+  '~/direct': "studio#The director's headset",
   '~/practice': 'studio#The practice studio',
   '~/practice/:id': 'studio#The practice studio',
   '~/prepared': 'going-live#A show recorded in pieces',

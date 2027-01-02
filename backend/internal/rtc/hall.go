@@ -30,6 +30,7 @@ const (
 	Guest Role = iota // hears the others
 	Desk              // sees them too, and sends the sound for who is on the phone
 	Phone             // a phone call
+	Booth             // hears everybody. Only an earpiece hears them: never the show, nor what is recorded
 )
 
 // Seat is one of those who are there.
@@ -49,6 +50,8 @@ type Seat struct {
 	slots  []*slot
 	dial   func(*rtp.Packet) // for a phone: where its sound goes
 	tell   func(Event)
+	talks  atomic.Bool // for who is in the booth: they hold the button
+	wide   bool        // and the guests hear them too
 }
 
 // Event is something that a seat must know.
@@ -66,6 +69,7 @@ type Layout struct {
 	Voices []string `json:"voices"`
 	Phones []string `json:"phones"`
 	Faces  []string `json:"faces"`
+	Ears   []string `json:"ears"` // who is in the booth, in the headphones
 }
 
 const Phones = 3
@@ -85,7 +89,7 @@ type source struct {
 // slot is a place where somebody gets what another one sends. It is always there, and who is in it changes.
 type slot struct {
 	name string // in the connection
-	kind string // sound, phone, camera
+	kind string // sound, phone, camera, ear
 	from *source
 
 	mu     sync.Mutex
@@ -114,7 +118,7 @@ func (x *slot) Kind() webrtc.RTPCodecType {
 func (x *slot) wants(mime string) bool {
 	mime = strings.ToLower(mime)
 	switch x.kind {
-	case "sound":
+	case "sound", "ear":
 		return mime == "audio/opus"
 	case "phone":
 		return mime == "audio/pcmu" || mime == "audio/pcma"
@@ -196,6 +200,9 @@ func (o *source) run(t *webrtc.TrackRemote) {
 }
 
 func (o *source) pass(p *rtp.Packet, mime string, rate uint32) {
+	if o.seat.Role == Booth && !o.seat.talks.Load() {
+		return
+	}
 	if f := o.dial.Load(); f != nil {
 		(*f)(p)
 	}
@@ -204,7 +211,7 @@ func (o *source) pass(p *rtp.Packet, mime string, rate uint32) {
 			x.write(p, mime, rate)
 		}
 	}
-	if o.kind != "camera" {
+	if o.kind != "camera" && o.seat.Role != Booth {
 		if t := o.seat.h.tape.Load(); t != nil {
 			t.put(o, p, mime, rate)
 		}
@@ -266,7 +273,7 @@ func (x *Seat) Leave() {
 // Connect opens the line of a seat, in place of the one it had.
 func (x *Seat) Connect(offer string, l Layout, where []string) (string, error) {
 	h := x.h
-	if len(l.Voices) > 16 || len(l.Phones) > Phones || len(l.Calls) > Phones || len(l.Faces) > 16 {
+	if len(l.Voices) > 16 || len(l.Phones) > Phones || len(l.Calls) > Phones || len(l.Faces) > 16 || len(l.Ears) > 4 {
 		return "", errors.New("too many places")
 	}
 	pc, err := h.s.room.NewPeerConnection(webrtc.Configuration{})
@@ -277,7 +284,7 @@ func (x *Seat) Connect(offer string, l Layout, where []string) (string, error) {
 	for _, g := range []struct {
 		kind  string
 		names []string
-	}{{"sound", l.Voices}, {"phone", l.Phones}, {"camera", l.Faces}} {
+	}{{"sound", l.Voices}, {"phone", l.Phones}, {"camera", l.Faces}, {"ear", l.Ears}} {
 		for _, n := range g.names {
 			slots = append(slots, &slot{name: n, kind: g.kind})
 		}
@@ -379,6 +386,12 @@ func (h *Hall) arrange() {
 			if y == x || !y.up {
 				continue
 			}
+			if y.Role == Booth { // what they say has places of its own, and no other
+				if y.sound != nil && (x.Role == Desk || x.Role == Guest && y.wide) {
+					want["ear"] = append(want["ear"], y.sound)
+				}
+				continue
+			}
 			kind := "sound"
 			if y.Role == Phone {
 				kind = "phone"
@@ -430,6 +443,18 @@ func (h *Hall) arrange() {
 	h.mu.Unlock()
 	for _, f := range tell {
 		f()
+	}
+}
+
+// Talk opens and closes the way from the booth to the headphones, and says whether those of the guests are among them.
+func (x *Seat) Talk(on, wide bool) {
+	x.talks.Store(on)
+	x.h.mu.Lock()
+	was := x.wide
+	x.wide = wide
+	x.h.mu.Unlock()
+	if was != wide {
+		x.h.arrange()
 	}
 }
 

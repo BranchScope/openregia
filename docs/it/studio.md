@@ -98,6 +98,22 @@ I secondi stanno nella memoria della pagina, circa 5 MB, e in nessun altro posto
 
 In una diretta con i [secondi di sicurezza](going-live.md#il-tasto-che-ti-salva), **Backspace** butta via quello che hai appena detto, e per riascoltare si usa il pulsante. Quello che butti via sparisce anche da qui: i secondi ricominciano da lì.
 
+## La cuffia della regia
+
+_Dalla versione 1.20.0._ Un'altra persona della squadra può seguire la tua diretta da un altro computer, o da un telefono, e parlarti in cuffia mentre sei in onda. Chi ascolta la radio non la sente mai.
+
+1. Chi fa la regia apre **Dirette > Regia della diretta** e preme **Metti la cuffia**. Sente lo studio com'è in quel momento, prima che vada in onda: chi conduce, la musica, gli ospiti e le telefonate.
+2. Tiene premuto il pulsante grande, o la barra spaziatrice, e parla. Tu lo senti in cuffia, la trasmissione si abbassa un po' mentre parla e il banco dice chi è. Quando lascia, è finita.
+3. Con **Mi sentono anche gli ospiti** lo sentono pure gli ospiti. La loro pagina li avvisa che non è in onda.
+
+**Segnali.** Con un pulsante manda **Chiudi**, **Trenta secondi**, **Ospite in linea** e qualche altro, oppure poche parole sue. Il segnale compare grande sul tuo banco, e quelli con il conto alla rovescia mostrano i secondi che restano. Rispondi con un clic: **Ricevuto** o **Tra poco**. Se accendi **Un breve suono quando arriva un segnale** senti anche due note brevi, solo in cuffia. In **I vostri segnali** la radio aggiunge quelli che usa tutti i giorni. **Chiama la regia**, sul banco, avvisa chi è in regia di guardarti.
+
+**Se vai in diretta con un altro programma**, come BUTT o Mixxx, i segnali ti arrivano lo stesso, la voce no. Sul telefono, o accanto al programma, apri l'indirizzo della tua pagina pubblica seguito da `/cues`: la pagina della regia lo ha pronto da copiare. Chiede nome utente e password del DJ, oppure niente se hai già fatto l'accesso al pannello.
+
+**Perché non può andare in onda.** La voce della regia arriva al tuo browser su una linea tutta sua, e la suona una parte della pagina che non ha nessuna strada verso il mixer. Quindi non è nella trasmissione, nella registrazione, nelle voci separate né nel video. Tieni però le cuffie: dalle casse tornerebbe nel microfono, come qualunque altra cosa suoni nella stanza.
+
+Può fare la regia chiunque possa usare lo Studio della radio, fino a quattro persone insieme. Di quello che si dice e si manda non resta niente: a fine diretta i segnali spariscono.
+
 ## Lo studio di prova
 
 Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.

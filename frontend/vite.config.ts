@@ -26,7 +26,7 @@ function together(chunks: Rolldown.OutputChunk[]) {
   const speech = Object.fromEntries(chunks.flatMap((f) => { const m = /virtual:texts\/([\w-]+)\.first$/.exec(f.facadeModuleId ?? ''); return m ? [[m[1], f.fileName]] : [] }))
   return `
       // Same rules as inPanel in src/lib/where.ts and wanted in src/lib/i18n.ts. A wrong guess only costs a download.
-      if (!/^\\/((station|stations|system|account|login|recover|setup)(\\/|$)|[^/]+\\/(dj|guest|prompter)$)/.test(location.pathname)) {
+      if (!/^\\/((station|stations|system|account|login|recover|setup)(\\/|$)|[^/]+\\/(dj|guest|prompter|cues)$)/.test(location.pathname)) {
         var files = ${JSON.stringify(page)}, texts = ${JSON.stringify(speech)}, looks = ${JSON.stringify(looks)}, own = '', theme
         try {
           own = localStorage.getItem('openregia-lang')

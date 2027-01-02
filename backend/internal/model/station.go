@@ -62,6 +62,7 @@ type Station struct {
 	Swap           *Swap           `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // the experiment going on
 	Privacy        Privacy         `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // it has a page of its own
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
+	Cues           []Cue           `gorm:"serializer:json;type:jsonb" json:"-" file:"name=cues"` // the page of who directs has them
 
 	MediaStorageID      uint `json:"media_storage_id" file:"-"`
 	RecordingsStorageID uint `json:"recordings_storage_id" file:"-"`
@@ -82,6 +83,12 @@ type Station struct {
 type Pronunciation struct {
 	Word string `json:"word"`
 	Say  string `json:"say"`
+}
+
+// Cue is something that who directs a show says to the host with one button.
+type Cue struct {
+	Text    string `json:"text"`
+	Seconds int    `json:"seconds"` // it counts down. 0: it does not
 }
 
 // WordsHunt is whether the server writes down by itself what is said in the recordings.
