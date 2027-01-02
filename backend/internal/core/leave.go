@@ -293,7 +293,7 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 		if b := sounds[liq.OwnHLS]; b != nil {
 			sound = taped(b)
 		}
-		files = hls.Bake(ctx, sound, before, till, end, aheadEncoder, now, "/hls/"+st.ShortName+"/")
+		files = bakeLast(ctx, hls, sound, before, till, end, now, "/hls/"+st.ShortName+"/")
 	}
 	if base == nil {
 		if wait := time.Until(t.When(place)); wait > 0 {
@@ -775,6 +775,15 @@ func aheadEncoder(ctx context.Context, format string, kbps int, hz stream.Hz) (w
 		format = "mp3 alone"
 	}
 	return stream.Encode(ctx, format, kbps, hz)
+}
+
+// bakeLast does it for the automatic quality. Its turn comes after everything else, and with one processor the time to leave may be over
+// by then: without its pieces who listens there hears nothing until the station is back. So it has a few seconds of its own, which still
+// fit in what Docker gives to the whole farewell.
+func bakeLast(ctx context.Context, h *stream.HLS, t *stream.Tape, before stream.HLSPieces, till, end int64, began time.Time, path string) []carry.File {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 8*time.Second)
+	defer cancel()
+	return h.Bake(ctx, t, before, till, end, aheadEncoder, began, path)
 }
 
 // encodeAhead does it for every address, a few at a time.
