@@ -332,6 +332,37 @@ func lookOf(p *model.Playlist, at time.Time) (on bool, times []model.ScheduleIte
 	return l.On, l.Times
 }
 
+// onTimes are the stretches in which a playlist can play, as the periods want it. One without times can always play while it is on.
+func onTimes(p *model.Playlist, from, to time.Time) (out []schedule.Slot) {
+	for a := from; a.Before(to); {
+		b := to
+		if p.Worn != nil {
+			for _, s := range p.Worn.Spans {
+				for _, t := range []time.Time{s.From, s.To} {
+					if t.After(a) && t.Before(b) {
+						b = t.In(from.Location())
+					}
+				}
+			}
+		}
+		if on, times := lookOf(p, a); on && len(times) == 0 {
+			out = append(out, schedule.Slot{Start: a, End: b})
+		} else if on {
+			for _, s := range schedule.Between(times, a, b) {
+				if s.Start.Before(a) {
+					s.Start = a
+				}
+				if s.End.After(b) {
+					s.End = b
+				}
+				out = append(out, s)
+			}
+		}
+		a = b
+	}
+	return out
+}
+
 // onlyOn leaves those when it really plays.
 func onlyOn(l []SeasonSlot) (out []schedule.Slot) {
 	for _, s := range l {

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"time"
 
 	"openregia/internal/i18n"
@@ -38,15 +39,17 @@ func (e *Engine) Health() []Check {
 	var songs, media int64
 	db.Raw(`SELECT count(DISTINCT pm.media_id) FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND coalesce(p.season_on, p.is_enabled) AND p.type = 'default' AND NOT p.is_jingle`, st.ID).Scan(&songs)
 	db.Model(&model.Media{}).Where("storage_id = ?", st.MediaStorageID).Count(&media)
-	var pls []model.Playlist
-	db.Preload("Schedule").Where("station_id = ? AND coalesce(season_on, is_enabled)", st.ID).Find(&pls)
-	for i := range pls { // as the special period going on wants them
-		wearPlaylist(&pls[i], e.Seasons())
-		pls[i].Dress(time.Now())
+	var all, pls []model.Playlist
+	db.Preload("Schedule").Where("station_id = ?", st.ID).Order("id").Find(&all)
+	for i := range all { // as the special period going on wants them
+		wearPlaylist(&all[i], e.Seasons())
+		if all[i].Dress(time.Now()); all[i].IsEnabled {
+			pls = append(pls, all[i])
+		}
 	}
 	filled := map[uint]bool{} // the playlists with something in them
 	var with []uint
-	db.Raw(`SELECT DISTINCT pm.playlist_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND coalesce(p.season_on, p.is_enabled)`, st.ID).Scan(&with)
+	db.Raw(`SELECT DISTINCT pm.playlist_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ?`, st.ID).Scan(&with)
 	for _, id := range with {
 		filled[id] = true
 	}
@@ -56,11 +59,7 @@ func (e *Engine) Health() []Check {
 			add("warning", i18n.Note("an_address_was_given_around"), i18n.Note("this_address_played_in_n_places", "n", who.Most), "supporters", i18n.Note("see_whose_it_is"))
 		}
 	}
-	remote, always := false, false
-	for _, p := range pls {
-		remote = remote || p.Source == model.SourceRemote
-		always = always || len(p.Schedule) == 0 && p.Type == model.PlaylistDefault && (filled[p.ID] || p.Source != model.SourceSongs)
-	}
+	remote := slices.ContainsFunc(pls, func(p model.Playlist) bool { return p.Source == model.SourceRemote })
 	switch {
 	case media == 0 && !remote:
 		add("error", i18n.Note("theres_no_music"), i18n.Note("upload_some_tracks_to_get"), "music", i18n.Note("upload_music"))
@@ -69,8 +68,8 @@ func (e *Engine) Health() []Check {
 	case songs > 0 && songs < 15:
 		add("info", i18n.Note("only_n_tracks_in_rotation", "n", songs), i18n.Note("with_few_tracks_repeats_are_unavoidable"), "music", i18n.Note("add_music"))
 	}
-	if (songs > 0 || remote) && !always {
-		if gap, ok := e.scheduleGap(pls); ok {
+	if songs > 0 || remote {
+		if gap, ok := e.scheduleGap(all, filled); ok {
 			add("warning", i18n.Note("theres_a_gap_in_the_schedule"), i18n.Note("nothing_is_planned_from_time", "time", i18n.Clock(gap), "day", i18n.Note(weekdays[gap.Weekday()])), "schedule", i18n.Note("open_the_schedule"))
 		}
 	}
@@ -151,14 +150,20 @@ func (e *Engine) Health() []Check {
 
 var weekdays = i18n.Keys("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 
-// scheduleGap looks for a moment with nothing planned in the coming week.
-func (e *Engine) scheduleGap(pls []model.Playlist) (time.Time, bool) {
+// scheduleGap looks for a moment with nothing planned in the coming week, with the special periods that begin and end in it.
+func (e *Engine) scheduleGap(pls []model.Playlist, filled map[uint]bool) (time.Time, bool) {
 	now := time.Now().In(e.Loc()).Truncate(time.Minute)
 	end := now.AddDate(0, 0, 7)
 	var slots []schedule.Slot
-	for _, p := range pls {
-		if p.Type == model.PlaylistDefault {
-			slots = append(slots, schedule.Between(p.Schedule, now, end)...)
+	for i := range pls {
+		p := &pls[i]
+		if p.Type != model.PlaylistDefault {
+			continue
+		}
+		for _, s := range onTimes(p, now, end) {
+			if _, times := lookOf(p, s.Start); len(times) > 0 || filled[p.ID] || p.Source != model.SourceSongs {
+				slots = append(slots, s)
+			}
 		}
 	}
 	cur := now

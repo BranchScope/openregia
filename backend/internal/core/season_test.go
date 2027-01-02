@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
@@ -184,5 +185,54 @@ func TestSeasonSlots(t *testing.T) {
 	}
 	if want := []string{"07 21:00", "08 15:00", "09 21:00"}; !slices.Equal(got, want) { // the turn is off, the event is not
 		t.Errorf("turns: %v, want %v", got, want)
+	}
+}
+
+// The check-up looks at the coming week as it will be: a period that leaves hours without music is told before, and one that is about to end does not worry anybody.
+func TestDBGapsDuringASeason(t *testing.T) {
+	a, e := trial(t)
+	now := time.Now().In(e.Loc()).Truncate(time.Hour)
+	clock := func(h int) int { return now.Add(time.Duration(h)*time.Hour).Hour() * 100 }
+	ms := e.music(t, 20, 200)
+	list := func(name string, on bool, times ...model.ScheduleItem) uint {
+		p := &model.Playlist{StationID: e.id, Name: name, IsEnabled: on, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Schedule: times}
+		if err := a.DB.Create(p).Error; err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range ms {
+			if err := a.DB.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: m.ID}).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		return p.ID
+	}
+	a.DB.Where("station_id = ?", e.id).Delete(&model.Playlist{})
+	list("Usual", true)
+	feast := list("Feast", false)
+	some := []model.ScheduleItem{{StartTime: clock(-1), EndTime: clock(3)}}
+	quiet := func(from, to time.Time, own bool) []model.Season {
+		x := model.SeasonPlaylist{PlaylistID: feast, On: true, Own: own}
+		if own {
+			x.Times = some
+		}
+		return []model.Season{{ID: 1, Quiet: true, From: from, To: to, Playlists: []model.SeasonPlaylist{x}}}
+	}
+	for _, c := range []struct {
+		why string
+		l   []model.Season
+		gap bool
+	}{
+		{"no period", nil, false},
+		{"one that is about to end", quiet(now.Add(-24*time.Hour), now.Add(2*time.Hour), true), false},
+		{"one tomorrow, with music all the time", quiet(now.Add(24*time.Hour), now.Add(72*time.Hour), false), false},
+		{"one tomorrow, with music for four hours a day", quiet(now.Add(24*time.Hour), now.Add(72*time.Hour), true), true},
+		{"the same, next month", quiet(now.Add(24*30*time.Hour), now.Add(24*33*time.Hour), true), false},
+	} {
+		e.seasons.Store(&c.l)
+		e.markPlaylists(time.Now())
+		got := slices.ContainsFunc(e.Health(), func(x Check) bool { return x.Title == i18n.Note("theres_a_gap_in_the_schedule") })
+		if got != c.gap {
+			t.Errorf("%s: a gap %v, want %v", c.why, got, c.gap)
+		}
 	}
 }

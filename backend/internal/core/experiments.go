@@ -269,31 +269,8 @@ func (e *Engine) touched(w *model.Swap, day, next time.Time) (out []onAir, err e
 		}
 		p.IsEnabled = true // whoever turned it off did so after the day was over
 		wearPlaylist(&p, e.Seasons())
-		for from := day; from.Before(next); {
-			to := next
-			if p.Worn != nil {
-				for _, s := range p.Worn.Spans {
-					for _, t := range []time.Time{s.From, s.To} {
-						if t.After(from) && t.Before(to) {
-							to = t.In(day.Location())
-						}
-					}
-				}
-			}
-			if on, times := lookOf(&p, from); on && len(times) == 0 {
-				out = append(out, onAir{from, to})
-			} else if on {
-				for _, s := range schedule.Between(times, from, to) {
-					if s.Start.Before(from) {
-						s.Start = from
-					}
-					if s.End.After(to) {
-						s.End = to
-					}
-					out = append(out, onAir{s.Start, s.End})
-				}
-			}
-			from = to
+		for _, s := range onTimes(&p, day, next) {
+			out = append(out, onAir{s.Start, s.End})
 		}
 	default:
 		var at []time.Time
