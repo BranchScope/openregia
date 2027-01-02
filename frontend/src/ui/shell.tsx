@@ -85,6 +85,7 @@ import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
 import { FindButton } from './finder'
+import { ChooseLink, MenuSwitches, useMenu } from './my-panel'
 import { useDesk } from './room'
 import { Tape } from './tape'
 import { TransmissionDialog } from './transmission'
@@ -107,10 +108,13 @@ interface Item {
   badge?: number
 }
 const Nav = ({ title, items }: { title?: string; items: Item[] }) => {
-  const l = items.filter((i) => i.show !== false)
-  if (!l.length) return null
+  const all = items.filter((i) => i.show !== false)
+  const l = useMenu(all)
+  const choose = <MenuSwitches title={title} items={all} />
+  if (!l.length) return choose
   return (
     <div className="grid gap-px">
+      {choose}
       {title && <h2 className="px-3 pt-3 pb-1 text-note font-medium text-rail-muted">{title}</h2>}
       {l.map((i) => (
         <NavLink
@@ -553,6 +557,7 @@ export function StationShell() {
             </a>
           </div>
         )}
+        <ChooseLink className="mx-1 text-rail-muted hover:text-white" />
       </Rail>
       <div className="min-w-0">
         <OnAirBar menu={() => setOpen(true)} />

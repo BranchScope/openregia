@@ -86,6 +86,7 @@ func (s *Server) mayGuess(c *Ctx) bool {
 func (s *Server) editMe(c *Ctx) error {
 	var in struct {
 		Name, Email, Locale, Theme *string
+		Panel                      *model.Panel
 		CurrentPassword            string `json:"current_password"`
 	}
 	if err := c.Bind(&in); err != nil {
@@ -100,6 +101,14 @@ func (s *Server) editMe(c *Ctx) error {
 	}
 	if in.Theme != nil && oneOf(*in.Theme, "system", "light", "dark") {
 		up["theme"] = *in.Theme
+	}
+	if in.Panel != nil {
+		if !goodPanel(in.Panel) {
+			return bad("invalid_data")
+		}
+		if err := c.DB.Model(&model.User{ID: c.User.ID}).Select("Panel").Updates(&model.User{Panel: in.Panel}).Error; err != nil {
+			return err
+		}
 	}
 	if in.Email != nil && *in.Email != c.User.Email {
 		if err := signedIn(c); err != nil {

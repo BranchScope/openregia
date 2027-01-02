@@ -15,6 +15,7 @@ type User struct {
 	Theme         string    `gorm:"default:system" json:"theme"`
 	TotpSecret    string    `gorm:"serializer:secret" json:"-"`
 	RecoveryCodes []string  `gorm:"serializer:json;type:jsonb" json:"-"`
+	Panel         *Panel    `gorm:"serializer:json;type:jsonb" json:"panel,omitempty"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 	Roles         []Role    `gorm:"many2many:user_roles;constraint:OnDelete:CASCADE" json:"roles"`

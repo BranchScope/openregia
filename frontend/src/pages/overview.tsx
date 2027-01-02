@@ -1,14 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, ExternalLink, Headphones, Info, Pause, PhoneOff, Play, Power, RefreshCw, SkipForward, Stethoscope, XCircle } from 'lucide-react'
+import { Suspense } from 'react'
+import type { ComponentType } from 'react'
 import { Link } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { clock, hour, songLabel, span } from '@/lib/format'
+import { later } from '@/lib/later'
+import { useHome } from '@/lib/panel'
 import { preview, usePreview } from '@/lib/player'
 import { useNow, useStation } from '@/lib/station'
 import type { HealthCheck } from '@/lib/types'
 import { Art, Button, CopyText, Empty, Loading, Panel, Table, btn, confirm, cx, useAction, useTitle } from '@/ui'
 import { AreaChart, ChartPanel } from '@/ui/charts'
+import { ChooseLink } from '@/ui/my-panel'
 import { PanelSafety } from '@/ui/safety'
 import { Tape, useQueue } from '@/ui/tape'
 import { usePower } from '@/ui/shell'
@@ -16,56 +21,72 @@ import { usePower } from '@/ui/shell'
 export function Overview() {
   const s = useStation()
   const o = s.overview
+  const { home } = useHome()
   if (!o) return <Loading rows={8} />
-  const st = o.station
   return (
     <>
       <Title />
       <OnAirBand />
       <div className="grid mx-auto w-full max-w-[120rem] gap-5 px-4 py-6 sm:px-8">
-        <Health />
-        <div className="grid items-start gap-5 xl:grid-cols-[3fr_2fr]">
-          <div className="grid gap-5">
-            {s.can('reports') && <LastDay />}
-            <Recent />
+        {home.wide.map(draw)}
+        {(home.left.length > 0 || home.right.length > 0) && (
+          <div className={cx('grid items-start gap-5', home.left.length > 0 && home.right.length > 0 && 'xl:grid-cols-[3fr_2fr]')}>
+            {[home.left, home.right].map((l, i) => l.length > 0 && <div key={i} className="grid gap-5">{l.map(draw)}</div>)}
           </div>
-          <div className="grid gap-5">
-            <Upcoming />
-            <Panel title={t('where_to_listen')}>
-              <ul className="grid gap-4">
-                {st.enable_public_page && (
-                  <li className="grid gap-1">
-                    <span className="flex items-center justify-between gap-3 text-sm font-semibold">
-                      {t('public_page')}
-                      <a className="-my-1 inline-flex items-center gap-1.5 py-1 text-brand-ink hover:underline" href={`/${st.short_name}`} target="_blank" rel="noreferrer">
-                        {t('open')}
-                        <ExternalLink className="size-3.5" />
-                      </a>
-                    </span>
-                    <CopyText text={o.nowplaying.public_url} label={t('copy_the_page_address')} />
-                  </li>
-                )}
-                {o.nowplaying.mounts.map((m) => (
-                  <li key={m.kind + m.id} className="grid gap-1">
-                    <span className="flex justify-between gap-3 text-sm font-semibold">
-                      {m.name}
-                      <span className="num font-normal text-muted">{plural(m.listeners, 'n_listening')}</span>
-                    </span>
-                    <CopyText text={m.url} label={t('copy_the_address_of_name', { name: m.name })} />
-                  </li>
-                ))}
-                {o.elsewhere.map((x, i) => (
-                  <li key={'e' + i} className="flex justify-between gap-3 text-sm font-semibold">
-                    {x.name}
-                    <span className="num font-normal text-muted">{x.viewers == null ? t('on_air') : plural(x.viewers, 'n_people_now')}</span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          </div>
-        </div>
+        )}
+        <ChooseLink className="justify-self-start text-muted hover:text-ink" />
       </div>
     </>
+  )
+}
+
+const more = () => import('@/ui/home')
+/** What draws each block of lib/panel.ts. */
+const DRAWN: Record<string, ComponentType> = { health: Health, 'last-day': LastDay, recent: Recent, upcoming: Upcoming, where: Where, next: later(more, 'NextBlock'), messages: later(more, 'MessagesBlock'), board: later(more, 'BoardBlock') }
+const draw = (id: string) => {
+  const Block = DRAWN[id]
+  return (
+    <Suspense key={id} fallback={<Loading />}>
+      <Block />
+    </Suspense>
+  )
+}
+
+function Where() {
+  const o = useStation().overview!
+  const st = o.station
+  return (
+    <Panel title={t('where_to_listen')}>
+      <ul className="grid gap-4">
+        {st.enable_public_page && (
+          <li className="grid gap-1">
+            <span className="flex items-center justify-between gap-3 text-sm font-semibold">
+              {t('public_page')}
+              <a className="-my-1 inline-flex items-center gap-1.5 py-1 text-brand-ink hover:underline" href={`/${st.short_name}`} target="_blank" rel="noreferrer">
+                {t('open')}
+                <ExternalLink className="size-3.5" />
+              </a>
+            </span>
+            <CopyText text={o.nowplaying.public_url} label={t('copy_the_page_address')} />
+          </li>
+        )}
+        {o.nowplaying.mounts.map((m) => (
+          <li key={m.kind + m.id} className="grid gap-1">
+            <span className="flex justify-between gap-3 text-sm font-semibold">
+              {m.name}
+              <span className="num font-normal text-muted">{plural(m.listeners, 'n_listening')}</span>
+            </span>
+            <CopyText text={m.url} label={t('copy_the_address_of_name', { name: m.name })} />
+          </li>
+        ))}
+        {o.elsewhere.map((x, i) => (
+          <li key={'e' + i} className="flex justify-between gap-3 text-sm font-semibold">
+            {x.name}
+            <span className="num font-normal text-muted">{x.viewers == null ? t('on_air') : plural(x.viewers, 'n_people_now')}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   )
 }
 

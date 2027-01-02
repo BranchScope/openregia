@@ -33,6 +33,7 @@ const Recover = page(access, 'Recover')
 const Setup = page(access, 'Setup')
 const Stations = page(() => import('./pages/stations'), 'Stations')
 const Overview = page(() => import('./pages/overview'), 'Overview')
+const MyPanelPage = page(() => import('./pages/my-panel'), 'MyPanelPage')
 const QueuePage = page(() => import('./pages/queue'), 'QueuePage')
 const MusicPage = page(() => import('./pages/music'), 'MusicPage')
 const FindPage = page(() => import('./pages/find'), 'FindPage')
@@ -261,6 +262,7 @@ export function Manage() {
       >
         <Route element={<Body />}>
           <Route index element={<Overview />} />
+          <Route path="my-panel" element={<MyPanelPage />} />
           <Route path="queue" element={<QueuePage />} />
           <Route path="music" element={<MusicPage />} />
           <Route path="music/find" element={<FindPage />} />

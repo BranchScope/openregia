@@ -1,3 +1,4 @@
+import type { PanelPrefs } from './panel'
 import type { Safety } from './safety'
 export interface User {
   id: number
@@ -7,6 +8,8 @@ export interface User {
   theme: 'system' | 'light' | 'dark'
   two_factor: boolean
   is_admin: boolean
+  /** How they want their control panel. See lib/panel.ts. */
+  panel?: PanelPrefs
   created_at: string
   roles: Role[] | null
 }

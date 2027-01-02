@@ -35,7 +35,7 @@ func listPermissions(c *Ctx) error {
 
 func listUsers(c *Ctx) error {
 	out := []model.User{}
-	c.DB.Preload("Roles").Order("name, email").Find(&out)
+	c.DB.Omit("Panel").Preload("Roles").Order("name, email").Find(&out)
 	for i := range out {
 		out[i].IsSuperRole = core.IsSuper(&out[i])
 	}
