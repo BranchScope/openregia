@@ -58,13 +58,13 @@ If you want everybody to take the station wherever they like, turn on **Anyone c
 
 ## What it costs the server
 
-The bots take the sound of the station [before any address compresses it](sound.md). OpenRegia compresses it once for all the calls, at the most that the format allows. For each call of Telegram the bot compresses it again at the [quality you choose](#the-sound-of-a-telegram-call), and this takes about 1.5% of one core of a recent processor. The picture of the video is passed on as it is. On Discord the server decides the quality, and the bot adapts the sound to it: up to 96 kbit/s, or 384 with the highest boost level. Each call takes about the bandwidth of one listener. With the video on, the server also has to draw it: see [live video](live-video.md#what-the-server-needs).
+The bots take the sound of the station [before any address compresses it](sound.md). OpenRegia compresses it once for all the calls, at the most that the format allows. A call of Telegram gets it as it is. Only if you choose a [lighter sound](#the-sound-of-a-telegram-call) the bot compresses it again for that call, and this takes about 1% of one core of a recent processor. The picture of the video is passed on as it is. On Discord the server decides the quality, and the bot adapts the sound to it: up to 96 kbit/s, or 384 with the highest boost level. Each call takes about the bandwidth of one listener. With the video on, the server also has to draw it: see [live video](live-video.md#what-the-server-needs).
 
 A [standby server](standby-server.md) does not start the Telegram account when it takes over: the same account signed in from two places gets signed out by Telegram.
 
 ## The sound of a Telegram call
 
-_From version 1.20.1._ Each call has its own **Sound**, next to the quality of the video. Any sound goes with any video, and changing it does not make the account leave the call.
+_From version 1.20.1._ Each call has its own **Sound**, next to the quality of the video. Any sound goes with any video, and changing it does not make the account leave the call: the new one takes over at once, without a pause.
 
 | Sound | What goes out | When |
 |---|---|---|
@@ -74,7 +74,7 @@ _From version 1.20.1._ Each call has its own **Sound**, next to the quality of t
 
 Up to 1.20.0, a call lost pieces of sound when the processor of the server was busy, for example during a long upload. Now they arrive a little late instead, and the apps of Telegram make up for it.
 
-**A call does not sound like your radio, and more kbit/s do not change that.** What goes out is almost the same as the original. The rest happens in the app of whoever listens:
+**A call does not sound like your radio, and more kbit/s do not change that.** With **Best**, what goes out is what OpenRegia made, without compressing it again. The rest happens in the app of whoever listens:
 
 - As far as we can read in their code, the apps of Telegram play a call in one channel: you hear left and right together. We did not try it on every device.
 - When the connection is uneven, the app speeds the music up or slows it down for an instant to keep up. A heavy video makes it happen more often on connections slower than about 8 Mbit/s: there, choose a lower quality of the **video**.
