@@ -63,7 +63,7 @@ When it begins and when it is over, whoever can see the reports gets a message o
 - While it is on, the pages of playlists, schedule, clock, DJs and public page say so at the top. What you change there is the usual programming, and you hear it when the period is over.
 - The track on air is not cut: the new programming begins with the next one. A playlist or a clock on the dot still arrives on the dot.
 - The rehearsal of a day more than two weeks away does not know what will have played until then, so songs may come back sooner than they really would.
-- The nights of the [events](shows.md) stay where they are, and the sponsors go on.
+- The nights of the [events](shows.md) stay where they are, and the sponsors go on. So do the playlists with the date of a single day as their time, such as a [show in pieces](going-live.md): **The usual music stops** does not touch them.
 - A period lasts a year at most. Dates and hours are those of the station.
 
 ## The test channel
