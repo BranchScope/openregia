@@ -133,8 +133,11 @@ func (a *App) twoPage(x *model.TwoAsk) string {
 func (a *App) AskTwo(x *model.TwoAsk) error {
 	var was model.TwoAsk
 	if a.DB.Where("user_id = ? AND result = '' AND expires_at > now() AND method = ? AND path = ? AND what = ?", x.UserID, x.Method, x.Path, x.What).Limit(1).Find(&was).RowsAffected == 1 {
-		x.ID, x.CreatedAt, x.ExpiresAt = was.ID, was.CreatedAt, was.ExpiresAt
-		return a.DB.Save(x).Error
+		r := a.DB.Model(&model.TwoAsk{}).Where("id = ? AND result = '' AND expires_at > now()", was.ID).Select("station_id", "kind", "access", "body", "user_name").Updates(x)
+		if r.Error != nil || r.RowsAffected == 1 {
+			x.ID, x.CreatedAt, x.ExpiresAt = was.ID, was.CreatedAt, was.ExpiresAt
+			return r.Error
+		} // somebody has answered in the meantime, and that answer stands: this is another request
 	}
 	var n int64
 	if a.DB.Model(&model.TwoAsk{}).Where("user_id = ? AND result = '' AND expires_at > now()", x.UserID).Count(&n); n >= twoWaiting {
