@@ -3683,6 +3683,7 @@
     "public": "Публічне",
     "an_item_with_the_same_name": "Елемент із такою назвою вже є",
     "something_went_wrong_the_details": "Щось пішло не так. Подробиці в журналі системи.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "Радіо працює далі, але його база даних не відповідає. Спробуйте ще раз за мить.",
     "invalid_api_key": "Неправильний ключ API",
     "request_refused_the_x_openregia_header": "Запит відхилено: бракує заголовка X-OpenRegia",
     "this_is_the_standby_server_make": "Це резервний сервер: вносьте зміни на головному",

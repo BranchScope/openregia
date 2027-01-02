@@ -3591,6 +3591,7 @@
     "public": "Öffentlich",
     "an_item_with_the_same_name": "Etwas mit diesem Namen gibt es schon",
     "something_went_wrong_the_details": "Etwas ist schiefgegangen. Einzelheiten stehen im Systemprotokoll.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "Das Radio läuft weiter, aber seine Datenbank antwortet nicht. Versuch es gleich noch einmal.",
     "invalid_api_key": "Ungültiger API-Schlüssel",
     "request_refused_the_x_openregia_header": "Anfrage abgelehnt: Der Header X-OpenRegia fehlt",
     "this_is_the_standby_server_make": "Das ist der Ersatzserver: Ändere alles auf dem Hauptserver",

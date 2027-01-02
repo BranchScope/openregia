@@ -3591,6 +3591,7 @@
     "public": "Público",
     "an_item_with_the_same_name": "Ya existe un elemento con el mismo nombre",
     "something_went_wrong_the_details": "Algo ha salido mal. Los detalles están en el registro del sistema.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "La radio sigue, pero su base de datos no responde. Vuelve a intentarlo en un momento.",
     "invalid_api_key": "Clave API no válida",
     "request_refused_the_x_openregia_header": "Petición rechazada: falta la cabecera X-OpenRegia",
     "this_is_the_standby_server_make": "Este es el servidor de reserva: haz los cambios en el principal",

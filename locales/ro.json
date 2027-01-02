@@ -3683,6 +3683,7 @@
     "public": "Public",
     "an_item_with_the_same_name": "Există deja un element cu același nume",
     "something_went_wrong_the_details": "Ceva nu a mers bine. Detaliile sunt în jurnalul sistemului.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "Radioul merge mai departe, dar baza lui de date nu răspunde. Încearcă din nou peste o clipă.",
     "invalid_api_key": "Cheie API nevalidă",
     "request_refused_the_x_openregia_header": "Cerere refuzată: lipsește antetul X-OpenRegia",
     "this_is_the_standby_server_make": "Acesta este serverul de rezervă: fă modificările pe cel principal",

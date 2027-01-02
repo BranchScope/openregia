@@ -3591,6 +3591,7 @@
     "public": "Pubbreco",
     "an_item_with_the_same_name": "Ce sta già n'elemento cu 'o stesso nomme",
     "something_went_wrong_the_details": "Quaccosa è ghiuta storta. 'O riesto sta scritto dint'ô reggistro d''o sistema.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "’A radio va annanze, ma ’o database suojo nun risponne. Pruova n’ata vota tra nu mumento.",
     "invalid_api_key": "'A chiave API nun va bbona",
     "request_refused_the_x_openregia_header": "Richiesta rifiutata: manca l'intestazzione X-OpenRegia",
     "this_is_the_standby_server_make": "Chisto è 'o server 'e riserva: 'e cagnamiente fance ncopp'ô princepale",

@@ -3591,6 +3591,7 @@
     "public": "Openbaar",
     "an_item_with_the_same_name": "Er bestaat al een item met dezelfde naam",
     "something_went_wrong_the_details": "Er ging iets mis. De details staan in het systeemlogboek.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "De radio gaat door, maar de database antwoordt niet. Probeer het zo meteen opnieuw.",
     "invalid_api_key": "Ongeldige API-sleutel",
     "request_refused_the_x_openregia_header": "Verzoek geweigerd: de header X-OpenRegia ontbreekt",
     "this_is_the_standby_server_make": "Dit is de reserveserver: wijzig dingen op de hoofdserver",

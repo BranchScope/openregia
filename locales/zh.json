@@ -3499,6 +3499,7 @@
     "public": "公众",
     "an_item_with_the_same_name": "已存在同名项目",
     "something_went_wrong_the_details": "出了点问题。详情见系统日志。",
+    "the_radio_goes_on_but_its_database_does_not_answer": "电台仍在播放，但它的数据库没有响应。请稍后再试。",
     "invalid_api_key": "API 密钥无效",
     "request_refused_the_x_openregia_header": "请求被拒绝:缺少 X-OpenRegia 标头",
     "this_is_the_standby_server_make": "这是备用服务器:请在主服务器上修改",

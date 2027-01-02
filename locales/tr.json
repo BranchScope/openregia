@@ -3591,6 +3591,7 @@
     "public": "Herkes",
     "an_item_with_the_same_name": "Aynı adda bir öğe zaten var",
     "something_went_wrong_the_details": "Bir şeyler ters gitti. Ayrıntılar sistem günlüğünde.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "Radyo devam ediyor, ama veritabanı yanıt vermiyor. Birazdan yeniden dene.",
     "invalid_api_key": "Geçersiz API anahtarı",
     "request_refused_the_x_openregia_header": "İstek reddedildi: X-OpenRegia başlığı eksik",
     "this_is_the_standby_server_make": "Bu, yedek sunucu: değişiklikleri ana sunucuda yap",

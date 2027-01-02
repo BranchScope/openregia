@@ -3591,6 +3591,7 @@
     "public": "Public",
     "an_item_with_the_same_name": "Un élément porte déjà ce nom",
     "something_went_wrong_the_details": "Un problème est survenu. Les détails sont dans le journal du système.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "La radio continue, mais sa base de données ne répond pas. Réessayez dans un instant.",
     "invalid_api_key": "Clé API non valide",
     "request_refused_the_x_openregia_header": "Demande refusée : il manque l'en-tête X-OpenRegia",
     "this_is_the_standby_server_make": "Ceci est le serveur de secours : faites les modifications sur le principal",

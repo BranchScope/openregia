@@ -3683,6 +3683,7 @@
     "public": "Publiczne",
     "an_item_with_the_same_name": "Element o tej samej nazwie już istnieje",
     "something_went_wrong_the_details": "Coś poszło nie tak. Szczegóły są w dzienniku systemu.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "Radio gra dalej, ale jego baza danych nie odpowiada. Spróbuj ponownie za chwilę.",
     "invalid_api_key": "Nieprawidłowy klucz API",
     "request_refused_the_x_openregia_header": "Żądanie odrzucone: brakuje nagłówka X-OpenRegia",
     "this_is_the_standby_server_make": "To jest serwer zapasowy: zmiany wprowadzaj na głównym",

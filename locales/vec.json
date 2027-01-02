@@ -3591,6 +3591,7 @@
     "public": "Pùblico",
     "an_item_with_the_same_name": "",
     "something_went_wrong_the_details": "Calcossa xe 'ndà storto. El resto el xe scrito in tel registro del sistema.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "Ła radio ła va vanti, ma el so database no’l risponde. Prova de novo fra un momento.",
     "invalid_api_key": "La ciave API no la va ben",
     "request_refused_the_x_openregia_header": "",
     "this_is_the_standby_server_make": "Questo el xe el server de riserva: i canbiamenti fali sul prinsipal",

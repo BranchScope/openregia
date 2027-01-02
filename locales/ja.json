@@ -3499,6 +3499,7 @@
     "public": "公開",
     "an_item_with_the_same_name": "同じ名前の項目がすでにあります",
     "something_went_wrong_the_details": "問題が発生しました。詳細はシステムログにあります。",
+    "the_radio_goes_on_but_its_database_does_not_answer": "ラジオは続いていますが、データベースが応答しません。少ししてからもう一度お試しください。",
     "invalid_api_key": "APIキーが正しくありません",
     "request_refused_the_x_openregia_header": "リクエストを拒否しました。X-OpenRegiaヘッダーがありません",
     "this_is_the_standby_server_make": "これは予備サーバーです。変更はメインサーバーで行ってください",
