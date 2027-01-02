@@ -1,8 +1,8 @@
 package api
 
 import (
-	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -61,17 +61,17 @@ type summary struct {
 	Elsewhere float64 `json:"elsewhere"` // the seconds spent on other platforms
 }
 
-func (c *Ctx) summary(from, to time.Time) (s summary) {
+func (c *Ctx) summary(from, to time.Time) (s summary, days map[int64]count) {
 	id := c.Station.ID
-	c.DB.Raw(`SELECT count(*) AS sessions, count(DISTINCT hash) AS "unique", coalesce(sum(extract(epoch FROM LEAST(coalesce(ended_at, now()), ?) - GREATEST(started_at, ?))),0) AS seconds
-		FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(?, ?)`, to, from, id, from, to).Scan(&s)
+	n, people, seconds, days := c.listens(from, to)
+	s.Sessions, s.Unique, s.Seconds = n, int64(len(people)), seconds
 	// Whoever follows on another platform counts too, except among the people: nobody tells who they are.
 	c.DB.Raw(`SELECT GREATEST(a.peak, v.peak), (a.time + v.time) / GREATEST(a.samples, 1), v.time * 60 FROM
 		(SELECT coalesce(max(max),0) AS peak, coalesce(sum(avg*samples),0) AS time, coalesce(sum(samples),0) AS samples FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= ? AND moment < ?) a,
 		(SELECT coalesce(max(max) FILTER (WHERE kind = 'all'),0) AS peak, coalesce(sum(avg*samples) FILTER (WHERE kind <> 'all'),0) AS time FROM viewer_samples WHERE station_id = ? AND moment >= ? AND moment < ?) v`,
 		id, from, to, id, from, to).Row().Scan(&s.Peak, &s.Avg, &s.Elsewhere)
 	s.Seconds += s.Elsewhere
-	return s
+	return s, days
 }
 
 type point struct {
@@ -91,14 +91,26 @@ func (c *Ctx) buckets(from, to time.Time, step string) *gorm.DB {
 	return c.DB.Raw(`SELECT g AS a, g + interval '1 hour' AS b FROM generate_series(?::timestamptz, ?::timestamptz - interval '1 hour', interval '1 hour') g`, from, to)
 }
 
-func (c *Ctx) series(from, to time.Time, step string) []point {
+// series is the curve of a period. days are its days already added up; the hours are counted here.
+func (c *Ctx) series(from, to time.Time, step string, days map[int64]count) []point {
 	out := []point{}
 	id := c.Station.ID
+	hours := `LATERAL (SELECT count(DISTINCT hash) AS "unique", coalesce(sum(extract(epoch FROM LEAST(coalesce(l.ended_at, now()), d.b) - GREATEST(l.started_at, d.a))),0) AS seconds
+			FROM listeners l WHERE l.station_id = ? AND l.device <> 'bot' AND ` + core.ListenSpan("l") + ` && tstzrange(d.a, d.b))`
+	args := []any{c.buckets(from, to, step), id, id, id}
+	if step == "day" {
+		hours, args = `(SELECT 0 AS "unique", 0::float8 AS seconds)`, args[:3]
+	}
 	c.DB.Raw(`WITH d AS (?) SELECT d.a AS t, (x.time + v.time) / GREATEST(x.samples, 1) AS avg, GREATEST(x.max, v.max) AS max, l."unique", l.seconds + v.time * 60 AS seconds FROM d,
 		LATERAL (SELECT coalesce(sum(avg*samples),0) AS time, coalesce(sum(samples),0) AS samples, coalesce(max(max),0) AS max FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= d.a AND moment < d.b) x,
 		LATERAL (SELECT coalesce(sum(avg*samples) FILTER (WHERE kind <> 'all'),0) AS time, coalesce(max(max) FILTER (WHERE kind = 'all'),0) AS max FROM viewer_samples WHERE station_id = ? AND moment >= d.a AND moment < d.b) v,
-		LATERAL (SELECT count(DISTINCT hash) AS "unique", coalesce(sum(extract(epoch FROM LEAST(coalesce(l.ended_at, now()), d.b) - GREATEST(l.started_at, d.a))),0) AS seconds
-			FROM listeners l WHERE l.station_id = ? AND l.device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(d.a, d.b)) l ORDER BY d.a`, c.buckets(from, to, step), id, id, id).Scan(&out)
+		`+hours+` l ORDER BY d.a`, args...).Scan(&out)
+	if step == "day" {
+		for i := range out {
+			d := days[out[i].T.Unix()]
+			out[i].Unique, out[i].Seconds = int(d.Unique), out[i].Seconds+d.Seconds
+		}
+	}
 	return out
 }
 
@@ -208,19 +220,16 @@ func (c *Ctx) songStats(w window, sort, playlist string, limit int) []songStat {
 	for i := range out {
 		ids[i] = out[i].SongID
 	}
-	var ps []struct {
-		SongID string
-		N      int
-	}
-	args = []any{id, w.from, w.to, ids}
-	if playlist != "" {
-		args = append(args, playlist)
-	}
-	c.DB.Raw(`SELECT h.song_id, count(DISTINCT l.hash) AS n FROM song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id JOIN listeners l ON l.station_id = h.station_id AND l.device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(h.started_at, coalesce(h.ended_at, now()))
-		WHERE h.station_id = ? AND h.started_at >= ? AND h.started_at < ? AND h.song_id IN ? AND `+src+` GROUP BY 1`, args...).Scan(&ps)
 	people := map[string]int{}
-	for _, p := range ps {
-		people[p.SongID] = p.N
+	for some := range slices.Chunk(ids, 500) { // one bit for each person and track: the file with every track would want too much memory at once
+		var air []aired
+		args = []any{id, w.from, w.to, some}
+		if playlist != "" {
+			args = append(args, playlist)
+		}
+		c.DB.Raw(`SELECT h.song_id AS key, (extract(epoch FROM h.started_at)*1000)::bigint AS "from", (extract(epoch FROM coalesce(h.ended_at, now()))*1000)::bigint AS "to"
+			FROM song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id WHERE h.station_id = ? AND h.started_at >= ? AND h.started_at < ? AND h.song_id IN ? AND `+src+` ORDER BY h.started_at`, args...).Scan(&air)
+		maps.Copy(people, c.peopleOf(air, w.from, w.to.AddDate(0, 0, 1)))
 	}
 	for i := range out {
 		o := &out[i]
@@ -260,51 +269,12 @@ func (c *Ctx) playlistStats(w window) []playlistStat {
 	return slices.DeleteFunc(out, func(p playlistStat) bool { return p.Plays == 0 })
 }
 
-// onAirOf is a stretch of time in which a source was on air.
-type onAirOf struct {
-	Key      string
-	From, To int64
-	last     int64 // the latest end up to here
-}
-
-// peopleBySource counts how many different people heard each source. The database would have to join every listen
-// with all the tracks heard in it, tens of millions of rows for a year of a busy station: here a listen only goes
-// through the tracks it met.
+// peopleBySource counts how many different people heard each source.
 func (c *Ctx) peopleBySource(w window) map[string]int {
-	var air []onAirOf
+	var air []aired
 	c.DB.Raw(`SELECT `+sourceKey+` AS key, (extract(epoch FROM h.started_at)*1000)::bigint AS "from", (extract(epoch FROM coalesce(h.ended_at, now()))*1000)::bigint AS "to"
 		FROM song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id WHERE h.station_id = ? AND h.started_at >= ? AND h.started_at < ? ORDER BY h.started_at`, c.Station.ID, w.from, w.to).Scan(&air)
-	out := map[string]int{}
-	if len(air) == 0 {
-		return out
-	}
-	heard := map[string]map[int64]struct{}{}
-	for i := range air {
-		heard[air[i].Key] = map[int64]struct{}{}
-		air[i].last = max(air[i].To, air[max(i-1, 0)].last)
-	}
-	rows, err := c.DB.Raw(`SELECT hashtextextended(hash, 0), (extract(epoch FROM started_at)*1000)::bigint, (extract(epoch FROM coalesce(ended_at, now()))*1000)::bigint
-		FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(?, ?)`, c.Station.ID, w.from, w.to.Add(24*time.Hour)).Rows()
-	if err != nil {
-		return out
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var who, from, to int64
-		if rows.Scan(&who, &from, &to) != nil {
-			return out
-		}
-		first, _ := slices.BinarySearchFunc(air, from, func(a onAirOf, t int64) int { return cmp.Compare(a.last, t+1) })
-		for before := ""; first < len(air) && air[first].From < to; first++ {
-			if a := &air[first]; a.To > from && a.Key != before {
-				heard[a.Key][who], before = struct{}{}, a.Key
-			}
-		}
-	}
-	for k, h := range heard {
-		out[k] = len(h)
-	}
-	return out
+	return c.peopleOf(air, w.from, w.to.AddDate(0, 0, 1))
 }
 
 func (s *Server) statsRoutes(base string) {
@@ -340,8 +310,13 @@ func listeningReport(c *Ctx) error {
 	heat, tz := []cell{}, c.Station.Timezone
 	c.DB.Raw(`SELECT extract(isodow FROM moment AT TIME ZONE ?)::int AS dow, extract(hour FROM moment AT TIME ZONE ?)::int AS hour, sum(avg*samples)/NULLIF(sum(samples),0) AS avg
 		FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= ? AND moment < ? GROUP BY 1, 2 ORDER BY 1, 2`, tz, tz, c.Station.ID, w.from, w.to).Scan(&heat)
-	return c.JSON(map[string]any{"from": w.from, "to": w.to, "step": w.step, "level": c.App.Settings().AnalyticsLevel, "summary": c.summary(w.from, w.to), "previous": c.summary(w.prevFrom, w.prevTo),
-		"series": c.series(w.from, w.to, w.step), "previous_series": c.series(w.prevFrom, w.prevEnd, w.step), "heatmap": heat,
+	now, days := c.summary(w.from, w.to)
+	before, old := c.summary(w.prevFrom, w.prevTo)
+	if w.step == "day" && !w.prevTo.Equal(w.prevEnd) {
+		_, _, _, old = c.listens(w.prevFrom, w.prevEnd)
+	}
+	return c.JSON(map[string]any{"from": w.from, "to": w.to, "step": w.step, "level": c.App.Settings().AnalyticsLevel, "summary": now, "previous": before,
+		"series": c.series(w.from, w.to, w.step, days), "previous_series": c.series(w.prevFrom, w.prevEnd, w.step, old), "heatmap": heat,
 		"platforms": c.platformStats(w, ""), "platform_cells": c.viewerPoints(w.from, w.to, w.step, "")})
 }
 
@@ -350,47 +325,14 @@ func audienceReport(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	id, in := c.Station.ID, core.ListenSpan("l")+` && tstzrange(?, ?)`
-	// All the rankings at once: the listens are read a single time, and whoever comes back every day counts as one row.
-	var all []struct {
-		Part, N, Unique int64
-		Name            string
-		Seconds         float64
+	all, stays, typical, people, back, err := c.audience(w.from, w.to)
+	if err != nil {
+		return err
 	}
-	c.DB.Raw(`WITH l AS MATERIALIZED (SELECT hash, country, CASE WHEN city = '' THEN '' ELSE city || ', ' || country END AS city, client, os, device, mount, count(*) AS n,
-			sum(extract(epoch FROM LEAST(coalesce(ended_at, now()), ?) - GREATEST(started_at, ?))) AS seconds FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+` GROUP BY 1, 2, 3, 4, 5, 6, 7),
-		g AS (SELECT grouping(country, city, client, os, device, mount) AS part, coalesce(country, city, client, os, device, mount, '') AS name, sum(n) AS n, count(DISTINCT hash) AS "unique", sum(seconds) AS seconds
-			FROM l GROUP BY GROUPING SETS ((country), (city), (client), (os), (device), (mount)))
-		SELECT * FROM (SELECT *, row_number() OVER (PARTITION BY part ORDER BY seconds DESC, name) AS pos FROM g) x WHERE pos <= 30 ORDER BY part, pos`, w.to, w.from, id, w.from, w.to).Scan(&all)
-	by := func(column, limit int) []count { // column counts from the left in grouping(): its bit is the one missing
-		out := []count{}
-		for _, x := range all {
-			if x.Part == 63&^(32>>column) && len(out) < limit {
-				out = append(out, count{Name: x.Name, N: x.N, Unique: x.Unique, Seconds: x.Seconds})
-			}
-		}
-		return out
-	}
-	type stay struct { // how long a listen lasts: the upper limit of the range, in minutes
-		Upto int   `json:"upto"`
-		N    int64 `json:"n"`
-	}
-	stays := []stay{}
-	var typical float64
-	for _, m := range []int{1, 5, 15, 30, 60, 180, 0} {
-		stays = append(stays, stay{Upto: m})
-	}
-	_ = c.DB.Raw(`SELECT coalesce(percentile_cont(0.5) WITHIN GROUP (ORDER BY d),0)*60, count(*) FILTER (WHERE d < 1), count(*) FILTER (WHERE d >= 1 AND d < 5), count(*) FILTER (WHERE d >= 5 AND d < 15), count(*) FILTER (WHERE d >= 15 AND d < 30),
-			count(*) FILTER (WHERE d >= 30 AND d < 60), count(*) FILTER (WHERE d >= 60 AND d < 180), count(*) FILTER (WHERE d >= 180)
-		FROM (SELECT extract(epoch FROM coalesce(ended_at, now()) - started_at)/60 AS d FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+`) x`, id, w.from, w.to).
-		Row().Scan(&typical, &stays[0].N, &stays[1].N, &stays[2].N, &stays[3].N, &stays[4].N, &stays[5].N, &stays[6].N)
-	out := map[string]any{"countries": by(0, 30), "cities": by(1, 15), "clients": by(2, 15), "systems": by(3, 10), "devices": by(4, 7), "mounts": by(5, 20),
+	out := map[string]any{"countries": all[0].top(30), "cities": all[1].top(15), "clients": all[2].top(15), "systems": all[3].top(10), "devices": all[4].top(7), "mounts": all[5].top(20),
 		"stays": stays, "typical_seconds": typical, "returning": nil}
 	if c.App.Settings().AnalyticsLevel == "full" { // with anonymous statistics, someone coming back the next day cannot be recognized
-		var back int64
-		c.DB.Raw(`SELECT count(*) FROM (SELECT DISTINCT hash FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+`) x
-			WHERE EXISTS (SELECT 1 FROM listeners o WHERE o.hash = x.hash AND o.station_id = ? AND o.started_at < ?)`, id, w.from, w.to, id, w.from).Row().Scan(&back)
-		out["returning"] = back
+		out["returning"] = c.returned(w.from, people, back)
 	}
 	return c.JSON(out)
 }

@@ -125,6 +125,7 @@ type appState struct {
 	channels atomic.Int32 // the test channels that play
 	https    httpsState
 	vitals   vitals
+	days     sync.RWMutex // see days.go: held for reading while a day is put together
 	one      chan struct{} // see heavy
 	long     sync.Mutex    // see inLine
 	gpu      gpu
@@ -217,11 +218,11 @@ func openDB(cfg Config) (*gorm.DB, *keyring, *outage, error) {
 	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using. With
 	// more room than the 4 MB it has by itself, the database reads a month of a large radio through them, and not all the years.
 	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
-		_, err := c.Exec(ctx, `SET jit = off; SET random_page_cost = 1.1;
 	room := "16MB"
 	if cfg.Small {
 		room = "4MB"
 	}
+		_, err := c.Exec(ctx, `SET jit = off; SET random_page_cost = 1.1;
 			SELECT set_config('work_mem', '`+room+`', false) WHERE pg_size_bytes(current_setting('work_mem')) < pg_size_bytes('`+room+`')`)
 		return err
 	})
@@ -347,8 +348,8 @@ func New(cfg Config) (*App, error) {
 	}
 	a.Geo = NewGeo(a.Path("geo"))
 	a.Jobs = newJobs(a)
-	a.find.program.Dir = a.Path("find")
 	a.one = make(chan struct{}, 1)
+	a.find.program.Dir = a.Path("find")
 	a.relays.m = map[uint]relayStat{}
 	a.moments.again = make(chan struct{})
 	a.quick.open(quickRoot, cfg.DataDir)
@@ -541,8 +542,8 @@ type Settings struct {
 	SyncMinutes    int    `json:"sync_minutes"`
 	BinDays        int    `json:"bin_days"`         // what was deleted can be put back for this long. 0: it is deleted at once
 	UpdateCheck    bool   `json:"update_check"`     // asks GitHub once a day whether a new version is out
-	AutoUpdate     string `json:"auto_update"`      // installs the new versions by itself: see night.go. Empty: never, fixes, all
 	VideoCard      bool   `json:"video_card"`      // the graphics card of this server makes the live videos: see card.go
+	AutoUpdate     string `json:"auto_update"`      // installs the new versions by itself: see night.go. Empty: never, fixes, all
 	AutoUpdateFrom int    `json:"auto_update_from"` // the hours of the clock between which it may
 	AutoUpdateTo   int    `json:"auto_update_to"`
 	CacheGB        int    `json:"cache_gb"` // local copies of each remote storage

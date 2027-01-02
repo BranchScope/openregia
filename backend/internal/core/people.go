@@ -50,6 +50,7 @@ const (
 var people = []Personal{
 	// who listens
 	{Table: "listeners", What: i18n.Key("people_listening"), Told: "listening", Mine: sameIP, Show: []string{"started_at", "ended_at", "ip", "user_agent", "country", "region", "city"}, Set: "ip = '', hash = " + nobodyIs + ", user_agent = '', region = '', city = '', lat = 0, lon = 0"},
+	{Table: "listener_days", What: i18n.Key("people_listening"), Told: "listening", Apart: i18n.Key("people_apart_days")},
 	{Table: "song_requests", What: i18n.Key("people_requests"), Told: "requests", Find: []string{"name"}, Words: []string{"message"}, Mine: "t.ip_hash = @net", Show: []string{"created_at", "(SELECT concat_ws(' - ', m.artist, m.title) FROM media m WHERE m.id = t.media_id) AS track"}, Set: "name = '', message = '', ip_hash = ''"},
 	{Table: "song_votes", What: i18n.Key("people_votes"), Told: "votes", Mine: "t.ip_hash = @net", Show: []string{"created_at", "artist", "title", "value"}, Set: "ip_hash = " + nobodyIs},
 	{Table: "audition_votes", What: i18n.Key("people_test_votes"), Told: "votes", Mine: "t.ip_hash = @net", Of: "t.audition_id IN (SELECT id FROM auditions WHERE station_id = @station)", Key: "t.audition_id || '-' || t.ip_hash", Show: []string{"created_at", "likes"}, Set: "ip_hash = " + nobodyIs},
@@ -374,6 +375,9 @@ func (a *App) forgetRows(e *Engine, x *Personal, where string, args map[string]a
 	sql := "DELETE FROM " + t + " t WHERE " + where
 	if x.Set != "" {
 		sql = "UPDATE " + t + " t SET " + x.Set + " WHERE " + where
+	}
+	if x.Table == "listeners" {
+		return a.forgetListens(sql, where, args)
 	}
 	q := a.DB.Exec(sql, args)
 	return q.RowsAffected, q.Error

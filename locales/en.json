@@ -8220,6 +8220,7 @@
     "notice_supporters": "If you get an address of your own to listen, we keep your name, your email, until when it is valid, and when you used it last. You can ask us to delete them: then the address becomes like everybody’s.",
     "notice_letter_title": "If you ask for our letter",
     "notice_letter": "We keep your email address to send you the letter, and for nothing else. We do not know whether you open it. Each letter has a link to stop it: when you press it, your address is deleted at once.",
-    "people_who_answers_sponsors": "Who answers the sponsors"
+    "people_who_answers_sponsors": "Who answers the sponsors",
+    "people_apart_days": "The days of the statistics are numbers already added up, with a code for each person. When you delete somebody's listens from this page they are made again without them."
   }
 }

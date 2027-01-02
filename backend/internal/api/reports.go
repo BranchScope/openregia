@@ -101,18 +101,11 @@ func listenersReport(c *Ctx) error {
 
 func mapReport(c *Ctx) error {
 	from, to := c.Range(7)
-	var out []struct {
-		Lat     float64 `json:"lat"`
-		Lon     float64 `json:"lon"`
-		City    string  `json:"city"`
-		Country string  `json:"country"`
-		N       int     `json:"n"`
+	out, err := c.places(from, to)
+	if err != nil {
+		return err
 	}
-	c.DB.Raw(`SELECT lat, lon, max(city) AS city, max(country) AS country, count(*) AS n FROM
-		(SELECT round(lat::numeric,1)::float8 AS lat, round(lon::numeric,1)::float8 AS lon, hash, max(city) AS city, max(country) AS country FROM listeners l
-			WHERE station_id = ? AND `+core.ListenSpan("l")+` && tstzrange(?, ?) AND (lat <> 0 OR lon <> 0) GROUP BY 1, 2, 3) x
-		GROUP BY 1, 2 ORDER BY n DESC, lat, lon LIMIT 1000`, c.Station.ID, from, to).Scan(&out)
-	return c.JSON(out)
+	return c.JSON(out[:min(1000, len(out))])
 }
 
 func timeline(c *Ctx) error {

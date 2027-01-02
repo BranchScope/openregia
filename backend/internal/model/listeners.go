@@ -36,3 +36,14 @@ type Analytics struct {
 	Unique    int       `gorm:"column:unique_listeners" json:"unique"`
 	Samples   int       `json:"-"`
 }
+
+// ListenerDay is a day of a station that is over, with its listens already put together: see core/days.go. It can be made again from them.
+type ListenerDay struct {
+	StationID uint      `gorm:"primaryKey;autoIncrement:false"`
+	Start     time.Time `gorm:"primaryKey"`
+	Stop      time.Time
+	Seconds   float64
+	People    []byte // who listened, each once
+	Parts     []byte // where they are and with what they listen
+	Spans     []byte // when each one came and how long they stayed
+}

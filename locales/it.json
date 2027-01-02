@@ -8220,6 +8220,7 @@
     "notice_supporters": "Se ricevi un indirizzo tutto tuo per ascoltare, teniamo il tuo nome, la tua email, fino a quando vale e quando l’hai usato l’ultima volta. Puoi chiederci di cancellarli: l’indirizzo diventa allora come quello di tutti.",
     "notice_letter_title": "Se chiedi la nostra lettera",
     "notice_letter": "Teniamo il tuo indirizzo email per mandarti la lettera, e per nient’altro. Non sappiamo se la apri. Ogni lettera ha un link per smettere: quando lo premi, il tuo indirizzo è cancellato subito.",
-    "people_who_answers_sponsors": "Chi risponde agli sponsor"
+    "people_who_answers_sponsors": "Chi risponde agli sponsor",
+    "people_apart_days": "I giorni delle statistiche sono numeri già sommati, con un codice per ogni persona. Quando cancelli gli ascolti di qualcuno da questa pagina vengono rifatti senza quella persona."
   }
 }
