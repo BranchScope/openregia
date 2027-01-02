@@ -114,3 +114,33 @@ func TestSerialTimes(t *testing.T) {
 		t.Error("nothing is left")
 	}
 }
+
+// The dates on the page are those when it really goes on air, also when a special period is in the middle.
+func TestDBSerialDatesDuringASeason(t *testing.T) {
+	a, e := trial(t)
+	now := time.Now().In(e.Loc())
+	day := func(n int) time.Time { return time.Date(now.Year(), now.Month(), now.Day()+n, 21, 0, 0, 0, e.Loc()) }
+	pl := model.Playlist{StationID: e.id, Name: "The novel", IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderSequential, Schedule: []model.ScheduleItem{{StartTime: 2100, EndTime: 2130, StartDate: day(1).Format(time.DateOnly), LoopOnce: true}}}
+	if err := a.DB.Create(&pl).Error; err != nil {
+		t.Fatal(err)
+	}
+	s := &model.Serial{StationID: e.id, PlaylistID: &pl.ID, Time: 2100, Begins: day(1).Format(time.DateOnly), Days: []int{}, IsOn: true, Parts: make([]model.SerialPart, 3)}
+	quiet := model.Season{ID: 1, Quiet: true, From: day(2).Add(-12 * time.Hour), To: day(5).Add(-12 * time.Hour)} // days 2, 3 and 4
+	late := model.Season{ID: 2, From: quiet.From, To: quiet.To, Playlists: []model.SeasonPlaylist{{PlaylistID: pl.ID, On: true, Own: true, Times: []model.ScheduleItem{{StartTime: 2300, EndTime: 2330, LoopOnce: true}}}}}
+	for _, c := range []struct {
+		why        string
+		l          []model.Season
+		next, last time.Time
+	}{
+		{"as usual", nil, day(1), day(3)},
+		{"the usual music stops", []model.Season{quiet}, day(1), day(6)},
+		{"at another time", []model.Season{late}, day(1), day(3).Add(2 * time.Hour)},
+		{"over already", []model.Season{{ID: 3, Quiet: true, From: day(-9), To: day(-5)}}, day(1), day(3)},
+	} {
+		e.seasons.Store(&c.l)
+		next, last := a.SerialDates(s)
+		if next == nil || last == nil || !next.Equal(c.next) || !last.Equal(c.last) {
+			t.Errorf("%s: %v – %v, want %v – %v", c.why, next, last, c.next, c.last)
+		}
+	}
+}
