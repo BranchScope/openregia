@@ -8,6 +8,8 @@ import unicodedata
 
 import numpy as np
 
+from spoken import spoken
+
 RATE = 44100
 HOP = 441  # 10 ms, the step of everything that looks at the sound
 LANGS = "ar bg cs da de el en es et fi fr hi hr hu id it ja ko lt lv nl pl pt ro ru sk sl sv tr uk vi".split()
@@ -141,7 +143,7 @@ def numbers(t, lang):
         words = count(n, lang) or m[0]
         return words.replace(" punto ", " coma ") if lang == "es" else words
 
-    return re.sub(r"(?<![\d.,:/])\d[\d.,]*\d(?![\d:/])|(?<![\d.,:/])\d(?![\d.,:/]*\d)(?![:/])", one, t)
+    return re.sub(r"(?<![\d.,:/])\d[\d.,]*\d(?!\d|[:/]\d)|(?<![\d.,:/])\d(?![\d.,:/]*\d)", one, t)
 
 
 def capitals(t):
@@ -234,7 +236,7 @@ class Natural:
         speed = min(max(speed * pace, 0.5), 2)
         parts = []
         for block in re.split(r"\n+", text):
-            for s in pieces(capitals(numbers(addresses(block, lang), lang))):
+            for s in pieces(capitals(numbers(spoken(addresses(block, lang), lang), lang))):
                 x = self.marked(s, lang, style, speed)
                 if len(x):
                     parts += [x, np.zeros(int(RATE * 0.22 / speed), np.float32)]

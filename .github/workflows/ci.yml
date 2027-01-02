@@ -118,6 +118,8 @@ jobs:
         run: |
           docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_relay.py 4
           docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_call.py
+      - name: The dates and the times are read the way people say them
+        run: docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_spoken.py
       - if: failure()
         run: docker compose logs --tail 200
 
