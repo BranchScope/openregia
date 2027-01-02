@@ -373,8 +373,9 @@ func Render(lang, tpl, trigger string, np *NowPlaying) string {
 func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
 	defer caught("webhooks")
 	a.automate(station, trigger, np, nil)
-	var hooks []model.Webhook
-	a.DB.Where("station_id = ? AND is_enabled", station).Find(&hooks)
+	hooks := lastOf(a, station, func(e *Engine) *kept[[]model.Webhook] { return &e.webhooks }, func() (l []model.Webhook, err error) {
+		return l, a.DB.Where("station_id = ? AND is_enabled", station).Find(&l).Error
+	})
 	for _, h := range hooks {
 		t := webhookType(h.Type)
 		if t == nil || vault.LockedMap(h.Config) {

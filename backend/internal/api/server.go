@@ -121,7 +121,9 @@ func (s *Server) handle(method, p, access, summary string, h Handler) {
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var e *Error
 	switch {
-	case errors.As(err, &e):
+	case errors.As(err, &e) && (e.Code == http.StatusTooManyRequests || !s.app.DatabaseAway()):
+	case s.app.DatabaseAway(): // also where it looks like a wrong password, or a track that is not there
+		e = &Error{503, i18n.Err("the_radio_goes_on_but_its_database_does_not_answer"), "database"}
 	case errors.Is(err, gorm.ErrRecordNotFound), errors.Is(err, os.ErrNotExist):
 		e = errNotFound
 	case errors.Is(err, gorm.ErrDuplicatedKey):

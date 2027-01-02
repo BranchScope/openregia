@@ -3591,6 +3591,7 @@
     "public": "Public",
     "an_item_with_the_same_name": "An item with the same name already exists",
     "something_went_wrong_the_details": "Something went wrong. The details are in the system log.",
+    "the_radio_goes_on_but_its_database_does_not_answer": "The radio goes on, but its database does not answer. Try again in a moment.",
     "invalid_api_key": "Invalid API key",
     "request_refused_the_x_openregia_header": "Request refused: the X-OpenRegia header is missing",
     "this_is_the_standby_server_make": "This is the standby server: make changes on the main one",

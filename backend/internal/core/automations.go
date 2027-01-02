@@ -42,12 +42,14 @@ func (a *App) automate(station uint, trigger string, np *NowPlaying, rec *model.
 			return
 		}
 	}
-	var l []model.Automation
-	if a.DB.Where("station_id = ? AND is_enabled AND trigger = ?", station, trigger).Order("id").Find(&l); len(l) == 0 {
-		return
-	}
+	l := lastOf(a, station, func(e *Engine) *kept[[]model.Automation] { return &e.automatic }, func() (l []model.Automation, err error) {
+		return l, a.DB.Where("station_id = ? AND is_enabled", station).Order("id").Find(&l).Error
+	})
 	for i := range l {
 		x := &l[i]
+		if x.When != trigger {
+			continue
+		}
 		if trigger == "listeners" {
 			c, _ := a.Hub.Count(station)
 			up := c.Total >= max(x.Listeners, 1)
@@ -105,7 +107,7 @@ func (a *App) RunAutomation(x model.Automation) error {
 	var rec *model.LiveSession
 	if x.When == "recording" {
 		var s model.LiveSession
-		if a.DB.Where("station_id = ? AND recording_path <> ''", x.StationID).Order("id DESC").First(&s).Error != nil {
+		if a.DB.Where("station_id = ? AND recording_path <> ''", x.StationID).Order("started_at DESC").First(&s).Error != nil {
 			return i18n.Err("there_is_no_recording_to_try_it_with")
 		}
 		rec = &s

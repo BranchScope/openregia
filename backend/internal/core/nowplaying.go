@@ -111,6 +111,9 @@ func (e *Engine) SongsChanged() {
 
 func (e *Engine) readSongs() (airing, error) {
 	a, st := e.app, e.st.Load()
+	if a.behind() {
+		return e.songsSeen(), nil
+	}
 	s := airing{past: []SongView{}}
 	var ids []uint
 	add := func(id *uint) {
@@ -131,12 +134,16 @@ func (e *Engine) readSongs() (airing, error) {
 			nowID = cur.HistoryID
 			add(cur.MediaID)
 		}
-		a.DB.Where("station_id = ? AND NOT is_jingle", st.ID).Order("sent DESC, position, id").Limit(1).Find(&next)
+		if err := a.DB.Where("station_id = ? AND NOT is_jingle", st.ID).Order("sent DESC, position, id").Limit(1).Find(&next).Error; err != nil {
+			return s, err
+		}
 		add(next.MediaID)
 	}
 	var past []model.SongHistory
 	if st.HistoryItems > 0 {
-		a.DB.Where("station_id = ? AND visible AND id <> ?", st.ID, nowID).Order("started_at DESC").Limit(st.HistoryItems).Find(&past)
+		if err := a.DB.Where("station_id = ? AND visible AND id <> ?", st.ID, nowID).Order("started_at DESC").Limit(st.HistoryItems).Find(&past).Error; err != nil {
+			return s, err
+		}
 	}
 	for i := range past {
 		add(past[i].MediaID)
@@ -153,12 +160,7 @@ func (e *Engine) readSongs() (airing, error) {
 		return &SongView{SongID: song, Title: title, Artist: artist, Album: album, Text: songText(artist, title), Art: a.artURL(st, media), StartedAt: &at, Duration: long, Request: request != nil}
 	}
 	if cur != nil {
-		m := media[deref(cur.MediaID)]
-		s.now = view(m, cur.SongID, cur.Artist, cur.Title, cur.Album, cur.StartedAt, cur.Duration, cur.RequestID)
-		s.now.Playlist, s.now.MediaID, s.now.For = cur.PlaylistName, cur.MediaID, cur.Dedication
-		if m != nil && len(m.Artists) > 1 {
-			s.now.Artists = m.Artists
-		}
+		s.now = e.nowView(cur, media[deref(cur.MediaID)])
 		if st.EnableVotes && cur.SongID != "" {
 			a.DB.Model(&model.SongVote{}).Where("station_id = ? AND song_id = ?", st.ID, cur.SongID).Select("coalesce(sum(value),0)").Scan(&s.now.Votes)
 		}
@@ -173,6 +175,49 @@ func (e *Engine) readSongs() (airing, error) {
 		s.past = append(s.past, *v)
 	}
 	return s, nil
+}
+
+func (e *Engine) nowView(o *OnAir, m *model.Media) *SongView {
+	at := o.StartedAt
+	v := &SongView{SongID: o.SongID, Title: o.Title, Artist: o.Artist, Album: o.Album, Text: songText(o.Artist, o.Title), Art: e.app.artURL(e.st.Load(), m), StartedAt: &at, Duration: o.Duration,
+		Request: o.RequestID != nil, Playlist: o.PlaylistName, MediaID: o.MediaID, For: o.Dedication}
+	if m != nil && len(m.Artists) > 1 {
+		v.Artists = m.Artists
+	}
+	return v
+}
+
+// songsSeen is the same while the database is away: what people saw before, and what has been on air since. Who calls has the songs
+// locked.
+func (e *Engine) songsSeen() airing {
+	s := e.songs.value
+	var cur *OnAir
+	var m *model.Media
+	if e.Running() {
+		e.locked(func() {
+			if cur = e.visible; e.now != nil && !e.now.Jingle {
+				cur = e.now
+			}
+			if cur != nil {
+				m = e.spans[cur.QID].media
+			}
+		})
+	}
+	was := s.now
+	s.now, s.next = nil, nil
+	switch {
+	case cur != nil && was != nil && was.StartedAt.Equal(cur.StartedAt):
+		s.now = was
+		return s
+	case cur != nil:
+		s.now = e.nowView(cur, m)
+	}
+	if n := e.st.Load().HistoryItems; was != nil && n > 0 {
+		past := *was
+		past.Playlist, past.MediaID, past.For, past.Votes = "", nil, nil, 0
+		s.past = append([]SongView{past}, s.past[:min(len(s.past), n-1)]...)
+	}
+	return s
 }
 
 // NowPlaying is what people are told. Many ask for it, every few seconds: the tracks are read from the database once
