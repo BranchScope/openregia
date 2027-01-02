@@ -33,7 +33,7 @@ const (
 	venueOld     = 2                       // the codes before it that still open the door: there is a line in front of the screen
 	venueClap    = 3 * time.Second         // a phone is clapping for so long after a tap
 	venueFew     = 4                       // with fewer people than this, one who claps is not a full room
-	venueMost    = 3000                    // phones in an evening
+	VenueMost    = 3000                    // phones in an evening
 	venueLasts   = 12 * time.Hour          // an evening nobody closed
 	venuePages   = 8                       // the same phone with the page open more than once
 	venueText    = 200                     // letters in a message
@@ -433,7 +433,7 @@ func (e *Engine) EnterVenue(code, was string) (token string, err error) {
 		if !x.Home && !x.opensWith(code, time.Now()) {
 			return i18n.Err("this_code_is_no_longer_good")
 		}
-		if x.Night.People >= venueMost {
+		if x.Night.People >= VenueMost {
 			return i18n.Err("the_room_is_full")
 		}
 		x.Night.People++

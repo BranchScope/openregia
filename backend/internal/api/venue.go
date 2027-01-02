@@ -143,7 +143,7 @@ func again(err error) error {
 // phone lets through who has come in, at the pace of a person. The address counts only for those who guess.
 func (s *Server) phone(c *Ctx, token string) error {
 	if err := c.App.Engine(c.Station.ID).PhoneInVenue(token); err != nil {
-		if !s.limit.Allow("venue-wrong:"+c.Net(), 600, 10*time.Minute) {
+		if errors.Is(err, core.ErrVenueEnter) && !s.limit.Allow("venue-wrong:"+c.Net(), 600, 10*time.Minute) {
 			return errSlow
 		}
 		return again(err)
@@ -159,7 +159,7 @@ func (s *Server) venueEnter(c *Ctx) error {
 	if err := c.Bind(&in); err != nil {
 		return err
 	}
-	if !s.limit.Allow("venue-enter:"+c.Net(), 600, 10*time.Minute) {
+	if !s.limit.Allow("venue-enter:"+c.Net(), core.VenueMost+1000, 10*time.Minute) { // a full room comes in from one address
 		return errSlow
 	}
 	token, err := c.App.Engine(c.Station.ID).EnterVenue(in.Code, in.Token)
