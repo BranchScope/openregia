@@ -79,7 +79,7 @@ export interface Show {
 }
 /** Splits the week into days and puts overlapping shows on different rows. */
 export function useWeek(short: string, tz: string) {
-  const q = useQuery({ queryKey: ['pub', short, 'schedule'], staleTime: 300_000, queryFn: () => api.get<CalItem[] | null>(`/public/${short}/schedule`) })
+  const q = useQuery({ queryKey: ['pub', short, 'schedule'], staleTime: 300_000, refetchInterval: 300_000, queryFn: () => api.get<CalItem[] | null>(`/public/${short}/schedule`) })
   return useMemo(() => {
     const days = new Map<string, Show[]>()
     for (const it of q.data ?? []) {
