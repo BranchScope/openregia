@@ -233,6 +233,9 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 		}
 		p.State, p.W, p.H, p.FPS = f.State, f.Quality.Size.W, f.Quality.Size.H, cmp.Or(f.Quality.Frames, video.FPS)
 		p.Picture, p.Sound, p.Kbps, p.Peak, p.Times = f.Quality.Video, f.Quality.Audio, f.Sent.Kbps, f.Sent.Peak, f.Times
+		if p.Calls { // the sound they chose goes next to the video, and not the one in its pieces
+			p.Sound = e.botsSound()
+		}
 		p.By, p.Codec = by[f.Quality], flv.Names[cmp.Or(f.Quality.Codec, flv.H264)]
 		v.Outputs = append(v.Outputs, p)
 	}
