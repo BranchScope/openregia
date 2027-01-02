@@ -1,7 +1,8 @@
 // The news of every version, from CHANGELOG.md to the GitHub releases and to the Telegram channel.
 //   node .github/announce.mjs notes 1.4.4    prints the notes of a version, for its GitHub release
-//   node .github/announce.mjs                posts on Telegram the releases that are not there yet, oldest first, and
-//                                            brings the older posts up to date with what the changelog says now
+//   node .github/announce.mjs                posts on Telegram the releases that are not there yet, oldest first, and then
+//                                            corrects the older posts whose words in the changelog are different now
+//   node .github/announce.mjs all            writes all the older posts again: for when the way they are written changes
 //   node .github/announce.mjs channel        gives the channel its picture and its description, from .github/channel
 //   node .github/announce.mjs ideas [FILE…]  sends the ideas for the next versions to the owner of the channel, in private
 // Each release remembers its post: the link to it stays at the end of its notes. The channel shows what is in
@@ -101,7 +102,7 @@ async function begun(version) {
 
 /** One post, or the pictures and then the text when it does not fit under them. Gives its address. With the number of
  *  a post that is already there, only its words change. It gives back the address of the post and the message with the words and the buttons. */
-async function publish(version, silent, post) {
+async function publish(version, silent, post, same) {
   const tag = 'v' + version
   const { text, media: pictures } = news(version)
   const fix = !version.endsWith('.0')
@@ -114,6 +115,7 @@ async function publish(version, silent, post) {
   const under = pictures.length === 1 && visible(body) <= 1024
   const texts = messages(body)
   const last = (i) => (i === texts.length - 1 ? reply_markup : undefined)
+  if (post && same) return { url: `https://t.me/${CHANNEL}/${post}`, words: under ? post : post + pictures.length }
   if (post) {
     const edit = (method, o) => telegram(method, { chat_id: all.chat_id, parse_mode: 'HTML', ...o }).catch((e) => /not modified/.test(e.message) || console.log(`::warning::${version}: ${e.message}`))
     if (pictures.length) await edit('editMessageCaption', { message_id: post, caption: under ? body : title, reply_markup: under ? reply_markup : undefined })
@@ -212,14 +214,6 @@ else {
   const known = versions(), posts = [], fixes = []
   const postOf = (r) => Number(r.body?.match(new RegExp(`https://t.me/${CHANNEL}/(\\d+)`))?.[1] ?? 0)
   const all = (await github('/releases?per_page=100')).filter((r) => !r.draft && known.includes(r.tag_name.slice(1)))
-  for (const r of all.filter(postOf)) {
-    const version = r.tag_name.slice(1)
-    const { url, words } = await publish(version, true, postOf(r))
-    ;(version.endsWith('.0') ? posts : fixes).push(words)
-    const body = notes(version, url)
-    if (body !== r.body.replaceAll('\r', '')) await github(`/releases/${r.id}`, 'PATCH', { body })
-    await new Promise((f) => setTimeout(f, 1500))
-  }
   const due = all.filter((r) => !postOf(r))
   due.sort((a, b) => known.indexOf(b.tag_name.slice(1)) - known.indexOf(a.tag_name.slice(1)))
   for (const [i, r] of due.entries()) {
@@ -229,6 +223,17 @@ else {
     ;(version.endsWith('.0') ? posts : fixes).push(words)
     console.log(`${version}: ${url}`)
     await new Promise((f) => setTimeout(f, 3500)) // Telegram takes about twenty posts a minute
+  }
+  for (const r of all.filter(postOf)) {
+    const version = r.tag_name.slice(1)
+    const before = r.body.replaceAll('\r', '')
+    const same = process.argv[2] !== 'all' && before === notes(version, `https://t.me/${CHANNEL}/${postOf(r)}`)
+    const { url, words } = await publish(version, true, postOf(r), same)
+    ;(version.endsWith('.0') ? posts : fixes).push(words)
+    if (same) continue
+    const body = notes(version, url)
+    if (body !== before) await github(`/releases/${r.id}`, 'PATCH', { body })
+    await new Promise((f) => setTimeout(f, 1500))
   }
   await pin(posts, fixes).catch((e) => console.log(`::warning::${e.message}. To pin the versions the bot needs the permission to edit the messages of others.`))
 }
