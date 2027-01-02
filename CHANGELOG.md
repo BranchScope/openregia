@@ -2,6 +2,47 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.20.0
+
+**The complete control room: direct a show from far away, a week that stands by itself, the station outside the studio, and the past of before**
+
+All fifteen ideas planned for this version are here. They are off, or out of the way, until you use them.
+
+**In the studio, even from far away**
+
+- 🎧 [The director's headset](docs/studio.md#the-directors-headset): somebody of the team follows the show from another computer or from a phone, and talks in the ears of the host. Nothing goes on air. There are ready-made cues too: wrap up, thirty seconds, guest on the line. In **Live shows > Direct a show**
+- 🎛️ [Your buttons](docs/studio.md#your-buttons): a MIDI keyboard, a pedal, a pad with keys or any key of the keyboard commands the desk. Press it, choose what it does, done. In **Live shows > Studio**
+- 🤝 [Change hosts without a gap](docs/studio.md#change-hosts-without-a-gap): who comes next is ready at their own desk, hears the one on air and sees how long is left. The line passes in an instant, by hand or at the time of the schedule. In **Live shows > Studio**
+- 🎤 [The audience in the room](docs/studio.md#the-audience-in-the-room): a code on the screen of the venue. Who is there votes, applauds and writes from their phone, and it shows live
+
+**A schedule that stands by itself**
+
+- 🧩 [A week in ten minutes](docs/clock.md#a-week-in-ten-minutes): answer a few questions, and playlists, hours and clocks are ready, made from your music. You correct them and hear how they go, and only then they go on air. In **Programming > Schedule > A week in ten minutes**
+- 🛟 [If the host isn't there](docs/studio.md#if-the-host-isnt-there): after the minutes you say, a playlist, a rerun or a show in pieces goes on air. When the host arrives, they take its place. In **Live shows > DJs and recordings**
+- 📆 [Seasons and breaks](docs/shows.md#seasons-and-breaks): numbered episodes, a summer break with the day of the return, and a notification for who follows the show. In **Programming > Shows**
+- 📓 [The log of the shift](docs/studio.md#the-log-of-the-shift): at the end of a live show a sheet is already written with what went on air, who wrote and what broke. Add two lines for who comes next. In **Live shows > The team's board**
+
+**The station away from home**
+
+- 🏪 [A shop, a bar, a waiting room](docs/speakers.md#a-shop-a-bar-a-waiting-room): a page for the tablet on the shelf, with announcements heard only there. You see which places are playing, and hear of it when one goes silent. In **Audience > Shops and places**
+- 🧭 [Get found](docs/listeners.md#get-found): what each directory of stations asks, ready to copy, and a look at what Radio Browser, which many apps read, has about you. With the file for the radios in cars. In **Audience > Get found**
+- 🔊 [How it sounds to them](docs/sound.md#how-it-sounds-to-them): hear your station from a phone, a car, cheap earbuds or the ceiling of a shop, and read what is lost. In **Audio > By ear**
+
+**The things that stay**
+
+- 📼 [Old recordings](docs/memory.md#old-recordings): add the tapes of thirty years ago. The sound is mended, talk is told from music and written down, the dates are looked for, and the pieces are proposed to you. In **Audience > Old recordings**
+- 🏛️ [Open archive](docs/memory.md#open-archive): the pieces you choose, for everybody, year by year, with pictures and who was there. The music stays out. In **Audience > Open archive**
+- 🔑 [Permissions with an end](docs/upkeep.md#permissions-with-an-end): somebody comes in only for the weekend, and then the door closes by itself. Dangerous things can need two people. In **System > Users**
+- 📣 [A page that says how the station is doing](docs/upkeep.md#a-page-that-says-how-the-station-is-doing): what works, what stopped and when it comes back, so that nobody has to ask you. In **Station > Status page**
+
+**Put right**
+
+- 🎄 In a [special period](docs/clock.md#special-periods) its own music is also what people vote for, what plays when everything else fails and what covers a live show. Before, those three went on with the usual music
+- 🔁 With the rotation by age turned on, a playlist that is off for the rest of the year now plays during its special period. Before, there was nothing to play
+- ⏹️ A show in pieces or an installment that is over no longer starts again until the end of a special period that kept it on air
+- 🎬 A live video that begins while a film is on shows the film at once
+- 🖼️ The logo of a station is kept up to 1200 pixels, as the directories ask. Before it was 600: if yours was larger, upload it again
+
 ## 1.19.1
 
 **What a restored backup was missing, and special periods that forget nothing**
