@@ -41,10 +41,17 @@ func (f *film) read(ctx context.Context, cmd *exec.Cmd, box image.Rectangle, fee
 	if feed != nil {
 		go feed()
 	}
+	used := make(chan *frame, cap(f.pics)+4)
 	go func() {
 		defer func() { close(f.pics); f.cancel(); _ = cmd.Wait() }()
 		for {
-			p := newFrame(box.Dx(), box.Dy())
+			var p *frame
+			select {
+			case p = <-used:
+			default:
+				p = bare(box.Dx(), box.Dy())
+				p.home = used
+			}
 			if _, err := io.ReadFull(out, p.pix); err != nil {
 				return
 			}
@@ -66,7 +73,7 @@ func (f *film) at(n int64) (pic *frame, end bool) {
 				f.ended = true
 				break
 			}
-			f.last = p
+			keep(&f.last, p)
 			f.count++
 			continue
 		default: // not ready yet: the last picture stays a little longer

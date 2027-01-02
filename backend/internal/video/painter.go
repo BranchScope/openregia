@@ -3,6 +3,7 @@ package video
 import (
 	"context"
 	"image"
+	"io"
 	"slices"
 	"time"
 )
@@ -14,9 +15,11 @@ type painter struct {
 	show *shown
 	now  *scene
 	wait chan *scene // the next scene, while it is being laid out
-	was  *frame      // the picture before the change
+	was  *frame      // the picture before the change, as long as some of it is still seen
 	fade int
-	mix  *frame
+	rest int     // how much of it, out of 256
+	part []byte  // where the two are mixed, a piece at a time
+	at   float64 // where the track is
 	film *film
 	lens *lens
 	seen time.Time // since when the camera is there
@@ -71,6 +74,7 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 		}
 	}
 	soon := t.camera.soon(t.n)
+	p.at = t.position()
 	if with := pic != nil || soon.On && soon.Spot == Large; changed || with != p.with {
 		p.with = with
 		p.layOut(t.show, with)
@@ -86,7 +90,7 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 			break
 		}
 		if p.now != nil {
-			p.change()
+			p.change(p.now.stage) // nobody else needs it
 		}
 		p.now, p.wait, p.cuts = s, nil, nil
 	default:
@@ -104,7 +108,7 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	} else if pic == nil {
 		pic = p.held
 	}
-	p.held = pic
+	keep(&p.held, pic)
 	elapsed := t.at.Sub(p.now.card.Started).Seconds()
 	if !p.seen.IsZero() && p.now.card.Length == 0 { // who is speaking is written again when the camera is turned on
 		elapsed = min(elapsed, t.at.Sub(p.seen).Seconds())
@@ -118,19 +122,43 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	})
 	if p.fade > 0 {
 		p.fade--
-		p.mix.mix(f, p.was, 256*p.fade/(fadeFrames*p.fps/FPS))
-		return p.mix
+	}
+	if p.rest = 256 * p.fade / (fadeFrames * p.fps / FPS); p.rest == 0 && p.was != nil {
+		p.was, p.part = nil, nil
+		Spare()
 	}
 	return f
 }
 
-// change keeps the picture there is, which leaves its place little by little to the next one.
-func (p *painter) change() {
-	if p.was == nil {
-		p.was, p.mix = newFrame(p.size.W, p.size.H), newFrame(p.size.W, p.size.H)
+// Spare is called when a lot of memory has just become free. The program that runs on somebody's computer gives it back at once.
+var Spare = func() {}
+
+// Cleaning is how much the memory of that program may grow, in percent, before what nobody uses any more is looked for. There is little of
+// it: the pictures are used again.
+const Cleaning = 40
+
+// change puts aside a picture, which leaves its place little by little to the next one.
+func (p *painter) change(was *frame) {
+	p.was, p.fade = was, fadeFrames*p.fps/FPS
+}
+
+// send hands over what paint made. While the scene changes it is mixed with what was there before.
+func (p *painter) send(to io.Writer, f *frame) error {
+	if p.rest == 0 {
+		_, err := to.Write(f.pix)
+		return err
 	}
-	copy(p.was.pix, p.now.stage.pix)
-	p.fade = fadeFrames * p.fps / FPS
+	if p.part == nil {
+		p.part = make([]byte, 1<<18)
+	}
+	for i := 0; i < len(f.pix); i += len(p.part) {
+		n := min(len(p.part), len(f.pix)-i)
+		melt(p.part[:n], f.pix[i:], p.was.pix[i:], p.rest)
+		if _, err := to.Write(p.part[:n]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // cut gets ready to put each face in its place, when they are not where they were.
@@ -147,7 +175,7 @@ func (p *painter) cut(faces *frame, t Turn) {
 	}
 	if !slices.EqualFunc(list, p.cuts, func(a placed, b *scaler) bool { return a.dst == b.dst }) {
 		if p.fade == 0 {
-			p.change()
+			p.change(p.now.stage.copied())
 		}
 		if len(p.cuts) > 0 {
 			p.now.wipe()
@@ -194,13 +222,18 @@ func (p *painter) filmed(ctx context.Context, t *tick) (*frame, Turn) {
 
 // layOut prepares the scene aside, so the video never waits for it.
 func (p *painter) layOut(s *shown, clip bool) {
-	ch, size := make(chan *scene, 1), p.size
+	ch, size, at := make(chan *scene, 1), p.size, p.at
 	p.wait = ch
 	go func() {
 		defer close(ch)
 		defer caught()
-		ch <- newScene(size, &s.look, s.card, clip)
+		x := newScene(size, &s.look, s.card, clip)
+		if x.sheet != nil {
+			x.sheet.ready(at)
+		}
+		ch <- x
+		Spare() // it was drawn on a picture four times as large
 	}()
 }
 
-func (p *painter) close() { p.film.close(); p.lens.close() }
+func (p *painter) close() { p.film.close(); p.lens.close(); Spare() }

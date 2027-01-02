@@ -10,11 +10,21 @@ type frame struct {
 	w, h    int
 	pix     []byte // y, then u, then v
 	y, u, v []byte
+
+	holders int         // see keep
+	home    chan *frame // where it goes when nobody needs it any more, to be filled again
 }
 
-func newFrame(w, h int) *frame {
+// bare is a picture that is about to be filled.
+func bare(w, h int) *frame {
 	f := &frame{w: w, h: h, pix: make([]byte, w*h*3/2)}
 	f.y, f.u, f.v = f.pix[:w*h], f.pix[w*h:w*h*5/4], f.pix[w*h*5/4:]
+	return f
+}
+
+// newFrame is a black one.
+func newFrame(w, h int) *frame {
+	f := bare(w, h)
 	for i := range f.y {
 		f.y[i] = 16
 	}
@@ -22,6 +32,33 @@ func newFrame(w, h int) *frame {
 		f.u[i], f.v[i] = 128, 128
 	}
 	return f
+}
+
+func (f *frame) copied() *frame {
+	o := bare(f.w, f.h)
+	copy(o.pix, f.pix)
+	return o
+}
+
+// keep puts a picture in a place where it stays for a while. The one that was there, if it is nowhere else, goes back to who fills them:
+// a film in 4K at 60 would throw away 750 MB a second. Only who draws uses it, so there is nothing to lock.
+func keep(at **frame, f *frame) {
+	old := *at
+	if old == f {
+		return
+	}
+	if *at = f; f != nil {
+		f.holders++
+	}
+	if old == nil {
+		return
+	}
+	if old.holders--; old.holders == 0 && old.home != nil {
+		select {
+		case old.home <- old:
+		default:
+		}
+	}
 }
 
 func toYUV(r, g, b int) (y, u, v byte) {
@@ -103,10 +140,11 @@ func (f *frame) fill(r image.Rectangle, c color.RGBA) {
 	}
 }
 
-// mix blends two frames: k goes from 0 (all a) to 256 (all b).
-func (f *frame) mix(a, b *frame, k int) {
-	for i := range f.pix {
-		f.pix[i] = byte((int(a.pix[i])*(256-k) + int(b.pix[i])*k) >> 8)
+// melt blends two pictures: k goes from 0 (all a) to 256 (all b).
+func melt(to, a, b []byte, k int) {
+	a, b = a[:len(to)], b[:len(to)]
+	for i := range to {
+		to[i] = byte((int(a[i])*(256-k) + int(b[i])*k) >> 8)
 	}
 }
 

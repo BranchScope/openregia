@@ -352,7 +352,7 @@ func (q Quality) draw(ctx context.Context, frames <-chan tick, first int64, same
 					return
 				}
 			}
-			if _, err := to.Write(f.pix); err != nil {
+			if p.send(to, f) != nil {
 				return
 			}
 		}

@@ -527,7 +527,8 @@ func (l *lens) picture(ctx context.Context, at float64) *frame {
 				l.cam.count++
 				l.cam.mu.Unlock()
 			}
-			l.last, l.when = pic, at
+			keep(&l.last, pic)
+			l.when = at
 		} else if end && len(l.views) == 1 {
 			v.close()
 			l.views = nil
