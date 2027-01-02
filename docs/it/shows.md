@@ -8,6 +8,19 @@ Tutto si trova in **Programmi**. Premi **Nuovo programma**, dagli un nome e sceg
 
 La pagina pubblica elenca i programmi e dice quale è in onda. Ogni programma ha la sua pagina con conduttori, orari e puntate da riascoltare. Nell'[editor dei temi](themes.md) il blocco si chiama **Programmi**.
 
+### Stagioni e pause
+
+_Dalla versione 1.20.0._ **Programmi**, poi **Modifica** sul programma, e apri **Stagioni e pause**. È spento finché non lo usi.
+
+- **Fai una pausa** prepara le due date da scrivere: l'ultimo giorno prima della pausa e il giorno in cui si ricomincia. In mezzo, gli orari del programma sono liberi: va in onda la solita musica, oppure la playlist che scegli in **Durante la pausa**. Non c'è altro da spegnere, e il giorno del ritorno è tutto come prima.
+- Durante la pausa, la pagina del programma, il palinsesto per il pubblico e il tuo dicono quando ricomincia. Se la data non è ancora decisa, scrivi solo l'ultimo giorno: dicono che il programma è in pausa.
+- Chi segue il programma riceve una notifica il giorno in cui ricomincia, alle 9 di mattina, oppure alle 7 di sera del giorno prima se il programma va in onda di mattina.
+- **Aggiungi una stagione** serve per i numeri. Ogni diretta, quando finisce, prende il numero dopo, nella sua stagione: **Stagione 2, puntata 14**. Il numero è accanto alla registrazione, la segue nel podcast e arriva alle app dei podcast. Se la tua stagione è già cominciata, scrivi il **Numero della prima puntata**. La matita accanto a una registrazione corregge il numero.
+
+Una playlist o un DJ che sta anche in un altro programma continua durante la pausa, perché a quel programma serve. Una diretta di meno di cinque minuti conta come una prova e non prende un numero. Chi torna entro tre ore è ancora nella stessa puntata. Le puntate che carichi a mano in **Podcast** prendono il numero che scrivi lì. I numeri partono da adesso: le registrazioni di prima restano senza, a meno che tu non lo scriva.
+
+Se un [periodo speciale](clock.md#i-periodi-speciali) che comincia durante la pausa accende il programma, vince il periodo.
+
 ### Registrazioni che diventano puntate
 
 Se la registrazione delle dirette è accesa, nella pagina **Audio**, ogni registrazione dei DJ di un programma compare accanto al programma. **Pubblica come puntata** la mette in un podcast, che OpenRegia crea la prima volta. Una registrazione senza programma ha lo stesso pulsante in **DJ e registrazioni**: lì scegli il podcast, oppure scrivi il nome di uno nuovo. Può succedere anche da solo, con **Pubblica da sola ogni registrazione**. Se vuoi, prima OpenRegia [ne pulisce il suono](going-live.md#registrazioni-che-suonano-bene-da-sole).

@@ -20,6 +20,7 @@ func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planne
 		p.weight, p.votes = float64(min(b.VotesWeight, 100))/100, e.app.opinions(e.id)
 	}
 	p.ads, p.clocks = e.campaigns(), e.clocksNow()
+	p.covers = e.covers(pls)
 	e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&p.announce)
 	if slices.ContainsFunc(pls, func(p *model.Playlist) bool { return p.Mix }) && len(p.recent) > 0 {
 		e.rememberTempo(p)

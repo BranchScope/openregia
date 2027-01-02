@@ -432,6 +432,7 @@ loop:
 	})
 	if line == nil || line.over() {
 		go e.safely(func() { e.keepShow(sess, s) })
+		go e.safely(func() { e.showOver(sess) })
 	}
 	e.logf("Live: %s %s", l.Name, reason)
 	e.app.Bus.Publish(e.id, "live", nil, false)

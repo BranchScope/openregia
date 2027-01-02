@@ -77,6 +77,7 @@ function Episodes({ pod, list }: { pod: Pod; list: Ep[] }) {
             <h2 className="text-lg leading-snug font-bold">{e.title}</h2>
             <p className="text-sm text-muted">
               {date(e.date, { day: 'numeric', month: 'long', year: 'numeric' })}, {clock(e.length)}
+              {e.season > 0 && e.number > 0 && `, ${t('season_s_episode_n', { s: e.season, n: e.number })}`}
             </p>
             {!!e.people?.length && (
               <p className="flex flex-wrap items-center gap-x-3 text-sm">
@@ -175,6 +176,7 @@ export function PublicShow() {
             <div className="grid min-w-0 flex-1 basis-64 gap-2">
               <h1 className="wide text-[clamp(1.7rem,4vw,2.8rem)] leading-tight font-extrabold break-words">{x.name}</h1>
               {!!x.hosts.length && <p className="font-medium">{t('with_names', { names: x.hosts.join(', ') })}</p>}
+              {!!x.season && <p className="text-sm font-medium">{t('season_season', { season: x.season })}</p>}
               {x.on_air ? (
                 <Link to={`/${station}`} className="justify-self-start text-lg font-bold underline underline-offset-4">
                   {t('on_air_now_listen')}

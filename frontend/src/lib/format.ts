@@ -85,6 +85,8 @@ export const fromHhmm = (s: string) => {
   return (h || 0) * 100 + (m || 0)
 }
 
+/** The day of a date written as 2027-01-31, at midnight here. */
+export const dateOf = (iso: string) => new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export function addDays(d: Date, n: number): Date {
   const x = new Date(d)

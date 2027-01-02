@@ -389,6 +389,9 @@ type SeasonNow struct {
 func (e *Engine) SeasonsNow() []SeasonNow {
 	out := []SeasonNow{}
 	for _, s := range e.SeasonsAt(time.Now()) {
+		if s.Show != 0 {
+			continue
+		}
 		x := SeasonNow{s.ID, s.Name, s.Color, s.To, []string{}}
 		for part, on := range map[string]bool{"playlists": len(s.Playlists) > 0 || s.Quiet, "clocks": len(s.Clocks) > 0, "djs": len(s.DJs) > 0, "theme": s.Theme != ""} {
 			if on {
@@ -420,10 +423,16 @@ func (a *App) tendSeasons() {
 func (e *Engine) tendSeasons(now time.Time) {
 	e.seasonMu.Lock()
 	defer e.seasonMu.Unlock()
+	if len(e.showBreaks()) > 0 { // the times of a show may have changed meanwhile
+		e.readPeriods()
+	}
 	e.markPlaylists(now)
 	e.app.DB.Model(&model.Season{}).Where("station_id = ? AND NOT is_enabled AND told = 'on'", e.id).Update("told", "")
 	news := false
 	for _, s := range e.Seasons() {
+		if s.Show != 0 {
+			continue
+		}
 		state := SeasonState(&s, now)
 		if state == "coming" {
 			state = ""
@@ -451,8 +460,7 @@ func (e *Engine) tendSeasons(now time.Time) {
 		})
 	}
 	if news {
-		l := e.app.readSeasons(e.id, e.Loc())
-		e.seasons.Store(&l)
+		e.readPeriods()
 		e.app.Bus.Publish(e.id, "page", nil, true)
 		e.app.Bus.Publish(e.id, "seasons", nil, false)
 	}

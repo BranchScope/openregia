@@ -4384,7 +4384,17 @@
     "the_database_is_already_being_looked_after": "La manutenzione del database è già in corso: aspetta che finisca.",
     "the_spare_domain_is_another_one": "Il dominio di riserva deve essere diverso dal primo, e il primo ci deve essere: scrivilo in Indirizzo pubblico",
     "the_domain_no_longer_leads_here": "Il dominio {domain} non porta più a questo server",
-    "look_if_it_expired_or_was_moved": "Guarda sul sito dove l'hai comprato se è scaduto, e se il suo record DNS di tipo A ha l'indirizzo di questo server"
+    "look_if_it_expired_or_was_moved": "Guarda sul sito dove l'hai comprato se è scaduto, e se il suo record DNS di tipo A ha l'indirizzo di questo server",
+    "say_when_each_season_begins": "Scrivi il giorno in cui comincia ogni stagione",
+    "season_n_ends_before_it_begins": "La stagione {n} finisce prima di cominciare: controlla i giorni",
+    "each_season_has_its_own_number": "Ogni stagione ha bisogno di un numero suo, da 1 in su",
+    "seasons_a_and_b_overlap": "Le stagioni {a} e {b} si sovrappongono: una deve finire prima che cominci l'altra",
+    "write_a_number": "Scrivi un numero da 1 in su",
+    "in_place_of_name_which_is_on_a_break": "al posto di {name}, che è in pausa",
+    "it_starts_again_when": "Ricomincia: {when}",
+    "it_starts_when": "Comincia: {when}",
+    "it_starts_again_today": "Ricomincia oggi",
+    "it_starts_today": "Comincia oggi"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -4750,7 +4760,8 @@
     "say_yes_to_a_post": "Di' di sì a un post",
     "stop_what_has_not_left_yet": "Ferma ciò che non è ancora partito",
     "write_the_words_of_a_post_again": "Riscrivi i testi di una bozza",
-    "try_to_send_a_part_again": "Manda di nuovo una parte"
+    "try_to_send_a_part_again": "Manda di nuovo una parte",
+    "number_an_episode": "Cambia la stagione e il numero di una puntata, sulla registrazione e su ciò che ne è stato pubblicato"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -7135,7 +7146,29 @@
     "put_it_on_air_then": "In onda a quell’ora",
     "only_put_it_together": "Metti solo insieme",
     "take_it_off_the_schedule": "Toglila dal palinsesto",
-    "who_looks_after_the_schedule_chooses": "Quando va in onda lo sceglie chi si occupa del palinsesto."
+    "who_looks_after_the_schedule_chooses": "Quando va in onda lo sceglie chi si occupa del palinsesto.",
+    "seasons_and_breaks": "Stagioni e pause",
+    "each_episode_gets_its_number": "Ogni puntata prende il suo numero da sola, nelle registrazioni e nel podcast. Tra una stagione e l'altra il programma è in pausa: i suoi orari sono liberi, la sua pagina dice quando ricomincia e chi lo segue viene avvisato.",
+    "number_of_its_first_episode": "Numero della prima puntata",
+    "empty_it_goes_on": "Vuoto: continua",
+    "empty_until_the_next_one": "Vuoto: fino alla stagione dopo",
+    "remove_season_n": "Togli la stagione {n}",
+    "take_a_break": "Fai una pausa",
+    "add_a_season": "Aggiungi una stagione",
+    "what_plays_during_the_break": "Durante la pausa",
+    "at_the_times_of_the_show": "Cosa va in onda agli orari del programma.",
+    "the_usual_music_capital": "La solita musica",
+    "on_a_break_the_return_is_to_be_decided": "In pausa: la data del ritorno è ancora da decidere",
+    "on_a_break_it_starts_again_day": "In pausa: ricomincia {day}",
+    "on_a_break_it_starts_again_day_at_time": "In pausa: ricomincia {day}, {time}",
+    "it_starts_day": "Comincia {day}",
+    "it_starts_day_at_time": "Comincia {day}, {time}",
+    "name_starts_again_day": "{name} (ricomincia il {day})",
+    "name_on_a_break": "{name} (in pausa)",
+    "season_s_episode_n": "Stagione {s}, puntata {n}",
+    "without_a_number": "Senza numero",
+    "change_the_number": "Cambia il numero",
+    "the_published_episode_changes_too": "Cambia anche la puntata già pubblicata."
   },
   "guests": {
     "close_to_guests": "Chiudi agli ospiti",

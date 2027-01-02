@@ -38,6 +38,7 @@ type Engine struct {
 	st      atomic.Pointer[model.Station]
 	mounts  atomic.Pointer[[]model.Mount]
 	seasons atomic.Pointer[[]model.Season] // the special periods: see season.go
+	breaks  atomic.Pointer[[]showBreak]    // the shows that are on a break: see breaks.go
 	zone    atomic.Pointer[time.Location]
 	refused atomic.Pointer[[]*regexp.Regexp] // players that may not listen
 
@@ -244,8 +245,7 @@ func (e *Engine) Reload() {
 	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, id").Find(&mounts)
 	e.mounts.Store(&mounts)
 	e.app.RenewSpares()
-	seasons := e.app.readSeasons(e.id, e.Loc())
-	e.seasons.Store(&seasons)
+	e.readPeriods()
 	e.refused.Store(playersLike(st.Access.BannedAgents))
 	e.syncSites(&st)
 	e.relays.forget()

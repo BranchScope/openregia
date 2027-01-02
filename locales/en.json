@@ -4384,7 +4384,17 @@
     "the_database_is_already_being_looked_after": "The database is already being looked after: wait for it to finish.",
     "the_spare_domain_is_another_one": "The spare domain has to be different from the first, and the first has to be there: write it in Public address",
     "the_domain_no_longer_leads_here": "The domain {domain} no longer leads to this server",
-    "look_if_it_expired_or_was_moved": "Look on the site where you bought it if it expired, and if its DNS A record has the address of this server"
+    "look_if_it_expired_or_was_moved": "Look on the site where you bought it if it expired, and if its DNS A record has the address of this server",
+    "say_when_each_season_begins": "Write the day when each season begins",
+    "season_n_ends_before_it_begins": "Season {n} ends before it begins: check its days",
+    "each_season_has_its_own_number": "Each season needs a number of its own, from 1 up",
+    "seasons_a_and_b_overlap": "Seasons {a} and {b} overlap: one has to end before the other begins",
+    "write_a_number": "Write a number from 1 up",
+    "in_place_of_name_which_is_on_a_break": "in place of {name}, which is on a break",
+    "it_starts_again_when": "It starts again: {when}",
+    "it_starts_when": "It starts: {when}",
+    "it_starts_again_today": "It starts again today",
+    "it_starts_today": "It starts today"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -4750,7 +4760,8 @@
     "say_yes_to_a_post": "Say yes to a post",
     "stop_what_has_not_left_yet": "Stop what has not left yet",
     "write_the_words_of_a_post_again": "Write the texts of a draft again",
-    "try_to_send_a_part_again": "Send a part again"
+    "try_to_send_a_part_again": "Send a part again",
+    "number_an_episode": "Change the season and the number of an episode, on its recording and on what was published from it"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -7135,7 +7146,29 @@
     "put_it_on_air_then": "On air at that time",
     "only_put_it_together": "Only put it together",
     "take_it_off_the_schedule": "Take it off the schedule",
-    "who_looks_after_the_schedule_chooses": "Who looks after the schedule chooses when it goes on air."
+    "who_looks_after_the_schedule_chooses": "Who looks after the schedule chooses when it goes on air.",
+    "seasons_and_breaks": "Seasons and breaks",
+    "each_episode_gets_its_number": "Each episode gets its number by itself, in the recordings and in the podcast. Between a season and the next one the show is on a break: its times are free, its page says when it starts again, and whoever follows it is told.",
+    "number_of_its_first_episode": "Number of its first episode",
+    "empty_it_goes_on": "Empty: it goes on",
+    "empty_until_the_next_one": "Empty: until the next season",
+    "remove_season_n": "Remove season {n}",
+    "take_a_break": "Take a break",
+    "add_a_season": "Add a season",
+    "what_plays_during_the_break": "During the break",
+    "at_the_times_of_the_show": "What plays at the times of the show.",
+    "the_usual_music_capital": "The usual music",
+    "on_a_break_the_return_is_to_be_decided": "On a break: the date of the return is still to be decided",
+    "on_a_break_it_starts_again_day": "On a break: it starts again {day}",
+    "on_a_break_it_starts_again_day_at_time": "On a break: it starts again {day}, {time}",
+    "it_starts_day": "It starts {day}",
+    "it_starts_day_at_time": "It starts {day}, {time}",
+    "name_starts_again_day": "{name} (starts again {day})",
+    "name_on_a_break": "{name} (on a break)",
+    "season_s_episode_n": "Season {s}, episode {n}",
+    "without_a_number": "Without a number",
+    "change_the_number": "Change the number",
+    "the_published_episode_changes_too": "The episode you published changes too."
   },
   "guests": {
     "close_to_guests": "Close to guests",

@@ -156,7 +156,7 @@ var undoTables = map[string][]string{
 	"reels":  {"tracks", "rev", "changed", "updated_at", "state", "goal", "progress", "error", "length", "media_id", "podcast_id", "episode_id"}, // the desk has its own way back
 	"relays": nil, "role_permissions": nil, "roles": nil, "rotation_dates": nil, "rundowns": nil, "schedule_items": nil,
 	"serials": {"marks", "quiet", "length", "next", "at", "state", "error", "made", "mute", "made_at", "lead", "file_length", "file_id", "playlist_id", "last_at"}, "setting_rows": nil, "sftp_users": {"password_hash"}, "shifts": nil,
-	"shows": {"announced_for", "alerted_at"}, "smart_homes": nil, "stations": {"local_ads", "year_shown"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
+	"shows": {"announced_for", "alerted_at", "returned_for"}, "smart_homes": nil, "stations": {"local_ads", "year_shown"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "support_plans": nil, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme", "panel"}, "webhooks": {"last_error", "last_sent"},
 	"seasons":     {"told"},
@@ -747,7 +747,7 @@ func (a *App) stationPutBack(id uint, touched map[string]bool) {
 	if touched["year_pages"] {
 		e.markYear()
 	}
-	if touched["seasons"] {
+	if touched["seasons"] || touched["shows"] {
 		e.tendSeasons(time.Now())
 		a.Bus.Publish(id, "seasons", nil, false)
 	}

@@ -8,6 +8,19 @@ Everything is under **Shows**. Press **New show**, give it a name and choose its
 
 The public page lists the shows and says which one is on air. Each show has its own page with hosts, times and the episodes to hear again. In the [theme editor](themes.md) the block is called **Shows**.
 
+### Seasons and breaks
+
+_From version 1.20.0._ **Shows**, then **Edit** on the show, and open **Seasons and breaks**. It is off until you use it.
+
+- **Take a break** writes the two dates to fill in: the last day before the break, and the day when it starts again. Between the two the times of the show are free: the usual music plays, or the playlist you choose in **During the break**. Nothing else has to be turned off, and on the day of the return everything is as it was before.
+- During the break, the page of the show, the schedule for the public and your own schedule say when it starts again. If the date isn't decided yet, leave only the last day: they say that the show is on a break.
+- Whoever follows the show gets a notification on the day it starts again, at 9 in the morning, or at 7 the evening before when the show is in the morning.
+- **Add a season** is for the numbers. Each live show gets the next number when it ends, in its season: **Season 2, episode 14**. The number is next to the recording, goes with it into the podcast, and reaches the podcast apps. If yours has already begun, write the **Number of its first episode**. The pencil beside a recording puts a number right.
+
+A playlist or a DJ that is also in another show goes on during the break, because that show needs it. A live of less than five minutes counts as a test and gets no number. Who comes back within three hours is still in the same episode. Episodes that you upload by hand in **Podcasts** get the number you write there. The numbers start from now: the recordings of before stay without one, unless you write it.
+
+If a [special period](clock.md#special-periods) that begins during the break turns the show on, the period wins.
+
 ### Recordings that become episodes
 
 If the recording of live shows is on, in the **Audio** page, every recording of the DJs of a show appears next to it. **Publish as an episode** puts it in a podcast, which OpenRegia creates the first time. A recording without a show has the same button under **DJs and recordings**: there you choose the podcast, or write the name of a new one. It can also happen by itself, with **Publish every recording by itself**. If you like, OpenRegia [cleans up their sound](going-live.md#recordings-that-sound-good-by-themselves) first.

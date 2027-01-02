@@ -9,7 +9,8 @@ import { clock, date, hour, hourRange, hourTick, timeRange } from '@/lib/format'
 import { remember, useRadio } from '@/lib/radio'
 import { useNow } from '@/lib/station'
 import { useDark } from '@/lib/theme'
-import type { CalItem, NowPlaying } from '@/lib/types'
+import { breakText, resting } from '@/lib/breaks'
+import type { CalItem, NowPlaying, ShowBreak } from '@/lib/types'
 import { Art, Field, Input, Segmented, cx } from '@/ui'
 import { Preferences } from '@/ui/preferences'
 import { say } from './data'
@@ -82,8 +83,9 @@ export function useWeek(short: string, tz: string) {
   const q = useQuery({ queryKey: ['pub', short, 'schedule'], staleTime: 300_000, refetchInterval: 300_000, queryFn: () => api.get<CalItem[] | null>(`/public/${short}/schedule`) })
   return useMemo(() => {
     const days = new Map<string, Show[]>()
-    for (const it of q.data ?? []) {
-      if (it.point || !it.enabled) continue
+    for (const x of q.data ?? []) {
+      if (x.point || (!x.enabled && x.kind !== 'break')) continue
+      const it = resting(x, tz)
       const a = parts(new Date(it.start), tz)
       const b = parts(new Date(it.end), tz)
       const put = (d: string, x: number, y: number) => y - x > 0.05 && days.set(d, [...(days.get(d) ?? []), { it, a: x, b: y, lane: 0 }])
@@ -485,11 +487,14 @@ export interface ShowView {
   on_air: boolean
   times: { start: string; end: string }[]
   episodes: number
+  break?: ShowBreak
+  season?: number
 }
 /** "Friday, 9 PM – 11 PM", or that it is on air now. */
 export const nextTime = (x: ShowView, tz: string) => {
   const n = x.times[0]
   if (x.on_air) return t('on_air_now')
+  if (x.break) return breakText(x.break, tz)
   return n ? `${date(n.start, { weekday: 'long', timeZone: tz })}, ${hourRange(n.start, n.end, tz)}` : t('coming_back_soon')
 }
 export function Shows({ short, tz, title, empty = null }: { short: string; tz: string; title?: string; empty?: ReactNode }) {

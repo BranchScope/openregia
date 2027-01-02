@@ -228,7 +228,7 @@ func (e *Engine) RehearseSeason(ctx context.Context, from, to time.Time, draft *
 	p := e.planner(pls, rows)
 	p.clocks, _ = e.clocksIn(seasons)
 	p.rnd = rand.New(rand.NewSource(now.Truncate(time.Hour).Unix())) // asked twice, it gives the same answer
-	d := e.draft(pls, p.rnd, p.tuned)
+	d := e.draft(p.withCovers(), p.rnd, p.tuned)
 	p.items = d
 	r := &rehearsal{e: e, p: p, d: d, pls: pls, blocks: e.blocks(seasons, begin, to), out: &Rehearsal{From: from, To: to, Items: []Rehearsed{}, Remarks: []Remark{}}}
 	at, keep := begin, e.memory()

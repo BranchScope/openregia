@@ -663,6 +663,7 @@ func (l *Line) finish() error {
 		return nil
 	}
 	go l.e.safely(func() { l.e.keepShow(&sess, l.dj) }) // if the show ended during a break, nobody else did it
+	go l.e.safely(func() { l.e.showOver(&sess) })
 	if !now.Keep || now.Saved >= now.Have {
 		return nil
 	}

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/core"
 	"openregia/internal/model"
 )
@@ -16,16 +18,18 @@ type showTime struct {
 }
 
 type showView struct {
-	ID       uint       `json:"id"`
-	Name     string     `json:"name"`
-	Text     string     `json:"text"`
-	Hosts    []string   `json:"hosts"`
-	Art      string     `json:"art"`
-	Podcast  *uint      `json:"podcast"`
-	Alerts   bool       `json:"alerts"`
-	OnAir    bool       `json:"on_air"`
-	Times    []showTime `json:"times"` // the next seven days
-	Episodes int64      `json:"episodes"`
+	ID       uint             `json:"id"`
+	Name     string           `json:"name"`
+	Text     string           `json:"text"`
+	Hosts    []string         `json:"hosts"`
+	Art      string           `json:"art"`
+	Podcast  *uint            `json:"podcast"`
+	Alerts   bool             `json:"alerts"`
+	OnAir    bool             `json:"on_air"`
+	Times    []showTime       `json:"times"` // the next seven days
+	Episodes int64            `json:"episodes"`
+	Break    *model.ShowBreak `json:"break,omitempty"`
+	Season   int              `json:"season,omitempty"` // the one going on
 }
 
 func viewShow(c *Ctx, sh *model.Show) showView {
@@ -35,6 +39,11 @@ func viewShow(c *Ctx, sh *model.Show) showView {
 		v.Hosts = []string{}
 	}
 	now := time.Now().In(c.Loc())
+	if len(sh.Seasons) > 0 {
+		if v.Break = c.App.Engine(sh.StationID).ShowBreak(sh.ID, now); v.Break == nil {
+			v.Season = core.ShowSeasonAt(sh, now)
+		}
+	}
 	for _, s := range c.App.ShowSlots(sh, now, now.AddDate(0, 0, 7)) {
 		if t := (showTime{s.Start, s.End}); !s.Point && !slices.Contains(v.Times, t) {
 			v.Times = append(v.Times, t)
@@ -58,12 +67,13 @@ func (s *Server) showRoutes() {
 	s.handle("POST", base+"/art", "station:podcasts", "upload_the_picture_of_the_show", uploadShowArt)
 	s.handle("GET", base+"/recordings", "station:podcasts", "recordings_of_a_show", showRecordings)
 	s.handle("POST", base+"/recordings/{recording}", "station:podcasts", "publish_a_recording_as_an_episode", publishRecording)
+	s.handle("PUT", base+"/recordings/{recording}", "station:podcasts", "number_an_episode", numberRecording)
 }
 
 var shows = resource[model.Show]{
 	path: "shows", perm: "podcasts", class: "show", name: func(m *model.Show) string { return m.Name },
 	defaults: func(_ *Ctx, m *model.Show) {
-		m.IsEnabled, m.Alerts, m.CreatedAt, m.Hosts, m.Playlists, m.Streamers = true, true, time.Now(), []string{}, []uint{}, []uint{}
+		m.IsEnabled, m.Alerts, m.CreatedAt, m.Hosts, m.Playlists, m.Streamers, m.Seasons = true, true, time.Now(), []string{}, []uint{}, []uint{}, []model.ShowSeason{}
 	},
 	check: func(c *Ctx, old, m *model.Show) error {
 		if m.Name = strings.TrimSpace(m.Name); m.Name == "" || len([]rune(m.Name)) > 120 {
@@ -89,11 +99,18 @@ var shows = resource[model.Show]{
 			return ok
 		}
 		m.Playlists, m.Streamers = mine(&model.Playlist{}, m.Playlists), mine(&model.Streamer{}, m.Streamers)
+		var err error
+		if m.Seasons, err = core.CheckShowSeasons(m.Seasons); err != nil {
+			return err
+		}
+		if m.BreakPlaylist != 0 && c.DB.Where("station_id = ? AND NOT is_jingle AND source <> ?", c.Station.ID, model.SourceRemote).First(&model.Playlist{}, m.BreakPlaylist).Error != nil {
+			m.BreakPlaylist = 0
+		}
 		if m.PodcastID != nil && len(mine(&model.Podcast{}, []uint{*m.PodcastID})) == 0 {
 			m.PodcastID = nil
 		}
 		if old != nil {
-			m.ArtAt, m.AnnouncedFor = old.ArtAt, old.AnnouncedFor
+			m.ArtAt, m.AnnouncedFor, m.ReturnedFor = old.ArtAt, old.AnnouncedFor, old.ReturnedFor
 		}
 		return nil
 	},
@@ -101,10 +118,16 @@ var shows = resource[model.Show]{
 		if m == nil {
 			c.App.DeleteShow(old)
 		}
+		if m != nil && len(m.Seasons) > 0 || old != nil && len(old.Seasons) > 0 {
+			c.App.Engine(c.Station.ID).SeasonsChanged()
+		}
 	},
 	show: func(c *Ctx, l []*model.Show) {
 		for _, m := range l {
 			v := viewShow(c, m)
+			if m.Break = v.Break; m.Seasons == nil {
+				m.Seasons = []model.ShowSeason{}
+			}
 			m.Art, m.Times = v.Art, len(v.Times)
 			if len(v.Times) > 0 {
 				m.Next = &v.Times[0].Start
@@ -145,7 +168,7 @@ func showRecordings(c *Ctx) error {
 		return err
 	}
 	out := []recording{}
-	c.DB.Raw(`SELECT l.id, l.started_at AS start, l.ended_at AS "end", coalesce(nullif(s.display_name, ''), s.username) AS host, l.recording_size AS size, e.id AS episode
+	c.DB.Raw(`SELECT l.id, l.started_at AS start, l.ended_at AS "end", coalesce(nullif(s.display_name, ''), s.username) AS host, l.recording_size AS size, l.season, l.number, e.id AS episode
 		FROM live_sessions l JOIN streamers s ON s.id = l.streamer_id LEFT JOIN episodes e ON e.id = l.episode_id
 		WHERE l.station_id = ? AND l.streamer_id IN ? AND l.recording_path <> '' ORDER BY l.started_at DESC LIMIT 100`, c.Station.ID, append(m.Streamers, 0)).Scan(&out)
 	return c.JSON(out)
@@ -169,6 +192,37 @@ func publishRecording(c *Ctx) error {
 	}
 	c.Audit("create", "episode", e.ID, e.Title, nil)
 	return c.JSON(map[string]any{"podcast": m.PodcastID, "episode": e.ID})
+}
+
+// numberRecording puts right the number of an episode: of the recording, and of what was published from it.
+func numberRecording(c *Ctx) error {
+	m, err := findShow(c)
+	if err != nil {
+		return err
+	}
+	var in struct{ Season, Number int }
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if in.Season < 0 || in.Season > 9999 || in.Number < 0 || in.Number > 99999 {
+		return bad("write_a_number")
+	}
+	var l model.LiveSession
+	if err := c.DB.Where("station_id = ? AND streamer_id IN ?", c.Station.ID, append(m.Streamers, 0)).First(&l, c.ID("recording")).Error; err != nil {
+		return err
+	}
+	set := map[string]any{"season": in.Season, "number": in.Number}
+	err = c.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&l).Updates(set).Error; err != nil || l.EpisodeID == nil {
+			return err
+		}
+		return tx.Model(&model.Episode{}).Where("id = ?", *l.EpisodeID).Updates(set).Error
+	})
+	if err != nil {
+		return err
+	}
+	c.Audit("update", "show", m.ID, m.Name, nil)
+	return c.OK()
 }
 
 func poster(c *Ctx, sh *model.Show, lang string) error {
@@ -334,18 +388,18 @@ func named(c *Ctx, items []calItem) []calItem {
 	var list []model.Show
 	c.DB.Where("station_id = ? AND is_enabled", c.Station.ID).Order("id").Find(&list)
 	if len(list) == 0 {
-		return items
+		return slices.DeleteFunc(items, func(x calItem) bool { return x.Kind == "break" })
 	}
 	for i := range items {
 		x := &items[i]
 		for _, sh := range list {
-			if x.Kind == "playlist" && slices.Contains(sh.Playlists, x.ID) || x.Kind == "streamer" && slices.Contains(sh.Streamers, x.ID) {
+			if x.Kind == "break" && sh.ID == x.ID || x.Kind == "playlist" && slices.Contains(sh.Playlists, x.ID) || x.Kind == "streamer" && slices.Contains(sh.Streamers, x.ID) {
 				x.Show, x.Title = sh.ID, sh.Name
 				break
 			}
 		}
 	}
-	return items
+	return slices.DeleteFunc(items, func(x calItem) bool { return x.Kind == "break" && x.Show == 0 }) // a show that is hidden
 }
 
 type recording struct {
@@ -355,4 +409,6 @@ type recording struct {
 	Host    string     `json:"host"`
 	Size    int64      `json:"size"`
 	Episode *uint      `json:"episode"`
+	Season  int        `json:"season"`
+	Number  int        `json:"number"`
 }

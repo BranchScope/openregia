@@ -77,6 +77,7 @@ func (a *App) runScheduler() {
 		{30, 9, guard("memory of the stations", a.TendMemory)},
 		{10, 3, guard("board", a.remindBoard)},
 		{1, 0, guard("special periods", a.tendSeasons)},
+		{1, 0, guard("shows that start again", a.tellReturns)},
 		{10, 2, guard("experiments", a.tendExperiments)},
 		{10, 9, guard("where the singing starts", a.inLine(a.resumeSinging))},
 		{10, 7, guard("words of the recordings", a.resumeWords)},

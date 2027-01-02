@@ -794,7 +794,7 @@ export interface PlaylistSong {
   key: string
 }
 export interface CalItem {
-  kind: 'playlist' | 'streamer' | 'shared' | 'event'
+  kind: 'playlist' | 'streamer' | 'shared' | 'event' | 'break'
   id: number
   item_id: number
   title: string
@@ -808,6 +808,8 @@ export interface CalItem {
   show?: number
   /** The special period that gives it these times. */
   season?: number
+  /** Of a show on a break: when it starts again. */
+  back?: string
 }
 /** A night, a concert or a special show, with a page of its own. */
 export interface Event {
@@ -857,7 +859,28 @@ export interface TakenShow {
   on_air: boolean
 }
 /** A show as the control panel sees it. */
+/** A run of episodes of a show, with their own numbers. */
+export interface ShowSeason {
+  number: number
+  from: string
+  /** Empty: nobody knows yet. */
+  to: string
+  first: number
+}
+/** A show that is not on air for a while. */
+export interface ShowBreak {
+  /** null: it has never begun. */
+  from: string | null
+  /** null: to be decided. */
+  back: string | null
+  timed: boolean
+  season: number
+}
 export interface ShowPage {
+  seasons: ShowSeason[]
+  break_playlist: number
+  break: ShowBreak | null
+  created_at: string
   announce: number
   art_updated_at: number
   id: number
@@ -884,6 +907,8 @@ export interface Said {
   waiting: boolean
 }
 export interface ShowRecording {
+  season: number
+  number: number
   id: number
   start: string
   end: string | null

@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
-import { addDays, date, hour, hourMark, hourRange, isoDay, timeOfDay, timeRange } from '@/lib/format'
+import { resting } from '@/lib/breaks'
+import { addDays, date, dateOf, hour, hourMark, hourRange, isoDay, timeOfDay, timeRange } from '@/lib/format'
 import { useScale } from '@/lib/size'
 import { useNow, useStation } from '@/lib/station'
 import type { CalItem, Playlist, Slot } from '@/lib/types'
@@ -20,7 +21,6 @@ function local(time: string | number, tz?: string) {
   return { day: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) }
 }
 const monday = (d: Date) => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() + 6) % 7))
-const dateOf = (iso: string) => new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))
 const atMin = (m: number) => Math.floor(m / 60) * 100 + (m % 60)
 /** What to propose in an empty stretch: its first two hours, or the evening if the whole day is empty. */
 const twoHours = (from: number, to: number) => {
@@ -94,12 +94,12 @@ function Day({ boxes, free, now, open, add }: { boxes: Box[]; free: string; now:
         const what = (
           <>
             <span className={cx('w-1.5 shrink-0 self-stretch rounded-full', !it && 'bg-sunken')} style={it && { background: colorOf(it) }} />
-            <span className={cx('min-w-0 flex-1', it && !it.enabled && 'opacity-60')}>
+            <span className={cx('min-w-0 flex-1', it && !it.enabled && it.kind !== 'break' && 'opacity-60')}>
               <span className={cx('block truncate text-sm', it ? 'font-semibold' : 'text-muted')}>{it ? it.title : free || t('silence')}</span>
               <span className="num block text-note text-muted">
                 {time}
                 {it?.kind === 'streamer' && ', DJ'}
-                {it && !it.enabled && t('off_in_brackets')}
+                {it && !it.enabled && it.kind !== 'break' && t('off_in_brackets')}
               </span>
             </span>
             {inside && <Tag tone="brand">{t('now')}</Tag>}
@@ -127,7 +127,7 @@ function Day({ boxes, free, now, open, add }: { boxes: Box[]; free: string; now:
     </ul>
   )
 }
-const colorOf = (it: CalItem) => (it.kind === 'streamer' ? '#e0352b' : it.kind === 'shared' ? '#7a4fd0' : it.kind === 'event' ? '#c2410c' : it.color || '#2f6f73')
+const colorOf = (it: CalItem) => (it.kind === 'break' ? '#6b7280' : it.kind === 'streamer' ? '#e0352b' : it.kind === 'shared' ? '#7a4fd0' : it.kind === 'event' ? '#c2410c' : it.color || '#2f6f73')
 
 export function CalendarPage() {
   const H = Math.round(36 * useScale()) // height of one hour: the day is about as tall as a screen
@@ -144,7 +144,7 @@ export function CalendarPage() {
   const day = (dateOf(chosen).getDay() + 6) % 7
   const go = (d: Date | null) => setSp(d && isoDay(d) !== today.day ? { day: isoDay(d) } : {}, { replace: true })
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
-  const q = useQuery({ queryKey: [s.id, 'calendar', isoDay(week)], queryFn: () => api.get<CalItem[]>(`${s.base}/calendar${qs({ from: isoDay(week), to: isoDay(days[6]) })}`), placeholderData: keepPreviousData })
+  const q = useQuery({ queryKey: [s.id, 'calendar', isoDay(week)], queryFn: () => api.get<CalItem[]>(`${s.base}/calendar${qs({ from: isoDay(week), to: isoDay(days[6]) })}`).then((l) => l.map((it) => resting(it, tz))), placeholderData: keepPreviousData })
   const pls = usePlaylists().data ?? []
   const [edit, setEdit] = useState<Playlist | null>(null)
   const [add, setAdd] = useState<Slot | null>(null)
@@ -174,6 +174,7 @@ export function CalendarPage() {
   const open = (it: CalItem) => {
     if (it.season) nav(s.link('schedule/seasons'))
     else if (it.kind === 'streamer') nav(s.link('djs'))
+    else if (it.kind === 'break') nav(s.link('shows'))
     else if (it.kind === 'shared') nav(s.link('shows'))
     else if (it.kind === 'event') nav(s.link('events'))
     else setEdit(pls.find((p) => p.id === it.id) ?? null)
@@ -279,9 +280,9 @@ export function CalendarPage() {
                     <button
                       key={b.it.kind + (b.it.item_id || b.it.id) + b.top}
                       type="button"
-                      title={`${b.it.title}, ${b.it.point ? t('at_time', { time: hour(b.it.start, tz) }) : hourRange(b.it.start, b.it.end, tz)}${b.it.enabled ? '' : t('off_in_brackets')}`}
+                      title={`${b.it.title}, ${b.it.point ? t('at_time', { time: hour(b.it.start, tz) }) : hourRange(b.it.start, b.it.end, tz)}${b.it.enabled || b.it.kind === 'break' ? '' : t('off_in_brackets')}`}
                       onClick={() => open(b.it)}
-                      className={cx('absolute overflow-hidden rounded-[4px] border-t-[3px] px-1.5 py-0.5 text-left text-xs leading-tight transition hover:brightness-95 dark:hover:brightness-125', !b.it.enabled && 'opacity-45')}
+                      className={cx('absolute overflow-hidden rounded-[4px] border-t-[3px] px-1.5 py-0.5 text-left text-xs leading-tight transition hover:brightness-95 dark:hover:brightness-125', !b.it.enabled && (b.it.kind === 'break' ? 'border-dashed' : 'opacity-45'))}
                       style={{ top: (b.top / 60) * H + 1, height: ((b.bottom - b.top) / 60) * H - 2, left: `calc(${(b.lane / b.lanes) * 100}% + 2px)`, width: `calc(${100 / b.lanes}% - 4px)`, borderColor: c, background: `color-mix(in srgb, ${c} 24%, var(--c-surface))` }}
                     >
                       <span className="narrow block truncate font-bold">{b.it.title}</span>

@@ -337,18 +337,19 @@ func stationCalendar(c *Ctx) error {
 }
 
 type calItem struct {
-	Kind     string    `json:"kind"` // playlist, streamer, shared, event
-	ID       uint      `json:"id"`
-	ItemID   uint      `json:"item_id"`
-	Title    string    `json:"title"`
-	Color    string    `json:"color"`
-	Start    time.Time `json:"start"`
-	End      time.Time `json:"end"`
-	Point    bool      `json:"point"`
-	Enabled  bool      `json:"enabled"`
-	LoopOnce bool      `json:"loop_once"`
-	Show     uint      `json:"show,omitempty"`   // the show with a page of its own
-	Season   uint      `json:"season,omitempty"` // the special period that gives it these times
+	Kind     string     `json:"kind"` // playlist, streamer, shared, event, break
+	ID       uint       `json:"id"`
+	ItemID   uint       `json:"item_id"`
+	Title    string     `json:"title"`
+	Color    string     `json:"color"`
+	Start    time.Time  `json:"start"`
+	End      time.Time  `json:"end"`
+	Point    bool       `json:"point"`
+	Enabled  bool       `json:"enabled"`
+	LoopOnce bool       `json:"loop_once"`
+	Show     uint       `json:"show,omitempty"`   // the show with a page of its own
+	Season   uint       `json:"season,omitempty"` // the special period that gives it these times
+	Back     *time.Time `json:"back,omitempty"`   // of a show on a break: when it starts again
 }
 
 func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
@@ -364,7 +365,7 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 	for _, p := range pls {
 		for _, s := range core.PlaylistSlots(p, from, to) {
 			if s.On || all {
-				out = append(out, calItem{"playlist", p.ID, s.Item.ID, p.Name, p.Color, s.Start, s.End, s.Point, s.On, s.Item.LoopOnce, 0, s.By})
+				out = append(out, calItem{"playlist", p.ID, s.Item.ID, p.Name, p.Color, s.Start, s.End, s.Point, s.On, s.Item.LoopOnce, 0, s.By, nil})
 			}
 		}
 	}
@@ -382,8 +383,11 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 					who, id = t.Name, t.DJ
 				}
 			}
-			out = append(out, calItem{"streamer", id, s.Item.ID, who, "", s.Start, s.End, s.Point, true, false, 0, 0})
+			out = append(out, calItem{"streamer", id, s.Item.ID, who, "", s.Start, s.End, s.Point, true, false, 0, 0, nil})
 		}
+	}
+	for _, b := range e.BreakSlots(from, to) {
+		out = append(out, calItem{Kind: "break", ID: b.Show, Title: b.Name, Start: b.Start, End: b.End, Back: b.Back})
 	}
 	return append(append(out, takenItems(c, from, to)...), eventItems(c, from, to, all)...)
 }
