@@ -546,8 +546,12 @@ func (a *App) SerialDates(s *model.Serial) (next, last *time.Time) {
 	if a.serialPlaying(s) {
 		left--
 	}
-	now := time.Now().In(a.Engine(s.StationID).Loc())
+	e := a.Engine(s.StationID)
+	now := time.Now().In(e.Loc())
 	l := serialTimes(s, now.Add(time.Second), left)
+	if ahead := slices.DeleteFunc(slices.Clone(e.Seasons()), func(x model.Season) bool { return !x.To.After(now) }); len(ahead) > 0 {
+		l = serialTimesIn(s, ahead, now, left)
+	}
 	if !s.IsOn || len(l) == 0 {
 		return nil, nil
 	}
@@ -564,6 +568,26 @@ func serialTimes(s *model.Serial, from time.Time, n int) []time.Time {
 	}
 	l := castTimes(&model.Newscast{Times: []int{s.Time}, Days: s.Days}, from, from.AddDate(0, 0, 7*n+1))
 	return l[:min(n, len(l))]
+}
+
+// serialTimesIn are the same with special periods in the middle: they can take it off the air, or give it other times.
+func serialTimesIn(s *model.Serial, seasons []model.Season, now time.Time, n int) (out []time.Time) {
+	end := (s.Time/100*60 + s.Time%100 + 1) % (24 * 60)
+	p := &model.Playlist{ID: deref(s.PlaylistID), IsEnabled: true, Schedule: []model.ScheduleItem{{StartTime: s.Time, EndTime: end/60*100 + end%60, StartDate: s.Begins, Days: s.Days}}}
+	wearPlaylist(p, seasons)
+	from, to := now, now.AddDate(0, 0, 7*max(n, 0)+7)
+	if d, err := time.ParseInLocation(time.DateOnly, s.Begins, now.Location()); err == nil && d.After(from) {
+		to = to.Add(d.Sub(from))
+	}
+	for _, x := range seasons {
+		to = to.Add(x.To.Sub(x.From))
+	}
+	for _, x := range onlyOn(PlaylistSlots(p, from, to)) {
+		if len(out) < n && x.Start.After(now) {
+			out = append(out, x.Start)
+		}
+	}
+	return out
 }
 
 // SetSerial follows a change made by a person.
