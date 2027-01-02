@@ -89,6 +89,7 @@ type Engine struct {
 
 	pmu       sync.Mutex  // process
 	on        atomic.Bool // the process is alive; written with pmu held
+	again     atomic.Bool // it is off because it starts again
 	warming   sync.Mutex  // one preparation at a time
 	looking   sync.Mutex  // one look ahead at a time
 	cmd       *exec.Cmd
@@ -570,6 +571,8 @@ func (e *Engine) Restart() error {
 	if err := e.CheckScript(); err != nil {
 		return err
 	}
+	e.again.Store(true) // see comes
+	defer e.again.Store(false)
 	e.StopProc()
 	for range 50 { // waits until wait() has finished recording the stop
 		if !e.Running() {

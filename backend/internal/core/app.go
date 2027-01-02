@@ -204,7 +204,8 @@ type appState struct {
 	leaving    leaving
 	airSending sync.Mutex // the files of what goes on air leave one at a time
 	cutting    sync.Mutex
-	cut        []cutFile // with cutting held
+	cut        []cutFile   // with cutting held
+	begun      atomic.Bool // the stations have been started: see comes
 	spares     spares
 	soon       atomic.Bool                 // an update is about to begin
 	doors      atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only

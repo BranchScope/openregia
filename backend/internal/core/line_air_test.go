@@ -11,9 +11,12 @@ import (
 	"openregia/internal/model"
 )
 
-// harbor stands in for the audio engine: it takes every show. What arrives of each goes to hear.
-func (e *Engine) harbor(t *testing.T, hear func(net.Conn, io.Reader)) {
+// harbor stands in for the audio engine: it takes every show. What arrives of each goes to hear, when there is one.
+func (e *Engine) harbor(t *testing.T, hear func(io.Reader)) {
 	t.Helper()
+	if hear == nil {
+		hear = func(r io.Reader) { _, _ = io.Copy(io.Discard, r) }
+	}
 	door, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +39,7 @@ func (e *Engine) harbor(t *testing.T, hear func(net.Conn, io.Reader)) {
 					}
 				}
 				_, _ = io.WriteString(c, "HTTP/1.0 200 OK\r\n\r\n")
-				hear(c, r)
+				hear(r)
 			}()
 		}
 	}()
@@ -58,7 +61,7 @@ func TestLineGoesOutAsItComes(t *testing.T) {
 	}
 	_, e := trial(t)
 	second := make(chan time.Time, 1)
-	e.harbor(t, func(_ net.Conn, r io.Reader) {
+	e.harbor(t, func(r io.Reader) {
 		if _, err := io.CopyN(io.Discard, r, 320000/8); err == nil {
 			second <- time.Now()
 		}
