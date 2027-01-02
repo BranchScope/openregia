@@ -29,6 +29,10 @@ All ten ideas planned for this version are here. Whoever goes live today finds t
 
 - 🎙️ [A show recorded in pieces](docs/going-live.md#a-show-recorded-in-pieces): you record only when you talk, from the phone too. OpenRegia puts the tracks in between, and each one counts as a play. In **Live shows > Shows in pieces**
 - 🌐 [The show in other languages](docs/languages.md): an interpreter listens to you from a link and talks over you, at an address of its own. People choose the language on your page. In **Live shows > Other languages**
+**In the whole panel**
+
+- 🔎 [Find a setting](docs/upkeep.md#find-a-setting): write a word and each result shows the way to get there, such as **Station > Settings > Who can listen**. Press it: the page opens where the setting is, and the setting lights up. At the top of the menu, or with Ctrl+K from any page
+
 ## 1.14.2
 
 **Somebody else's trouble is no longer yours**
