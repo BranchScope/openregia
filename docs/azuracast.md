@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Go and React, and contains none of AzuraCast's code, text or artwork.
 
-This page compares OpenRegia 1.15.0 with AzuraCast 0.24.5, both as they were in January 2027. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
+This page compares OpenRegia 1.16.0 with AzuraCast 0.24.5, both as they were in January 2027. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
 
 ## What OpenRegia adds
 
@@ -136,14 +136,14 @@ Before pointing your domain here, let the two servers play together for a day. W
 
 We measured both on the same computer, side by side, with the same work: one station, the same eight tracks, one MP3 address at 192 kbit/s, two seconds of crossfade, HLS off. The listeners were real connections, through the public address of each one.
 
-| | OpenRegia 1.15.0 | AzuraCast 0.24.5 |
+| | OpenRegia 1.16.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
-| Processor, nobody listening | 2.7% | 7.6% |
-| Processor, 500 listeners | 14.5% | 20.3% |
-| Memory, nobody listening | 225 MB | 851 MB |
-| Memory, 500 listeners | 275 MB | 901 MB |
-| From the start to the first song | 4.8 s | 11.5 s |
-| To download, everything included | 572 MB | 861 MB |
+| Processor, nobody listening | 2.5% | 6.9% |
+| Processor, 500 listeners | 15.7% | 21.8% |
+| Memory, nobody listening | 235 MB | 848 MB |
+| Memory, 500 listeners | 274 MB | 888 MB |
+| From the start to the first song | 4.9 s | 11.2 s |
+| To download, everything included | 573 MB | 861 MB |
 
 Measured on January 2, 2027. The time to the first song is the middle one of three starts.
 
