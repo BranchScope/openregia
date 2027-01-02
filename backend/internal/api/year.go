@@ -43,7 +43,7 @@ func saveYear(c *Ctx) error {
 		return err
 	}
 	p.Year = n
-	if p, err = e.SaveYearPage(p); err != nil {
+	if p, err = e.SaveYearPage(c.DB, p); err != nil {
 		return err
 	}
 	c.Audit("update", "story_of_the_year", 0, strconv.Itoa(n), map[string]any{"is_public": p.IsPublic})

@@ -257,6 +257,12 @@ export function Requests({ short, everybody }: { short: string; everybody?: bool
   const [message, setMessage] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const was = useRef(pick)
+  useEffect(() => {
+    if (was.current !== pick && document.activeElement === document.body) box.current?.focus() // the button just pressed is not there any more
+    was.current = pick
+  }, [pick])
   const send = async () => {
     setBusy(true)
     try {
@@ -276,7 +282,7 @@ export function Requests({ short, everybody }: { short: string; everybody?: bool
     </p>
   )
   return (
-    <div className="grid grid-cols-1 gap-4">
+    <div ref={box} tabIndex={-1} className="grid grid-cols-1 gap-4 outline-none">
       {!pick && note}
       {pick ? (
         <form

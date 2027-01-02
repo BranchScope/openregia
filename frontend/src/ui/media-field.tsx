@@ -14,7 +14,7 @@ export function MediaField({ label, help, value, onChange }: { label: string; he
   const [open, setOpen] = useState(false)
   const m = useQuery({ queryKey: [s.id, 'media', 'one', value], enabled: !!value, queryFn: () => api.get<Media>(`${s.base}/media/${value}`) }).data
   return (
-    <div className="grid content-start gap-1.5">
+    <div role="group" aria-label={label} data-set={label} className="grid content-start gap-1.5">
       <span className="text-sm font-semibold">{label}</span>
       <span className="flex min-w-0 items-center gap-1.5">
         <Button className="min-w-0" icon={<Music className="size-4 shrink-0" />} onClick={() => setOpen(true)}>

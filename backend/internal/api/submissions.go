@@ -136,7 +136,10 @@ func saveSubmit(c *Ctx) error {
 	}
 	if in.Playlist > 0 {
 		if p, err := c.playlist(in.Playlist); err != nil || p.Source != model.SourceSongs {
-			return bad("choose_a_playlist_made_of_tracks")
+			if in.Playlist != c.Station.Submit.Playlist {
+				return bad("choose_a_playlist_made_of_tracks")
+			}
+			in.Playlist = 0 // it was deleted meanwhile: the page can be closed all the same
 		}
 	}
 	if err := c.App.SaveSubmit(c.Station, in); err != nil {

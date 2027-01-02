@@ -1,3 +1,5 @@
+import { textId } from './text-id'
+
 /**
  * Which piece of the guides speaks of each page: the file in docs/ and the English title of the section. The build stops if one of
  * them is not there any more (../../guide.ts). A page that is not here opens the list of the guides.
@@ -97,12 +99,12 @@ export const GUIDE: Record<string, string> = {
 }
 /** The order in which they are listed: from the first things one does to those of the server. */
 export const SHELVES: [title: 'guide_begin' | 'programming' | 'live_shows' | 'audience' | 'guide_sound_and_places' | 'system', files: string[]][] = [
-  ['guide_begin', ['control-panel', 'undo', 'azuracast']],
-  ['programming', ['playlists', 'find-music', 'clock', 'between-the-songs', 'sponsors']],
-  ['live_shows', ['going-live', 'studio', 'cameras', 'live-video', 'live-sports', 'calls', 'languages', 'goals']],
-  ['audience', ['listeners', 'shows', 'statistics', 'reports', 'notifications', 'privacy', 'themes']],
-  ['guide_sound_and_places', ['sound', 'speakers', 'two-networks', 'automations', 'remote-control']],
-  ['system', ['upkeep', 'backups', 'storage', 'encryption', 'standby-server']],
+  [textId('guide_begin'), ['control-panel', 'undo', 'azuracast']],
+  [textId('programming'), ['playlists', 'find-music', 'clock', 'between-the-songs', 'sponsors']],
+  [textId('live_shows'), ['going-live', 'studio', 'cameras', 'live-video', 'live-sports', 'calls', 'languages', 'goals']],
+  [textId('audience'), ['listeners', 'shows', 'statistics', 'reports', 'notifications', 'privacy', 'themes']],
+  [textId('guide_sound_and_places'), ['sound', 'speakers', 'two-networks', 'automations', 'remote-control']],
+  [textId('system'), ['upkeep', 'backups', 'storage', 'encryption', 'standby-server']],
 ]
 
 /** A guide, as it is made while building. */

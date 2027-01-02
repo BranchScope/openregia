@@ -89,6 +89,18 @@ html[data-type='dyslexic'] body {
   font-size-adjust: 0.53; /* as large as the usual letters, or it would take a third more room */
 }
 
+/* On a phone a button with larger letters may take two lines, or it would go out of the screen. */
+@media (max-width: 640px) {
+  html.larger :is(button, a, [role='button']).whitespace-nowrap {
+    height: auto;
+    max-width: 100%;
+    min-width: 0;
+    flex-shrink: 1;
+    white-space: normal;
+    padding-block: 0.35em;
+  }
+}
+
 /* Nothing that moves. Same rule as prefers-reduced-motion in index.css, for who asks it only here. */
 .still *,
 .still *::before,

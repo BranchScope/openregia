@@ -38,6 +38,7 @@ function paint() {
   const root = document.documentElement
   root.classList.toggle('contrast', now.contrast)
   root.classList.toggle('still', now.still)
+  root.classList.toggle('larger', now.text > 100)
   enlarge(now.text / 100)
   const face = now.font && TYPEFACES[now.font]
   if (face) void face.load().then(() => now.font && TYPEFACES[now.font] === face && (root.style.setProperty('--f-easy', face.family), (root.dataset.type = now.font)), () => {})

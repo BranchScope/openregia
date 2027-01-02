@@ -1,4 +1,5 @@
-import { DndContext, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, closestCorners, pointerWithin, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
+import type { CollisionDetection } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowDown, ArrowLeftRight, ArrowUp, EyeOff, GripVertical, Plus, RotateCcw } from 'lucide-react'
@@ -81,7 +82,7 @@ export function MyPanelPage() {
         <p className="mb-4 max-w-[68ch] text-sm text-muted">{t('the_first_page_help')}</p>
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={under}
           accessibility={{
             screenReaderInstructions: { draggable: t('how_to_move_with_the_keyboard') },
             announcements: { onDragStart: ({ active }) => where(now, String(active.id)), onDragOver: ({ active, over: on }) => (on ? where(over(now, String(active.id), String(on.id)), String(active.id)) : undefined), onDragEnd: ({ active }) => where(now, String(active.id)), onDragCancel: ({ active }) => where(home, String(active.id)) },
@@ -135,6 +136,21 @@ export function MyPanelPage() {
       </Panel>
     </Page>
   )
+}
+
+/** What the pointer is on: a block, or the empty part of a column. By the corners, a narrow block would never get to the wide column. The keyboard has no pointer. */
+const under: CollisionDetection = (a) => {
+  const hit = pointerWithin(a)
+  const isColumn = (id: unknown) => String(id).startsWith('col-')
+  const block = hit.find((x) => !isColumn(x.id))
+  if (block) return [block]
+  const col = hit[0] && a.droppableRects.get(hit[0].id)
+  if (!col) return closestCorners(a)
+  const blocks = a.droppableContainers.filter((c) => {
+    const r = a.droppableRects.get(c.id)
+    return r && !isColumn(c.id) && r.left >= col.left && r.right <= col.right && r.top >= col.top && r.bottom <= col.bottom
+  })
+  return blocks.some((c) => a.droppableRects.get(c.id)!.bottom > a.pointerCoordinates!.y) ? closestCenter({ ...a, droppableContainers: blocks }) : hit // between two blocks, or below the last one
 }
 
 const Words = ({ id }: { id: string }) => {

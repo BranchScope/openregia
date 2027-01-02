@@ -4,6 +4,7 @@ import { toast } from '@/ui'
 import { api } from './api'
 import type { TextId } from './i18n'
 import { useMe, useStation } from './station'
+import { textId } from './text-id'
 import type { Me } from './types'
 
 /** How somebody wants their own control panel: the same in all the stations, and on all their devices. Nothing in it: as it comes. */
@@ -27,14 +28,14 @@ export interface Block {
 
 /** What can be on the first page, in the order in which it comes. What draws them is in pages/overview.tsx. */
 export const BLOCKS: Block[] = [
-  { id: 'health', name: 'how_the_station_is_doing', about: 'block_health_about', zone: 'wide' },
-  { id: 'last-day', name: 'listeners_in_the_last_24_hours', about: 'block_last_day_about', zone: 'left', needs: 'reports' },
-  { id: 'recent', name: 'just_played', about: 'block_recent_about', zone: 'left' },
-  { id: 'upcoming', name: 'coming_up', about: 'block_upcoming_about', zone: 'right' },
-  { id: 'where', name: 'where_to_listen', about: 'block_where_about', zone: 'right' },
-  { id: 'next', name: 'next_on_the_schedule', about: 'block_next_about', zone: 'right', extra: true },
-  { id: 'messages', name: 'messages_from_listeners', about: 'block_messages_about', zone: 'left', needs: 'studio', extra: true },
-  { id: 'board', name: 'the_teams_board', about: 'block_board_about', zone: 'left', extra: true },
+  { id: 'health', name: textId('how_the_station_is_doing'), about: textId('block_health_about'), zone: 'wide' },
+  { id: 'last-day', name: textId('listeners_in_the_last_24_hours'), about: textId('block_last_day_about'), zone: 'left', needs: 'reports' },
+  { id: 'recent', name: textId('just_played'), about: textId('block_recent_about'), zone: 'left' },
+  { id: 'upcoming', name: textId('coming_up'), about: textId('block_upcoming_about'), zone: 'right' },
+  { id: 'where', name: textId('where_to_listen'), about: textId('block_where_about'), zone: 'right' },
+  { id: 'next', name: textId('next_on_the_schedule'), about: textId('block_next_about'), zone: 'right', extra: true },
+  { id: 'messages', name: textId('messages_from_listeners'), about: textId('block_messages_about'), zone: 'left', needs: 'studio', extra: true },
+  { id: 'board', name: textId('the_teams_board'), about: textId('block_board_about'), zone: 'left', extra: true },
 ]
 export const blockOf = (id: string) => BLOCKS.find((x) => x.id === id)
 

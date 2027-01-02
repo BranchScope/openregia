@@ -3,13 +3,27 @@ import { BellOff, BellRing, Send, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { t } from '@/lib/i18n'
+import type { TextId } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { keepDevice, markDevice } from '@/lib/devices'
-import type { News } from '@/lib/devices'
+import type { Kind, News } from '@/lib/devices'
 import { ago, day } from '@/lib/format'
 import { able, apple, subscribeWith } from '@/lib/push'
 import { useMe } from '@/lib/station'
+import { textId } from '@/lib/text-id'
 import { Button, IconButton, Loading, Notice, Page, Section, Sections, Switch, useAction } from '@/ui'
+
+const TELL: Record<Kind, [title: TextId, help: TextId]> = {
+  air: [textId('tell_air'), textId('tell_air_help')],
+  guests: [textId('tell_guests'), textId('tell_guests_help')],
+  requests: [textId('tell_requests'), textId('tell_requests_help')],
+  messages: [textId('tell_messages'), textId('tell_messages_help')],
+  approve: [textId('tell_approve'), textId('tell_approve_help')],
+  station: [textId('tell_station'), textId('tell_station_help')],
+  team: [textId('tell_team'), textId('tell_team_help')],
+  numbers: [textId('tell_numbers'), textId('tell_numbers_help')],
+  server: [textId('tell_server'), textId('tell_server_help')],
+}
 
 /** What the phones and computers of who manages a station are told, without an app and without Telegram. */
 export function NotificationsPage() {
@@ -109,7 +123,7 @@ export function NotificationsPage() {
         </Section>
         <Section title={t('what_you_want_to_know')} intro={t('what_you_want_to_know_help')}>
           {kinds.map((k) => (
-            <Switch key={k} label={t(`tell_${k}`)} help={t(`tell_${k}_help`)} checked={!off.includes(k)} onChange={(on) => void choose({ off: flip(off, k, on) })} />
+            <Switch key={k} label={t(TELL[k][0])} help={t(TELL[k][1])} checked={!off.includes(k)} onChange={(on) => void choose({ off: flip(off, k, on) })} />
           ))}
         </Section>
         {stations.length > 1 && (

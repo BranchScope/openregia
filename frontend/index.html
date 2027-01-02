@@ -20,7 +20,10 @@
       if (ease.contrast) document.documentElement.classList.add('contrast')
       if (ease.still) document.documentElement.classList.add('still')
       var larger = ease.text === 125 || ease.text === 150 ? ease.text / 100 : 1
-      if (larger !== 1) document.documentElement.style.fontSize = larger * 100 + '%'
+      if (larger !== 1) {
+        document.documentElement.classList.add('larger')
+        document.documentElement.style.fontSize = larger * 100 + '%'
+      }
       // How big the control panel is: same rules as src/lib/size.ts.
       if (/^\/(station|stations|system|account|login|recover|setup)(\/|$)/.test(location.pathname)) {
         var size = 0

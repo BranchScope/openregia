@@ -45,8 +45,8 @@ const textOf = (html: string) =>
 /** The words of a question that say nothing about what is being looked for. */
 const empty = new Set(
   (italian
-    ? 'come cosa dove quando perche quale quali chi che non il lo la le gli un una uno di da in con su per tra fra del della dei delle degli dal dalla al alla ai alle nel nella sul sulla mi ti si ci vi me te se ma ed ho hai ha sono sei siamo e o a i l d posso puo fare faccio fa fai voglio vorrei devo mio mia miei mie tuo tua suo sua questo questa quello quella piu anche'
-    : 'how what where when why which who that not the a an of from in with on for to and or is are am be it its do does did can could i my me you your want would like should have has this these there so if but at by as'
+    ? 'come cosa dove quando perche quale quali chi che non il lo la le gli un una uno di da in con su per tra fra del della dei delle degli dal dalla al alla ai alle nel nella sul sulla mi ti si ci vi me te se ma ed ho hai ha sono sei siamo e o a i l d posso puo fare faccio fa fai voglio vorrei devo mio mia miei mie tuo tua suo sua questo questa quello quella piu anche qualcuno vuole vogliono serve bisogno'
+    : 'how what where when why which who that not the a an of from in with on for to and or is are am be it its do does did can could i my me you your want would like should have has this these there so if but at by as somebody someone anybody anyone wants wanted need needs'
   ).split(' '),
 )
 /** The beginning of a word, which does not change with the number or the time of a verb. */

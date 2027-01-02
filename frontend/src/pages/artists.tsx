@@ -68,7 +68,7 @@ export function ArtistsPage() {
         </Panel>
       )}
       {!!d.answered.length && <Answered d={d} />}
-      {(on || setup || !!d.waiting.length) && <Setup key={JSON.stringify(d.settings)} d={d} />}
+      {(on || setup || !!d.waiting.length) && <Setup key={JSON.stringify(d.settings)} d={d} called={setup} />}
     </Page>
   )
 }
@@ -262,7 +262,7 @@ function Answered({ d }: { d: Artists }) {
   )
 }
 
-function Setup({ d }: { d: Artists }) {
+function Setup({ d, called }: { d: Artists; called: boolean }) {
   const s = useStation()
   const qc = useQueryClient()
   const { busy, run } = useAction()
@@ -270,9 +270,12 @@ function Setup({ d }: { d: Artists }) {
   const [code, setCode] = useState(mine)
   const lists = useQuery({ queryKey: [s.id, 'playlists'], queryFn: () => api.get<Playlist[]>(s.base + '/playlists') }).data ?? []
   const own = f.v.terms[code] ?? ''
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => void (called && form.current?.querySelector('input')?.focus()), []) // the button that opened it is not there any more
   return (
     <Panel title={t('the_page_of_the_artists')}>
       <form
+        ref={form}
         className="grid max-w-3xl gap-6"
         onSubmit={(e) => {
           e.preventDefault()

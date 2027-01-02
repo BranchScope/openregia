@@ -76,7 +76,7 @@ function Reader() {
     setText('')
   }, [pathname, at])
   const place = trail.at(-1) ?? placeOf(pathname)
-  useEffect(() => body.current?.scrollTo(0, 0), [place])
+  useEffect(() => void body.current?.scrollTo(0, 0), [place]) // it gives back a promise in the newest browsers
   const found = useMemo(() => (books && text.trim() ? searchGuides(books, text) : []), [books, text])
   const open = (to: string) => {
     setText('')

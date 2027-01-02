@@ -13,7 +13,7 @@ export interface News {
 }
 interface Here {
   people: Companion[]
-  /** The last one who changed it, as long as it is open here. */
+  /** Who has just changed it: for half a minute, or as long as it is open here if it was deleted. */
   news: News | null
 }
 
@@ -26,6 +26,7 @@ const heard = new Set<() => void>()
 let claims: { id: string; at: string; on: string }[] = [] // a form opened over a page is about the same thing, or another: the last one counts
 let now = { at: '', ...none } as Here & { at: string }
 let said = ''
+let old = 0
 let ask: ((body: { at: string; on: string }) => Promise<{ people: Companion[] }>) | null = null
 const show = (o: Partial<typeof now>) => {
   now = { ...now, ...o }
@@ -64,7 +65,11 @@ export const here = {
     void say() // whoever has just come does not know where I am
   },
   changed(d: { at: string; by: string; me: boolean; gone: boolean }) {
-    if (d.at === now.at && !d.me) show({ news: { by: d.by, gone: d.gone } })
+    if (d.at !== now.at || d.me) return
+    const news = { by: d.by, gone: d.gone }
+    show({ news })
+    clearTimeout(old)
+    if (!d.gone) old = window.setTimeout(() => now.news === news && show({ news: null }), 30_000)
   },
 }
 
@@ -73,8 +78,8 @@ export function useHere(at: string, on = ''): Here {
   const id = useId()
   useEffect(() => {
     if (!at) return
-    const old = claims.find((x) => x.id === id)
-    if (old) Object.assign(old, { at, on })
+    const mine = claims.find((x) => x.id === id)
+    if (mine) Object.assign(mine, { at, on })
     else claims.push({ id, at, on })
     void say()
   }, [at, on]) // eslint-disable-line

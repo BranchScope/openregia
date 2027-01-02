@@ -272,7 +272,8 @@ function OnAirBar({ menu }: { menu: () => void }) {
   const left = cur && !cur.is_live ? cur.duration - (now - new Date(cur.started_at).getTime()) / 1000 : 0
   return (
     <header className="sticky top-0 z-20 bg-rail text-rail-ink">
-      <div className="flex items-center gap-4 px-4 py-2.5 sm:px-6">
+      {/* With larger letters it takes two lines. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
         <button className="-m-2 p-2 lg:hidden" aria-label={t('open_the_menu')} onClick={menu}>
           <MenuIcon className="size-6" />
         </button>
@@ -301,7 +302,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
             <Tape />
           </Link>
         )}
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
           {s.can('broadcast') && (
             <NavLink to={s.link('checkup')} title={t('openregia_listens_to_your_radio')} className={({ isActive }) => cx('flex items-center gap-1.5 rounded-ctl px-2.5 py-2 text-sm font-bold whitespace-nowrap hover:bg-white/10 max-md:hidden', isActive && 'bg-white/12')}>
               <Stethoscope className="size-4.5" />

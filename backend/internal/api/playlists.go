@@ -268,6 +268,11 @@ func addSongs(c *Ctx, p *model.Playlist) error {
 		ids = append(ids, ok...)
 		return q
 	})
+	place := map[uint]int{} // the database gives them back in an order of its own
+	for i, id := range in.IDs {
+		place[id] = i
+	}
+	slices.SortFunc(ids, func(a, b uint) int { return place[a] - place[b] })
 	n := c.App.AddToPlaylist(p.ID, ids, false)
 	playlistsChanged(c)
 	return c.JSON(map[string]int64{"added": n})
