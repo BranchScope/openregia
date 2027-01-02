@@ -8329,7 +8329,13 @@
     "notice_letter_title": "If you ask for our letter",
     "notice_letter": "We keep your email address to send you the letter, and for nothing else. We do not know whether you open it. Each letter has a link to stop it: when you press it, your address is deleted at once.",
     "people_who_answers_sponsors": "Who answers the sponsors",
-    "people_apart_days": "The days of the statistics are numbers already added up, with a code for each person. When you delete somebody's listens from this page they are made again without them."
+    "people_apart_days": "The days of the statistics are numbers already added up, with a code for each person. When you delete somebody's listens from this page they are made again without them.",
+    "read_with_care": "Read with care",
+    "read_with_care_help": "It reads each sentence up to four times and keeps the take that sounds most like a person, with the pauses a person leaves. It takes longer and uses up to four times the processor.",
+    "as_usual": "As usual",
+    "with_care": "With care",
+    "hear_it_as_usual": "Hear it as usual",
+    "hear_it_with_care": "Hear it with care"
   },
   "smart_homes": {
     "smart_home": "Smart home",

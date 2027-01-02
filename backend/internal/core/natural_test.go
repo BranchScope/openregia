@@ -3,6 +3,7 @@ package core
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"openregia/internal/model"
 )
@@ -33,7 +34,7 @@ func TestTongue(t *testing.T) {
 }
 
 func TestNaturalKeys(t *testing.T) {
-	for k, want := range map[string]bool{"st3-it-F1": true, "st3-en-M5-lively": true, "st3-ja-F2-calm": true, "st3-xx-F1": false, "st3-it-F6": false, "st3-it-F1-loud": false, "st3-it": false, "": false, "../st3-it-F1": false} {
+	for k, want := range map[string]bool{"st3-it-F1": true, "st3-en-M5-lively": true, "st3-ja-F2-calm": true, "st3-xx-F1": false, "st3-it-F6": false, "st3-it-F1-loud": false, "st3-it-F1-care": true, "st3-en-M5-lively-care": true, "st3-en-M5-care-lively": false, "care": false, "st3-it": false, "": false, "../st3-it-F1": false} {
 		if v, ok := FindVoice(k); ok != want || ok && (v.Lang != k[4:6] || v.Size < 300<<20) {
 			t.Error(k, v, ok)
 		}
@@ -79,5 +80,29 @@ func TestPronounce(t *testing.T) {
 	}
 	if got := CheckPronunciations([]model.Pronunciation{{Word: " a ", Say: "b\nc"}, {Word: "", Say: "x"}, {Word: strings.Repeat("w", 99), Say: "x"}}); len(got) != 2 || got[0].Word != "a" || got[0].Say != "b c" || len(got[1].Word) > 60 {
 		t.Error(got)
+	}
+}
+
+// The voice that takes its time never makes who waits go away.
+func TestCare(t *testing.T) {
+	for _, x := range []struct {
+		left   time.Duration
+		always bool
+		texts  int
+		want   float64
+	}{{speakIn, false, 1, 15}, {speakIn, false, 3, 5}, {3 * time.Minute, false, 1, 100}, {0, true, 1, 100}, {-time.Second, false, 1, 1}, {speakIn, false, 0, 15}} {
+		if got := careFor(x.left, x.always, x.texts); got != x.want {
+			t.Error(x, got)
+		}
+	}
+	a := Bare(Config{})
+	if !withCare("st3-it-F1-calm-care") || withCare("st3-it-F1") || withCare("it_IT-care") {
+		t.Error("which voices take their time")
+	}
+	a.speech.jobs = map[int]*speechJob{1: {ID: 1, Key: "st3-it-F1-care", Name: "F1", Care: true, until: time.Now().Add(speakIn)}, 2: {ID: 2, Key: "st3-it-F1", Name: "F1"}}
+	for _, j := range a.SpeechWork() {
+		if j.Care != (j.Within > 0) || j.Within > 8 || j.Soon != (j.ID == 1) {
+			t.Errorf("%+v", j)
+		}
 	}
 }

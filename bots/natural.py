@@ -170,6 +170,7 @@ class Natural:
         k = c["ttl"]["chunk_compress_factor"]
         self.step, self.dim = c["ae"]["base_chunk_size"] * k, c["ttl"]["latent_dim"] * k
         self.get, self.styles = get, {}
+        self.take = 0  # the same words read another way: see care.py
 
     def style(self, name, much=1.0):
         """much moves the voice away from the average of the others: more of its own character."""
@@ -204,7 +205,7 @@ class Natural:
         emb = self.text.run(None, {"text_ids": ids, "style_ttl": look, "text_mask": mask})[0]
         n = int(d[0] * RATE)
         size = (n + self.step - 1) // self.step
-        x = np.random.default_rng(len(t)).standard_normal((1, self.dim, size)).astype(np.float32)  # the same words always sound the same
+        x = np.random.default_rng(len(t) + 7919 * self.take).standard_normal((1, self.dim, size)).astype(np.float32)  # the same words, and the same take, always sound the same
         room = np.ones((1, 1, size), np.float32)
         for i in range(steps):
             x = self.paint.run(None, {"noisy_latent": x, "text_emb": emb, "style_ttl": look, "text_mask": mask, "latent_mask": room, "current_step": np.array([i], np.float32), "total_step": np.array([steps], np.float32)})[0]

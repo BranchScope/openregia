@@ -120,6 +120,8 @@ jobs:
           docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_call.py
       - name: The dates and the times are read the way people say them
         run: docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_spoken.py
+      - name: The voice that takes its time
+        run: docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_care.py
       - if: failure()
         run: docker compose logs --tail 200
 

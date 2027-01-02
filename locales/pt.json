@@ -8264,7 +8264,13 @@
     "notice_letter_title": "Se você pedir a nossa carta",
     "notice_letter": "Guardamos seu e-mail para enviar a carta, e para mais nada. Não sabemos se você a abre. Cada carta tem um link para parar: quando você o aperta, seu endereço é apagado na hora.",
     "people_who_answers_sponsors": "Quem responde aos patrocinadores",
-    "people_apart_days": "Os dias das estatísticas são números já somados, com um código para cada pessoa. Quando você apaga as audições de alguém nesta página, eles são refeitos sem essa pessoa."
+    "people_apart_days": "Os dias das estatísticas são números já somados, com um código para cada pessoa. Quando você apaga as audições de alguém nesta página, eles são refeitos sem essa pessoa.",
+    "read_with_care": "Ler com cuidado",
+    "read_with_care_help": "Lê cada frase até quatro vezes e fica com a leitura que mais se parece com uma pessoa, com as pausas que uma pessoa faria. Demora mais e usa até quatro vezes o processador.",
+    "as_usual": "Como sempre",
+    "with_care": "Com cuidado",
+    "hear_it_as_usual": "Ouvir como lê sempre",
+    "hear_it_with_care": "Ouvir como lê com cuidado"
   },
   "smart_homes": {
     "smart_home": "Casa inteligente",

@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import pathlib
+import signal
 import struct
 import sys
 import time
@@ -46,6 +47,11 @@ class Reader:
             raise Wrong(answer.decode())
         return answer
 
+    def hurry(self) -> None:
+        """Somebody else is waiting: a voice that reads with care keeps the takes it has."""
+        if self.turn.locked() and self.p and self.p.returncode is None:
+            self.p.send_signal(signal.SIGURG)  # nothing happens to who does not expect it
+
     async def rest(self, soon: str) -> None:
         """soon: where its files are, when somebody is about to need it."""
         if soon:
@@ -73,6 +79,7 @@ class Voices:
     def __init__(self, api):
         self.api, self.seen, self.loaded = api, set(), {}
         self.tasks = set()  # kept, or Python may throw them away halfway
+        self.soon = set()  # who is waiting for its turn, and has little time
         self.dir = pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / "voices"
         self.turn = asyncio.Lock()
         self.reader = Reader()
@@ -82,6 +89,9 @@ class Voices:
         for job in jobs:
             if job["id"] not in self.seen:
                 self.seen.add(job["id"])
+                if job.get("soon"):
+                    self.soon.add(job["id"])
+                    self.reader.hurry()
                 self._start(self._read(job))
         self.seen &= {j["id"] for j in jobs}  # what OpenRegia no longer asks for is done
 
@@ -99,8 +109,9 @@ class Voices:
         sound, wrong = b"", ""
         try:
             async with self.turn:  # one at a time: the processor is there for the radio first
+                self.soon.discard(job["id"])
                 if job.get("name"):
-                    sound = await self.reader.ask(job)
+                    sound = await self.reader.ask({**job, "hurry": bool(self.soon)})
                 else:
                     voice = await self._voice(job["key"], job["voice"])
                     sound = await asyncio.to_thread(self._speak, voice, job["text"], job["speed"])

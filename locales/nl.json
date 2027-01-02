@@ -8264,7 +8264,13 @@
     "notice_letter_title": "Als je onze nieuwsbrief vraagt",
     "notice_letter": "We bewaren je e-mailadres om je de brief te sturen, en voor niets anders. We weten niet of je hem opent. Elke brief heeft een link om te stoppen: druk je erop, dan wordt je adres meteen verwijderd.",
     "people_who_answers_sponsors": "Wie de sponsors antwoordt",
-    "people_apart_days": "De dagen van de statistieken zijn al opgetelde getallen, met een code voor elke persoon. Als je op deze pagina verwijdert wat iemand beluisterde, worden ze opnieuw gemaakt zonder die persoon."
+    "people_apart_days": "De dagen van de statistieken zijn al opgetelde getallen, met een code voor elke persoon. Als je op deze pagina verwijdert wat iemand beluisterde, worden ze opnieuw gemaakt zonder die persoon.",
+    "read_with_care": "Met zorg lezen",
+    "read_with_care_help": "De stem leest elke zin tot vier keer en houdt de versie die het meest op een mens lijkt, met de pauzes die een mens laat vallen. Het duurt langer en vraagt tot vier keer zoveel van de processor.",
+    "as_usual": "Zoals altijd",
+    "with_care": "Met zorg",
+    "hear_it_as_usual": "Luisteren zoals altijd",
+    "hear_it_with_care": "Luisteren met zorg"
   },
   "smart_homes": {
     "smart_home": "Slim huis",

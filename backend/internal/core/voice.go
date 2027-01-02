@@ -72,7 +72,13 @@ type speechJob struct {
 	Lang  string  `json:"lang,omitempty"` // of a natural voice, with its name and its mood
 	Name  string  `json:"name,omitempty"`
 	Tone  string  `json:"tone,omitempty"`
-	done  chan error
+	Care  bool    `json:"care,omitempty"`
+	// Within is how many seconds a voice that reads with care may take: who waits must have at least its first take.
+	Within float64 `json:"within,omitempty"`
+	// Soon tells that somebody waits for it now: a voice that is taking its time with another text stops choosing.
+	Soon  bool `json:"soon,omitempty"`
+	until  time.Time
+	done   chan error
 	to    string
 }
 
@@ -174,7 +180,8 @@ func (a *App) Speak(ctx context.Context, key, text string, speed float64) (strin
 	if s.jobs == nil {
 		s.jobs = map[int]*speechJob{}
 	}
-	j := &speechJob{ID: s.seq, Key: key, Text: text, Speed: speed, Lang: lang, Name: name, Tone: tone, done: make(chan error, 1), to: to}
+	j := &speechJob{ID: s.seq, Key: key, Text: text, Speed: speed, Lang: lang, Name: name, Tone: tone, Care: withCare(key), done: make(chan error, 1), to: to}
+	j.until, _ = ctx.Deadline()
 	s.jobs[j.ID] = j
 	if s.came != nil {
 		close(s.came)
@@ -227,6 +234,16 @@ func (a *App) NaturalSoon() string {
 	return inside + "/api/bots/voice/" + a.bots.token + "/st3_"
 }
 
+// careFor is how long the takes of a text may go on. The texts that wait together are read one after the other, and who waits goes
+// away after left: a part of the time is for the trip.
+func careFor(left time.Duration, always bool, texts int) float64 {
+	const most = 100.0 // the container gives up after three minutes
+	if always {
+		return most
+	}
+	return max(1, min(most, left.Seconds()*0.6/float64(max(texts, 1))))
+}
+
 // SpeechWork is what the voice has to read now.
 func (a *App) SpeechWork() []*speechJob {
 	a.bots.mu.Lock()
@@ -235,12 +252,18 @@ func (a *App) SpeechWork() []*speechJob {
 	a.speech.mu.Lock()
 	defer a.speech.mu.Unlock()
 	out := []*speechJob{}
-	for _, j := range a.speech.jobs {
+	for _, job := range a.speech.jobs {
+		j := *job // the answer is written later, when somebody else may be asking too
 		j.Voice = inside + "/api/bots/voice/" + token + "/" + url.PathEscape(j.Key)
 		if j.Name != "" {
 			j.Voice = inside + "/api/bots/voice/" + token + "/st3_"
 		}
-		out = append(out, j)
+		left, always := time.Until(j.until), j.until.IsZero()
+		if j.Care {
+			j.Within = careFor(left, always, len(a.speech.jobs))
+		}
+		j.Soon = !always && left < 2*speakIn
+		out = append(out, &j)
 	}
 	return out
 }

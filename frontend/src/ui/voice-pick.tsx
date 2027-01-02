@@ -7,7 +7,7 @@ import { api } from '@/lib/api'
 import { bytes } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Announcement, NaturalVoices, Pronunciation, Station, Voice } from '@/lib/types'
-import { Button, Field, FormDialog, IconButton, Input, Meter, Notice, Select, btn, toast } from '.'
+import { Button, Field, FormDialog, IconButton, Input, Meter, Notice, Select, Switch, btn, toast } from '.'
 import { BotsOff } from './bots'
 import { Cost } from './cost'
 
@@ -34,12 +34,12 @@ const PEOPLE = [
   ['M4', () => t('man_soft')],
   ['M5', () => t('man_warm')],
 ] as const
-/** The key of a natural voice says everything about it: language, person, and way of reading. */
+/** The key of a natural voice says everything about it: language, person, way of reading, and whether it takes its time. */
 export const naturalOf = (key = '') => {
-  const m = /^st3-(\w\w)-(\w\d)(?:-(\w+))?$/.exec(key)
-  return m && { lang: m[1], who: m[2], tone: m[3] ?? '' }
+  const m = /^st3-(\w\w)-(\w\d)(?:-(calm|lively))?(-care)?$/.exec(key)
+  return m && { lang: m[1], who: m[2], tone: m[3] ?? '', care: !!m[4] }
 }
-const keyOf = (x: { lang: string; who: string; tone: string }) => ['st3', x.lang, x.who, x.tone].filter(Boolean).join('-')
+const keyOf = (x: { lang: string; who: string; tone?: string; care?: boolean }) => ['st3', x.lang, x.who, x.tone, x.care && 'care'].filter(Boolean).join('-')
 export const voiceName = (key: string, list: Voice[] = []) => {
   const n = naturalOf(key)
   return n ? PEOPLE.find(([k]) => k === n.who)?.[1]() : list.find((v) => v.key === key)?.name
@@ -54,12 +54,12 @@ const country = (code: string) => {
   const c = code.split('-')[1]
   return c ? new Intl.DisplayNames([lang], { type: 'region' }).of(c) : ''
 }
-const inLanguage = (d: Voices, l: string) => (d.natural.fits && d.natural.langs.includes(l) ? keyOf({ lang: l, who: 'F3', tone: '' }) : (d.voices.find((v) => base(v.lang) === l)?.key ?? (d.natural.langs.includes(l) ? keyOf({ lang: l, who: 'F3', tone: '' }) : '')))
+const inLanguage = (d: Voices, l: string) => (d.natural.fits && d.natural.langs.includes(l) ? keyOf({ lang: l, who: 'F3' }) : (d.voices.find((v) => base(v.lang) === l)?.key ?? (d.natural.langs.includes(l) ? keyOf({ lang: l, who: 'F3' }) : '')))
 /** The voice to begin with: one that speaks the language of the control panel. */
 export const firstVoice = (d?: Voices) => (d ? inLanguage(d, lang.slice(0, 2)) || inLanguage(d, 'en') : '')
 
-/** The language, one of its voices, and how it reads. */
-export function VoicePick({ value, onChange }: { value?: string; onChange: (key: string) => void }) {
+/** The language, one of its voices, and how it reads. hear is what the two ways of reading are compared with. */
+export function VoicePick({ value, onChange, hear }: { value?: string; onChange: (key: string) => void; hear?: object }) {
   const s = useStation()
   const d = useVoices().data
   const [teach, setTeach] = useState(false)
@@ -85,11 +85,17 @@ export function VoicePick({ value, onChange }: { value?: string; onChange: (key:
           </Select>
         </Field>
         <Field label={t('voice')} help={cur && !cur.ready ? t('the_first_time_it_downloads_size', { size: bytes(cur.size) }) : n && !natural.ready && natural.progress == null ? t('natural_voices_download_once', { size: bytes(natural.size) }) : undefined}>
-          <Select value={n ? keyOf({ ...n, tone: '' }) : value} onChange={(e) => onChange(naturalOf(e.target.value) && n?.tone ? e.target.value + '-' + n.tone : e.target.value)}>
+          <Select
+            value={n ? keyOf({ lang: n.lang, who: n.who }) : value}
+            onChange={(e) => {
+              const next = naturalOf(e.target.value)
+              onChange(next && n ? keyOf({ ...n, who: next.who }) : e.target.value)
+            }}
+          >
             {natural.langs.includes(l) && (
               <optgroup label={t('natural_voices')}>
                 {PEOPLE.map(([k, name]) => (
-                  <option key={k} value={keyOf({ lang: l, who: k, tone: '' })}>
+                  <option key={k} value={keyOf({ lang: l, who: k })}>
                     {name()}
                   </option>
                 ))}
@@ -116,6 +122,21 @@ export function VoicePick({ value, onChange }: { value?: string; onChange: (key:
           </Field>
         )}
       </div>
+      {n && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="min-w-64 flex-1">
+            <Switch checked={n.care} onChange={(care) => onChange(keyOf({ ...n, care }))} label={t('read_with_care')} help={t('read_with_care_help')} />
+          </div>
+          {hear && d.on && (
+            <div className="flex items-center gap-1 text-note text-muted">
+              <Listen small label={t('hear_it_as_usual')} off={false} body={{ ...hear, voice: keyOf({ ...n, care: false }) }} />
+              {t('as_usual')}
+              <Listen small label={t('hear_it_with_care')} off={false} body={{ ...hear, voice: keyOf({ ...n, care: true }) }} />
+              {t('with_care')}
+            </div>
+          )}
+        </div>
+      )}
       {n && natural.progress != null && (
         <div className="grid gap-1.5" role="status">
           <p className="text-note font-semibold">{t('natural_voices_are_arriving')}</p>
@@ -307,7 +328,7 @@ export function NaturalOffer({ list, again }: { list: Announcement[]; again: () 
   const chart = spoken(st.chart?.voice)
   if (!mine.length && !(host && st.host.enabled) && !(chart && st.chart.enabled)) return null
   const first = spoken(mine[0]?.voice) || host || chart
-  const now = voice || keyOf({ lang: first, who: 'F3', tone: '' })
+  const now = voice || keyOf({ lang: first, who: 'F3' })
   const like = (l: string) => keyOf({ ...naturalOf(now)!, lang: l })
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-panel bg-brand-soft px-5 py-4">

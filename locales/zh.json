@@ -8108,7 +8108,13 @@
     "notice_letter_title": "如果你订阅我们的邮件",
     "notice_letter": "我们保存你的邮箱只为发送邮件,别无他用。我们不知道你是否打开。每封邮件都有退订链接:点击后地址立即删除。",
     "people_who_answers_sponsors": "赞助商对接人",
-    "people_apart_days": "统计中的每一天都是已汇总的数字，每个人对应一个代码。当您在此页面删除某人的收听记录时，这些数字会去掉此人重新计算。"
+    "people_apart_days": "统计中的每一天都是已汇总的数字，每个人对应一个代码。当您在此页面删除某人的收听记录时，这些数字会去掉此人重新计算。",
+    "read_with_care": "用心朗读",
+    "read_with_care_help": "每句话最多读四遍，保留最像真人的一遍，并像真人一样停顿。耗时更长，处理器用量最多为原来的四倍。",
+    "as_usual": "照常",
+    "with_care": "用心",
+    "hear_it_as_usual": "听照常的读法",
+    "hear_it_with_care": "听用心的读法"
   },
   "smart_homes": {
     "smart_home": "智能家居",

@@ -8420,7 +8420,13 @@
     "notice_letter_title": "Dacă ceri scrisoarea noastră",
     "notice_letter": "Păstrăm adresa ta de e-mail ca să-ți trimitem scrisoarea și pentru nimic altceva. Nu știm dacă o deschizi. Fiecare scrisoare are un link de oprire: când îl apeși, adresa ta se șterge imediat.",
     "people_who_answers_sponsors": "Cine răspunde sponsorilor",
-    "people_apart_days": "Zilele din statistici sunt numere deja adunate, cu un cod pentru fiecare persoană. Când ștergi ascultările cuiva din această pagină, sunt refăcute fără acea persoană."
+    "people_apart_days": "Zilele din statistici sunt numere deja adunate, cu un cod pentru fiecare persoană. Când ștergi ascultările cuiva din această pagină, sunt refăcute fără acea persoană.",
+    "read_with_care": "Citește cu grijă",
+    "read_with_care_help": "Citește fiecare propoziție de până la patru ori și păstrează citirea care seamănă cel mai mult cu o persoană, cu pauzele pe care le-ar face o persoană. Durează mai mult și folosește procesorul de până la patru ori mai mult.",
+    "as_usual": "Ca de obicei",
+    "with_care": "Cu grijă",
+    "hear_it_as_usual": "Ascultă cum citește de obicei",
+    "hear_it_with_care": "Ascultă cum citește cu grijă"
   },
   "smart_homes": {
     "smart_home": "Casă inteligentă",

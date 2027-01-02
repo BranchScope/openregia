@@ -259,7 +259,7 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
         <DayButtons days={f.v.days ?? []} onChange={(d) => f.set('days', d)} />
         <p className="text-note text-muted">{t('it_waits_for_the_end_of_the_track')}</p>
       </div>
-      <VoicePick value={f.v.voice} onChange={(k) => f.set('voice', k)} />
+      <VoicePick value={f.v.voice} onChange={(k) => f.set('voice', k)} hear={f.v.text ? f.v : undefined} />
       <Fold title={t('jingle_and_music')} open={!!(x.intro_id || x.bed_id)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <MediaField label={t('a_jingle_before')} help={t('without_it_the_voice_starts_by_itself')} value={f.v.intro_id} onChange={(id) => f.set('intro_id', id)} />

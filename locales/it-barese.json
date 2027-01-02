@@ -8264,7 +8264,13 @@
     "notice_letter_title": "",
     "notice_letter": "",
     "people_who_answers_sponsors": "",
-    "people_apart_days": ""
+    "people_apart_days": "",
+    "read_with_care": "",
+    "read_with_care_help": "",
+    "as_usual": "",
+    "with_care": "",
+    "hear_it_as_usual": "",
+    "hear_it_with_care": ""
   },
   "smart_homes": {
     "smart_home": "",

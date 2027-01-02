@@ -82,9 +82,12 @@ From version 1.10.0, **Voice** has two groups: **Natural** and **Simple**. The n
 
 - **Foreign titles and names** are read in their own language by the [automatic host](#automatic-host) and by the [weekly chart](listeners.md#weekly-chart). It is automatic: an Italian voice says "Another Brick in the Wall" in English, and an English one says "La donna cannone" in Italian.
 - **How it reads**: calmly, normally or with energy.
+- **Read with care**, from version 1.18.0: under the choice of the voice. It reads each sentence up to four times and keeps the take that moves most like a person reading, leaves the pauses a person leaves, and gives the voice the light equalization of a radio, with no echo. The two small loudspeakers next to it play your text **As usual** and **With care**, one after the other. It is off in what you already have, until you turn it on. It uses up to four times the processor for the same sentence, and the same memory. When there is little time before it has to go on air, or another text is waiting, it makes fewer takes.
 - **Give emphasis**: select some words in the text and press the button, or write a star on each side: `Tonight, *for the first time*, live from the square`.
 - **Read them in**: for words of another language in a text of yours. They end up as `[it: Buon anno]`, with the two letters of the language.
 - **Teach it how to say a word**: when a voice gets a name wrong, write the name and how it sounds. It applies to every voice of the station, and **Hear how it sounds** plays it right away. People still read the real name.
+
+From version 1.18.0 dates, years, times and units are read in Italian and English the way people say them: "February 14, 2027" is "February fourteenth, twenty twenty-seven", "the 90s" is "the nineties", "35 km/h" is "35 kilometers an hour".
 
 What they ask of the server: about 1 GB of memory while they read, given back after two minutes of silence, and one or two processor cores for less time than the sentence lasts. With little memory OpenRegia says so and starts with a simple voice.
 

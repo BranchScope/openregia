@@ -8264,7 +8264,13 @@
     "notice_letter_title": "Si vous demandez notre lettre",
     "notice_letter": "Nous gardons votre adresse e-mail pour vous envoyer la lettre, et rien d'autre. Nous ne savons pas si vous l'ouvrez. Chaque lettre contient un lien pour l'arrêter : quand vous l'utilisez, votre adresse est supprimée aussitôt.",
     "people_who_answers_sponsors": "Qui répond aux sponsors",
-    "people_apart_days": "Les jours des statistiques sont des nombres déjà additionnés, avec un code pour chaque personne. Quand vous supprimez les écoutes de quelqu'un depuis cette page, ils sont refaits sans cette personne."
+    "people_apart_days": "Les jours des statistiques sont des nombres déjà additionnés, avec un code pour chaque personne. Quand vous supprimez les écoutes de quelqu'un depuis cette page, ils sont refaits sans cette personne.",
+    "read_with_care": "Lire avec soin",
+    "read_with_care_help": "Elle lit chaque phrase jusqu'à quatre fois et garde la lecture qui ressemble le plus à une personne, avec les pauses que ferait une personne. C'est plus long et cela demande jusqu'à quatre fois plus de processeur.",
+    "as_usual": "Comme d'habitude",
+    "with_care": "Avec soin",
+    "hear_it_as_usual": "Écouter la lecture habituelle",
+    "hear_it_with_care": "Écouter la lecture avec soin"
   },
   "smart_homes": {
     "smart_home": "Maison connectée",

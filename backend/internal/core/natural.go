@@ -24,7 +24,8 @@ import (
 // The natural voices are ten people who all speak every language, and share the same files (Supertonic 3, by Supertone:
 // bots/natural.py). They understand *words to stress* and [en: words of another language].
 //
-// The key of a voice says everything: st3-it-F1 is the first woman in Italian, st3-it-F1-lively the same one in high spirits.
+// The key of a voice says everything: st3-it-F1 is the first woman in Italian, st3-it-F1-lively the same one in high spirits, and
+// st3-it-F1-lively-care the same again when she takes her time (bots/care.py).
 
 //go:embed natural.json
 var naturalFile []byte
@@ -52,7 +53,7 @@ const naturalLicense = "OpenRAIL-M"
 // NaturalLangs are the languages of OpenRegia that these voices speak: in the others they would say the time in English.
 var NaturalLangs = []string{"de", "en", "es", "fr", "it", "ja", "nl", "pl", "pt", "ro", "ru", "tr", "uk"}
 
-var naturalKey = regexp.MustCompile(`^st3-([a-z]{2})-([FM][1-5])(?:-(calm|lively))?$`)
+var naturalKey = regexp.MustCompile(`^st3-([a-z]{2})-([FM][1-5])(?:-(calm|lively))?(?:-care)?$`)
 
 func naturalVoice(key string) (lang, name, tone string, ok bool) {
 	m := naturalKey.FindStringSubmatch(key)
@@ -61,6 +62,9 @@ func naturalVoice(key string) (lang, name, tone string, ok bool) {
 	}
 	return m[1], m[2], m[3], true
 }
+
+// withCare tells whether a voice reads every sentence a few times and keeps the best one.
+func withCare(key string) bool { return strings.HasPrefix(key, "st3-") && strings.HasSuffix(key, "-care") }
 
 // Natural is what the control panel has to know about them.
 type Natural struct {

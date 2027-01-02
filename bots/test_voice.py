@@ -54,10 +54,16 @@ assert len(strong) > len(whole) and np.abs(strong).max() < 0.5 and np.allclose(s
 assert abs(len(trim(stretch(tone(500, 0.5), 1.2))) / RATE - 0.6) < 0.07
 
 # The process: it answers, says what went wrong, starts again after a crash, and goes away when nobody needs it
-fake = '''import json, struct, sys, os
+fake = '''import json, struct, sys, os, signal, time
+late = []
+signal.signal(signal.SIGURG, lambda *_: late.append(1))
 for line in sys.stdin:
     j = json.loads(line)
     if j.get("text") == "die": os._exit(9)
+    if j.get("text") == "slow":
+        end = time.time() + 20
+        while time.time() < end and not late: time.sleep(0.02)
+        j["text"] = "hurried" if late else "slow"
     good, a = (0, b"memory") if j.get("text") == "no" else (1, j.get("text", "").encode())
     sys.stdout.buffer.write(struct.pack("<BI", good, len(a)) + a); sys.stdout.flush()
 '''
@@ -77,6 +83,11 @@ async def process():
             except voice.Wrong as e:
                 assert str(e) == "memory"
         assert await r.ask({"text": "again"}) == b"again" and r.p.pid != first
+        r.hurry()  # nobody is being read: nothing to hurry
+        slow = asyncio.create_task(r.ask({"text": "slow"}))
+        await asyncio.sleep(0.3)
+        r.hurry()
+        assert await asyncio.wait_for(slow, 5) == b"hurried"
         await r.rest("")
         assert r.p
         r.used -= 1000
@@ -88,4 +99,37 @@ async def process():
 
 
 asyncio.run(process())
+
+
+# Who has little time makes the one before it hurry, and is not hurried itself
+async def queue():
+    told, hurried, sent = [], [], []
+
+    class Api:
+        async def send(self, path, sound, wrong):
+            sent.append((path, wrong))
+
+    class Slow:
+        async def ask(self, job):
+            told.append((job["id"], job["hurry"]))
+            await asyncio.sleep(0.05)
+            return b"x"
+
+        async def rest(self, soon):
+            pass
+
+        def hurry(self):
+            hurried.append(1)
+
+    v = voice.Voices(Api())
+    v.reader = Slow()
+    jobs = [{"id": 1, "name": "F1"}, {"id": 2, "name": "F1"}, {"id": 3, "name": "F1", "soon": True}, {"id": 4, "name": "F1"}]
+    v.take(jobs[:1])
+    await asyncio.sleep(0.01)
+    v.take(jobs)
+    await asyncio.sleep(0.5)
+    assert told == [(1, False), (2, True), (3, False), (4, False)] and len(hurried) == 1 and len(sent) == 4 and not v.soon, (told, hurried, sent)
+
+
+asyncio.run(queue())
 print("ok")

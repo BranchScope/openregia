@@ -82,9 +82,12 @@ Dalla versione 1.10.0, **Voce** ha due gruppi: **Naturali** e **Semplici**. Quel
 
 - **Titoli e nomi stranieri** vengono letti nella loro lingua dallo [speaker automatico](#speaker-automatico) e dalla [classifica della settimana](listeners.md#classifica-della-settimana). Fa tutto da solo: una voce italiana dice "Another Brick in the Wall" in inglese, e una inglese dice "La donna cannone" in italiano.
 - **Come legge**: con calma, normale o con energia.
+- **Leggi con cura**, dalla versione 1.18.0: sotto la scelta della voce. Legge ogni frase fino a quattro volte e tiene la lettura che si muove di più come una persona che legge, lascia le pause che lascerebbe una persona, e dà alla voce la leggera equalizzazione di una radio, senza eco. I due piccoli altoparlanti lì accanto fanno sentire il tuo testo **Come al solito** e **Con cura**, uno dopo l'altro. In quello che hai già è spento, finché non lo accendi. Per la stessa frase usa fino a quattro volte il processore, e la stessa memoria. Se manca poco a quando deve andare in onda, o c'è un altro testo che aspetta, fa meno letture.
 - **Dai enfasi**: seleziona delle parole nel testo e premi il pulsante, oppure scrivi un asterisco per lato: `Stasera, *per la prima volta*, in diretta dalla piazza`.
 - **Leggile in**: per le parole di un'altra lingua in un testo tuo. Diventano `[en: Happy new year]`, con le due lettere della lingua.
 - **Insegnale a dire una parola**: quando una voce sbaglia un nome, scrivi il nome e come si pronuncia. Vale per tutte le voci della stazione, e **Senti come suona** te lo fa sentire subito. Le persone continuano a leggere il nome vero.
+
+Dalla versione 1.18.0 date, anni, orari e unità di misura si leggono in italiano e in inglese come li dicono le persone: "14/02/2027" diventa "quattordici febbraio duemilaventisette", "alle 21:30" diventa "alle ventuno e trenta", "35 km/h" diventa "35 chilometri all'ora".
 
 Che cosa chiedono al server: circa 1 GB di memoria mentre leggono, restituito dopo due minuti di silenzio, e uno o due core del processore per meno tempo di quanto dura la frase. Se la memoria è poca, OpenRegia lo dice e parte con una voce semplice.
 

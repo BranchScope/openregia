@@ -8420,7 +8420,13 @@
     "notice_letter_title": "Jeśli prosisz o nasz list",
     "notice_letter": "Przechowujemy twój adres e-mail, by wysyłać ci list, i do niczego więcej. Nie wiemy, czy go otwierasz. Każdy list ma link do rezygnacji: po naciśnięciu twój adres jest od razu usuwany.",
     "people_who_answers_sponsors": "Kto odpowiada sponsorom",
-    "people_apart_days": "Dni w statystykach to już zsumowane liczby z kodem dla każdej osoby. Gdy usuniesz stąd czyjeś słuchanie, zostaną policzone od nowa bez tej osoby."
+    "people_apart_days": "Dni w statystykach to już zsumowane liczby z kodem dla każdej osoby. Gdy usuniesz stąd czyjeś słuchanie, zostaną policzone od nowa bez tej osoby.",
+    "read_with_care": "Czytaj starannie",
+    "read_with_care_help": "Czyta każde zdanie do czterech razy i zostawia to czytanie, które najbardziej przypomina człowieka, z pauzami, jakie zrobiłby człowiek. Trwa to dłużej i zużywa do czterech razy więcej procesora.",
+    "as_usual": "Jak zwykle",
+    "with_care": "Starannie",
+    "hear_it_as_usual": "Posłuchaj, jak czyta zwykle",
+    "hear_it_with_care": "Posłuchaj, jak czyta starannie"
   },
   "smart_homes": {
     "smart_home": "Inteligentny dom",

@@ -8264,7 +8264,13 @@
     "notice_letter_title": "Mektubumuzu istersen",
     "notice_letter": "E-posta adresini sana mektubu göndermek için saklarız, başka hiçbir şey için değil. Açıp açmadığını bilmeyiz. Her mektupta durdurma bağlantısı vardır: bastığında adresin hemen silinir.",
     "people_who_answers_sponsors": "Sponsorlara cevap veren",
-    "people_apart_days": "İstatistik günleri, her kişi için bir kodla birlikte önceden toplanmış sayılardır. Bu sayfadan birinin dinlemelerini silince o kişi olmadan yeniden hesaplanırlar."
+    "people_apart_days": "İstatistik günleri, her kişi için bir kodla birlikte önceden toplanmış sayılardır. Bu sayfadan birinin dinlemelerini silince o kişi olmadan yeniden hesaplanırlar.",
+    "read_with_care": "Özenle oku",
+    "read_with_care_help": "Her cümleyi en fazla dört kez okur ve insana en çok benzeyen okumayı seçer; bir insanın vereceği araları verir. Daha uzun sürer ve işlemciyi dört kata kadar fazla kullanır.",
+    "as_usual": "Her zamanki gibi",
+    "with_care": "Özenle",
+    "hear_it_as_usual": "Her zamanki okuyuşunu dinle",
+    "hear_it_with_care": "Özenli okuyuşunu dinle"
   },
   "smart_homes": {
     "smart_home": "Akıllı ev",

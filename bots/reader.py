@@ -4,6 +4,7 @@ import ctypes
 import io
 import json
 import os
+import signal
 import struct
 import sys
 import urllib.request
@@ -33,6 +34,8 @@ def main() -> None:
     out = sys.stdout.buffer
     sys.stdout = sys.stderr  # a library that prints something must not end up in the sound
     voice, where = None, ""
+    late = []  # something in it: somebody else is waiting, see Reader.hurry
+    signal.signal(signal.SIGURG, lambda *_: late.append(1))
 
     def get(name: str) -> bytes:
         with urllib.request.urlopen(where + name, timeout=60) as r:
@@ -45,11 +48,17 @@ def main() -> None:
             if voice is None:
                 if not room():
                     raise MemoryError
+                from care import careful
                 from natural import Natural
 
                 voice = Natural(get)
                 ctypes.CDLL(None).malloc_trim(0)  # the files it was made from are not needed any more
-            x = voice.read(job["text"], job["lang"], job["name"], job["speed"], job.get("tone", "")) if job.get("text") else None
+            x = None
+            if job.get("text"):
+                how = (job["text"], job["lang"], job["name"], job["speed"], job.get("tone", ""))
+                if job.get("hurry"):
+                    late.append(1)
+                x = careful(voice, *how, within=job.get("within") or 100, enough=lambda: bool(late)) if job.get("care") else voice.read(*how)
             data = io.BytesIO()
             if x is not None:
                 with wave.open(data, "wb") as w:
@@ -62,6 +71,7 @@ def main() -> None:
             good, answer = 0, b"memory"
         except Exception as e:
             good, answer = 0, f"{type(e).__name__}: {e}"[:200].encode()
+        late.clear()  # before the answer: who comes after it is for the next one
         out.write(struct.pack("<BI", good, len(answer)) + answer)
         out.flush()
 

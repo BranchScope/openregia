@@ -55,7 +55,7 @@ export function SitesSection({ v, set, saved }: { v: Access; set: (x: Partial<Ac
                     <Field label={t('invite_says')}>
                       <Textarea rows={2} maxLength={400} placeholder={d?.text} value={i.text} onChange={(e) => invite({ text: e.target.value })} />
                     </Field>
-                    <VoicePick value={i.voice} onChange={(voice) => invite({ voice })} />
+                    <VoicePick value={i.voice} onChange={(voice) => invite({ voice })} hear={d ? { text: i.text || d.text, speed: 1 } : undefined} />
                     {i.voice && <Listen body={{ voice: i.voice, text: i.text || d?.text, speed: 1 }} off={!d} />}
                   </>
                 )}
