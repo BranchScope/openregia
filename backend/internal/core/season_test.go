@@ -1,7 +1,10 @@
 package core
 
 import (
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -233,6 +236,82 @@ func TestDBGapsDuringASeason(t *testing.T) {
 		got := slices.ContainsFunc(e.Health(), func(x Check) bool { return x.Title == i18n.Note("theres_a_gap_in_the_schedule") })
 		if got != c.gap {
 			t.Errorf("%s: a gap %v, want %v", c.why, got, c.gap)
+		}
+	}
+}
+
+// What plays outside the schedule keeps to the period too: the tracks the listeners vote for, and those that play by themselves if all the rest fails.
+func TestDBSeasonOutsideTheSchedule(t *testing.T) {
+	a, e := trial(t)
+	a.DB.Where("station_id = ?", e.id).Delete(&model.Playlist{})
+	ms := e.music(t, 20, 200)
+	usual := &model.Playlist{StationID: e.id, Name: "Usual", IsEnabled: true, InRequests: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle}
+	feast := &model.Playlist{StationID: e.id, Name: "Feast", Mix: true, InRequests: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle}
+	web := &model.Playlist{StationID: e.id, Name: "From outside", Type: model.PlaylistDefault, Source: model.SourceRemote, RemoteURL: "http://example.com/live", RemoteType: "stream"}
+	for _, p := range []*model.Playlist{usual, feast, web} {
+		if err := a.DB.Create(p).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.DB.Model(&model.Playlist{}).Where("id IN ?", []uint{feast.ID, web.ID}).Update("is_enabled", false)
+	root := a.Path("media", "trial")
+	a.DB.Model(&model.StorageLocation{}).Where("id = ?", e.st.Load().MediaStorageID).Updates(map[string]any{"adapter": "local", "path": root})
+	a.Store.Forget(e.st.Load().MediaStorageID)
+	of := map[uint]string{}
+	for i, m := range ms {
+		p := usual
+		if i >= 10 {
+			p = feast
+		}
+		of[m.ID] = p.Name
+		if err := errors.Join(a.DB.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: m.ID}).Error, os.MkdirAll(filepath.Dir(filepath.Join(root, m.Path)), 0o755), os.WriteFile(filepath.Join(root, m.Path), []byte(p.Name), 0o644), os.MkdirAll(e.dir(), 0o755)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.DB.Model(&model.Media{}).Where("id > 0").Update("analyzed", true)
+	a.DB.Exec(`UPDATE stations SET rotation = '{"enabled":true}' WHERE id = ?`, e.id)
+	now := time.Now()
+	quiet := func(id uint) []model.Season {
+		return []model.Season{{ID: 1, Quiet: true, From: now.Add(-time.Hour), To: now.Add(time.Hour), Playlists: []model.SeasonPlaylist{{PlaylistID: id, On: true}}}}
+	}
+	for _, c := range []struct {
+		why        string
+		l          []model.Season
+		vote, rest string
+	}{
+		{"as usual", nil, "Usual", "Usual"},
+		{"only the music of the period", quiet(feast.ID), "Feast", "Feast"},
+		{"only a stream from outside", quiet(web.ID), "", "Usual"}, // better the usual music than silence
+	} {
+		e.seasons.Store(&c.l)
+		e.markPlaylists(now)
+		got := map[string]bool{}
+		for _, x := range e.candidates(&model.NextVote{Choices: 4}, &OnAir{}) {
+			got[of[x.MediaID]] = true
+		}
+		if c.vote == "" && len(got) > 0 || c.vote != "" && (len(got) != 1 || !got[c.vote]) {
+			t.Errorf("%s: the vote is among %v, want %q", c.why, got, c.vote)
+		}
+		e.writeEmergency()
+		for range 5 {
+			if x := of[e.coverTrack(60).ID]; x != c.rest {
+				t.Errorf("%s: what covers a live is from %q, want %q", c.why, x, c.rest)
+			}
+		}
+		var heard, beat int64
+		a.DB.Raw("SELECT count(*) FROM media m WHERE "+needEnergy+" AND m.id > ?", ms[9].ID).Scan(&heard)
+		a.DB.Raw("SELECT count(*) FROM media m WHERE " + needTempo).Scan(&beat)
+		if want := int64(10); c.vote == "Feast" && (heard != want || beat != want) || c.vote != "Feast" && heard+beat > 0 {
+			t.Errorf("%s: of the music of the period %d tracks have their energy measured and %d their tempo", c.why, heard, beat)
+		}
+		b, _ := os.ReadFile(e.dir("emergency.m3u"))
+		got = map[string]bool{}
+		for _, f := range strings.Split(strings.TrimSpace(string(b)), "\n")[1:] {
+			name, _ := os.ReadFile(f)
+			got[string(name)] = true
+		}
+		if len(got) != 1 || !got[c.rest] {
+			t.Errorf("%s: if all the rest fails it plays %v, want %q", c.why, got, c.rest)
 		}
 	}
 }

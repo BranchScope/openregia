@@ -113,7 +113,7 @@ type Measured struct {
 
 // choosable are the tracks the AutoDJ picks from for a station, one by one: what the age and the energy have a say in.
 const choosable = `SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id JOIN media m ON m.id = pm.media_id
-	WHERE p.station_id = ? AND p.is_enabled AND p.source = 'songs' AND NOT p.is_jingle AND m.length > 30`
+	WHERE p.station_id = ? AND coalesce(p.season_on, p.is_enabled) AND p.source = 'songs' AND NOT p.is_jingle AND m.length > 30`
 
 func (e *Engine) Measured() (m Measured) {
 	e.app.DB.Raw(`SELECT count(DISTINCT c.media_id) AS total, count(DISTINCT x.media_id) AS done FROM (`+choosable+`) c LEFT JOIN media_energies x ON x.media_id = c.media_id`, e.id).Scan(&m)
@@ -126,7 +126,7 @@ func (e *Engine) Measured() (m Measured) {
 // needEnergy tells which tracks have to be listened to: those of the stations that look at how music sounds.
 const needEnergy = `m.analyzed AND m.length > 30 AND NOT EXISTS (SELECT 1 FROM media_energies x WHERE x.media_id = m.id)
 	AND EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id JOIN stations s ON s.id = p.station_id
-		WHERE pm.media_id = m.id AND p.is_enabled AND p.source = 'songs' AND NOT p.is_jingle AND (s.energy @> '{"enabled":true}' OR s.rotation @> '{"enabled":true}'))`
+		WHERE pm.media_id = m.id AND (p.is_enabled OR p.season_on) AND p.source = 'songs' AND NOT p.is_jingle AND (s.energy @> '{"enabled":true}' OR s.rotation @> '{"enabled":true}'))`
 
 func (a *App) keepEnergy(id uint, energy float64) {
 	a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&model.MediaEnergy{MediaID: id, Energy: energy})
