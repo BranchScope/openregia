@@ -114,6 +114,7 @@ func main() {
 	}
 	cfg.save()
 	cleanUp()
+	spare()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	d := &door{server: u, key: cfg.Key, path: farpc.Path, header: farpc.Header}
