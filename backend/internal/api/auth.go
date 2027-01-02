@@ -211,6 +211,7 @@ func (s *Server) secondFactor(c *Ctx) error {
 func signOut(c *Ctx) error {
 	if c.Session != nil {
 		c.DB.Delete(c.Session)
+		c.App.ForgetDevices(c.Session.UserID, c.Session.ID, "")
 	}
 	c.setSession("", -time.Second)
 	return c.OK()
@@ -258,6 +259,7 @@ func resetPassword(c *Ctx) error {
 	}
 	c.DB.Where("user_id = ?", t.UserID).Delete(&model.LoginToken{})
 	c.DB.Where("user_id = ?", t.UserID).Delete(&model.Session{})
+	c.App.ForgetDevices(t.UserID, "", "")
 	if err := c.DB.Model(&model.User{}).Where("id = ?", t.UserID).Update("password_hash", core.HashPassword(in.Password)).Error; err != nil {
 		return err
 	}

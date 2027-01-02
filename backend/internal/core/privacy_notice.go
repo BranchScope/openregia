@@ -21,7 +21,7 @@ type noticeNow struct {
 	st   *model.Station
 	s    *Settings
 	lang string
-	in   struct{ Quizzes, Events, Phone, Lives, Gifts, Bots, Podcasts, Supporters, Letter bool }
+	in   struct{ Quizzes, Events, Phone, Lives, Gifts, Bots, Podcasts, Supporters, Letter, Artists bool }
 }
 
 type noticePart struct {
@@ -113,6 +113,7 @@ var noticeParts = []noticePart{
 		}
 		return out
 	}},
+	{"artists", i18n.Key("notice_artists_title"), func(n *noticeNow) bool { return n.st.Submit.On || n.in.Artists }, texts(i18n.Key("notice_artists"))},
 	{"phone", i18n.Key("notice_phone_title"), func(n *noticeNow) bool { return n.in.Phone }, texts(i18n.Key("notice_phone"))},
 	{"comments", i18n.Key("notice_comments_title"), func(n *noticeNow) bool { return n.in.Lives }, texts(i18n.Key("notice_comments"))},
 	{"gifts", i18n.Key("notice_gifts_title"), func(n *noticeNow) bool { return n.in.Gifts }, texts(i18n.Key("notice_gifts"))},
@@ -187,7 +188,7 @@ func (a *App) noticeOf(st *model.Station, lang string) *noticeNow {
 		EXISTS (SELECT 1 FROM events WHERE station_id = @id AND is_enabled AND counted AND ends_at > now()) AS events, EXISTS (SELECT 1 FROM phone_lines WHERE station_id = @id AND is_enabled) AS phone,
 		EXISTS (SELECT 1 FROM live_videos WHERE station_id = @id AND is_enabled) AS lives, EXISTS (SELECT 1 FROM gift_doors WHERE station_id = @id) OR EXISTS (SELECT 1 FROM gifts WHERE station_id = @id) AS gifts,
 		EXISTS (SELECT 1 FROM bot_accounts WHERE station_id = @id AND is_enabled) AS bots,
-		EXISTS (SELECT 1 FROM podcasts WHERE station_id = @id AND is_enabled) AS podcasts, EXISTS (SELECT 1 FROM supporters WHERE station_id = @id) AS supporters,
+		EXISTS (SELECT 1 FROM podcasts WHERE station_id = @id AND is_enabled) AS podcasts, EXISTS (SELECT 1 FROM supporters WHERE station_id = @id) AS supporters, EXISTS (SELECT 1 FROM submissions WHERE station_id = @id) AS artists,
 		EXISTS (SELECT 1 FROM bulletin_plans WHERE station_id = @id AND is_enabled) OR EXISTS (SELECT 1 FROM bulletin_readers WHERE station_id = @id) AS letter`, sql.Named("id", st.ID)).Scan(&n.in)
 	return n
 }

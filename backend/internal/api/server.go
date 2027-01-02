@@ -314,6 +314,8 @@ func New(app *core.App) *Server {
 	s.thisDayRoutes()
 	s.boardRoutes()
 	s.sponsorRoutes()
+	s.submissionRoutes()
+	s.deviceRoutes()
 	s.numbersRoutes()
 	s.adSalesRoutes()
 	s.bulletinRoutes()

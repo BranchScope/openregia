@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { fetchAhead } from '@/lib/ahead'
 import { api, here } from '@/lib/api'
+import { glide } from '@/lib/ease'
 import { useLeave } from '@/lib/leave'
 import { useScale } from '@/lib/size'
 import { useStation } from '@/lib/station'
@@ -119,7 +120,7 @@ function Editor({ st, d, first, fresh }: { st: Station; d: PageData; first: Them
       const r = c?.querySelector(`[data-block="${id}"]`)?.getBoundingClientRect()
       if (!c || !r) return
       const { top, height } = c.getBoundingClientRect()
-      c.scrollTo({ top: c.scrollTop + r.top - top - Math.max(50, (height - r.height) / 2), behavior: 'smooth' })
+      c.scrollTo({ top: c.scrollTop + r.top - top - Math.max(50, (height - r.height) / 2), behavior: glide() })
     }, 60)
   const pick = (id: string | null) => {
     setSel(id)
@@ -288,7 +289,7 @@ function Editor({ st, d, first, fresh }: { st: Station; d: PageData; first: Them
           onClick={() => {
             setSel(null)
             setTab(narrow && tab === k && !sel ? null : k)
-            if (k === 'look') canvas.current?.scrollTo({ top: 0, behavior: 'smooth' }) // the player is what changes the most
+            if (k === 'look') canvas.current?.scrollTo({ top: 0, behavior: glide() }) // the player is what changes the most
           }}
           className={cx('flex min-h-10 items-center justify-center gap-2 rounded-[4px] text-sm font-semibold transition', tab === k ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.14)]' : 'text-muted hover:text-ink')}
         >

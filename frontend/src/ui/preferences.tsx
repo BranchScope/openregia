@@ -5,6 +5,7 @@ import { LANGUAGES, lang, setLanguage, t } from '@/lib/i18n'
 import { applyTheme, readTheme } from '@/lib/theme'
 import type { Theme } from '@/lib/theme'
 import { keepForAccount } from '@/lib/prefs'
+import { EaseButton } from '@/public/easy'
 import { cx } from '@/ui'
 
 /** Language and appearance for people who are not signed in: sign-in and public pages. The profile has the full fields. */
@@ -13,6 +14,7 @@ export function Preferences({ className }: { className?: string }) {
     <div className={cx('flex flex-wrap items-center gap-x-5 text-sm font-semibold', className)}>
       <LanguagePicker />
       <ThemePicker />
+      <EaseButton />
     </div>
   )
 }

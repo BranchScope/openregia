@@ -47,6 +47,7 @@ type Station struct {
 	Video          VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
 	NextVote       NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
 	Audition       AuditionConfig  `gorm:"serializer:json;type:jsonb" json:"audition"`
+	Submit         SubmitConfig    `gorm:"serializer:json;type:jsonb" json:"-" file:"name=submissions"` // it has a page of its own
 	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
 	Meanwhile      Meanwhile       `gorm:"serializer:json;type:jsonb" json:"meanwhile"`
 	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
@@ -74,6 +75,7 @@ type Station struct {
 	IsRunning    bool `gorm:"-" json:"is_running"`
 	AsksGuests   bool `gorm:"-" json:"asks_guests"`  // there may be answers of the guests to look at
 	PrivacyNews  int  `gorm:"-" json:"privacy_news"` // parts of the privacy notice that nobody here has read yet
+	Artists      int  `gorm:"-" json:"artists"`      // tracks of the artists that wait for an answer
 }
 
 // Pronunciation is how the synthetic voices say a word that they get wrong.

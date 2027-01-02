@@ -5,6 +5,7 @@ import {
   AudioLines,
   AudioWaveform,
   BadgeEuro,
+  BellRing,
   BookOpen,
   CalendarDays,
   CalendarHeart,
@@ -17,6 +18,7 @@ import {
   FileText,
   Gauge,
   Gift,
+  Guitar,
   HandCoins,
   Headphones,
   History,
@@ -506,6 +508,7 @@ export function StationShell() {
             { to: s.link('beds'), label: t('music_beds'), icon: <Music2 />, show: s.can('studio') || s.can('practice') },
             { to: s.link('chart'), label: t('weekly_chart'), icon: <Trophy /> },
             { to: s.link('auditions'), label: t('listening_test'), icon: <Ear /> },
+            { to: s.link('artists'), label: t('from_the_artists'), icon: <Guitar />, badge: st?.artists, show: s.can('media') },
             { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro />, badge: useAsks()?.waiting.length },
           ]}
         />
@@ -607,6 +610,7 @@ export function SystemShell() {
           title={t('my_account')}
           items={[
             { to: '/account', label: t('profile'), icon: <UserRound />, end: true },
+            { to: '/account/notifications', label: t('my_notifications'), icon: <BellRing /> },
             { to: '/account/security', label: t('sign_in_and_security'), icon: <ShieldCheck /> },
             { to: '/account/keys', label: t('api_keys'), icon: <KeyRound /> },
             { to: '/account/api', label: t('api_docs'), icon: <BookOpen /> },

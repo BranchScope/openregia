@@ -1,0 +1,101 @@
+/* Easy to read: what each one chooses for themselves. See lib/ease.ts. The colors win over those of the station, which are in the style of the page. */
+html.contrast,
+html.contrast :is(.themed, .shade-light, .shade-dark, [style*='--c-brand']) {
+  color-scheme: light;
+  --c-bg: #fff !important;
+  --c-surface: #fff !important;
+  --c-sunken: #ececec !important;
+  --c-line: #000 !important;
+  --c-ink: #000 !important;
+  --c-muted: #2b2b2b !important;
+  --c-brand: #00307a !important;
+  --c-brand-ink: #00307a !important;
+  --c-on-brand: #fff !important;
+  --c-brand-soft: #dce8ff !important;
+  --c-lamp: #9c0000 !important;
+  --c-lamp-soft: #ffe4e1 !important;
+  --c-amber: #5c3a00 !important;
+  --c-amber-soft: #ffefc7 !important;
+  --c-ok: #00492a !important;
+  --c-ok-soft: #d6f5e3 !important;
+  --c-rail: #000 !important;
+  --c-rail-ink: #fff !important;
+  --c-rail-muted: #e6e6e6 !important;
+  --c-rail-line: #fff !important;
+  --c-s1: #005f73;
+  --c-s2: #a13d00;
+  --c-s3: #4420b8;
+  --c-s4: #6b4a00;
+  --c-s5: #98184f;
+  --c-other: #555;
+}
+@media screen {
+  html.contrast.dark,
+  html.contrast.dark :is(.themed, .shade-light, .shade-dark, [style*='--c-brand']) {
+    color-scheme: dark;
+    --c-bg: #000 !important;
+    --c-surface: #000 !important;
+    --c-sunken: #1f1f1f !important;
+    --c-line: #fff !important;
+    --c-ink: #fff !important;
+    --c-muted: #e0e0e0 !important;
+    --c-brand: #ffe14d !important;
+    --c-brand-ink: #ffe14d !important;
+    --c-on-brand: #000 !important;
+    --c-brand-soft: #3b3300 !important;
+    --c-lamp: #ff9c8f !important;
+    --c-lamp-soft: #4a0d05 !important;
+    --c-amber: #ffd27a !important;
+    --c-amber-soft: #402c00 !important;
+    --c-ok: #86f5b4 !important;
+    --c-ok-soft: #003d22 !important;
+    --c-s1: #5fdfe8;
+    --c-s2: #ff9a61;
+    --c-s3: #c2b6ff;
+    --c-s4: #ffc94a;
+    --c-s5: #ff8dbb;
+    --c-other: #b5b5b5;
+  }
+}
+html.contrast ::placeholder {
+  color: var(--c-muted) !important;
+  opacity: 1;
+}
+html.contrast :is(p, li, dd, label, figcaption) a:not([class*='rounded']) {
+  text-decoration: underline;
+}
+html.contrast :focus-visible {
+  outline: 3px solid var(--c-ink);
+  outline-offset: 2px;
+}
+html.contrast [aria-pressed='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+/* The letters. The codes keep the ones where every character is as wide as the others. */
+html[data-type] body,
+html[data-type] body *:not(code, pre, code *, pre *, [class*='mono']) {
+  font-family: var(--f-easy), 'Archivo Variable', system-ui, sans-serif !important;
+  font-variation-settings: normal !important;
+  text-transform: none !important; /* words all in capitals lose their shape */
+  letter-spacing: 0.01em !important;
+}
+html[data-type] body {
+  line-height: 1.6;
+  word-spacing: 0.06em;
+}
+html[data-type='dyslexic'] body {
+  font-size-adjust: 0.53; /* as large as the usual letters, or it would take a third more room */
+}
+
+/* Nothing that moves. Same rule as prefers-reduced-motion in index.css, for who asks it only here. */
+.still *,
+.still *::before,
+.still *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

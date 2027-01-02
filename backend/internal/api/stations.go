@@ -18,6 +18,9 @@ func stationView(c *Ctx, st *model.Station) *model.Station {
 	if core.CanStation(c.User, st.ID, "profile") {
 		st.PrivacyNews = c.App.NoticeNews(st)
 	}
+	if st.Submit.On && core.CanStation(c.User, st.ID, "media") {
+		st.Artists = c.App.WaitingSubmissions(st.ID)
+	}
 	if b := &st.Broadcast; !core.CanStation(c.User, st.ID, "profile") { // the code can have passwords in it
 		b.StereoToolKey, b.CustomTop, b.CustomBeforeFade, b.CustomBeforeLive, b.CustomBeforeOutput, b.CustomBottom = "", "", "", "", "", ""
 	}

@@ -4,6 +4,7 @@ import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { ApiError, api, here } from '@/lib/api'
+import { useEase } from '@/lib/ease'
 import { later } from '@/lib/later'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
@@ -20,6 +21,7 @@ import Classic from './looks/classic'
 import { NextVote } from './nextvote'
 import { Audition } from './audition'
 import { Events } from './events'
+import { EaseButton } from './easy'
 import { Goal } from './goal'
 import { usePerk, usePerked } from './perk'
 import type { Perk } from './perk'
@@ -234,13 +236,16 @@ export const blockGrid = 'grid grid-cols-1 items-start gap-x-14 gap-y-12 @min-[6
 export const blockWidth = (x: BlockData) => cx('min-w-0', !x.half && '@min-[64rem]:col-span-2')
 
 /** The page of a station wearing a theme. The editor passes its own way to lay out the parts. */
-export function PageView({ d, theme, player, arrange, bar }: { d: PageData; theme: Theme | Look; player?: (p: ReactNode) => ReactNode; arrange?: (blocks: BlockData[]) => ReactNode; bar?: boolean }) {
+export function PageView({ d, theme: given, player, arrange, bar }: { d: PageData; theme: Theme | Look; player?: (p: ReactNode) => ReactNode; arrange?: (blocks: BlockData[]) => ReactNode; bar?: boolean }) {
   const { short, pub, np, rec } = d
   const b = pub.branding
   const [r, p] = useRadio()
   const top = useRef<HTMLElement>(null)
   const [away, setAway] = useState(false)
   const [watch, setWatch] = useState(false)
+  const { contrast } = useEase()
+  // The other looks are made of their colors: who needs the strongest ones gets the plain page, with the same parts.
+  const theme = useMemo(() => (!bar || !contrast ? given : typeof given === 'object' ? { ...given, look: 'classic' as const, page: '' } : 'classic'), [given, bar, contrast])
   const sleeve = (typeof theme === 'object' ? theme.look : theme) === 'sleeve'
   const cover = useCover(sleeve ? here(np.now?.art ?? `/api/public/${short}/art/default`) : '')
   const night = useDark()
@@ -324,6 +329,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
   const low = !!r.file || (away && np.online)
   return (
     <div style={x.style as CSSProperties} data-theme={x.look} className={cx('themed min-h-dvh', x.dark ? 'shade-dark' : 'shade-light')}>
+      {bar && <EaseButton first />}
       <Suspense fallback={<div className="min-h-dvh" aria-busy />}>
         <div className={cx(pub.room && bar && 'grid grid-cols-[minmax(0,1fr)_auto]')}>
         <div className={cx('@container', bar && 'pb-28')}>
@@ -370,7 +376,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                   </Suspense>
                 )}
               </main>
-              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} year={pub.year} />
+              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} year={pub.year} artists={pub.artists} />
             </>
           )}
         </div>

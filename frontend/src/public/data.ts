@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
+import { useEase } from '@/lib/ease'
 import { listen } from '@/lib/events'
 import { first } from '@/lib/first'
 import { radio, remember, useRadio } from '@/lib/radio'
@@ -61,6 +62,7 @@ export interface Pub {
   letter?: boolean
   /** The last year whose story everybody can read. */
   year?: number
+  artists?: boolean
 }
 export interface Row {
   id: string
@@ -126,23 +128,22 @@ const opened = location.pathname
 
 /** CSS and code added by the station. */
 export function useExtras(b?: Brand, js = true) {
+  const { contrast } = useEase()
   useEffect(() => {
-    if (!b) return
-    const els: HTMLElement[] = []
-    if (b.css) {
-      const e = document.createElement('style')
-      e.textContent = b.css
-      els.push(e)
-    }
-    if (b.js && js && !ownCode() && location.pathname !== opened) return location.reload() // this address may run it, the one we came from could not
-    if (b.js && js) {
-      const e = document.createElement('script')
-      e.textContent = b.js
-      els.push(e)
-    }
-    els.forEach((e) => document.head.append(e))
-    return () => els.forEach((e) => e.remove())
-  }, [b?.css, b?.js]) // eslint-disable-line
+    if (!b?.css || contrast) return // its colors are not made for who needs the strongest ones
+    const e = document.createElement('style')
+    e.textContent = b.css
+    document.head.append(e)
+    return () => e.remove()
+  }, [b?.css, contrast])
+  useEffect(() => {
+    if (!b?.js || !js) return
+    if (!ownCode() && location.pathname !== opened) return location.reload() // this address may run it, the one we came from could not
+    const e = document.createElement('script')
+    e.textContent = b.js
+    document.head.append(e)
+    return () => e.remove()
+  }, [b?.js]) // eslint-disable-line
 }
 
 /** What plays for who never chose: on a phone, what goes on in a tunnel. */

@@ -177,6 +177,7 @@ type PushMessage struct {
 	URL   string `json:"url"`
 	Tag   string `json:"tag"`             // a new alert takes the place of the old one with the same tag
 	Alarm bool   `json:"alarm,omitempty"` // it stays until they touch it
+	Again bool   `json:"again,omitempty"` // it rings even when it takes the place of another one
 
 	Life time.Duration `json:"-"` // how long it may wait for a phone that is off. 0: half an hour
 }

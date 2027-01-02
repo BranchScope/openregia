@@ -9,7 +9,7 @@ import { useNow } from '@/lib/station'
 import type { NowPlaying } from '@/lib/types'
 import { Button, Dialog, Field, IconButton, Input, Switch, cx } from '@/ui'
 import { DayButtons } from '@/ui/schedule-editor'
-import { able, apple, current, subscribe } from './alerts'
+import { able, apple, current, subscribe } from '@/lib/push'
 import { say } from './data'
 import { PlayerState } from './player'
 

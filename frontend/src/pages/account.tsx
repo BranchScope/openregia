@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { ago, day } from '@/lib/format'
 import { passkeyCreate, passkeyError, passkeySupported } from '@/lib/passkey'
 import { useMe } from '@/lib/station'
+import { EaseFields } from '@/public/easy-dialog'
 import { SIZES, applySize, usualSize, useSize } from '@/lib/size'
 import { applyTheme } from '@/lib/theme'
 import type { Theme } from '@/lib/theme'
@@ -74,6 +75,7 @@ export function AccountPage() {
               ]}
             />
           </div>
+          <EaseFields save={(ease) => void save({ ease })} />
           <Field label={t('size_of_the_control_panel')} help={t('only_on_this_device')} className="max-w-md">
             <Select value={size} onChange={(e) => applySize(Number(e.target.value))}>
               <option value={0}>{t('right_for_this_screen_n', { n: usualSize() })}</option>

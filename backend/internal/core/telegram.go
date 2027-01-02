@@ -215,8 +215,9 @@ func (a *App) writeTo(c *chat, text string) error {
 
 var tellAgain = []time.Duration{15 * time.Second, 2 * time.Minute}
 
-// Tell writes to the people of a station who want to know, each in their own language. It returns at once.
+// Tell writes to the people of a station who want to know, each in their own language: on their devices and on Telegram. It returns at once.
 func (a *App) Tell(station uint, action string, text func(lang string) string) {
+	a.TellDevices(TeamNews{Station: station, Kind: kindFor(station, action), Action: action, Text: text})
 	if a.TelegramBot().Token == "" {
 		return
 	}

@@ -36,6 +36,41 @@ You write the message. These words are replaced with what is happening:
 | `{{listeners.total}}` | How many people are listening |
 | `{{event}}` | What happened, in words |
 
+## On your phone, without an app and without Telegram
+
+_From version 1.19.0._ Who manages a station can be told what happens on their phone or computer, like the messages of any app, even with OpenRegia closed. Each account chooses what, in **My account > Notifications**.
+
+1. Open the page on the phone and press **Turn them on here**. The browser asks for the permission: say yes.
+2. Press **Send me one now**, to see how it looks.
+3. Choose **What you want to know**, and with more than one station also at which ones. It is the same on all your devices.
+
+On iPhone and iPad they arrive only when OpenRegia is on the Home Screen, from iOS 16.4: the page shows how to put it there, in three steps with a picture. Then sign in from there, and turn them on.
+
+| What | When |
+|---|---|
+| **The station on air** | It stops and is not back within 20 seconds, or there is a long silence. And when it is back |
+| **A guest who waits** | Somebody opens the [link of a guest](shows.md#guests-of-a-live-show), and nobody is in the studio |
+| **Requests and dedications** | A listener asks for a track, and it waits for your yes |
+| **Messages to the studio** | What the listeners write or say |
+| **Other things to approve** | A track [from an artist](artists.md), what a [sponsor](sponsors.md) sends |
+| **Automations and news of the station** | What your [automations](automations.md) write, the [letter of the week](shows.md#the-weekly-letter) that waits for your yes |
+| **Shifts and notes of the team** | A turn that changes, a note on the [board](studio.md#the-teams-board) for you |
+| **Numbers** | An experiment that has ended, a forecast that does not hold |
+| **The server** | The disk that fills up, an update |
+
+You see only the lines of what you are allowed to manage, and if somebody takes a permission away from you those messages stop at once. A touch opens the page where you decide.
+
+### What you should know
+
+- They need an address with https.
+- When many things of the same kind arrive close together, like the requests, you get one message with the last one and how many more there are, not thirty.
+- The messages go through the service of your browser (Google, Apple, Mozilla or Microsoft), encrypted: it carries them without being able to read them. On a locked phone anybody who looks at the screen can read them, unless you turn that off in the settings of the phone.
+- They stop on a device when you sign out from there, when you sign it out from **Sign-in and security**, and everywhere else when you change your password. When you sign in again on that device, they begin again.
+- You can have 10 devices. One that no longer receives them is removed by itself.
+- A phone that is off receives what is not older than 4 hours.
+- With the server off nobody can write to you: for that there is the eye from outside, here below.
+- They are for who has an account in the panel. A DJ without one uses [the chat with the bot](remote-control.md).
+
 ## An eye from outside
 
 _From version 1.14.0._ When your server is off, it cannot write to you. Something on another line can. It listens to your station as a listener would, and writes to you on Telegram or by email when the sound is gone, and again when it is back.

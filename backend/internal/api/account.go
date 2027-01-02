@@ -3,8 +3,10 @@ package api
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"image/png"
+	"slices"
 	"strings"
 	"time"
 
@@ -87,6 +89,7 @@ func (s *Server) editMe(c *Ctx) error {
 	var in struct {
 		Name, Email, Locale, Theme *string
 		Panel                      *model.Panel
+		Ease                       *model.Ease
 		CurrentPassword            string `json:"current_password"`
 	}
 	if err := c.Bind(&in); err != nil {
@@ -109,6 +112,13 @@ func (s *Server) editMe(c *Ctx) error {
 		if err := c.DB.Model(&model.User{ID: c.User.ID}).Select("Panel").Updates(&model.User{Panel: in.Panel}).Error; err != nil {
 			return err
 		}
+	}
+	if e := in.Ease; e != nil {
+		if !slices.Contains([]int{100, 125, 150}, e.Text) || !oneOf(e.Font, "", "hyper", "dyslexic") {
+			return bad("invalid_data")
+		}
+		b, _ := json.Marshal(e)
+		up["ease"] = gorm.Expr("?::jsonb", string(b))
 	}
 	if in.Email != nil && *in.Email != c.User.Email {
 		if err := signedIn(c); err != nil {
@@ -168,6 +178,11 @@ func (s *Server) changePassword(c *Ctx) error {
 	}
 	if err := q.Delete(&model.Session{}).Error; err != nil {
 		return err
+	}
+	if c.Session != nil {
+		c.App.ForgetDevices(c.User.ID, "", c.Session.ID)
+	} else {
+		c.App.ForgetDevices(c.User.ID, "", "")
 	}
 	return c.OK()
 }
@@ -333,5 +348,6 @@ func signOutDevice(c *Ctx) error {
 		return err
 	}
 	c.DB.Where("user_id = ? AND id = ?", c.User.ID, c.R.PathValue("id")).Delete(&model.Session{})
+	c.App.ForgetDevices(c.User.ID, c.R.PathValue("id"), "")
 	return c.OK()
 }

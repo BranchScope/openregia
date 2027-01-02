@@ -13,6 +13,7 @@ type User struct {
 	PasswordHash  string    `json:"-"`
 	Locale        string    `json:"locale"` // empty = the browser's language
 	Theme         string    `gorm:"default:system" json:"theme"`
+	Ease          *Ease     `gorm:"serializer:json;type:jsonb" json:"ease"` // nil: never chosen, the browser decides
 	TotpSecret    string    `gorm:"serializer:secret" json:"-"`
 	RecoveryCodes []string  `gorm:"serializer:json;type:jsonb" json:"-"`
 	Panel         *Panel    `gorm:"serializer:json;type:jsonb" json:"panel,omitempty"`
@@ -24,6 +25,14 @@ type User struct {
 	RoleIDs     []uint `gorm:"-" json:"role_ids,omitempty"`
 	TwoFA       bool   `gorm:"-" json:"two_factor"`
 	IsSuperRole bool   `gorm:"-" json:"is_admin"`
+}
+
+// Ease is what makes the pages easier to read for somebody: see frontend/src/lib/ease.ts.
+type Ease struct {
+	Text     int    `json:"text"` // in percent
+	Contrast bool   `json:"contrast"`
+	Font     string `json:"font"`
+	Still    bool   `json:"still"`
 }
 
 // AfterFind only tells the frontend that 2FA is on, never the secret.

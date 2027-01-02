@@ -133,6 +133,7 @@ func (a *App) boardToUser(x *model.BoardItem, id uint, head func(lang string) st
 		return
 	}
 	text := a.boardText(x, "/station/"+a.Engine(x.StationID).Station().UUID+"/board")
+	a.TellDevices(TeamNews{Station: x.StationID, Kind: "team", User: id, Text: func(lang string) string { return "📌 " + head(lang) + "\n\n" + text(lang) }})
 	var l []model.TelegramChat
 	if a.TelegramBot().Token != "" {
 		a.DB.Where("user_id = ? AND alerts", id).Find(&l)

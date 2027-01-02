@@ -63,6 +63,7 @@ var people = []Personal{
 	{Table: "room_people", What: i18n.Key("people_room"), Told: "room", Find: []string{"nick"}, Mine: "t.key_hash = @room OR t.net = @net", Show: []string{"seen_at", "muted_until", "banned_until"}},
 	{Table: "quiz_answers", What: i18n.Key("people_quizzes"), Told: "quizzes", Find: []string{"name", "contact"}, Words: []string{"text"}, Mine: "t.who = 'page ' || CAST(@net AS text)", Of: "t.quiz_id IN (SELECT id FROM quizzes WHERE station_id = @station)", Show: []string{"created_at", "place"}, Set: "who = " + nobodyIs + ", name = '', contact = '', text = ''"},
 	{Table: "event_goings", What: i18n.Key("people_events"), Told: "events", Mine: "t.key_hash IN @going", Of: "t.event_id IN (SELECT id FROM events WHERE station_id = @station)", Key: "t.event_id || '-' || t.key_hash", Show: []string{"created_at", "(SELECT title FROM events e WHERE e.id = t.event_id) AS event"}},
+	{Table: "submissions", What: i18n.Key("people_artists"), Told: "artists", Find: []string{"artist", "owner", "email"}, Words: []string{"title", "note", "answer"}, Mine: "t.ip_hash = @net", Show: []string{"created_at", "state", "terms"}},
 	{Table: "gifts", What: i18n.Key("people_gifts"), Told: "gifts", Find: []string{"name"}, Words: []string{"text"}, Show: []string{"created_at", "service", "round(amount / 100.0, 2) AS amount", "currency"}, Set: "name = '', text = ''"},
 	{Table: "person_codes", What: i18n.Key("people_codes"), Told: "rights", Apart: i18n.Key("people_apart_sealed")},
 	{Table: "stations", What: i18n.Key("people_blocked"), Told: "listening", Of: "t.id = @station", Mine: "jsonb_exists(t.access->'banned_ips', @ip)", Show: []string{"id", "name"}, Page: "settings"},
@@ -111,6 +112,8 @@ var people = []Personal{
 	{Table: "audit_logs", What: i18n.Key("people_log"), Told: "team", Find: []string{"user_name", "target"}, Show: []string{"created_at", "operation", "class"}, Page: "logs"},
 	{Table: "users", What: i18n.Key("people_users"), Told: "team", Find: []string{"email", "name"}, Of: ofUsers, Show: []string{"created_at"}, Page: "/system/users"},
 	{Table: "telegram_chats", What: i18n.Key("people_telegram"), Told: "team", Find: []string{"name"}, Of: ofUsers, Show: []string{"created_at", "chat_id"}},
+	{Table: "devices", What: i18n.Key("people_devices"), Told: "team", Find: []string{"name"}, Like: "t.user_id IN (SELECT id FROM users WHERE email ILIKE @like OR name ILIKE @like)", Of: ofUsers, Show: []string{"created_at", "name", "rang_at"}},
+	{Table: "device_choices", What: i18n.Key("people_devices"), Told: "team", Apart: i18n.Key("people_apart_account")},
 	{Table: "sessions", What: i18n.Key("people_sessions"), Told: "team", Mine: sameIP, Like: "t.user_id IN (SELECT id FROM users WHERE email ILIKE @like OR name ILIKE @like)", Of: ofUsers, Show: []string{"created_at", "last_seen", "ip", "user_agent"}},
 	{Table: "api_keys", What: i18n.Key("people_users"), Told: "team", Apart: i18n.Key("people_apart_account")},
 	{Table: "passkeys", What: i18n.Key("people_users"), Told: "team", Apart: i18n.Key("people_apart_account")},
@@ -360,6 +363,8 @@ func (a *App) forgetRows(e *Engine, x *Personal, where string, args map[string]a
 			a.DropMessage(&l[i])
 		}
 		return int64(len(l)), q.Error
+	case "submissions":
+		return a.DropSubmissions("id IN (SELECT t.id FROM submissions t WHERE "+where+")", args)
 	case "practices":
 		var l []model.Practice
 		q := rows(&l)

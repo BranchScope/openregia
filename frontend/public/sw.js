@@ -26,7 +26,7 @@ self.addEventListener('push', (e) => {
   } catch {
     // an empty alert still has to show something
   }
-  e.waitUntil(self.registration.showNotification(m.title || 'OpenRegia', { body: m.body, icon: m.icon, tag: m.tag, requireInteraction: !!m.alarm, ...(m.alarm && { renotify: true, vibrate: [600, 300, 600, 300, 600, 300, 600] }), data: { url: m.url } }))
+  e.waitUntil(self.registration.showNotification(m.title || 'OpenRegia', { body: m.body, icon: m.icon, tag: m.tag, requireInteraction: !!m.alarm, ...(m.again && { renotify: true, badge: '/icons/openregia-badge.png' }), ...(m.alarm && { renotify: true, vibrate: [600, 300, 600, 300, 600, 300, 600] }), data: { url: m.url } }))
 })
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()

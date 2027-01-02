@@ -193,7 +193,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
 	for _, m := range []any{&model.Season{}, &model.YearPage{}, &model.Poster{}, &model.Post{}, &model.SocialAccount{}, &model.Serial{}, &model.PastMark{}, &model.PastMorning{}, &model.MemoryVisit{}, &model.MemoryEntry{}, &model.NewsItem{}, &model.Newscast{}, &model.NewsDesk{}, &model.Bed{}, &model.Reel{}, &model.SmartHome{}, &model.DeckKey{}, &model.ListenerDay{}, &model.PersonCode{}, &model.InsteadPlay{}, &model.Experiment{}, &model.EpisodePlay{}, &model.PreparedShow{}, &model.BoardItem{}, &model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.GuestConsent{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Language{}, &model.MatchStep{}, &model.Match{}, &model.Gift{}, &model.GiftDoor{}, &model.SupportPlan{}, &model.Supporter{}, &model.Computer{}, &model.Eye{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.OpenNumbers{}, &model.AdSales{}, &model.Quote{}, &model.BulletinPlan{}, &model.BulletinIssue{}, &model.BulletinReader{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
-		&model.StudioMessage{}, &model.Pad{}, &model.Jingle{}, &model.Audition{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.HeartList{}, &model.RoomMessage{}, &model.RoomPerson{}, &model.Event{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.AirPart{}, &model.RolePermission{}} {
+		&model.StudioMessage{}, &model.Pad{}, &model.Jingle{}, &model.Audition{}, &model.Submission{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.HeartList{}, &model.RoomMessage{}, &model.RoomPerson{}, &model.Event{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.AirPart{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err
 		}
@@ -207,6 +207,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 		_ = a.UpdateSettings(func(s *Settings) error { s.MainStationID, s.MainHome = 0, false; return nil })
 	}
 	a.discardLocal(a.Path("stations", strconv.FormatUint(uint64(id), 10)))
+	a.discardLocal(a.Path("submissions", utoa(id)))
 	a.discardLocal(a.Path("branding", "pictures", strconv.FormatUint(uint64(id), 10)))
 	for _, k := range brandKinds {
 		a.discardLocal(a.BrandPath(&st, k))
@@ -248,6 +249,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	if n.Consent.On {                         // the questions are the same, the answers belong to who gave them to the other station
 		n.Consent.Since = new(time.Now())
 	}
+	n.Submit.On = false // a page that takes files from everybody: somebody opens it on purpose
 	if !parts["media"] {
 		n.MediaStorageID = 0
 	}
@@ -277,7 +279,8 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 			})
 		}
 		n.NextVote.PlaylistID = playlists[o.NextVote.PlaylistID] // without the copy of that playlist, from all the others
-		c.check(tx.Model(&n).Select("NextVote").Updates(&n))
+		n.Submit.Playlist = playlists[o.Submit.Playlist]
+		c.check(tx.Model(&n).Select("NextVote", "Submit").Updates(&n))
 		if parts["media"] {
 			copyRows(&c, func(p *model.Pad) { p.ID, p.StationID = 0, c.to })
 			copyRows(&c, func(b *model.Bed) { b.ID, b.StationID = 0, c.to })

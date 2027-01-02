@@ -1,4 +1,5 @@
 import type { PanelPrefs } from './panel'
+import type { Ease } from './ease'
 import type { Safety } from './safety'
 export interface User {
   id: number
@@ -6,6 +7,7 @@ export interface User {
   name: string
   locale: string
   theme: 'system' | 'light' | 'dark'
+  ease: Ease | null // null: never chosen, the browser decides
   two_factor: boolean
   is_admin: boolean
   /** How they want their control panel. See lib/panel.ts. */
@@ -190,6 +192,7 @@ export interface Station {
   is_running: boolean
   asks_guests: boolean
   privacy_news: number
+  artists: number
 }
 
 export interface Song {

@@ -11,13 +11,23 @@
       try {
         theme = theme || localStorage.getItem('openregia-theme')
       } catch (e) {}
+      // Easy to read: same rules as src/lib/ease.ts.
+      var ease = null
+      try {
+        ease = JSON.parse(localStorage.getItem('openregia-ease'))
+      } catch (e) {}
+      ease = ease || {}
+      if (ease.contrast) document.documentElement.classList.add('contrast')
+      if (ease.still) document.documentElement.classList.add('still')
+      var larger = ease.text === 125 || ease.text === 150 ? ease.text / 100 : 1
+      if (larger !== 1) document.documentElement.style.fontSize = larger * 100 + '%'
       // How big the control panel is: same rules as src/lib/size.ts.
       if (/^\/(station|stations|system|account|login|recover|setup)(\/|$)/.test(location.pathname)) {
         var size = 0
         try {
           size = Number(localStorage.getItem('openregia-size'))
         } catch (e) {}
-        document.documentElement.style.fontSize = (size || (screen.width >= 2200 ? 130 : screen.width >= 1700 ? 120 : screen.width >= 1100 ? 110 : 100)) + '%'
+        document.documentElement.style.fontSize = (size || (screen.width >= 2200 ? 130 : screen.width >= 1700 ? 120 : screen.width >= 1100 ? 110 : 100)) * larger + '%'
       }
       if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
     </script>

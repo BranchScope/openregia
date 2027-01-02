@@ -146,6 +146,7 @@ type appState struct {
 	viewers  viewers
 	alexa    alexa
 	push     pushKey
+	devices  deviceDesk
 	remindAt atomic.Int64 // when the next reminder of an event leaves
 	telegram telegram
 	letters  kept[[]model.BulletinPlan] // who writes one every week

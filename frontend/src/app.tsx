@@ -37,6 +37,7 @@ const InterpreterPage = later(() => allTexts().then(() => import('./pages/interp
 const MonthPage = later(() => allTexts().then(() => import('./pages/month-open')), 'MonthPage')
 const NumbersPage = later(() => allTexts().then(() => import('./pages/numbers-open')), 'NumbersPage')
 const SponsorPage = later(() => allTexts().then(() => import('./pages/sponsor-open')), 'SponsorPage')
+const ArtistsOpenPage = later(() => allTexts().then(() => import('./pages/artists-open')), 'ArtistsOpenPage')
 const Manage = later(() => allTexts().then(() => import('./manage')), 'Manage')
 
 /** Brings what a listener is about to see, so that the first thing shown is the page and not an empty one. */
@@ -106,6 +107,7 @@ export function App() {
         <Route path="/:station/month/:key" element={<MonthPage />} />
         <Route path="/:station/numbers/:key" element={<NumbersPage />} />
         <Route path="/:station/sponsor/:key" element={<SponsorPage />} />
+        <Route path="/:station/send-music" element={<ArtistsOpenPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

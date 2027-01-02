@@ -3,6 +3,7 @@ import { Headphones, LoaderCircle, Pause, Play, SlidersHorizontal, Trash2 } from
 import { useEffect, useRef, useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
+import { glide } from '@/lib/ease'
 import { dec, hour, hourMark, instant, songLabel, wall } from '@/lib/format'
 import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
@@ -162,7 +163,7 @@ export function TransitionsPage() {
     const next = all && l[i + 1]
     preview.toggle({ src, title: `${j.from.title} → ${j.to.title}`, onFail: () => why(src), onEnd: next ? () => here.current && play(i + 1, true) : undefined })
     if (next) void fetch(sound(next)).catch(() => {}) // made while this one plays: no wait in between
-    document.getElementById('j' + i)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    document.getElementById('j' + i)?.scrollIntoView({ block: 'nearest', behavior: glide() })
   }
   const now = l.findIndex((j) => on.track?.src === sound(j))
   const how = (j: Joint) => (j.how === 'apart' || !j.long ? t('one_after_the_other') : t(j.how === 'beat' ? 'on_the_beat_n_s' : j.how === 'hand' ? 'as_you_want_it_n_s' : j.how === 'smart' ? 'smart_crossfade_up_to_n_s' : 'crossfade_n_s', { n: dec(j.long) }))

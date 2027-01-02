@@ -1,9 +1,11 @@
+import type { Ease } from './ease'
+
 /**
- * Language and theme chosen before signing in are saved in the account right after,
+ * Language, theme and how easy it is to read, chosen before signing in are saved in the account right after,
  * otherwise the ones already stored there would replace them.
  */
 const KEY = 'openregia-prefs'
-type Prefs = { locale?: string; theme?: string }
+type Prefs = { locale?: string; theme?: string; ease?: Ease }
 
 export function takePending(): Prefs | null {
   try {

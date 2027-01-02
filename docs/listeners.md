@@ -207,3 +207,26 @@ What it cannot do:
 - Somebody who takes the stream with a program of their own, and sends it out again from their server, looks like any other listener. If you find out which address it is, block it under **Who can listen**.
 - Some site builders show what you insert inside a page with another name. If a friend's site has the invitation, look in the list for the name to let in.
 - For the few seconds of an update, or of a restart, nobody is checked.
+
+## Easy to read
+
+_From version 1.19.0._ Who sees little, has dyslexia or is bothered by what moves can have pages made for them: larger letters, strong contrast, a typeface made to be read, nothing that moves.
+
+- **On the public page**: **Easy to read** is at the bottom, next to the language and the theme. Who uses the keyboard finds it before everything else, with the first press of Tab. The browser remembers it, for every page of your station.
+- **In the control panel**: **My account > Profile**, under **Language and appearance**. Your account remembers it, on every device where you sign in. It is at the bottom of the sign-in page too.
+
+| Choice | What it does |
+|---|---|
+| **Size of the text** | 125% or 150%, and everything around the words grows with them. In the panel it adds to the size of the control panel |
+| **Typeface** | [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), of the Braille Institute, for who sees little, or [OpenDyslexic](https://opendyslexic.org) for who has dyslexia. Words all in capitals are written in small letters |
+| **Strong contrast** | Black on white, or white on black with the dark theme. Borders, links and what is selected stand out |
+| **Less movement** | Nothing slides, flashes or turns |
+
+### What to know
+
+- With the strong contrast the page leaves aside the theme, the colors and the CSS of the station, and keeps its parts in the order you chose. Your code for the public page goes on working.
+- The typefaces are free, with the SIL Open Font License. They are on your server, and only who chooses one downloads it: about 20 to 65 KB.
+- Atkinson Hyperlegible has no Cyrillic letters, so it is not offered in Russian and Ukrainian. Neither of the two is offered in Japanese and Chinese.
+- Who has already asked their device for less movement gets it without choosing anything.
+- The player on [other sites](#on-the-sites-of-others) doesn't know what was chosen on your page: browsers keep the two apart.
+- The pictures and the video don't change.

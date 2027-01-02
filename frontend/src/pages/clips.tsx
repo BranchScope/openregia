@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
+import { glide } from '@/lib/ease'
 import { bytes, clock, dateTime } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Clip, SpokenPhrase, Transcript, TranscriptState } from '@/lib/types'
@@ -142,7 +143,7 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
   useEffect(() => () => sound.current?.pause(), [])
 
   // On a phone the piece is above or below what was pressed: it comes on the screen.
-  const reveal = () => !matchMedia('(min-width: 64rem)').matches && setTimeout(() => box.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  const reveal = () => !matchMedia('(min-width: 64rem)').matches && setTimeout(() => box.current?.scrollIntoView({ behavior: glide(), block: 'start' }), 50)
   const pick = (i: number) => {
     stop()
     setTitle('')
@@ -262,7 +263,7 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
                   run('make', async () => {
                     await api.post(`${s.base}/broadcasts/${rec}/clips`, { title: name, from: from.from, to: to.to, shape })
                     await qc.invalidateQueries({ queryKey: [s.id, 'clips', rec] })
-                    setTimeout(() => document.getElementById('your-videos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100)
+                    setTimeout(() => document.getElementById('your-videos')?.scrollIntoView({ behavior: glide(), block: 'start' }), 100)
                   })
                 }
               >

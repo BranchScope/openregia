@@ -10,7 +10,7 @@ import type { TextId } from '@/lib/i18n'
 import { remember } from '@/lib/radio'
 import { Art, Button, CopyText, Empty, ErrorBox, Loading, Overlays, Tag, useAction } from '@/ui'
 import { Preferences } from '@/ui/preferences'
-import { able, current } from './alerts'
+import { able, current } from '@/lib/push'
 import { ROOM } from './data'
 
 export interface NoticeView {

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
+import { glide } from '@/lib/ease'
 import { clock, dayShort, hour, hourSec, instant, wall } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Rehearsal, Rehearsed } from '@/lib/types'
@@ -68,7 +69,7 @@ export function RehearsalPage() {
   useEffect(() => {
     if (tz && !ask) go()
   }, [tz]) // eslint-disable-line
-  const jump = (at: string) => document.getElementById('r' + r!.items.findLastIndex((x) => x.at <= at))?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  const jump = (at: string) => document.getElementById('r' + r!.items.findLastIndex((x) => x.at <= at))?.scrollIntoView({ block: 'center', behavior: glide() })
   return (
     <Page title={t('schedule')} intro={t('see_what_would_go_on_air')}>
       <ScheduleTabs />

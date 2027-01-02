@@ -21,12 +21,18 @@ function readSize() {
 const watching = new Set<() => void>()
 let chosen = readSize()
 let scale = 1
-/** The public pages have their own looks: they never change size. */
+let larger = 1
+/** The public pages have their own looks: only who asks for larger letters changes their size. */
 export function paintSize() {
-  const now = inPanel() ? (chosen || usualSize()) / 100 : 1
+  const now = (inPanel() ? (chosen || usualSize()) / 100 : 1) * larger
   document.documentElement.style.fontSize = now === 1 ? '' : `${now * 100}%`
   scale = now
   watching.forEach((f) => f())
+}
+/** For who asked for larger letters: see ease.ts. */
+export function enlarge(n: number) {
+  larger = n
+  paintSize()
 }
 export function applySize(n: number) {
   chosen = n

@@ -876,6 +876,9 @@ func (s *Server) guestRoom(c *Ctx) error {
 			return err
 		}
 		x, me, mine = y, g, p
+		if x.host == nil && !back {
+			go s.tellWaiting(st.ID)
+		}
 		p.send(roomMsg{Type: "in", ID: g.id, Key: g.key, Code: code, Station: st.Name, On: x.host != nil, ICE: s.ice("guest"), Hall: x.hall != nil})
 		if g.line != nil {
 			go g.line.Again()

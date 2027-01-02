@@ -207,3 +207,26 @@ Che cosa non può fare:
 - Chi prende il flusso con un suo programma, e lo rimanda in onda dal suo server, sembra un ascoltatore come gli altri. Se scopri qual è il suo indirizzo, bloccalo in **Chi può ascoltare**.
 - Alcuni servizi per fare siti mostrano quello che inserisci dentro una pagina con un altro nome. Se sul sito di un amico si sente l'invito, cerca nell'elenco il nome da far entrare.
 - Nei pochi secondi di un aggiornamento, o di un riavvio, non si controlla nessuno.
+
+## Facile da leggere
+
+_Dalla versione 1.19.0._ Chi vede poco, è dislessico o è infastidito da quello che si muove può avere le pagine fatte per sé: lettere più grandi, contrasto forte, un carattere fatto per essere letto, niente che si muove.
+
+- **Nella pagina pubblica**: **Facile da leggere** è in fondo, accanto alla lingua e al tema. Chi usa la tastiera lo trova prima di tutto il resto, con la prima pressione di Tab. Lo ricorda il browser, per ogni pagina della tua radio.
+- **Nel gestionale**: **Il mio account > Profilo**, sotto **Lingua e aspetto**. Lo ricorda il tuo account, su ogni dispositivo da cui accedi. È anche in fondo alla pagina di accesso.
+
+| Scelta | Che cosa fa |
+|---|---|
+| **Grandezza del testo** | 125% o 150%, e tutto quello che sta intorno alle parole cresce con loro. Nel gestionale si aggiunge alla grandezza del gestionale |
+| **Carattere** | [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), del Braille Institute, per chi vede poco, o [OpenDyslexic](https://opendyslexic.org) per chi è dislessico. Le parole tutte maiuscole sono scritte in minuscolo |
+| **Contrasto forte** | Nero su bianco, o bianco su nero con il tema scuro. Bordi, link e quello che è scelto si vedono bene |
+| **Meno movimento** | Niente scorre, lampeggia o gira |
+
+### Che cosa sapere
+
+- Con il contrasto forte la pagina lascia da parte il tema, i colori e il CSS della radio, e tiene le sue parti nell’ordine che hai scelto. Il tuo codice per la pagina pubblica continua a funzionare.
+- I caratteri sono liberi, con la SIL Open Font License. Stanno sul tuo server, e li scarica solo chi ne sceglie uno: da 20 a 65 KB circa.
+- Atkinson Hyperlegible non ha le lettere cirilliche, quindi non è proposto in russo e in ucraino. In giapponese e in cinese non è proposto nessuno dei due.
+- Chi ha già chiesto meno movimento al suo dispositivo lo ha senza scegliere niente.
+- Il player su [altri siti](#sui-siti-degli-altri) non sa che cosa è stato scelto nella tua pagina: i browser tengono separate le due cose.
+- Le immagini e il video non cambiano.

@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -104,7 +105,11 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	} else {
-		b = titleTag.ReplaceAllLiteral(b, []byte("<title>"+html.EscapeString(s.app.Settings().InstanceName)+"</title>"))
+		tags := "<title>" + html.EscapeString(s.app.Settings().InstanceName) + "</title>"
+		if st == nil && slices.Contains([]string{"", "login", "stations", "station", "system", "account"}, seg[0]) { // the panel can be installed too: on iPhone it is the only way to have its notifications
+			tags += `<link rel="manifest" href="/api/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/openregia-180.png">`
+		}
+		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
 	}
 	b = bytes.Replace(b, []byte("</head>"), []byte(`<meta name="openregia-build" content="`+html.EscapeString(s.build)+`"></head>`), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

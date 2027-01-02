@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/archivo/standard.css';
+@import './ease.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant short (@media (max-height: 50rem));

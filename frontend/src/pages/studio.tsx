@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
+import { glide } from '@/lib/ease'
 import { useTrackNotes } from '@/lib/board'
 import { ago, clock } from '@/lib/format'
 import { desk } from '@/lib/mixer'
@@ -145,7 +146,7 @@ function Places() {
   const fresh = seen < 0 ? 0 : (rows ?? []).filter((m) => m.id > seen).length
   const go = (title: string) => {
     const p = panel(title)
-    if (p) scrollTo({ top: p.getBoundingClientRect().top + scrollY - 130, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    if (p) scrollTo({ top: p.getBoundingClientRect().top + scrollY - 130, behavior: glide() })
   }
   const list = [
     { icon: <Disc3 />, name: t('decks'), to: t('deck_a') },

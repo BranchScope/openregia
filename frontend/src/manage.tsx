@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { Component, Suspense, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router'
@@ -5,6 +6,8 @@ import { LANGUAGES, savedLanguage, setLanguage, t } from '@/lib/i18n'
 import { fetchAhead } from './lib/ahead'
 import { ApiError, api } from './lib/api'
 import { later } from './lib/later'
+import { keepDevice, marked } from './lib/devices'
+import { applyEase } from './lib/ease'
 import { takePending } from './lib/prefs'
 import { StationProvider, useMe, useStatus } from './lib/station'
 import { applyTheme } from './lib/theme'
@@ -103,6 +106,7 @@ const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
 const BedsPage = page(() => import('./pages/beds'), 'BedsPage')
 const JinglesPage = page(() => import('./pages/jingles'), 'JinglesPage')
 const AuditionsPage = page(() => import('./pages/auditions'), 'AuditionsPage')
+const ArtistsPage = page(() => import('./pages/artists'), 'ArtistsPage')
 const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
 const NewsroomPage = page(() => import('./pages/newsroom'), 'NewsroomPage')
 const InstallmentsPage = page(() => import('./pages/installments'), 'InstallmentsPage')
@@ -138,6 +142,7 @@ const AccountPage = page(account, 'AccountPage')
 const SecurityPage = page(account, 'SecurityPage')
 const KeysPage = page(account, 'KeysPage')
 const ApiPage = page(account, 'ApiPage')
+const NotificationsPage = page(() => import('./pages/notifications'), 'NotificationsPage')
 
 class Guard extends Component<{ children: ReactNode; k: string }, { e: Error | null }> {
   state = { e: null as Error | null }
@@ -175,8 +180,11 @@ function Private({ children }: { children: ReactNode }) {
       return
     }
     applyTheme(user.theme)
+    if (user.ease) applyEase(user.ease)
     if (user.locale !== savedLanguage() && (!user.locale || LANGUAGES.some((l) => l.code === user.locale))) setLanguage(user.locale)
-  }, [user?.theme, user?.locale]) // eslint-disable-line
+  }, [user?.theme, user?.locale, JSON.stringify(user?.ease)]) // eslint-disable-line
+  // Once for each sign-in: signing out empties these answers.
+  useQuery({ queryKey: ['this-device'], queryFn: keepDevice, enabled: !!user && marked(user.id), staleTime: Infinity, gcTime: Infinity, retry: false })
   if (st.data && !st.data.setup_done) return <Navigate to="/setup" replace />
   if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   if (me.error && !me.data) // otherwise the page stays: a live show can be going on in it
@@ -329,6 +337,7 @@ export function Manage() {
           <Route path="jingles" element={<JinglesPage />} />
           <Route path="beds" element={<BedsPage />} />
           <Route path="auditions" element={<AuditionsPage />} />
+          <Route path="artists" element={<ArtistsPage />} />
           <Route path="podcasts" element={<PodcastsPage />} />
           <Route path="podcasts/:id" element={<PodcastPage />} />
           <Route path="podcasts/:id/episodes/:episode" element={<EpisodePage />} />
@@ -369,6 +378,7 @@ export function Manage() {
           <Route path="/system/help" element={<HelpPage />} />
           <Route path="/system/activity" element={<AuditPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/account/notifications" element={<NotificationsPage />} />
           <Route path="/account/security" element={<SecurityPage />} />
           <Route path="/account/keys" element={<KeysPage />} />
           <Route path="/account/api" element={<ApiPage />} />

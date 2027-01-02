@@ -1,30 +1,12 @@
 import { Bell, BellRing } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { t } from '@/lib/i18n'
-import { worker } from '@/lib/spare'
 import { api } from '@/lib/api'
+import { able, apple, current, subscribe } from '@/lib/push'
 import { cx } from '@/ui'
 import { say } from './data'
 
 // Alerts when a show starts. The browser gives an address where it receives them: nothing else is known about who follows.
-
-export const able = () => window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-/** On iPhone and iPad alerts exist only for the pages added to the Home Screen. */
-export const apple = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-
-const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
-export const current = async () => (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription() ?? null
-
-export async function subscribe(short: string): Promise<PushSubscription> {
-  const { key } = await api.get<{ key: string }>(`/public/${short}/alerts`)
-  await navigator.serviceWorker.register(worker())
-  const reg = await navigator.serviceWorker.ready
-  const old = await reg.pushManager.getSubscription()
-  const same = old?.options.applicationServerKey && String(new Uint8Array(old.options.applicationServerKey)) === String(bytes(key))
-  if (old && same) return old
-  await old?.unsubscribe() // the server has changed its key
-  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })
-}
 
 /** The alert when a show starts, or the reminder of an event. When it is late to ask for it, only who has it sees the button, to take it back. */
 export function AlertButton({ short, show, event, late, className }: { short: string; show?: number; event?: number; late?: boolean; className?: string }) {

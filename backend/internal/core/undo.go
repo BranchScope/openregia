@@ -162,6 +162,7 @@ var undoTables = map[string][]string{
 	"seasons": {"told"},
 	"templates": nil,
 	"year_pages": nil,
+	"submissions": {"mailed_at", "size", "problem", "kind", "kbps", "rate", "bits", "length", "sum"},
 }
 
 // linked are the tables that only say what goes with what: when one of the two is not there any more, the rest is put back.

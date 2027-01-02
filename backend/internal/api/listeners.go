@@ -145,6 +145,7 @@ func (s *Server) requestSong(c *Ctx) error {
 	e := c.App.Engine(st.ID)
 	e.MarkDirty()
 	c.App.Bus.Publish(st.ID, "request", nil, false)
+	c.App.TellRequests(st.ID)
 	return c.OK()
 }
 

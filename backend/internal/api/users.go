@@ -91,6 +91,9 @@ func saveUser(c *Ctx, u *model.User) error {
 			return bad("at_least_one_administrator_must_remain")
 		}
 	}
+	if in.Password != "" && !create {
+		defer c.App.ForgetDevices(u.ID, "", "")
+	}
 	return c.DB.Transaction(func(tx *gorm.DB) error {
 		if create {
 			u.CreatedAt, u.Locale, u.Theme = time.Now(), "", "system"
@@ -151,6 +154,8 @@ func deleteUser(c *Ctx) error {
 	if err := c.DB.Select("Roles").Delete(u).Error; err != nil {
 		return err
 	}
+	c.App.ForgetDevices(u.ID, "", "")
+	c.DB.Where("user_id = ?", u.ID).Delete(&model.DeviceChoice{})
 	c.App.DropPractices("user_id = ?", u.ID)
 	offAir(c)
 	c.Audit("delete", "user", u.ID, u.Email, nil)
