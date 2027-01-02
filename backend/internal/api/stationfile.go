@@ -53,7 +53,8 @@ var fileParts = []part{
 	{name: "playlists", kind: "playlist", field: "Name", of: playlists},
 	{name: "djs", kind: "dj", field: "Username", of: streamers},
 	{name: "announcements", kind: "announcement", field: "Name", of: announcements},
-	{name: "clocks", field: "Name", of: clocks},
+	{name: "clocks", kind: "clock", field: "Name", of: clocks},
+	{name: "special_periods", field: "Name", of: seasons},
 	{name: "podcasts", kind: "podcast", field: "Title", of: podcasts, stays: true},
 	{name: "shows", field: "Name", of: shows},
 	{name: "sponsors", field: "Name", of: campaigns, stays: true},
@@ -132,6 +133,7 @@ type book struct {
 	same  bool
 	rows  map[string][]any // by part
 	label map[string]map[uint]string
+	met   func(kind string, id uint) // when somebody wants to know who is named
 }
 
 func openBook(c *Ctx, same bool) (*book, error) {
@@ -186,6 +188,9 @@ func (b *book) of(kind string) map[uint]string {
 func (b *book) Same() bool { return b.same }
 
 func (b *book) Name(kind string, id uint) (name string) {
+	if b.met != nil {
+		b.met(kind, id)
+	}
 	switch {
 	case id == 0:
 	case kind == "track":

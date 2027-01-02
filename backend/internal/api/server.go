@@ -294,6 +294,8 @@ func New(app *core.App) *Server {
 	s.cleanRoutes()
 	s.playlistRoutes()
 	s.clockRoutes()
+	s.seasonRoutes()
+	s.templateRoutes()
 	s.programmingRoutes()
 	s.rundownRoutes()
 	s.reportRoutes()

@@ -27,19 +27,21 @@ func (e *Engine) swap() *model.Swap { return e.st.Load().Swap }
 
 // standIn gives the second playlist the place of the first: the same hours, the same turn.
 func standIn(pls []*model.Playlist, x *model.Swap) []*model.Playlist {
-	a := slices.IndexFunc(pls, func(p *model.Playlist) bool { return p.ID == x.A && p.IsEnabled })
+	off := func(p *model.Playlist) bool { return !p.IsEnabled && p.Worn == nil }
+	a := slices.IndexFunc(pls, func(p *model.Playlist) bool { return p.ID == x.A && !off(p) })
 	b := slices.IndexFunc(pls, func(p *model.Playlist) bool { return p.ID == x.B })
 	if a < 0 || b < 0 {
-		return slices.DeleteFunc(pls, func(p *model.Playlist) bool { return !p.IsEnabled })
+		return slices.DeleteFunc(pls, off)
 	}
 	p, q := pls[a], pls[b]
-	q.IsEnabled, q.Schedule = true, p.Schedule
+	q.IsEnabled, q.Schedule, q.Worn = p.IsEnabled, p.Schedule, p.Worn // in a special period they do the same
 	q.Type, q.Weight, q.PerSongs, q.PerMinutes, q.PerHourMinute, q.IsJingle, q.Interrupt = p.Type, p.Weight, p.PerSongs, p.PerMinutes, p.PerHourMinute, p.IsJingle, p.Interrupt
 	return pls
 }
 
-// todays leaves out the playlist that is not of that day.
+// todays makes the playlists what they are at a moment, and leaves out the one of an experiment that is not of that day.
 func todays(pls []*model.Playlist, x *model.Swap, local time.Time) []*model.Playlist {
+	pls = dressed(pls, local)
 	if x == nil || x.Kind != model.SwapPlaylist {
 		return pls
 	}

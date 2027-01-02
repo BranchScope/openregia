@@ -289,7 +289,7 @@ func (e *Engine) readRelays() (rs []model.Relay, err error) {
 }
 
 // Replayable picks the tracks listeners may play whenever they like: those of the playlists that allow it.
-const Replayable = `id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.source = 'songs' AND p.in_on_demand)`
+const Replayable = `id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND coalesce(p.season_on, p.is_enabled) AND NOT p.is_jingle AND p.source = 'songs' AND p.in_on_demand)`
 
 // replayable gives the public id of the past tracks that can be played again. None, unless the station turned the option on.
 func (a *App) replayable(st *model.Station, hs []model.SongHistory) map[uint]string {

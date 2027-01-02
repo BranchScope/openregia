@@ -87,7 +87,11 @@ func rehearse(c *Ctx) error {
 	if err != nil {
 		from = time.Now()
 	}
-	r, err := c.App.Engine(c.Station.ID).Rehearse(c.R.Context(), from, from.Add(time.Duration(max(c.QInt("hours", 3, 24), 1))*time.Hour))
+	season, err := tried(c)
+	if err != nil {
+		return err
+	}
+	r, err := c.App.Engine(c.Station.ID).RehearseSeason(c.R.Context(), from, from.Add(time.Duration(max(c.QInt("hours", 3, 24), 1))*time.Hour), season)
 	if err != nil {
 		return err
 	}

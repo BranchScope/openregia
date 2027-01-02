@@ -12,6 +12,7 @@ import { PosterDialog } from '@/ui/poster'
 import { SaidTags, saidLine, useSaid } from '@/ui/said'
 import { useShared } from '@/ui/same-page'
 import { slotText } from '@/ui/schedule-editor'
+import { useElsewhere } from '@/ui/templates'
 import { usePlaylists } from '@/ui/tape'
 import { SharedShows } from './shared'
 
@@ -25,6 +26,7 @@ export function ShowsPage() {
   const [edit, setEdit] = useState<Partial<ShowPage> | null>(null)
   const [recordings, setRecordings] = useState<ShowPage | null>(null)
   const [poster, setPoster] = useState<string | null>(null)
+  const other = useElsewhere('show')
   const can = s.can('podcasts')
   const st = s.overview?.station
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'shows'] })
@@ -66,6 +68,7 @@ export function ShowsPage() {
                       { label: t('poster'), icon: <ImageIcon />, onClick: () => setPoster(`show-${x.id}`) },
                       !!x.streamers.length && { label: t('recordings'), icon: <Upload />, onClick: () => setRecordings(x) },
                       !!st?.enable_public_page && x.is_enabled && { label: t('open_its_page'), icon: <ExternalLink />, onClick: () => void window.open(`/${st.short_name}/show/${x.id}`, '_blank', 'noopener') },
+                      can && other.entry(x),
                       can && {
                         label: t('delete'),
                         icon: <Trash2 />,
@@ -91,6 +94,7 @@ export function ShowsPage() {
       {q.data && <SharedShows shows={q.data} />}
       {edit && <ShowForm x={edit} row={q.data?.find((y) => y.id === edit.id)} onClose={() => setEdit(null)} onSaved={again} />}
       {poster && <PosterDialog k={poster} onClose={() => setPoster(null)} />}
+      {other.dialog}
       {recordings && <Recordings x={recordings} onClose={() => setRecordings(null)} />}
     </Page>
   )

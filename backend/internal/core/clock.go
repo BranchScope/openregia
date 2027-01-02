@@ -37,8 +37,13 @@ func clockAt(clocks []*model.Clock, x *model.Swap, local time.Time) (clockHour, 
 		day = x.Day(local)
 	}
 	n := (schedule.Weekday(local)-1)*24 + local.Hour()
+	for _, c := range clocks { // one that is there for a special period comes before those of every week
+		if _, special := c.IsOn(local); special && slices.Contains(c.Hours, n) {
+			return clockHour{c, hourOf(local)}, true
+		}
+	}
 	for _, c := range clocks {
-		on := c.IsEnabled
+		on, _ := c.IsOn(local)
 		if day >= 0 && x.A == 0 && c.ID == x.B {
 			on = x.HasB(day)
 		}
@@ -221,12 +226,20 @@ func fits(list []plItem, room time.Duration) []plItem {
 // clocksNow are those of the station, kept in memory: the clock is looked at every second.
 func (e *Engine) clocksNow() []*model.Clock {
 	return e.clocks.get(planKept, func() (l []*model.Clock, err error) {
-		other := uint(0) // the second clock of an experiment may be turned off
-		if x := e.swap(); x != nil && x.Kind == model.SwapClock {
-			other = x.B
-		}
-		return l, e.app.DB.Where("station_id = ? AND (is_enabled OR id = ?)", e.id, other).Order("id").Find(&l).Error
+		return e.clocksIn(e.Seasons())
 	})
+}
+
+func (e *Engine) clocksIn(seasons []model.Season) (l []*model.Clock, err error) {
+	_, also := waking(seasons, time.Now())
+	if x := e.swap(); x != nil && x.Kind == model.SwapClock { // the second clock of an experiment may be turned off
+		also = append(also, x.B)
+	}
+	err = e.app.DB.Where("station_id = ? AND (is_enabled OR id IN ?)", e.id, also).Order("id").Find(&l).Error
+	for _, c := range l {
+		wearClock(c, seasons)
+	}
+	return l, err
 }
 
 // sharp finds the moment of the clock that has just come and does not wait for the end of the track. With e.mu held.

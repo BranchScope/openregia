@@ -232,7 +232,7 @@ func (e *Engine) AdRoom(s *model.AdSales) (*AdRoom, error) {
 	if err := db.Preload("Schedule").Where("station_id = ? AND is_enabled AND source = ?", e.id, model.SourceRemote).Find(&pls).Error; err != nil {
 		return nil, err
 	}
-	r := &rehearsal{e: e, p: &planner{loc: e.Loc()}, pls: pls, blocks: e.blocks(from, to), out: &Rehearsal{From: from, To: to}}
+	r := &rehearsal{e: e, p: &planner{loc: e.Loc()}, pls: pls, blocks: e.blocks(e.Seasons(), from, to), out: &Rehearsal{From: from, To: to}}
 	all := adHours(from, salesDays, s.PerHour, append(ads, quotedAds(yes)...), quotedAds(sent), r.busy)
 	out := &AdRoom{From: from.Format("2006-01-02"), To: to.AddDate(0, 0, -1).Format("2006-01-02"), Bands: []AdBandRoom{}, Days: []AdDay{}}
 	crowd, err := e.adCrowd()

@@ -151,14 +151,17 @@ var undoTables = map[string][]string{
 	"media_details": {"how", "sure", "heard", "recording", "fields", "cover", "looked_at"}, "media_points": nil, "media_xrays": {"faults", "worst", "codec", "kbps", "lossless", "looked_at"}, "month_pages": nil, "month_posts": {"last", "key", "hash"},
 	"month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "news_items": nil, "newscasts": {"take", "last_at", "last_note", "reminded"}, "open_numbers": {"key", "hash"}, "pads": nil, "passages": nil, "memory_entries": {"words_at", "music", "music_in"}, "memory_people": {"person_yes", "person_no", "code"}, "memory_visits": nil,
 	"past_marks":    {"media_id", "aired_at"},
-	"past_mornings": {"last"}, "phone_lines": nil, "playlist_folders": nil, "playlist_media": {"shuffle_pos", "pending"}, "playlists": {"queue_reset_at"}, "podcasts": nil, "posters": nil,
+	"past_mornings": {"last"}, "phone_lines": nil, "playlist_folders": nil, "playlist_media": {"shuffle_pos", "pending"}, "playlists": {"queue_reset_at", "season_on"}, "podcasts": nil, "posters": nil,
 	"prepared_shows": {"state", "progress", "error", "changed", "made", "length", "media_id", "playlist_id", "aired_at"}, "quizzes": {"status", "opened_at", "closes_at", "closed_at", "winner_id", "passed"},
 	"reels":  {"tracks", "rev", "changed", "updated_at", "state", "goal", "progress", "error", "length", "media_id", "podcast_id", "episode_id"}, // the desk has its own way back
 	"relays": nil, "role_permissions": nil, "roles": nil, "rotation_dates": nil, "rundowns": nil, "schedule_items": nil,
 	"serials": {"marks", "quiet", "length", "next", "at", "state", "error", "made", "mute", "made_at", "lead", "file_length", "file_id", "playlist_id", "last_at"}, "setting_rows": nil, "sftp_users": {"password_hash"}, "shifts": nil,
-	"shows": {"announced_for", "alerted_at"}, "smart_homes": nil, "stations": {"local_ads"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
+	"shows": {"announced_for", "alerted_at"}, "smart_homes": nil, "stations": {"local_ads", "year_shown"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "support_plans": nil, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme", "panel"}, "webhooks": {"last_error", "last_sent"},
+	"seasons": {"told"},
+	"templates": nil,
+	"year_pages": nil,
 }
 
 // linked are the tables that only say what goes with what: when one of the two is not there any more, the rest is put back.
@@ -739,6 +742,13 @@ func (a *App) stationPutBack(id uint, touched map[string]bool) {
 		if err := e.Start(); err != nil {
 			slog.Warn("a station that was put back does not start", "station", id, "err", err)
 		}
+	}
+	if touched["year_pages"] {
+		e.markYear()
+	}
+	if touched["seasons"] {
+		e.tendSeasons(time.Now())
+		a.Bus.Publish(id, "seasons", nil, false)
 	}
 	a.Bus.Publish(id, "media", nil, false)
 }

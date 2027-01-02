@@ -18,6 +18,7 @@ import (
 const (
 	RehearsalFar  = 14 * 24 * time.Hour // how far ahead it can look
 	RehearsalLong = 24 * time.Hour      // how much it tells at a time
+	rehearsalLead = 30 * time.Minute    // of a day far away: what plays just before
 	lateIs        = 3 * time.Minute     // a moment of the clock later than this is worth a word
 )
 
@@ -181,8 +182,8 @@ type block struct {
 	kind, name string
 }
 
-func (e *Engine) blocks(from, to time.Time) (out []block) {
-	for _, t := range e.app.Turns(e.id, 0, from, to) {
+func (e *Engine) blocks(seasons []model.Season, from, to time.Time) (out []block) {
+	for _, t := range e.app.turnsIn(seasons, e.id, 0, from, to) {
 		out = append(out, block{t.Start, t.End, "live", t.Name})
 	}
 	var l []model.TakenShow
@@ -201,21 +202,39 @@ func (e *Engine) blocks(from, to time.Time) (out []block) {
 // Rehearse works out what would go on air between two instants. It starts from what is on air now, so that what has been
 // heard until then counts too.
 func (e *Engine) Rehearse(ctx context.Context, from, to time.Time) (*Rehearsal, error) {
+	return e.RehearseSeason(ctx, from, to, nil)
+}
+
+// RehearseSeason tries a special period too, even if it is not ready, and as far away as it is: then it starts a little before, and
+// nobody can know what was heard until then.
+func (e *Engine) RehearseSeason(ctx context.Context, from, to time.Time, draft *model.Season) (*Rehearsal, error) {
 	loc := e.Loc()
 	now := time.Now().In(loc)
 	from, to = from.In(loc), to.In(loc)
-	if to.Sub(from) > RehearsalLong || !to.After(from) || to.Before(now) || from.After(now.Add(RehearsalFar)) {
+	far := from.After(now.Add(RehearsalFar))
+	if to.Sub(from) > RehearsalLong || !to.After(from) || to.Before(now) || far && (draft == nil || from.After(draft.To)) {
 		return nil, i18n.Err("choose_a_time_in_the_next_two_weeks")
 	}
-	pls, _ := e.readPlaylists()
+	seasons, begin := e.Seasons(), now
+	if draft != nil {
+		seasons = append(slices.DeleteFunc(slices.Clone(seasons), func(s model.Season) bool { return s.ID == draft.ID }), *draft)
+		sortSeasons(seasons)
+	}
+	pls, _ := e.playlistsIn(seasons)
 	rows := e.rows()
+	if far {
+		begin, rows = from.Add(-rehearsalLead), nil
+	}
 	p := e.planner(pls, rows)
+	p.clocks, _ = e.clocksIn(seasons)
 	p.rnd = rand.New(rand.NewSource(now.Truncate(time.Hour).Unix())) // asked twice, it gives the same answer
 	d := e.draft(pls, p.rnd, p.tuned)
 	p.items = d
-	r := &rehearsal{e: e, p: p, d: d, pls: pls, blocks: e.blocks(now, to), out: &Rehearsal{From: from, To: to, Items: []Rehearsed{}, Remarks: []Remark{}}}
-	at, keep := now, e.memory()
-	e.locked(func() { at = e.currentEnd() })
+	r := &rehearsal{e: e, p: p, d: d, pls: pls, blocks: e.blocks(seasons, begin, to), out: &Rehearsal{From: from, To: to, Items: []Rehearsed{}, Remarks: []Remark{}}}
+	at, keep := begin, e.memory()
+	if !far {
+		e.locked(func() { at = e.currentEnd() })
+	}
 	for _, q := range rows { // already in the queue: these are certain
 		at = r.add(Rehearsed{At: at, Seconds: q.Duration, Kind: kindOf(q), Title: q.Title, Artist: q.Artist, Playlist: playlistName(q.Playlist), MediaID: deref(q.MediaID), Log: q.Log, list: q.Playlist, queued: true})
 	}
@@ -410,13 +429,13 @@ func (r *rehearsal) nextCut(at time.Time) (first time.Time, what func() []pick) 
 		if pl.Type == model.PlaylistPerHour && pl.Interrupt {
 			for h := range 4 {
 				t := hourOf(local).Add(time.Duration(h)*time.Hour + time.Duration(pl.PerHourMinute)*time.Minute)
-				if len(pl.Schedule) == 0 || schedule.Active(pl.Schedule, t) {
+				if on, times := lookOf(pl, t); on && (len(times) == 0 || schedule.Active(times, t)) {
 					take(t, out)
 				}
 			}
 			continue
 		}
-		for _, s := range schedule.Between(pl.Schedule, local, limit) {
+		for _, s := range onlyOn(PlaylistSlots(pl, local, limit)) {
 			take(s.Start, out)
 		}
 	}
@@ -447,7 +466,7 @@ func (r *rehearsal) lookAtTheTimes() {
 		}
 	}
 	for i, a := range r.pls {
-		slots := schedule.Between(a.Schedule, r.out.From, r.out.To)
+		slots := onlyOn(PlaylistSlots(a, r.out.From, r.out.To))
 		if len(slots) > 0 && a.Source == model.SourceSongs && len(r.d.rows[a.ID]) == 0 {
 			r.warn("empty", slots[0].Start, i18n.Note("the_playlist_name_has_no_tracks", "name", a.Name))
 		}
@@ -459,7 +478,7 @@ func (r *rehearsal) lookAtTheTimes() {
 				continue
 			}
 			for _, x := range slots {
-				for _, y := range schedule.Between(b.Schedule, r.out.From, r.out.To) {
+				for _, y := range onlyOn(PlaylistSlots(b, r.out.From, r.out.To)) {
 					if !x.Point && !y.Point && x.Start.Before(y.End) && y.Start.Before(x.End) {
 						at := x.Start
 						if y.Start.After(at) {

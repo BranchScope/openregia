@@ -40,6 +40,7 @@ const partName = (k: string) =>
     djs: 'DJ',
     announcements: t('announcements'),
     clocks: t('clocks_of_the_radio'),
+    special_periods: t('special_periods'),
     podcasts: t('podcasts'),
     shows: t('shows'),
     sponsors: t('sponsors'),

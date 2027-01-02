@@ -9,7 +9,6 @@ import (
 	"openregia/internal/core"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
-	"openregia/internal/schedule"
 	"openregia/internal/stream"
 )
 
@@ -345,27 +344,32 @@ type calItem struct {
 	Point    bool      `json:"point"`
 	Enabled  bool      `json:"enabled"`
 	LoopOnce bool      `json:"loop_once"`
-	Show     uint      `json:"show,omitempty"` // the show with a page of its own
+	Show     uint      `json:"show,omitempty"`   // the show with a page of its own
+	Season   uint      `json:"season,omitempty"` // the special period that gives it these times
 }
 
 func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 	out := []calItem{}
-	var pls []model.Playlist
+	var pls []*model.Playlist
 	q := c.DB.Preload("Schedule").Where("station_id = ?", c.Station.ID)
 	if !all { // the public sees only real shows, not jingles and technical interruptions
-		q = q.Where("is_enabled AND NOT is_jingle AND type = 'default'")
+		q = q.Where("NOT is_jingle AND type = 'default'")
 	}
 	q.Find(&pls)
+	e := c.App.Engine(c.Station.ID)
+	e.Wear(pls)
 	for _, p := range pls {
-		for _, s := range schedule.Between(p.Schedule, from, to) {
-			out = append(out, calItem{"playlist", p.ID, s.Item.ID, p.Name, p.Color, s.Start, s.End, s.Point, p.IsEnabled, s.Item.LoopOnce, 0})
+		for _, s := range core.PlaylistSlots(p, from, to) {
+			if s.On || all {
+				out = append(out, calItem{"playlist", p.ID, s.Item.ID, p.Name, p.Color, s.Start, s.End, s.Point, s.On, s.Item.LoopOnce, 0, s.By})
+			}
 		}
 	}
 	var djs []model.Streamer
 	c.DB.Preload("Schedule").Where("station_id = ? AND is_active", c.Station.ID).Find(&djs)
 	turns := c.App.Turns(c.Station.ID, 0, from, to)
 	for _, d := range djs {
-		for _, s := range schedule.Between(d.Schedule, from, to) {
+		for _, s := range core.DJSlots(&d, e.Seasons(), from, to) {
 			if s.Item.EventID != nil { // it is there as an event
 				continue
 			}
@@ -375,7 +379,7 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 					who, id = t.Name, t.DJ
 				}
 			}
-			out = append(out, calItem{"streamer", id, s.Item.ID, who, "", s.Start, s.End, s.Point, true, false, 0})
+			out = append(out, calItem{"streamer", id, s.Item.ID, who, "", s.Start, s.End, s.Point, true, false, 0, 0})
 		}
 	}
 	return append(append(out, takenItems(c, from, to)...), eventItems(c, from, to, all)...)

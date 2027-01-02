@@ -69,13 +69,31 @@ func (e *Engine) playlists() []*model.Playlist {
 	return todays(pls, e.swap(), time.Now().In(e.Loc()))
 }
 
-// readPlaylists gives both those of an experiment: todays chooses.
+// readPlaylists gives both those of an experiment, and those that a special period turns on: todays chooses.
 func (e *Engine) readPlaylists() (pls []*model.Playlist, err error) {
-	if x := e.swap(); x != nil && x.Kind == model.SwapPlaylist {
-		err = e.app.DB.Preload("Schedule").Where("station_id = ? AND (is_enabled OR id = ?)", e.id, x.B).Order("id").Find(&pls).Error
-		return standIn(pls, x), err
+	return e.playlistsIn(e.Seasons())
+}
+
+func (e *Engine) playlistsIn(l []model.Season) (pls []*model.Playlist, err error) {
+	x, also := e.swap(), []uint(nil)
+	if len(l) > 0 {
+		also, _ = waking(l, time.Now())
 	}
-	return pls, e.app.DB.Preload("Schedule").Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&pls).Error
+	if x != nil && x.Kind == model.SwapPlaylist {
+		also = append(also, x.B)
+	}
+	q := e.app.DB.Preload("Schedule").Where("station_id = ? AND is_enabled", e.id)
+	if also != nil {
+		q = e.app.DB.Preload("Schedule").Where("station_id = ? AND (is_enabled OR id IN ?)", e.id, also)
+	}
+	err = q.Order("id").Find(&pls).Error
+	for _, p := range pls {
+		wearPlaylist(p, l)
+	}
+	if x != nil && x.Kind == model.SwapPlaylist {
+		pls = standIn(pls, x)
+	}
+	return pls, err
 }
 
 func (e *Engine) rows() []model.QueueItem {

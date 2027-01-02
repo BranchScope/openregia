@@ -49,6 +49,8 @@ type Playlist struct {
 
 	QueueResetAt time.Time `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
+	SeasonOn     *bool     `json:"-"` // what the special period going on says of it, for the queries. nil: nothing
+	Worn         *Worn     `gorm:"-" json:"-"`
 
 	Schedule []ScheduleItem   `gorm:"foreignKey:PlaylistID;constraint:OnDelete:CASCADE" json:"schedule" file:"set"`
 	Folders  []PlaylistFolder `gorm:"constraint:OnDelete:CASCADE" json:"folders" file:"path"`

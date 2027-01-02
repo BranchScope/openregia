@@ -84,6 +84,7 @@ const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ClocksPage = page(() => import('./pages/clock'), 'ClocksPage')
 const ChannelPage = page(() => import('./pages/channel'), 'ChannelPage')
 const RehearsalPage = page(() => import('./pages/rehearsal'), 'RehearsalPage')
+const SeasonsPage = page(() => import('./pages/seasons'), 'SeasonsPage')
 const RotationPage = page(() => import('./pages/rotation'), 'RotationPage')
 const EnergyPage = page(() => import('./pages/energy'), 'EnergyPage')
 const TransitionsPage = page(() => import('./pages/transitions'), 'TransitionsPage')
@@ -116,6 +117,7 @@ const AudioPage = page(() => import('./pages/audio'), 'AudioPage')
 const settings = () => import('./pages/settings')
 const SettingsPage = page(settings, 'SettingsPage')
 const BrandingPage = page(settings, 'BrandingPage')
+const TemplatesPage = page(() => import('./pages/templates'), 'TemplatesPage')
 const StationFilePage = page(() => import('./pages/station-file'), 'StationFilePage')
 const LogPage = page(settings, 'LogPage')
 const VideoEditor = page(() => import('./pages/video-editor'), 'VideoEditor')
@@ -278,6 +280,7 @@ export function Manage() {
           <Route path="schedule" element={<CalendarPage />} />
           <Route path="schedule/clock" element={<ClocksPage />} />
           <Route path="schedule/rehearsal" element={<RehearsalPage />} />
+          <Route path="schedule/seasons" element={<SeasonsPage />} />
           <Route path="schedule/test" element={<ChannelPage />} />
           <Route path="schedule/rotation" element={<RotationPage />} />
           <Route path="schedule/energy" element={<EnergyPage />} />
@@ -338,6 +341,7 @@ export function Manage() {
           <Route path="public-page" element={<BrandingPage />} />
           <Route path="audio/:view?" element={<AudioPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="templates" element={<TemplatesPage />} />
           <Route path="settings/file" element={<StationFilePage />} />
           <Route path="logs" element={<LogPage />} />
           <Route path="*" element={<NotFound />} />

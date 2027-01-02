@@ -12,6 +12,7 @@ import { Button, ErrorBox, Field, FormDialog, IconButton, LinkButton, Notice, Pa
 import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm, allDay, named } from '@/ui/playlist-form'
 import { ScheduleEditor, newSlot } from '@/ui/schedule-editor'
+import { SeasonNote } from '@/ui/season-note'
 
 /** Day (YYYY-MM-DD) and minutes since midnight in the station's time zone. */
 function local(time: string | number, tz?: string) {
@@ -65,6 +66,7 @@ export function ScheduleTabs() {
         { to: s.link('schedule'), label: t('calendar'), end: true },
         { to: s.link('schedule/clock'), label: t('clock_of_the_radio') },
         { to: s.link('schedule/rehearsal'), label: t('dress_rehearsal') },
+        { to: s.link('schedule/seasons'), label: t('special_periods') },
         { to: s.link('schedule/test'), label: t('test_channel') },
         { to: s.link('schedule/rotation'), label: t('the_rotation_tab') },
         { to: s.link('schedule/energy'), label: t('the_energy_of_the_day') },
@@ -170,7 +172,8 @@ export function CalendarPage() {
   const ahead = (d: string) => d >= today.day && d < isoDay(addDays(dateOf(today.day), 14))
   const rehearse = (d: string) => s.link('schedule/rehearsal') + (d === today.day ? '' : `?from=${d}T18:00&hours=6`)
   const open = (it: CalItem) => {
-    if (it.kind === 'streamer') nav(s.link('djs'))
+    if (it.season) nav(s.link('schedule/seasons'))
+    else if (it.kind === 'streamer') nav(s.link('djs'))
     else if (it.kind === 'shared') nav(s.link('shows'))
     else if (it.kind === 'event') nav(s.link('events'))
     else setEdit(pls.find((p) => p.id === it.id) ?? null)
@@ -209,6 +212,7 @@ export function CalendarPage() {
         )}
         <span className="ml-auto text-note text-muted">{t('time_zone_zone', { zone: tz })}</span>
       </div>
+      <SeasonNote part="playlists" />
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
       {pls.length > 0 && !narrow && (rest.length ? <p className="-my-2 text-sm text-muted">{t('in_the_empty_hours', { names: named(rest) })}</p> : null)}
       {pls.length > 0 && !rest.length && <Notice tone="amber">{t('no_playlist_plays_all_day')}</Notice>}

@@ -37,6 +37,35 @@ At the top, **What to look at** lists what is better fixed first:
 
 It is worked out by the same program that chooses the music for real, on a copy of its notes: nothing changes on air, and no track is used up. It stays an example, because playlists in random order, requests, votes and live shows can change it. The hours and the order of the clock stay as you see them.
 
+## Special periods
+
+_From version 1.19.0._ **Programming > Schedule > Special periods.** Prepare the programming of Christmas, of a festival or of the summer when you have the time. It begins on the date you say, and when it is over everything is as it was before.
+
+1. Make what you need and leave it off: the playlist with the Christmas songs, the clock of the holidays. They stay off for the rest of the year.
+2. Open **Special periods** and press **Prepare a period**. Write its name, when it begins and the last day. With 12:00 AM as its end, the last day is whole.
+3. Choose only what is different from usual:
+   - **Playlists**: on at their usual times, on at other times, or off. With **The usual music stops** only the playlists turned on here play, and the jingles.
+   - **Clocks**: one turned on here comes before the usual ones, in its hours.
+   - **DJs**: other turns, or none.
+   - **Theme** of the public page: it wears this one for the period. Jingles are playlists, so the ones of Christmas turn on like the others.
+4. Press **See it track by track**: the dress rehearsal shows the period as it would go on air, even if it is months away or you have not finished it.
+5. Turn on **It's ready**. Until then nothing happens on the date you chose.
+
+When it begins and when it is over, whoever can see the reports gets a message on the [remote control on Telegram](remote-control.md). The calendar already shows the days of the period as they will be.
+
+- **Stop it now** brings everything back at once. So does deleting it.
+- **Use it again next year**, in its menu, makes a copy on the same dates a year later. It is a draft, for you to look at.
+- Two periods can be one inside the other, such as New Year's Eve inside Christmas. Where they both change something, the one that began last decides. When it ends, the other one is back.
+
+**Good to know**
+
+- Nothing of what you set up is written over. A period lies on top of it while it lasts, so there is nothing to put back, even if the server was off when it ended.
+- While it is on, the pages of playlists, schedule, clock, DJs and public page say so at the top. What you change there is the usual programming, and you hear it when the period is over.
+- The track on air is not cut: the new programming begins with the next one. A playlist or a clock on the dot still arrives on the dot.
+- The rehearsal of a day more than two weeks away does not know what will have played until then, so songs may come back sooner than they really would.
+- The nights of the [events](shows.md) stay where they are, and the sponsors go on.
+- A period lasts a year at most. Dates and hours are those of the station.
+
 ## The test channel
 
 _From version 1.14.0._ **Programming > Schedule > Test channel.** A hidden address where you hear what is not on air yet: on the computer, on the phone, in the car. The station goes on as usual, and nobody else notices.

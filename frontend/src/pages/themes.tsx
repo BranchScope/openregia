@@ -9,6 +9,8 @@ import { PageView, usePage } from '@/public/page'
 import type { PageData } from '@/public/page'
 import { LOOKS, newID } from '@/public/themes'
 import { Button, LinkButton, Menu, btn, confirm, cx, useAction } from '@/ui'
+import { SeasonNote } from '@/ui/season-note'
+import { useElsewhere } from '@/ui/templates'
 
 export const LOOK_TEXT: Record<Look, { name: () => string; about: () => string }> = {
   classic: { name: () => t('theme_classic'), about: () => t('theme_classic_about') },
@@ -24,6 +26,7 @@ export const lookImage = (l: Look) => `/themes/${l}.webp`
 export function ThemePicker({ short, v, apply }: { short: string; v: Branding; apply: (x: Partial<Branding>) => Promise<void> }) {
   const s = useStation()
   const { run, busy } = useAction()
+  const other = useElsewhere('theme')
   const own = v.themes ?? []
   const current = v.theme || 'classic'
   const { d } = usePage(own.length ? short : '', false)
@@ -40,6 +43,8 @@ export function ThemePicker({ short, v, apply }: { short: string; v: Branding; a
           {t('create_your_own_theme')}
         </LinkButton>
       </div>
+      <SeasonNote part="theme" />
+      {other.dialog}
       {!!own.length && (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {own.map((x) => (
@@ -52,6 +57,7 @@ export function ThemePicker({ short, v, apply }: { short: string; v: Branding; a
                 icon={<MoreVertical className="size-4" />}
                 items={[
                   { label: t('duplicate'), icon: <Copy />, onClick: () => void run('copy', () => apply({ themes: [...own, { ...x, id: newID(), name: t('copy_of_name', { name: x.name }).slice(0, 60) }] })) },
+                  other.entry(x),
                   {
                     label: t('delete'),
                     icon: <Trash2 />,

@@ -211,19 +211,25 @@ func (e *Engine) Month(month string) (*Month, error) {
 	if err != nil || m == nil {
 		return nil, err
 	}
-	hs := make([]model.SongHistory, len(m.Tracks))
+	out := *m
+	out.Tracks = e.withCovers(m.Tracks)
+	return &out, nil
+}
+
+// withCovers gives each track the cover it has today.
+func (e *Engine) withCovers(tracks []MonthTrack) []MonthTrack {
+	hs := make([]model.SongHistory, len(tracks))
 	for i := range hs {
-		hs[i].MediaID = m.Tracks[i].MediaID
+		hs[i].MediaID = tracks[i].MediaID
 	}
-	out, art := *m, e.app.covers(hs)
-	out.Tracks = slices.Clone(m.Tracks)
-	for i := range out.Tracks {
-		out.Tracks[i].Art = "/api/public/" + e.st.Load().ShortName + "/art/default"
-		if x := art[deref(out.Tracks[i].MediaID)]; x != nil {
-			out.Tracks[i].Art = strings.TrimPrefix(e.app.artURL(e.st.Load(), x), strings.TrimRight(e.app.Settings().BaseURL, "/"))
+	out, art := slices.Clone(tracks), e.app.covers(hs)
+	for i := range out {
+		out[i].Art = "/api/public/" + e.st.Load().ShortName + "/art/default"
+		if x := art[deref(out[i].MediaID)]; x != nil {
+			out[i].Art = strings.TrimPrefix(e.app.artURL(e.st.Load(), x), strings.TrimRight(e.app.Settings().BaseURL, "/"))
 		}
 	}
-	return &out, nil
+	return out
 }
 
 // Months are those that can be opened, from the last one back.

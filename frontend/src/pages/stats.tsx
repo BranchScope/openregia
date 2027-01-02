@@ -17,6 +17,7 @@ import type { Period, PeriodWords } from '@/ui/period'
 import { AdviceView } from './advice'
 import { CurveView } from './curve'
 import { ExperimentsView } from './experiments'
+import { YearView } from './year'
 import { ForecastView } from './forecast'
 import { HeartsView } from './hearts'
 import { MonthView } from './month'
@@ -178,7 +179,7 @@ export function StatsPage() {
       }
     >
       <div className="grid gap-4">
-        {!['advice', 'month', 'forecast', 'moments', 'experiments'].includes(view) && picker}
+        {!['advice', 'month', 'forecast', 'moments', 'experiments', 'year'].includes(view) && picker}
         <Tabs
           items={[
             { to: to(''), label: t('trends'), end: true },
@@ -194,10 +195,11 @@ export function StatsPage() {
             { to: to('experiments'), label: t('experiments') },
             { to: to('advice'), label: t('advice') },
             { to: to('month'), label: t('month') },
+            { to: to('year'), label: t('year') },
           ]}
         />
       </div>
-      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'hearts' ? <HeartsView p={p} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'month' ? <MonthView /> : view === 'podcasts' ? <PodcastNumbers p={p} words={words} /> : view === 'forecast' ? <ForecastView /> : view === 'experiments' ? <ExperimentsView /> : view === 'moments' ? <CurveView /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
+      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'hearts' ? <HeartsView p={p} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'month' ? <MonthView /> : view === 'year' ? <YearView /> : view === 'podcasts' ? <PodcastNumbers p={p} words={words} /> : view === 'forecast' ? <ForecastView /> : view === 'experiments' ? <ExperimentsView /> : view === 'moments' ? <CurveView /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
     </Page>
   )
 }

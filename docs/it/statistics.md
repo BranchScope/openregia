@@ -57,6 +57,24 @@ Da sapere:
 - Chi segue da un'altra piattaforma conta nelle ore, non fra le persone diverse.
 - In una radio molto grande, con centinaia di migliaia di ascolti al mese, la prima apertura di un mese può richiedere un minuto.
 
+## La storia dell'anno
+
+**Statistiche > Anno**, dalla versione 1.19.0, racconta l'anno della tua stazione come una storia: quanto è stata ascoltata tutti insieme, il mese, il giorno e l'ora preferiti, la notte in bianco, il momento con più persone, cosa è andato in onda, la prima canzone dell'anno, i programmi e le canzoni più ascoltati, i cuori. In fondo c'è un'**immagine da condividere**, alta per le storie o quadrata.
+
+Da gennaio a giugno si apre sull'anno appena finito, altrimenti su quello in corso. Ne scegli un altro in alto a destra.
+
+**La vede solo il tuo gruppo, finché non decidi tu.** In **Cosa racconta** spegni le parti che vuoi tenere per te, e se ti va scrivi due righe tue: aprono la storia. Poi premi **Mettila sulla pagina pubblica**: la storia ha un suo indirizzo, `https://radio.example.com/la-tua-stazione/year/2026`, e la pagina pubblica un link in fondo. **Toglila dalla pagina** la richiude.
+
+Anche ogni ascoltatore ha la sua, in **I miei brani**: vedi [Il loro anno](listeners.md#il-loro-anno).
+
+Da sapere:
+
+- È fatta con i numeri che OpenRegia tiene già, e non aggiunge niente sulle persone. Non dice quante persone diverse hanno ascoltato in un anno, perché i singoli ascolti vengono cancellati prima che l'anno finisca.
+- Una parte che nascondi nella pagina non c'è proprio, nemmeno nel codice. Se nascondi quanto è stata ascoltata la radio, nemmeno le altre parti dicono le ore.
+- Una canzone mostra i suoi cuori solo quando almeno tre persone ne hanno lasciato uno.
+- Un anno finito viene contato una volta, la prima volta che qualcuno lo apre, e poi resta com'è. Se i brani andati in onda si tengono per meno di un anno, mancano i più vecchi.
+- Chi guarda o ascolta su altre piattaforme conta nelle ore, quando i loro numeri sono [accesi](reports.md).
+
 ## Podcast, contati bene
 
 **Statistiche > Podcast**, dalla versione 1.16.0, dice quante persone hanno ascoltato davvero i tuoi episodi: per giorno, episodio, app, paese e dispositivo. Scegli il periodo in alto e, se ne hai più di uno, il podcast. **CSV** scarica la tabella degli episodi.

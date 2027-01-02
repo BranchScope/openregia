@@ -18,7 +18,6 @@ import (
 	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
-	"openregia/internal/schedule"
 )
 
 // Updates at night. When somebody asks for it, OpenRegia installs the new versions by itself: in the hour with the fewest listeners,
@@ -164,7 +163,7 @@ func (a *App) badMoment(now time.Time) string {
 		pls, _ := e.readPlaylists()
 		taken, _ := e.readTaken()
 		if slices.ContainsFunc(pls, func(p *model.Playlist) bool {
-			return p.Source == model.SourceRemote && p.RemoteType != "playlist" && len(schedule.Between(p.Schedule, now.In(e.Loc()), now.In(e.Loc()).Add(nightAhead))) > 0
+			return p.Source == model.SourceRemote && p.RemoteType != "playlist" && len(onlyOn(PlaylistSlots(p, now.In(e.Loc()), now.In(e.Loc()).Add(nightAhead)))) > 0
 		}) || slices.ContainsFunc(taken, func(t *model.TakenShow) bool {
 			return slices.ContainsFunc(t.Times, func(x model.SharedTime) bool { return x.End.After(now) && x.Start.Before(now.Add(nightAhead)) })
 		}) {

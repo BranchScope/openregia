@@ -70,6 +70,14 @@ From version 1.13.0. With **My tracks**, in **Settings > What listeners can do**
 
 A heart is not a vote: it changes nothing in what goes on air, unless you [make a playlist of them](statistics.md#hearts).
 
+### Their year
+
+From version 1.19.0. In December and January, **My tracks** tells each person their year with your station: the songs they kept, their artist, the month with the most hearts, the first one, and how long they listened, at what hour and on how many nights. They open it with **See your year**, and at the end there is a picture to share. The rest of the year a link at the bottom of [the story of the year](statistics.md#the-story-of-the-year) opens it, once you publish yours.
+
+- The hearts come from their list. How long they listened is counted by **their own browser**, only while the radio is playing and only if they keep a list. That count never reaches your server, and you can't see it.
+- It counts minute by minute, from the moment they have a list and your station has this version. Each device counts for itself, and who listens from an app or a speaker isn't counted.
+- **Forget how long I listened** deletes the count, and so does **Delete my tracks**. The [privacy notice](privacy.md) says all this by itself.
+
 ## The listeners' room
 
 From version 1.13.0. A chat next to the player: on a computer it stays beside the page, on a phone a button opens it over the page while the radio goes on. You turn it on under **Live shows > Listeners' room**, with **Turn on the listeners' room**.

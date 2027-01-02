@@ -19,7 +19,6 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/liq"
 	"openregia/internal/model"
-	"openregia/internal/schedule"
 )
 
 // Shared programs: a show of this radio goes on air on another one too, or the other way around.
@@ -83,7 +82,7 @@ func (e *Engine) SharedShow(g *model.GivenShow) *SharedView {
 			best, v.Stream = rank, e.app.URL(fmt.Sprintf("/listen/%s/%s?burst=%d&show=%s", st.ShortName, m.Name, liq.SharedBuffer, g.Key))
 		}
 	}
-	for _, s := range schedule.Between(e.app.ShowTimes(sh), now.Add(-12*time.Hour).In(e.Loc()), now.AddDate(0, 0, 8).In(e.Loc())) {
+	for _, s := range e.app.ShowSlots(sh, now.Add(-12*time.Hour).In(e.Loc()), now.AddDate(0, 0, 8).In(e.Loc())) {
 		if !s.Point {
 			v.Times = append(v.Times, model.SharedTime{Start: s.Start, End: s.End})
 		}
@@ -139,9 +138,7 @@ func (e *Engine) showSpan(sh *model.Show, now time.Time) (on bool, began, ended 
 	if len(sh.Playlists) == 0 {
 		return false, began, ended
 	}
-	var items []model.ScheduleItem
-	e.app.DB.Where("playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled)", e.id, sh.Playlists).Find(&items)
-	for _, slot := range schedule.Between(items, now.Add(-sharedOver).In(e.Loc()), now.Add(time.Second).In(e.Loc())) {
+	for _, slot := range e.listSlots(sh.Playlists, now.Add(-sharedOver).In(e.Loc()), now.Add(time.Second).In(e.Loc())) {
 		if slot.Point {
 			continue
 		}

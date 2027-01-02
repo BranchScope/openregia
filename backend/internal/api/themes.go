@@ -64,7 +64,7 @@ func safeLink(s string) bool {
 }
 
 // publicTheme is what the public page needs: the name of an official theme, or a whole one of the station.
-func publicTheme(b *model.Branding) any {
+func publicTheme(b model.Branding) any {
 	for i := range b.Themes {
 		if b.Themes[i].ID == b.Theme {
 			return b.Themes[i]

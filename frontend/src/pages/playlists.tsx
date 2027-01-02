@@ -18,7 +18,9 @@ import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm, Rest, allDay, whenText } from '@/ui/playlist-form'
 import { slotText } from '@/ui/schedule-editor'
 import { SamePage } from '@/ui/same-page'
+import { SeasonNote } from '@/ui/season-note'
 import { SongPicker } from '@/ui/song-picker'
+import { useElsewhere } from '@/ui/templates'
 import { VoiceDialog, type LinkPlace } from '@/ui/voice'
 import { AUDIO } from './music'
 
@@ -63,6 +65,7 @@ export function PlaylistsPage() {
   const nav = useNavigate()
   const q = usePlaylists()
   const a = usePlaylistActions()
+  const other = useElsewhere('playlist')
   const [edit, setEdit] = useState<Partial<Playlist> | null>(null)
   const [text, setText] = useState('')
   const can = s.can('playlists')
@@ -88,6 +91,7 @@ export function PlaylistsPage() {
       }
     >
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
+      <SeasonNote part="playlists" />
       {all.length > 12 && <SearchInput className="max-w-sm" value={text} onChange={setText} placeholder={t('search_a_playlist')} />}
       {!q.isLoading && all.length > 0 && !allDay(all).length && <Notice tone="amber">{t('no_playlist_plays_all_day')}</Notice>}
       <Panel flush>
@@ -148,6 +152,7 @@ export function PlaylistsPage() {
                           items={[
                             { label: t('settings'), icon: <Pencil />, onClick: () => setEdit(p) },
                             { label: t('duplicate'), icon: <Copy />, onClick: () => void a.clone(p) },
+                            other.entry(p),
                             { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void a.remove(p) },
                           ]}
                         />
@@ -161,6 +166,7 @@ export function PlaylistsPage() {
         )}
       </Panel>
       {edit && <PlaylistForm p={edit} onClose={() => setEdit(null)} onSaved={(id) => !edit.id && nav(s.link(`playlists/${id}`))} />}
+      {other.dialog}
     </Page>
   )
 }
@@ -172,6 +178,7 @@ export function PlaylistPage() {
   const all = usePlaylists()
   const p = all.data?.find((x) => x.id === id)
   const a = usePlaylistActions()
+  const other = useElsewhere('playlist')
   const [view, setView] = useState<'order' | 'round'>('order')
   const [text, setText] = useState('')
   const [sel, setSel] = useState<Set<number>>(new Set())
@@ -250,6 +257,7 @@ export function PlaylistPage() {
                   },
                 },
                 { label: t('duplicate'), icon: <Copy />, onClick: () => void a.clone(p) },
+                other.entry(p),
                 { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void a.remove(p) },
               ]}
             />
@@ -258,6 +266,7 @@ export function PlaylistPage() {
       }
     >
       <SamePage at={`playlists/${id}`} />
+      {other.dialog}
       {p.schedule.length > 1 && (
         <ul className="grid gap-1 text-sm">
           {p.schedule.map((x, i) => (

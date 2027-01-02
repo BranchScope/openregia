@@ -32,6 +32,7 @@ type Station struct {
 	EnableVotes            bool `json:"enable_votes"`
 	EnableHearts           bool `json:"enable_hearts"` // listeners keep the tracks they like in a list of their own
 	Dedications            bool `json:"dedications"`   // the words of those who request a track, once approved, are for everybody
+	YearShown              int  `json:"-"`             // the last year whose story is public: see YearPage
 	HideDays               bool `json:"hide_days"`     // no page with what went on air day by day
 	EnableMessages         bool `json:"enable_messages"`
 	EnableVoiceMessages    bool `json:"enable_voice_messages"` // listeners can record what they want to say

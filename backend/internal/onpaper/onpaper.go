@@ -7,7 +7,7 @@
 //	file:"hours"         the hours of the week, day by day
 //	file:"path"          a list of things of which only the path counts
 //	file:"url"           an address, left out when it could open something: see Open
-//	file:"playlist"      the name of a playlist. Also dj, announcement, podcast, track, station, integration, live
+//	file:"playlist"      the name of a playlist. Also dj, announcement, podcast, track, station, integration, live, clock
 //	file:"step"          the same, of what an automation acts on
 //	file:"set"           a list whose order means nothing
 //	file:"own"           it only means something in the station it comes from
@@ -55,7 +55,7 @@ type Book interface {
 var days = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
 // names are the kinds of what has a name of its own.
-var names = []string{"playlist", "dj", "announcement", "podcast", "track", "station", "integration", "live"}
+var names = []string{"playlist", "dj", "announcement", "podcast", "track", "station", "integration", "live", "clock"}
 
 // steps is what each step of an automation acts on.
 var steps = map[string]string{"track": "track", "announcement": "announcement", "playlist_on": "playlist", "playlist_off": "playlist", "podcast": "podcast", "integration": "integration", "live_on": "live", "live_off": "live"}

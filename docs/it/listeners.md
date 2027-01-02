@@ -70,6 +70,14 @@ Dalla versione 1.13.0. Con **I miei brani**, in **Impostazioni > Cosa possono fa
 
 Un cuore non è un voto: non cambia niente di quello che va in onda, a meno che tu non [ne faccia una playlist](statistics.md#cuori).
 
+### Il loro anno
+
+Dalla versione 1.19.0. A dicembre e a gennaio **I miei brani** racconta a ciascuno il suo anno con la tua stazione: le canzoni che ha tenuto, il suo artista, il mese con più cuori, il primo, e per quanto tempo ha ascoltato, a che ora e in quante notti. Si apre con **Guarda il tuo anno**, e in fondo c'è un'immagine da condividere. Nel resto dell'anno lo apre un link in fondo alla [storia dell'anno](statistics.md#la-storia-dellanno), quando pubblichi la tua.
+
+- I cuori vengono dalla sua lista. Il tempo di ascolto lo conta **il suo browser**, solo mentre la radio suona e solo se tiene una lista. Quel conto non arriva mai al tuo server, e tu non puoi vederlo.
+- Conta minuto per minuto, da quando la persona ha una lista e la tua stazione ha questa versione. Ogni dispositivo conta per sé, e chi ascolta da un'app o da una cassa non viene contato.
+- **Dimentica quanto ho ascoltato** cancella il conto, e lo fa anche **Cancella i miei brani**. L'[informativa sulla privacy](privacy.md) dice tutto questo da sola.
+
 ## La stanza degli ascoltatori
 
 Dalla versione 1.13.0. Una chat accanto al player: sul computer resta di fianco alla pagina, sul telefono un pulsante la apre sopra la pagina mentre la radio continua. La accendi in **Dirette > Stanza degli ascoltatori**, con **Accendi la stanza degli ascoltatori**.

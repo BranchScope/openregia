@@ -9,6 +9,7 @@ import { useNow, useStation } from '@/lib/station'
 import type { Streamer } from '@/lib/types'
 import { Art, Button, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Notice, Page, Panel, Segmented, Select, Switch, Table, Tag, Textarea, confirm, copy, toast, useAction, useForm, useNarrow } from '@/ui'
 import { ScheduleEditor, slotText } from '@/ui/schedule-editor'
+import { SeasonNote } from '@/ui/season-note'
 import { FeedDialog } from '@/ui/feed'
 import { Shifts, remindTimes } from '@/ui/shifts'
 import { Recordings } from './recordings'
@@ -50,6 +51,7 @@ export function DjsPage() {
           {t('live_shows_are_turned_off_for_this_station')}
         </Notice>
       )}
+      <SeasonNote part="djs" />
       {live && (
         <Notice
           tone="lamp"

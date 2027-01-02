@@ -155,6 +155,11 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
                 {t('my_tracks')}
               </Link>
             )}
+            {!!pub.year && (
+              <Link to={`/${short}/year/${pub.year}`} className="min-h-9">
+                {t('the_story_of_year', { year: pub.year })}
+              </Link>
+            )}
           </div>
         </Block>
       ) : (
@@ -365,7 +370,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                   </Suspense>
                 )}
               </main>
-              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} />
+              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} year={pub.year} />
             </>
           )}
         </div>

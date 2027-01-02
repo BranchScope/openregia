@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"openregia/internal/model"
-	"openregia/internal/schedule"
 )
 
 // Advice: what the last weeks of listening suggest to change.
@@ -362,19 +361,17 @@ func (e *Engine) emptyPeak(until time.Time) []Tip {
 	if most < 5 || most < 1.5*all/float64(max(len(rows), 1)) {
 		return nil
 	}
-	var items []model.ScheduleItem
-	e.app.DB.Where("streamer_id IN (SELECT id FROM streamers WHERE station_id = ? AND is_active)", e.id).Find(&items)
-	var shows []model.Show
-	e.app.DB.Where("station_id = ? AND is_enabled", e.id).Find(&shows)
-	for i := range shows {
-		items = append(items, e.app.ShowTimes(&shows[i])...)
-	}
 	day := time.Now().In(e.Loc())
 	for int(day.Weekday()) != best.day {
 		day = day.AddDate(0, 0, 1)
 	}
 	from := time.Date(day.Year(), day.Month(), day.Day(), best.hour, 0, 0, 0, e.Loc())
-	if len(schedule.Between(items, from, from.Add(time.Hour))) > 0 {
+	if len(e.app.Turns(e.id, 0, from, from.Add(time.Hour))) > 0 {
+		return nil
+	}
+	var shows []model.Show
+	e.app.DB.Where("station_id = ? AND is_enabled", e.id).Find(&shows)
+	if slices.ContainsFunc(shows, func(s model.Show) bool { return len(e.app.ShowSlots(&s, from, from.Add(time.Hour))) > 0 }) {
 		return nil
 	}
 	return []Tip{{Kind: "empty_peak", Day: best.day, Hour: best.hour, People: most}}

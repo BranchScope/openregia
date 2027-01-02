@@ -17,7 +17,7 @@ import (
 
 // What listeners do from the public page: requests, votes, messages.
 
-const requestableSQL = `id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.source = 'songs' AND p.%s)`
+const requestableSQL = `id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND coalesce(p.season_on, p.is_enabled) AND NOT p.is_jingle AND p.source = 'songs' AND p.%s)`
 
 type songView struct {
 	ID     string  `json:"id"`

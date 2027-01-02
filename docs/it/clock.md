@@ -37,6 +37,35 @@ In alto, **Cosa controllare** elenca quello che è meglio sistemare prima:
 
 La calcola lo stesso programma che sceglie la musica per davvero, su una copia dei suoi appunti: in onda non cambia niente e nessun brano viene consumato. Resta un esempio, perché playlist casuali, richieste, voti e dirette possono cambiarlo. Gli orari e l'ordine dell'orologio restano come li vedi.
 
+## I periodi speciali
+
+_Dalla versione 1.19.0._ **Programmazione > Palinsesto > Periodi speciali.** Prepara la programmazione di Natale, di un festival o dell'estate quando hai tempo. Inizia nella data che dici, e quando finisce torna tutto com'era.
+
+1. Fai quello che ti serve e lascialo spento: la playlist con le canzoni di Natale, l'orologio delle feste. Restano spenti per il resto dell'anno.
+2. Apri **Periodi speciali** e premi **Prepara un periodo**. Scrivi il nome, quando inizia e l'ultimo giorno. Se finisce alle 00:00, l'ultimo giorno è compreso per intero.
+3. Scegli solo quello che cambia rispetto al solito:
+   - **Playlist**: accese nei loro orari, accese in altri orari, o spente. Con **La musica di sempre si ferma** suonano solo le playlist accese qui, e i jingle.
+   - **Orologi**: uno acceso qui viene prima di quelli di sempre, nelle sue ore.
+   - **DJ**: altri turni, o nessuno.
+   - **Tema** della pagina pubblica: lo indossa per tutto il periodo. I jingle sono playlist, quindi quelli di Natale si accendono come le altre.
+4. Premi **Guarda brano per brano**: la prova generale mostra il periodo come andrebbe in onda, anche se mancano mesi o se non hai finito di prepararlo.
+5. Accendi **È pronto**. Fino ad allora, nella data scelta non succede niente.
+
+Quando inizia e quando finisce, chi può vedere i resoconti riceve un messaggio sul [telecomando su Telegram](remote-control.md). Il calendario mostra già i giorni del periodo come saranno.
+
+- **Fermalo adesso** riporta subito tutto com'era. Anche eliminarlo.
+- **Riusalo l'anno prossimo**, nel suo menu, ne fa una copia nelle stesse date di un anno dopo. È una bozza, così la guardi con calma.
+- Due periodi possono stare uno dentro l'altro, come Capodanno dentro Natale. Dove cambiano la stessa cosa decide l'ultimo iniziato. Quando finisce, torna l'altro.
+
+**Da sapere**
+
+- Niente di quello che hai impostato viene riscritto. Un periodo ci sta sopra finché dura, quindi non c'è niente da rimettere a posto, nemmeno se il server era spento quando è finito.
+- Mentre è in corso, le pagine di playlist, palinsesto, orologio, DJ e pagina pubblica lo dicono in alto. Quello che cambi lì è la programmazione di sempre, e lo senti quando il periodo è finito.
+- Il brano in onda non viene tagliato: la nuova programmazione comincia dal successivo. Una playlist o un orologio in punto arrivano comunque in punto.
+- La prova di un giorno lontano più di due settimane non sa cosa sarà andato in onda fino ad allora: le canzoni possono tornare prima di quanto farebbero davvero.
+- Le serate degli [eventi](shows.md) restano dove sono, e gli sponsor continuano.
+- Un periodo dura al massimo un anno. Date e ore sono quelle della stazione.
+
 ## Il canale di prova
 
 _Dalla versione 1.14.0._ **Programmazione > Palinsesto > Canale di prova.** Un indirizzo nascosto dove ascolti quello che non è ancora in onda: sul computer, sul telefono, in auto. La stazione va avanti come sempre, e nessun altro se ne accorge.

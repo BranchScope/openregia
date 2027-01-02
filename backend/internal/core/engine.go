@@ -37,6 +37,7 @@ type Engine struct {
 	// These are read without waiting: the sound must not depend on how fast the database is.
 	st      atomic.Pointer[model.Station]
 	mounts  atomic.Pointer[[]model.Mount]
+	seasons atomic.Pointer[[]model.Season] // the special periods: see season.go
 	zone    atomic.Pointer[time.Location]
 	refused atomic.Pointer[[]*regexp.Regexp] // players that may not listen
 
@@ -134,6 +135,8 @@ type Engine struct {
 	refusals int               // of the mail server, one after the other
 	quoting  sync.Mutex        // one quote at a time takes a number
 	numbers  kept[*Figures]    // for who may become a sponsor
+	year     kept[*Year]       // the one in progress: see year.go
+	seasonMu sync.Mutex        // one at a time tells which ones begin
 	voting   voting            // for the next track
 	mixes    map[uint]mixPlan  // by item of the queue: what was planned after it. See mixFor
 	local    map[uint]*localAd // the ad that was handed over with its versions, by item
@@ -240,6 +243,8 @@ func (e *Engine) Reload() {
 	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, id").Find(&mounts)
 	e.mounts.Store(&mounts)
 	e.app.RenewSpares()
+	seasons := e.app.readSeasons(e.id, e.Loc())
+	e.seasons.Store(&seasons)
 	e.refused.Store(playersLike(st.Access.BannedAgents))
 	e.syncSites(&st)
 	e.relays.forget()
@@ -322,7 +327,8 @@ func (e *Engine) script() string {
 		SocketPath: e.socket(), Emergency: e.dir("emergency.m3u")}
 	e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&p.Mounts)
 	e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&p.Relays)
-	e.app.DB.Where("station_id = ? AND is_enabled AND source = ? AND remote_type <> 'playlist' AND remote_url <> ''", e.id, model.SourceRemote).Order("id").Find(&p.Remotes)
+	also, _ := waking(e.Seasons(), time.Now()) // a relay that a special period turns on has to be there from before
+	e.app.DB.Where("station_id = ? AND (is_enabled OR id IN ?) AND source = ? AND remote_type <> 'playlist' AND remote_url <> ''", e.id, also, model.SourceRemote).Order("id").Find(&p.Remotes)
 	if st.FallbackPath != "" {
 		if _, err := os.Stat(st.FallbackPath); err == nil {
 			p.Fallback = st.FallbackPath

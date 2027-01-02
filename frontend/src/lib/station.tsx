@@ -89,6 +89,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
             here.changed(d)
           },
         }),
+        seasons: () => again('seasons', 'calendar', 'overview', 'playlists', 'clocks'),
       },
       () => qc.invalidateQueries({ predicate: ({ queryKey: [x, k] }) => x === id && !['station', 'layouts', 'checkup'].includes(k as string) }), // not what somebody is filling in
     )

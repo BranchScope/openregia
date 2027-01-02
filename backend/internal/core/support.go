@@ -233,7 +233,7 @@ func (e *Engine) instead(ctx context.Context, long int64) (*model.Media, map[str
 	if m == nil {
 		var x model.Media
 		q := e.app.DB.Where(`storage_id = ? AND length >= ? AND id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id
-			WHERE p.station_id = ? AND CASE WHEN ? > 0 THEN p.id = ? ELSE p.is_enabled AND NOT p.is_jingle AND p.source = 'songs' END)`, e.st.Load().MediaStorageID, need+2, e.id, e.SupportPlan().PlaylistID, e.SupportPlan().PlaylistID)
+			WHERE p.station_id = ? AND CASE WHEN ? > 0 THEN p.id = ? ELSE coalesce(p.season_on, p.is_enabled) AND NOT p.is_jingle AND p.source = 'songs' END)`, e.st.Load().MediaStorageID, need+2, e.id, e.SupportPlan().PlaylistID, e.SupportPlan().PlaylistID)
 		if err := q.Order("random()").First(&x).Error; err != nil {
 			return nil, nil, errors.New("there is no track to play in its place")
 		}

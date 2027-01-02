@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
@@ -10,6 +10,7 @@ import type { Source } from '@/lib/radio'
 import { addresses } from '@/lib/spare'
 import type { PublicMatch } from '@/lib/score'
 import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, RoomNews, Thanks, Theme } from '@/lib/types'
+import { keepTally } from './tally'
 import type { Tried } from './audition'
 import type { Gives } from './supporter'
 
@@ -58,6 +59,8 @@ export interface Pub {
   recommends: boolean
   gives?: Gives | null
   letter?: boolean
+  /** The last year whose story everybody can read. */
+  year?: number
 }
 export interface Row {
   id: string
@@ -75,6 +78,7 @@ export function usePub(short: string) {
     if (!q.data) return
     radio.standby = q.data.standby
     addresses(q.data.addresses)
+    if (q.data.hearts) keepTally(short, q.data.nowplaying.station.timezone)
   }, [q.data]) // eslint-disable-line
   return q
 }
@@ -96,7 +100,9 @@ export function useLive(short: string, first?: NowPlaying) {
     const timer = setTimeout(() => setThanks(null), 12_000)
     return () => clearTimeout(timer)
   }, [thanks])
-  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => (np.online && radio().rate(np.sample_rate || 44100), setV({ np, skew: Date.parse(np.time) - Date.now() })), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, match: setMatch, thanks: setThanks, room }, () => room(null)) : undefined), [short])
+  const qc = useQueryClient()
+  const page = () => void setTimeout(() => void qc.invalidateQueries({ queryKey: ['pub', short] }), Math.random() * 15_000) // not all the listeners together
+  useEffect(() => (short ? listen(`/public/${short}/events`, { page, nowplaying: (np: NowPlaying) => (np.online && radio().rate(np.sample_rate || 44100), setV({ np, skew: Date.parse(np.time) - Date.now() })), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, match: setMatch, thanks: setThanks, room }, () => room(null)) : undefined), [short])
   const now = v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
   const np = now?.np
   const shown = useMemo(() => np && (ballot?.open ? { ...np, next: null } : np), [np, ballot?.open]) // while people choose the next track, nobody knows it

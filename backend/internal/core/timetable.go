@@ -76,6 +76,9 @@ func (e *Engine) moment(now time.Time) (m moment) {
 			m.slot = e.sharp(local)
 		}
 	}
+	for _, s := range e.SeasonsAt(now) { // what was prepared for after it has to be chosen again
+		on = append(on, fmt.Sprintf("period %d", s.ID))
+	}
 	if x := e.swap(); x != nil { // at midnight the other one takes its place
 		on = append(on, fmt.Sprintf("day %d", x.Day(local)))
 	}

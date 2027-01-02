@@ -41,8 +41,12 @@ func (a *App) swaps(station uint, from time.Time) []model.Shift {
 
 // Turns lists the shifts of a DJ, or of everybody with 0, with the changes in place.
 func (a *App) Turns(station, dj uint, from, to time.Time) []Turn {
-	loc := a.Engine(station).Loc()
-	from, to = from.In(loc), to.In(loc)
+	return a.turnsIn(a.Engine(station).Seasons(), station, dj, from, to)
+}
+
+func (a *App) turnsIn(seasons []model.Season, station, dj uint, from, to time.Time) []Turn {
+	e := a.Engine(station)
+	from, to = from.In(e.Loc()), to.In(e.Loc())
 	var djs []model.Streamer
 	a.DB.Preload("Schedule").Where("station_id = ? AND is_active", station).Order("id").Find(&djs)
 	names := map[uint]string{}
@@ -53,7 +57,7 @@ func (a *App) Turns(station, dj uint, from, to time.Time) []Turn {
 	out := []Turn{}
 	for i := range djs {
 		d := &djs[i]
-		for _, s := range schedule.Between(d.Schedule, from, to) {
+		for _, s := range DJSlots(d, seasons, from, to) {
 			if s.Point {
 				continue
 			}
@@ -83,7 +87,11 @@ func (a *App) OnShift(e *Engine, s *model.Streamer, at time.Time) bool {
 			return true
 		}
 	}
-	_, o, ok := schedule.Current(s.Schedule, at)
+	times := s.Schedule
+	if w := wornDJ(s, e.Seasons()); w != nil {
+		times = w.At(at).Times
+	}
+	_, o, ok := schedule.Current(times, at)
 	return ok && !slices.ContainsFunc(swaps, func(x model.Shift) bool {
 		return x.StreamerID == s.ID && x.TakenBy != nil && sameShift(x.Start, o.Start)
 	})

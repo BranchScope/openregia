@@ -24,11 +24,18 @@ import (
 
 func utoa(n uint) string { return strconv.FormatUint(uint64(n), 10) }
 
-// ShowTimes puts together the times of the playlists and of the DJs of a show.
-func (a *App) ShowTimes(sh *model.Show) []model.ScheduleItem {
-	var out []model.ScheduleItem
-	a.DB.Where(`playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled) OR event_id IS NULL AND streamer_id IN (SELECT id FROM streamers WHERE station_id = ? AND id IN ? AND is_active)`,
-		sh.StationID, append(sh.Playlists, 0), sh.StationID, append(sh.Streamers, 0)).Order("id").Find(&out)
+// ShowSlots puts together the times of the playlists and of the DJs of a show, between two moments.
+func (a *App) ShowSlots(sh *model.Show, from, to time.Time) []schedule.Slot {
+	e := a.Engine(sh.StationID)
+	out := e.listSlots(sh.Playlists, from, to)
+	if len(sh.Streamers) > 0 {
+		var djs []model.Streamer
+		a.DB.Preload("Schedule", "event_id IS NULL").Where("station_id = ? AND id IN ? AND is_active", sh.StationID, sh.Streamers).Order("id").Find(&djs)
+		for i := range djs {
+			out = append(out, DJSlots(&djs[i], e.Seasons(), from, to)...)
+		}
+	}
+	slices.SortStableFunc(out, func(x, y schedule.Slot) int { return x.Start.Compare(y.Start) })
 	return out
 }
 
@@ -40,12 +47,8 @@ func (e *Engine) ShowOnAir(sh *model.Show) bool {
 	if l := e.Live(); l != nil {
 		return slices.Contains(sh.Streamers, l.StreamerID)
 	}
-	if len(sh.Playlists) == 0 {
-		return false
-	}
-	var items []model.ScheduleItem
-	e.app.DB.Where("playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled)", sh.StationID, sh.Playlists).Find(&items)
-	return schedule.Active(items, time.Now().In(e.Loc()))
+	now := time.Now().In(e.Loc())
+	return len(e.listSlots(sh.Playlists, now, now.Add(time.Millisecond))) > 0
 }
 
 // alertShows runs every minute: the shows made of playlists start by the clock.
@@ -58,9 +61,7 @@ func (a *App) alertShows() {
 			if len(sh.Playlists) == 0 {
 				continue
 			}
-			var items []model.ScheduleItem
-			a.DB.Where("playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled)", e.id, sh.Playlists).Find(&items)
-			for _, s := range schedule.Between(items, now.Add(-3*time.Minute), now.Add(time.Second)) {
+			for _, s := range e.listSlots(sh.Playlists, now.Add(-3*time.Minute), now.Add(time.Second)) {
 				if !s.Point && !s.Start.After(now) && now.Sub(s.Start) < 3*time.Minute && (sh.AlertedAt == nil || sh.AlertedAt.Before(s.Start)) {
 					a.showStarts(e, &sh)
 					break

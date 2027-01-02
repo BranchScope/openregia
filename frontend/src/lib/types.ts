@@ -597,6 +597,7 @@ export interface Overview {
   listeners: number
   unique: number
   elsewhere: Elsewhere[]
+  seasons: { id: number; name: string; color: string; to: string; parts: ('playlists' | 'clocks' | 'djs' | 'theme')[] }[]
 }
 /** The listeners' room, as everybody sees it. */
 export interface RoomLine {
@@ -802,6 +803,8 @@ export interface CalItem {
   loop_once: boolean
   /** The show with a page of its own, on the public schedule. */
   show?: number
+  /** The special period that gives it these times. */
+  season?: number
 }
 /** A night, a concert or a special show, with a page of its own. */
 export interface Event {
@@ -1309,6 +1312,25 @@ export interface RadioClock {
   /** Hours of the week: 0 is Monday at midnight. */
   hours: number[]
   is_enabled: boolean
+}
+/** Programming that begins on a date and goes away by itself. */
+export interface Season {
+  id: number
+  name: string
+  color: string
+  start_date: string
+  start_time: number
+  end_date: string
+  end_time: number
+  is_enabled: boolean
+  quiet: boolean
+  theme: string
+  playlists: { playlist_id: number; on: boolean; own: boolean; times: Slot[] }[]
+  clocks: { clock_id: number; on: boolean }[]
+  djs: { streamer_id: number; on: boolean; times: Slot[] }[]
+  state: 'draft' | 'coming' | 'on' | 'over'
+  from: string
+  to: string
 }
 export interface Rehearsed {
   at: string

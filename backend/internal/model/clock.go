@@ -17,6 +17,7 @@ type Clock struct {
 	Hours     []int       `gorm:"serializer:json;type:jsonb" json:"hours" file:"hours"` // from 0, Monday at midnight, to 167, Sunday at 23
 	IsEnabled bool        `json:"is_enabled"`
 	CreatedAt time.Time   `json:"created_at"`
+	Worn      *Worn       `gorm:"-" json:"-"`
 }
 
 const (

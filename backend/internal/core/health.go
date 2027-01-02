@@ -36,13 +36,17 @@ func (e *Engine) Health() []Check {
 		add("warning", i18n.Note("the_audio_engine_restarted_several_times"), ps.LastError, "logs", i18n.Note("see_the_logs"))
 	}
 	var songs, media int64
-	db.Raw(`SELECT count(DISTINCT pm.media_id) FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND p.is_enabled AND p.type = 'default' AND NOT p.is_jingle`, st.ID).Scan(&songs)
+	db.Raw(`SELECT count(DISTINCT pm.media_id) FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND coalesce(p.season_on, p.is_enabled) AND p.type = 'default' AND NOT p.is_jingle`, st.ID).Scan(&songs)
 	db.Model(&model.Media{}).Where("storage_id = ?", st.MediaStorageID).Count(&media)
 	var pls []model.Playlist
-	db.Preload("Schedule").Where("station_id = ? AND is_enabled", st.ID).Find(&pls)
+	db.Preload("Schedule").Where("station_id = ? AND coalesce(season_on, is_enabled)", st.ID).Find(&pls)
+	for i := range pls { // as the special period going on wants them
+		wearPlaylist(&pls[i], e.Seasons())
+		pls[i].Dress(time.Now())
+	}
 	filled := map[uint]bool{} // the playlists with something in them
 	var with []uint
-	db.Raw(`SELECT DISTINCT pm.playlist_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND p.is_enabled`, st.ID).Scan(&with)
+	db.Raw(`SELECT DISTINCT pm.playlist_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND coalesce(p.season_on, p.is_enabled)`, st.ID).Scan(&with)
 	for _, id := range with {
 		filled[id] = true
 	}

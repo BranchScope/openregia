@@ -192,7 +192,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 		a.discardLocal(a.PosterArt(p))
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
-	for _, m := range []any{&model.Poster{}, &model.Post{}, &model.SocialAccount{}, &model.Serial{}, &model.PastMark{}, &model.PastMorning{}, &model.MemoryVisit{}, &model.MemoryEntry{}, &model.NewsItem{}, &model.Newscast{}, &model.NewsDesk{}, &model.Bed{}, &model.Reel{}, &model.SmartHome{}, &model.DeckKey{}, &model.ListenerDay{}, &model.PersonCode{}, &model.InsteadPlay{}, &model.Experiment{}, &model.EpisodePlay{}, &model.PreparedShow{}, &model.BoardItem{}, &model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.GuestConsent{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Language{}, &model.MatchStep{}, &model.Match{}, &model.Gift{}, &model.GiftDoor{}, &model.SupportPlan{}, &model.Supporter{}, &model.Computer{}, &model.Eye{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.OpenNumbers{}, &model.AdSales{}, &model.Quote{}, &model.BulletinPlan{}, &model.BulletinIssue{}, &model.BulletinReader{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
+	for _, m := range []any{&model.Season{}, &model.YearPage{}, &model.Poster{}, &model.Post{}, &model.SocialAccount{}, &model.Serial{}, &model.PastMark{}, &model.PastMorning{}, &model.MemoryVisit{}, &model.MemoryEntry{}, &model.NewsItem{}, &model.Newscast{}, &model.NewsDesk{}, &model.Bed{}, &model.Reel{}, &model.SmartHome{}, &model.DeckKey{}, &model.ListenerDay{}, &model.PersonCode{}, &model.InsteadPlay{}, &model.Experiment{}, &model.EpisodePlay{}, &model.PreparedShow{}, &model.BoardItem{}, &model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.GuestConsent{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Language{}, &model.MatchStep{}, &model.Match{}, &model.Gift{}, &model.GiftDoor{}, &model.SupportPlan{}, &model.Supporter{}, &model.Computer{}, &model.Eye{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.OpenNumbers{}, &model.AdSales{}, &model.Quote{}, &model.BulletinPlan{}, &model.BulletinIssue{}, &model.BulletinReader{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
 		&model.StudioMessage{}, &model.Pad{}, &model.Jingle{}, &model.Audition{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.HeartList{}, &model.RoomMessage{}, &model.RoomPerson{}, &model.Event{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.AirPart{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err
@@ -240,7 +240,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	n.Alexa = model.Alexa{} // a skill belongs to one station
 	n.FallbackPath = ""
 	n.Meanwhile = model.Meanwhile{Words: o.Meanwhile.Words}
-	n.Swap = nil
+	n.Swap, n.YearShown = nil, 0
 	n.AirLog = model.AirLog{}     // it takes room on the disk: the other station chooses for itself
 	n.Access.Invite.MediaID = nil // a recording of the other library
 	n.Words, n.Consent.Since = model.WordsHunt{}, nil
@@ -268,6 +268,13 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 		}
 		if parts["playlists"] {
 			playlists = c.playlists(parts["media"])
+			copyRows(&c, func(s *model.Season) { // its clocks and its DJs stay there: somebody looks at it before it is ready
+				s.ID, s.StationID, s.IsEnabled, s.Told = 0, c.to, false, ""
+				for i := range s.Playlists {
+					s.Playlists[i].PlaylistID = playlists[s.Playlists[i].PlaylistID]
+				}
+				s.Clocks, s.DJs = []model.SeasonClock{}, []model.SeasonDJ{}
+			})
 		}
 		n.NextVote.PlaylistID = playlists[o.NextVote.PlaylistID] // without the copy of that playlist, from all the others
 		c.check(tx.Model(&n).Select("NextVote").Updates(&n))
@@ -352,7 +359,7 @@ func (c *copier) playlists(tracks bool) map[uint]uint {
 	for i := range ps {
 		p := &ps[i]
 		old := p.ID
-		p.ID, p.StationID, p.QueueResetAt = 0, c.to, time.Time{}
+		p.ID, p.StationID, p.QueueResetAt, p.SeasonOn = 0, c.to, time.Time{}, nil
 		for i := range p.Schedule {
 			p.Schedule[i].ID, p.Schedule[i].PlaylistID = 0, nil
 		}

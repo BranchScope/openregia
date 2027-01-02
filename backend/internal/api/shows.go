@@ -8,7 +8,6 @@ import (
 
 	"openregia/internal/core"
 	"openregia/internal/model"
-	"openregia/internal/schedule"
 )
 
 type showTime struct {
@@ -36,7 +35,7 @@ func viewShow(c *Ctx, sh *model.Show) showView {
 		v.Hosts = []string{}
 	}
 	now := time.Now().In(c.Loc())
-	for _, s := range schedule.Between(c.App.ShowTimes(sh), now, now.AddDate(0, 0, 7)) {
+	for _, s := range c.App.ShowSlots(sh, now, now.AddDate(0, 0, 7)) {
 		if t := (showTime{s.Start, s.End}); !s.Point && !slices.Contains(v.Times, t) {
 			v.Times = append(v.Times, t)
 		}

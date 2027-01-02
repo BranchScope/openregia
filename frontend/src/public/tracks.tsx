@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { dayShort } from '@/lib/format'
+import { dayShort, wall } from '@/lib/format'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
 import { Art, CopyText, confirm, cx, toast } from '@/ui'
@@ -14,7 +14,10 @@ import { say, useExtras, usePub } from './data'
 import { HeartButton, openList, useHearts } from './hearts'
 import { Missing } from './page'
 import { Bar } from './player'
+import { storyYear } from './story-scenes'
+import { forgetTally } from './tally'
 import { dress, useFont } from './themes'
+import { MyYear } from './year'
 
 const solid = 'min-h-11 justify-self-start rounded-ctl bg-brand px-4 text-sm font-semibold text-on-brand hover:brightness-95 disabled:opacity-50'
 const outline = 'inline-flex min-h-11 items-center gap-2 justify-self-start rounded-ctl border border-line px-4 text-sm font-semibold hover:border-ink'
@@ -23,6 +26,7 @@ const outline = 'inline-flex min-h-11 items-center gap-2 justify-self-start roun
 export function MyTracks() {
   const short = useParams().station!
   const { hash } = useLocation()
+  const asked = Number(useSearchParams()[0].get('year'))
   const nav = useNavigate()
   const pub = usePub(short)
   const [r] = useRadio()
@@ -50,10 +54,12 @@ export function MyTracks() {
     setBusy(false)
   }
   const here = `/${short}/my-tracks`
+  const year = asked || storyYear(wall(new Date(), st.timezone))
   const list = other || h.mine.key
   const drop = async () => {
     if (!(await confirm({ title: t('delete_all_these_tracks'), body: t('they_disappear_from_every_device'), action: t('delete_everything'), danger: true }))) return
     await h.drop(list)
+    if (!other) forgetTally(short)
     nav(here, { replace: true })
     toast(t('your_list_is_deleted'))
   }
@@ -95,6 +101,7 @@ export function MyTracks() {
             </Link>
           </section>
         )}
+        {!!year && !other && !!h.mine.key && <MyYear short={short} name={st.name} tz={st.timezone} year={year} rows={h.mine.rows} />}
         {!rows?.length ? (
           !other && (
             <div className="grid gap-4">

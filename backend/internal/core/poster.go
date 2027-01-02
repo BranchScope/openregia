@@ -60,7 +60,7 @@ func Notice(sh *model.Show) time.Duration {
 
 // nextStart is the first start of a show after a moment, within a week.
 func (a *App) nextStart(sh *model.Show, now time.Time) (time.Time, bool) {
-	for _, s := range schedule.Between(a.ShowTimes(sh), now, now.AddDate(0, 0, 7)) {
+	for _, s := range a.ShowSlots(sh, now, now.AddDate(0, 0, 7)) {
 		if !s.Point && s.Start.After(now) {
 			return s.Start, true
 		}

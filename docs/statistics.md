@@ -57,6 +57,24 @@ What to know:
 - Who follows on another platform counts in the hours, not among the different people.
 - On a very large station, with hundreds of thousands of listens a month, the first opening of a month can take a minute.
 
+## The story of the year
+
+**Statistics > Year**, from version 1.19.0, tells the year of your station as a story: how long people listened all together, the month, the day and the hour they liked most, the sleepless night, the moment with the most people, what went on air, the first song of the year, the shows and the songs heard most, the hearts. At the end there is a **picture to share**, tall for stories or square.
+
+From January to June it opens on the year that has just ended, otherwise on the one in progress. Choose another one at the top right.
+
+**Only your team sees it, until you say so.** Under **What it tells** turn off the parts you want to keep for yourself, and write a few words of your own if you like: they open the story. Then press **Put it on the public page**: the story gets its own address, `https://radio.example.com/your-station/year/2026`, and the public page a link to it at the bottom. **Take it off the page** closes it again.
+
+Each listener has their own too, under **My tracks**: see [Their year](listeners.md#their-year).
+
+What to know:
+
+- It is made of the numbers OpenRegia already keeps, and adds nothing about people. It doesn't tell how many different people listened in a year, because single listens are deleted before the year is over.
+- A part you hide isn't in the page at all, not even in its code. If you hide how long people listened, the other parts don't say any hours either.
+- A song shows its hearts only when at least three people left one.
+- A year that is over is counted once, the first time somebody opens it, and then stays as it is. If the played tracks are kept for less than a year, the older ones are missing.
+- Who watches or listens on other platforms counts in the hours, when their numbers are [turned on](reports.md).
+
 ## Podcasts, counted properly
 
 **Statistics > Podcasts**, from version 1.16.0, says how many people really listened to your episodes: by day, episode, app, country and device. Choose the period above and, if you have several, the podcast. **CSV** downloads the table of the episodes.

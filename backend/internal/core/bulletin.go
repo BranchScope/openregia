@@ -160,7 +160,7 @@ func (e *Engine) writeBulletin(p *model.BulletinPlan, due time.Time) (*model.Bul
 			}
 			var next []coming
 			for i := range l {
-				if s := schedule.Between(e.app.ShowTimes(&l[i]), due, due.AddDate(0, 0, 7)); len(s) > 0 {
+				if s := e.app.ShowSlots(&l[i], due, due.AddDate(0, 0, 7)); len(s) > 0 {
 					text := when(s[0].Start)
 					if len(s) > 1 {
 						text += ", " + i18n.Plural(lang, float64(len(s)-1), "and_n_more_times", "n", len(s)-1)

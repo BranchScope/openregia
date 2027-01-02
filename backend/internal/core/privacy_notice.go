@@ -91,7 +91,7 @@ var noticeParts = []noticePart{
 		}
 		return out
 	}},
-	{"hearts", i18n.Key("notice_hearts_title"), func(n *noticeNow) bool { return n.st.EnableHearts }, texts(i18n.Key("notice_hearts"))},
+	{"hearts", i18n.Key("notice_hearts_title"), func(n *noticeNow) bool { return n.st.EnableHearts }, texts(i18n.Key("notice_hearts"), i18n.Key("notice_hearts_year"))},
 	{"alerts", i18n.Key("notice_alerts_title"), func(n *noticeNow) bool { return n.st.EnablePublicPage }, texts(i18n.Key("notice_alerts"))},
 	{"room", i18n.Key("notice_room_title"), func(n *noticeNow) bool { return n.st.Room.Enabled }, func(n *noticeNow) string {
 		return n.t("notice_room") + "\n" + n.t("notice_kept", "time", i18n.Plural(n.lang, float64(n.st.Room.Keep), "n_hours", "n", n.st.Room.Keep))

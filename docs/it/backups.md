@@ -99,6 +99,28 @@ Per tenerlo in Git, un programma può scaricarlo con una [chiave API](upkeep.md)
 curl -fsS -H "Authorization: Bearer LA-TUA-CHIAVE" https://radio.example.com/api/stations/la-tua-stazione/file > la-tua-stazione.yaml
 ```
 
+## I modelli
+
+_Dalla versione 1.19.0._ Un programma, un orologio, una playlist, un tema o un [periodo speciale](clock.md#i-periodi-speciali) che funziona può passare a un'altra stazione in un momento, o restare pronto per la prossima che apri.
+
+Apri il suo menu (i tre puntini accanto a una playlist, a un programma, a un periodo speciale o a un tuo tema; per un orologio il pulsante in fondo alla sua pagina) e scegli **Usa altrove**. Poi scegli dove:
+
+- **Un'altra tua stazione.** Prima vedi cosa arriverebbe, cosa c'è già e cosa controllare. Non succede niente finché non premi **Copia lì**.
+- **Tieni pronto per la prossima stazione.** Va in **Stazione > Modelli**, che è lo stesso elenco in ogni stazione. Lì **Usa qui** lo porta nella stazione in cui sei. Quello che tieni resta com'era quel giorno, anche se l'originale cambia o la sua stazione viene eliminata.
+
+Ogni cosa porta con sé quello di cui è fatta: un orologio le sue playlist e i suoi annunci, una scaletta le sue playlist, un programma le sue playlist e la sua immagine, un tema le sue immagini.
+
+- **Arriva spento**, a meno che tu non scelga **Attiva subito**. In onda e sulla pagina pubblica non cambia niente finché non lo attivi.
+- **Quello che c'è resta com'è.** Se l'orologio ha bisogno della playlist "Jingle" e l'altra stazione ne ha già una con quel nome, si usa quella. Se c'è già un orologio con lo stesso nome, quello nuovo si chiama "Mattina (2)".
+- Arriva tutto come un'unica modifica: **Annulla** lo toglie.
+
+Da sapere:
+
+- **I brani** arrivano quando le due stazioni condividono la musica, o quando la stessa canzone è nella musica dell'altra. I file audio non vengono copiati: la finestra dice quanti brani su quanti sono stati trovati.
+- **Le persone non viaggiano**: un programma va senza i suoi DJ, a meno che l'altra stazione non abbia un DJ con lo stesso nome utente. Anche i podcast restano dove sono.
+- Puoi prendere da una stazione, e portare in un'altra, solo le cose che il tuo ruolo ti lascia cambiare lì. Un modello lo vede chi lo tiene e chi si occupa di quelle cose nella stazione da cui viene. Solo chi lo tiene, o un amministratore, può rinominarlo o eliminarlo.
+- Per copiare una stazione intera, duplicala da **Le mie stazioni**; per confrontarne due usa [le impostazioni in un file](#le-impostazioni-in-un-file).
+
 ## Prima delle versioni
 
 `./openregia.sh update` fa un backup suo prima di ogni aggiornamento, qualunque cosa tu abbia acceso qui. Vedi [Check-up e aggiornamenti](upkeep.md).

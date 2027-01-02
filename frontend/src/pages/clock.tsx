@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock3, Plus, Save, Trash2 } from 'lucide-react'
+import { Clock3, CopyPlus, Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { t } from '@/lib/i18n'
@@ -11,6 +11,8 @@ import { useNow, useStation } from '@/lib/station'
 import type { Announcement, ClockSlot, Playlist, RadioClock } from '@/lib/types'
 import { Button, Empty, Field, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Select, Switch, confirm, cx, useAction, useNarrow } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
+import { SeasonNote } from '@/ui/season-note'
+import { useElsewhere } from '@/ui/templates'
 import { ScheduleTabs } from './calendar'
 import { useShared } from '@/ui/same-page'
 
@@ -174,6 +176,7 @@ export function ClocksPage() {
   const says = useQuery({ queryKey: [s.id, 'announcements'], queryFn: () => api.get<Announcement[]>(s.base + '/announcements') }).data ?? []
   const can = s.can('playlists')
   const [v, setV] = useState<Partial<RadioClock> | null>(null)
+  const other = useElsewhere('clock')
   const [dirty, setDirty] = useState(false)
   const [slot, setSlot] = useState(-1)
   const now = useNow(10_000)
@@ -257,6 +260,7 @@ export function ClocksPage() {
     >
       <ScheduleTabs />
       {g.line}
+      <SeasonNote part="clocks" />
       {!q.data ? (
         <Loading />
       ) : !v ? (
@@ -401,8 +405,12 @@ export function ClocksPage() {
               </Button>
               <Switch checked={!!v.is_enabled} onChange={(b) => set({ is_enabled: b })} label={t('active')} />
               {!!v.id && (
+                <Button className="ml-auto" icon={<CopyPlus className="size-4" />} disabled={dirty} onClick={other.entry({ id: v.id, name: v.name! }).onClick}>
+                  {t('use_it_elsewhere')}
+                </Button>
+              )}
+              {!!v.id && (
                 <Button
-                  className="ml-auto"
                   icon={<Trash2 className="size-4" />}
                   onClick={async () => {
                     if (!(await confirm({ title: t('delete_name_question', { name: v.name! }), action: t('delete'), danger: true }))) return
@@ -421,6 +429,7 @@ export function ClocksPage() {
           )}
         </>
       )}
+      {other.dialog}
     </Page>
   )
 }

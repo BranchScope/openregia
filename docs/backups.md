@@ -99,6 +99,28 @@ To keep it in Git, a program can download it with an [API key](upkeep.md) of who
 curl -fsS -H "Authorization: Bearer YOUR-KEY" https://radio.example.com/api/stations/your-station/file > your-station.yaml
 ```
 
+## Templates
+
+_From version 1.19.0._ A show, a clock, a playlist, a theme or a [special period](clock.md#special-periods) that works can go to another station in a moment, or be kept ready for the next one you open.
+
+Open its menu (the three dots next to a playlist, a show, a special period or a theme of yours; for a clock the button at the bottom of its page) and choose **Use it elsewhere**. Then choose where:
+
+- **Another station of yours.** First you see what would arrive, what is there already and what to look at. Nothing happens until you press **Copy it there**.
+- **Keep it ready for the next station.** It goes in **Station > Templates**, which is the same list in every station. There, **Use it here** brings it to the station you are in. What is kept stays as it was that day, even if the original changes or its station is deleted.
+
+Each thing brings what it is made of: a clock its playlists and its announcements, a lineup its playlists, a show its playlists and its picture, a theme its pictures.
+
+- **It arrives turned off**, unless you choose **Turn it on right away**. Nothing changes on air, or on the public page, until you turn it on.
+- **What is there stays as it is.** If the clock needs the playlist "Jingles" and the other station already has one with that name, that one is used. If there is already a clock with the same name, the new one is called "Morning (2)".
+- It all arrives as one change: **Undo** takes it away.
+
+What to know:
+
+- **Tracks** arrive when the two stations share the music, or when the same song is in the library of the other one. Audio files are not copied: the window tells how many tracks of how many were found.
+- **People don't travel**: a show goes without its DJs, unless the other station has a DJ with the same username. Podcasts stay where they are too.
+- You can take from a station, and bring to another, only the things your role lets you change there. A template is seen by who keeps it and by who takes care of those things in the station it comes from. Only who keeps it, or an administrator, can rename it or delete it.
+- To copy a whole station, duplicate it from **My stations**; to compare two of them, use [the settings in a file](#the-settings-in-a-file).
+
 ## Before the versions
 
 `./openregia.sh update` makes a backup of its own before every update, whatever you have turned on here. See [Check-up and updates](upkeep.md).

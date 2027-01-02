@@ -11,6 +11,7 @@ import type { Rehearsal, Rehearsed } from '@/lib/types'
 import { Button, ErrorBox, Field, Input, LinkButton, Loading, Page, Panel, Select, Tag, cx } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleTabs } from './calendar'
+import { useSeasons } from './seasons'
 
 const icons: Record<Rehearsed['kind'], ReactNode> = { track: <Music />, jingle: <BellRing />, announcement: <Megaphone />, sponsor: <BadgeEuro />, host: <Sparkles />, relay: <RadioTower />, live: <Mic2 />, shared: <RadioTower />, silence: <VolumeX /> }
 
@@ -39,10 +40,12 @@ export function RehearsalPage() {
   const asked = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(sp.get('from') ?? '') ? sp.get('from')! : ''
   const [from, setFrom] = useState(asked)
   const [hours, setHours] = useState([1, 3, 6, 12, 24].find((h) => h === Number(sp.get('hours'))) ?? 3)
-  const [ask, setAsk] = useState<{ from: string; hours: number } | null>(null)
+  const [season, setSeason] = useState(sp.get('season') ?? '')
+  const seasons = useSeasons().data?.filter((x) => x.state !== 'over') ?? []
+  const [ask, setAsk] = useState<{ from: string; hours: number; season: string } | null>(null)
   const [more, setMore] = useState(false)
   const start = from || wall(new Date(), tz)
-  const q = useQuery({ queryKey: [s.id, 'rehearsal', ask], enabled: !!ask, staleTime: 60_000, retry: false, queryFn: () => api.get<Rehearsal>(`${s.base}/rehearsal${qs({ from: ask!.from, hours: ask!.hours })}`) })
+  const q = useQuery({ queryKey: [s.id, 'rehearsal', ask], enabled: !!ask, staleTime: 60_000, retry: false, queryFn: () => api.get<Rehearsal>(`${s.base}/rehearsal${qs({ from: ask!.from, hours: ask!.hours, season: ask!.season || undefined })}`) })
   const r = q.data
   // By the clock of the station. On Saturday itself, once it has begun, from now.
   const saturday = () => {
@@ -53,8 +56,8 @@ export function RehearsalPage() {
     return at > now ? at : now
   }
   const go = (f = start, h = hours) => {
-    setAsk({ from: instant(f, tz).toISOString(), hours: h })
-    setSp(from || f !== start ? { from: f, hours: String(h) } : {}, { replace: true })
+    setAsk({ from: instant(f, tz).toISOString(), hours: h, season })
+    setSp({ ...((from || f !== start) && { from: f, hours: String(h) }), ...(season && { season }) }, { replace: true })
   }
   const quick = (f: string, h: number) => {
     setFrom(f)
@@ -89,6 +92,18 @@ export function RehearsalPage() {
               ))}
             </Select>
           </Field>
+          {!!seasons.length && (
+            <Field label={t('special_period')}>
+              <Select value={season} onChange={(e) => setSeason(e.target.value)}>
+                <option value="">{t('only_those_that_are_ready')}</option>
+                {seasons.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Button type="submit" variant="primary" icon={<Drama className="size-4" />} disabled={q.isFetching}>
             {t('start_the_rehearsal')}
           </Button>
