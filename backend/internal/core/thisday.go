@@ -3,6 +3,7 @@ package core
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"math"
@@ -88,10 +89,9 @@ func backTo(day time.Time, years, months int) time.Time {
 // PastDays are the same day of the years before, the closest first. Without any, those of a few months ago.
 func (a *App) PastDays(e *Engine, day time.Time) []PastDay {
 	out := []PastDay{}
-	var oldest *time.Time
-	a.DB.Raw(`SELECT min(t) FROM (SELECT min(started_at) t FROM live_sessions WHERE station_id = ? UNION ALL SELECT min(started_at) FROM song_histories WHERE station_id = ? UNION ALL
-		SELECT min(created_at) FROM hearts WHERE station_id = ? UNION ALL SELECT min(coalesce(e.publish_at, e.created_at)) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE p.station_id = ?) x`, e.id, e.id, e.id, e.id).Scan(&oldest)
-	if oldest == nil {
+	var oldest sql.NullTime
+	if err := a.DB.Raw(`SELECT min(t) FROM (SELECT min(started_at) t FROM live_sessions WHERE station_id = ? UNION ALL SELECT min(started_at) FROM song_histories WHERE station_id = ? UNION ALL
+		SELECT min(created_at) FROM hearts WHERE station_id = ? UNION ALL SELECT min(coalesce(e.publish_at, e.created_at)) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE p.station_id = ?) x`, e.id, e.id, e.id, e.id).Row().Scan(&oldest); err != nil || !oldest.Valid {
 		return out
 	}
 	look := func(years, months int) {
@@ -111,7 +111,7 @@ func (a *App) PastDays(e *Engine, day time.Time) []PastDay {
 			}
 		}
 	}
-	for y := 1; backTo(day, y, 0).AddDate(0, 0, pastNear+1).After(*oldest); y++ {
+	for y := 1; backTo(day, y, 0).AddDate(0, 0, pastNear+1).After(oldest.Time); y++ {
 		look(y, 0)
 	}
 	for _, m := range []int{6, 3, 1} {

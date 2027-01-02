@@ -29,7 +29,7 @@ func (s *Server) socialRoutes() {
 
 	s.handle("GET", posts, "station:podcasts", "the_posts", listPosts)
 	s.handle("POST", posts, "station:podcasts", "prepare_a_post", draftPost)
-	post := func(method, sub, summary string, fn func(*Ctx, *model.Post) error) {
+	one := func(method, sub, summary string, fn func(*Ctx, *model.Post) error) {
 		s.handle(method, posts+"/{id}"+sub, "station:podcasts", summary, func(c *Ctx) error {
 			var p model.Post
 			if err := c.DB.Preload("Parts").Where("station_id = ?", c.Station.ID).First(&p, c.ID("id")).Error; err != nil {
@@ -39,13 +39,13 @@ func (s *Server) socialRoutes() {
 			return fn(c, &p)
 		})
 	}
-	post("GET", "", "a_post", showPost)
-	post("PUT", "", "change_a_post_that_has_not_left", changePost)
-	post("DELETE", "", "delete_a_post_from_the_list", deletePost)
-	post("POST", "/yes", "say_yes_to_a_post", approvePost)
-	post("POST", "/stop", "stop_what_has_not_left_yet", stopPost)
-	post("POST", "/words", "write_the_words_of_a_post_again", againWords)
-	post("POST", "/parts/{part}/again", "try_to_send_a_part_again", againPart)
+	one("GET", "", i18n.Note("a_post"), showPost)
+	one("PUT", "", i18n.Note("change_a_post_that_has_not_left"), changePost)
+	one("DELETE", "", i18n.Note("delete_a_post_from_the_list"), deletePost)
+	one("POST", "/yes", i18n.Note("say_yes_to_a_post"), approvePost)
+	one("POST", "/stop", i18n.Note("stop_what_has_not_left_yet"), stopPost)
+	one("POST", "/words", i18n.Note("write_the_words_of_a_post_again"), againWords)
+	one("POST", "/parts/{part}/again", i18n.Note("try_to_send_a_part_again"), againPart)
 }
 
 // ---------------------------------------------------------------- accounts

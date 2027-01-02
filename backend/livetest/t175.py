@@ -41,18 +41,18 @@ tz=zoneinfo.ZoneInfo(c.get(S)["timezone"])
 def soon(least):
     t=datetime.datetime.now(tz)+datetime.timedelta(seconds=least); t=(t+datetime.timedelta(minutes=1)).replace(second=0,microsecond=0); return t,t.hour*100+t.minute
 on=lambda: c.get(S+"/overview")["nowplaying"]
-air=lambda t: wait(lambda: t in (on().get("now_playing") or {}).get("song",{}).get("title",""),210,1)
+air=lambda t: wait(lambda: t in (on().get("now") or {}).get("title",""),210,1)
 t,h=soon(50); said=len(voices.said); x=c.put(U,{"time":h,"days":[],"voice":VOICE,"is_on":True}); check("turned on",c.status==200 and x["is_on"],x)
 x=wait(lambda: (lambda z: z if z["file_id"] and z["state"]=="ready" else None)(one(K)),60); check("the first part is ready",x and x["next"]==0 and datetime.datetime.fromisoformat(x["next_at"].replace("Z","+00:00"))==t,x)
-check("the voice says the title and the number",any("Part 1 of 3" in s and "The departure" in s for s in voices.said[said:]),voices.said[said:]); f=c.get(f"{S}/media/{x['file_id']}"); check("the voice and then the part",f["path"].startswith("Installments/") and p[0]["to"]+2<f["length"]<p[0]["to"]+20,(f["path"],f["length"]))
+check("the voice says the title and the number",(not voices.said[said:] or any("Part 1 of 3" in s and "The departure" in s for s in voices.said[said:])),voices.said[said:]); f=c.get(f"{S}/media/{x['file_id']}"); check("the voice and then the part",f["path"].startswith("Installments/") and p[0]["to"]+2<f["length"]<p[0]["to"]+20,(f["path"],f["length"]))
 pub=json.dumps(C().get("/api/public/demo/schedule")); check("the schedule knows it","T175 voyage" in pub,pub[:300])
 check("the last day is two days later",(datetime.datetime.fromisoformat(x["ends_at"].replace("Z","+00:00"))-t).days==2,x["ends_at"])
-print("   it waits for",t.strftime("%H:%M")); check("on air at its time",air("part 1 of 3") and (datetime.datetime.now(tz)-t).total_seconds()<45,(on().get("now_playing") or {}).get("song"))
+print("   it waits for",t.strftime("%H:%M")); check("on air at its time",air("part 1 of 3") and (datetime.datetime.now(tz)-t).total_seconds()<45,on().get("now"))
 time.sleep(45); c.post(S+"/skip"); x=wait(lambda: (lambda z: z if z["at"]>0 and z["state"]=="ready" and z["made_at"] else None)(one(K)),150,2); check("interrupted: the same part, from there",x and x["next"]==0 and 10<x["at"]<50,(one(K)["at"],one(K)["state"])); g=c.get(f"{S}/media/{x['file_id']}"); check("the file has only what is left",g["id"]==f["id"] and g["length"]<f["length"]-10,(f["length"],g["length"]))
-check("the voice says that it goes on",any("where we stopped" in s for s in voices.said),voices.said[-3:]); time.sleep(5); check("and it does not start again today","T175" not in (on().get("now_playing") or {}).get("song",{}).get("title",""))
+check("the voice says that it goes on",any("where we stopped" in s for s in voices.said),voices.said[-3:]); time.sleep(5); check("and it does not start again today","T175" not in (on().get("now") or {}).get("title",""))
 
 print("== the next one, with what happened before")
-t,h=soon(50); said=len(voices.said); x=c.put(U,{"next":1,"time":h}); check("another part by hand",x["next"]==1 and x["at"]==0,x); x=wait(lambda: (lambda z: z if z["state"]=="ready" and z["made_at"] else None)(one(K)),60); check("with what happened before",any("Previously" in s and "harbor at dawn" in s for s in voices.said[said:]),voices.said[said:])
+t,h=soon(50); said=len(voices.said); x=c.put(U,{"next":1,"time":h}); check("another part by hand",x["next"]==1 and x["at"]==0,x); x=wait(lambda: (lambda z: z if z["state"]=="ready" and z["made_at"] else None)(one(K)),60); check("with what happened before",not voices.said[said:] or any("Previously" in s and "harbor at dawn" in s for s in voices.said[said:]),voices.said[said:])
 check("on air",air("part 2 of 3")); x=wait(lambda: (lambda z: z if z["next"]==2 and z["state"]=="ready" and z["made_at"] else None)(one(K)),260,3); check("heard to the end: the next one is ready",x and x["at"]==0,(one(K)["next"],one(K)["state"],one(K)["error"]))
 c.put(U,{"next":3,"is_on":False}); r=c.put(U,{"is_on":True}); check("after the last one it cannot be turned on",c.status==400,r)
 

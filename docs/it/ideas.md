@@ -1,15 +1,14 @@
-# Idee per la versione 1.18.0: produrre
+# Idee per la versione 1.19.0: su misura
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.17.0](../../CHANGELOG.md#1170) è uscita con tutte le sue dieci idee. Poi vengono la [1.19.0](ideas-1.19.md) e la [1.20.0](ideas-1.20.md).
+Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.18.0](../../CHANGELOG.md#1180) è uscita con tutte le sue idee. Poi viene la [1.20.0](ideas-1.20.md).
 
-1. 🎚️ **Banco di montaggio**: voce, musica ed effetti su più tracce, nel browser. Tagli, sposti, sfumi, e il pezzo finito va in libreria o in una puntata. Niente programmi da installare.
-2. 🎹 **Tappeti musicali**: la base sotto la tua voce dura esattamente quanto parli. Quando finisci chiude con il suo colpo finale, non a metà.
-3. 🗞️ **Il notiziario della redazione**: scrivete le notizie in una pagina comune, con una scadenza. All'ora giusta le legge una voce naturale, o una persona dal telefono.
-4. 📖 **A puntate**: un audiolibro o un concerto lungo si divide da solo in pezzi, uno al giorno, sempre alla stessa ora. Riprende da dove era arrivato, con un riassunto se vuoi.
-5. 🖼️ **Locandine da sole**: per ogni puntata, ospite o serata nasce un'immagine con i colori della tua radio, nelle misure giuste per ogni social.
-6. 📤 **Pubblica ovunque**: una puntata o un video breve vanno su YouTube, Telegram e Mastodon insieme, ognuno con il suo testo. Parte tutto solo dopo il tuo sì.
-7. 🕰️ **Accadde oggi**: un anno fa, in onda da te. OpenRegia ripesca i momenti migliori di quel giorno e te li propone, pronti da rimandare.
-8. 💿 **La scheda di ogni brano**: quante volte è passato, quando, chi è rimasto e chi è andato via, i voti, il testo, le altre versioni che hai. Tutto in una pagina.
-9. 👏 **Una scatola di effetti**: applausi, risate, campanelli e sigle brevi, liberi da diritti, già pronti sui tasti dello Studio.
-10. 🗄️ **La memoria della radio**: chi è stato ospite, di che cosa avete parlato e che cosa avete suonato, puntata per puntata. Una pagina per ogni persona passata dal microfono.
-11. 🗣️ **Voci che sembrano una persona**: di migliori per annunci, notizie e presentazioni, scelte ascoltandole accanto a quelle di oggi. Le tue restano finché non le cambi tu.
+1. 🧭 **Il gestionale come vuoi tu**: scegli che cosa vedi appena entri, in che ordine, e nascondi quello che non usi. Ogni persona della squadra ha il suo.
+2. ⌨️ **Cerca e fai**: un tasto, scrivi «salta», «Anna» o «volume», e ci arrivi. Brani, pagine, persone e comandi in una casella sola.
+3. 🎄 **Da lunedì**: prepari adesso la programmazione di Natale o di Sanremo. Si accende alla data che dici e, quando è finita, torna tutto com'era.
+4. 📋 **Modelli**: un programma, un orologio o un tema fatti bene si copiano su un'altra stazione in un clic, o si tengono pronti per la prossima.
+5. 👥 **In due sulla stessa pagina**: vedi chi altro sta lavorando sulla stessa playlist. Le modifiche arrivano a tutti e due, e nessuno cancella il lavoro dell'altro.
+6. 💡 **La guida accanto**: la spiegazione di ogni pagina si apre di fianco, anche senza internet, e si cerca con parole tue. Per chi comincia, un giro guidato di cinque minuti.
+7. 🎸 **La posta degli artisti**: chi fa musica ti manda i suoi brani da una pagina tua, e dichiara di averne i diritti. Tu li ascolti in fila e decidi con due tasti.
+8. 🎆 **Un anno di radio**: a dicembre, il racconto dell'anno per te, e per chi ascolta il suo: i brani, le ore, le notti in bianco. Con un'immagine da condividere.
+9. 🔔 **Avvisi sul telefono senza Telegram**: una richiesta da approvare, la radio che si ferma, un ospite che aspetta. Arrivano come quelli di qualsiasi app, e scegli tu quali.
+10. 👓 **Alta leggibilità**: testo grande, contrasto forte, un carattere pensato per chi è dislessico, meno movimento. Nel gestionale e sulla pagina pubblica.

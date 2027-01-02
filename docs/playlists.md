@@ -130,7 +130,7 @@ _From version 1.18.0._ An audiobook, a play or a long concert goes on air a part
 
 - At its time the part cuts the track on air. In the schedule and on the public page it is there like any other playlist, with its title.
 - The next part is prepared as soon as one is over. If it cannot be, the page says why, who looks after the playlists receives a message on Telegram, and OpenRegia tries again every ten minutes. Until then nothing goes on air in its place.
-- The part on air is a file in the **Installments** folder of your music, replaced each time. The whole recording is never changed.
+- The part on air is a file in the `Installments` folder of your music, replaced each time. The whole recording is never changed.
 - Audiobooks, plays and concerts have rights of their own, which the usual license of a radio often doesn't cover. Ask before you broadcast them.
 
 ## Bringing them from another program

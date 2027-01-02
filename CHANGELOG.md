@@ -2,6 +2,32 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.18.0
+
+**Making things: from an idea to what goes on air, without leaving the browser**
+
+All eleven ideas planned for this version are here. What you have goes on as before: the new pages do nothing until you use them.
+
+**Making what goes on air**
+
+- 🎚️ [An editing desk](docs/desk.md#the-editing-desk) in the browser: voice, music and effects on up to 12 tracks. You cut, move and fade, and the music goes down by itself under the voice. The finished piece goes to your music or into an episode. In **Live shows > Editing desk**
+- 🎹 [Music beds](docs/desk.md#music-beds): the music under your voice lasts exactly as long as you talk. When you close the microphone, it ends with its own last hit. In **Programming > Music beds**, and on the desk of the **Studio**
+- 👏 [A box of effects](docs/desk.md#the-box-of-effects): 44 applause, laughs, bells and short stings, and 3 music beds. OpenRegia made them all, so they are free of rights. In the **Studio > Box of effects**
+- 🗞️ [The newsroom](docs/between-the-songs.md#the-newsroom): you write the news on a shared page, each with an end. At the right time a voice reads them, or one of you who recorded them from the phone. In **Programming > Newsroom**
+- 📖 [In installments](docs/playlists.md#in-installments): an audiobook or a long concert divides itself in the pauses, and goes on air a part a day at the same hour. Before each part a voice can say what happened so far. In **Programming > In installments**
+- 🗣️ [Voices that sound more like a person](docs/between-the-songs.md#natural-voices). **Read with care** tries each sentence up to four times, and keeps the best one. We compared 60 sentences in Italian and English with two judges made of software: one preferred it in 49, for the other they are even. Dates, years and times are read the way people say them. Under the choice of the voice, in announcements, news and introductions
+
+**Letting people know**
+
+- 🖼️ [Posters by themselves](docs/posts.md#posters): every show, event, episode and guest has a picture with the colors of your station, in five sizes. In **Audience > Posters and posts**
+- 📤 [Publish everywhere](docs/posts.md): an episode or a short video goes to YouTube, Telegram and Mastodon together, each with its own words. Nothing leaves before your yes. In **Audience > Posters and posts**
+
+**What you have already done**
+
+- 🕰️ [On this day](docs/memory.md#on-this-day): a year ago, on your air. The best moments of that day, ready to play again. In **Programming > On this day**
+- 💿 [A page for every track](docs/statistics.md#everything-about-a-track): how many times it was on air and when, who stayed, the votes, the words and the other versions you have. Press the name of a track in **Statistics > History**
+- 🗄️ [The memory of the station](docs/memory.md#memory-of-the-station): who was a guest, what you talked about and what you played, show by show. People can have a page on your site, if they want it too. In **Live shows > Memory of the station**
+
 ## 1.17.0
 
 **Light and unbreakable: it fits in the smallest servers, and goes on when something breaks**

@@ -99,7 +99,7 @@ Da sapere:
 
 ## Tutto su un brano
 
-_Dalla versione 1.18.0._ Ogni brano ha una pagina tutta sua. Premi il suo nome in **Statistiche > Cronologia**, in **Cuori** o nella **Classifica della settimana**; nella libreria apri il brano e premi **Tutto su questo brano**. In una sola pagina trovi:
+_Dalla versione 1.18.0._ Ogni brano ha una pagina tutta sua. Premi il suo nome in **Statistiche > Storia**, in **Cuori** o nella **Classifica della settimana**; nella libreria apri il brano e premi **Tutto su questo brano**. In una sola pagina trovi:
 
 - quante volte è andato in onda, la prima e l'ultima, mese per mese e a che ora del giorno;
 - quante persone ascoltavano in media, accanto a quante ce ne sono di solito a quelle ore;

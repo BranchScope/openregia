@@ -1,6 +1,6 @@
 # Idee per la versione 1.20.0: la regia completa
 
-Questa è più grande delle altre: quindici idee, in quattro capitoli. Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.18.0](ideas.md) alla [1.19.0](ideas-1.19.md). Poi la [1.21.0](ideas-1.21.md).
+Questa è più grande delle altre: quindici idee, in quattro capitoli. Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima esce la [1.19.0](ideas.md). Poi la [1.21.0](ideas-1.21.md).
 
 **In studio, anche da lontano**
 

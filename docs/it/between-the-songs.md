@@ -87,7 +87,7 @@ Dalla versione 1.10.0, **Voce** ha due gruppi: **Naturali** e **Semplici**. Quel
 - **Leggile in**: per le parole di un'altra lingua in un testo tuo. Diventano `[en: Happy new year]`, con le due lettere della lingua.
 - **Insegnale a dire una parola**: quando una voce sbaglia un nome, scrivi il nome e come si pronuncia. Vale per tutte le voci della stazione, e **Senti come suona** te lo fa sentire subito. Le persone continuano a leggere il nome vero.
 
-Dalla versione 1.18.0 date, anni, orari e unità di misura si leggono in italiano e in inglese come li dicono le persone: "14/02/2027" diventa "quattordici febbraio duemilaventisette", "alle 21:30" diventa "alle ventuno e trenta", "35 km/h" diventa "35 chilometri all'ora".
+Dalla versione 1.18.0 date, anni, orari e unità di misura si leggono in italiano e in inglese come li dicono le persone: "14 febbraio 2027" diventa "quattordici febbraio duemilaventisette", "gli anni 90" diventa "gli anni novanta", "35 km/h" diventa "35 chilometri all'ora".
 
 Che cosa chiedono al server: circa 1 GB di memoria mentre leggono, restituito dopo due minuti di silenzio, e uno o due core del processore per meno tempo di quanto dura la frase. Se la memoria è poca, OpenRegia lo dice e parte con una voce semplice.
 

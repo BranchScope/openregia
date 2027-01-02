@@ -1,15 +1,14 @@
-# Ideas for version 1.18.0: making things
+# Ideas for version 1.19.0: made to measure
 
-Ideas, not promises: none of this exists yet. It is the next version: [1.17.0](../CHANGELOG.md#1170) is out with all ten of its ideas. Then come [1.19.0](ideas-1.19.md) and [1.20.0](ideas-1.20.md).
+Ideas, not promises: none of this exists yet. It is the next version: [1.18.0](../CHANGELOG.md#1180) is out with all its ideas. Then comes [1.20.0](ideas-1.20.md).
 
-1. 🎚️ **Editing desk**: voice, music and effects on several tracks, in the browser. Cut, move, fade, and the finished piece goes to the library or into an episode. Nothing to install.
-2. 🎹 **Music beds**: the music under your voice lasts exactly as long as you talk. When you finish, it closes with its own final hit, not halfway.
-3. 🗞️ **The newsroom bulletin**: you write the news on a shared page, each with an expiry. At the right time a natural voice reads them, or a person from their phone.
-4. 📖 **In installments**: an audiobook or a long concert divides itself into parts, one a day, always at the same time. It goes on from where it was, with a summary if you want.
-5. 🖼️ **Posters by themselves**: every episode, guest or night gets a picture with the colors of your station, in the right sizes for each social network.
-6. 📤 **Publish everywhere**: an episode or a short video goes to YouTube, Telegram and Mastodon together, each with its own text. Nothing leaves before your yes.
-7. 🕰️ **On this day**: a year ago, on your air. OpenRegia finds the best moments of that day and offers them to you, ready to play again.
-8. 💿 **A page for every track**: how many times it played, when, who stayed and who left, the votes, the lyrics, the other versions you have. All on one page.
-9. 👏 **A box of effects**: applause, laughs, bells and short stings, free of rights, ready on the buttons of the Studio.
-10. 🗄️ **The memory of the station**: who was a guest, what you talked about and what you played, episode by episode. A page for every person who came to the microphone.
-11. 🗣️ **Voices that sound like a person**: better ones for announcements, news and introductions, chosen by listening to them next to those of today. Yours stay until you change them.
+1. 🧭 **The control panel your way**: choose what you see when you come in, in which order, and hide what you don't use. Everyone in the team has their own.
+2. ⌨️ **Search and do**: one key, type "skip", "Anna" or "volume", and you are there. Tracks, pages, people and commands in a single box.
+3. 🎄 **From Monday**: prepare the Christmas or the festival programming now. It turns on at the date you say and, when it is over, everything goes back to how it was.
+4. 📋 **Templates**: a show, a clock or a theme that works is copied to another station in a click, or kept ready for the next one.
+5. 👥 **Two on the same page**: see who else is working on the same playlist. Changes reach both of you, and nobody erases the work of the other.
+6. 💡 **The guide next to you**: the explanation of every page opens beside it, even without internet, and you search it in your own words. For beginners, a guided tour of five minutes.
+7. 🎸 **Mail from the artists**: people who make music send you their tracks from a page of yours, and state that they own the rights. You listen to them in a row and decide with two buttons.
+8. 🎆 **A year of radio**: in December, the story of the year for you, and their own for each listener: the tracks, the hours, the sleepless nights. With a picture to share.
+9. 🔔 **Notifications on the phone without Telegram**: a request to approve, the station that stops, a guest who waits. They arrive like those of any app, and you choose which.
+10. 👓 **Easy to read**: large text, strong contrast, a typeface designed for dyslexia, less movement. In the control panel and on the public page.

@@ -1,6 +1,6 @@
 # Idee per la versione 1.21.0: tutto quello che la radio possiede
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.18.0](ideas.md) alla [1.20.0](ideas-1.20.md). Poi la [1.22.0](ideas-1.22.md).
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.19.0](ideas.md) alla [1.20.0](ideas-1.20.md). Poi la [1.22.0](ideas-1.22.md).
 
 È il primo di tre passi verso la [2.0.0](ideas-2.0.md): musica, voci e video vengono descritti, sistemati e messi al sicuro, così quello che arriva dopo li trova pronti.
 

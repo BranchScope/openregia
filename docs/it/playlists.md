@@ -130,7 +130,7 @@ _Dalla versione 1.18.0._ Un audiolibro, una commedia o un lungo concerto va in o
 
 - Alla sua ora la puntata taglia il brano in onda. Nel palinsesto e nella pagina pubblica c'è come ogni altra playlist, con il suo titolo.
 - La puntata dopo viene preparata appena ne finisce una. Se non si può, la pagina dice perché, chi cura le playlist riceve un messaggio su Telegram, e OpenRegia ci riprova ogni dieci minuti. Fino ad allora al suo posto non va in onda niente.
-- La puntata in onda è un file nella cartella **Installments** della tua musica, sostituito ogni volta. La registrazione intera non cambia mai.
+- La puntata in onda è un file nella cartella `Installments` della tua musica, sostituito ogni volta. La registrazione intera non cambia mai.
 - Audiolibri, commedie e concerti hanno diritti propri, che la licenza normale di una radio spesso non copre. Chiedi prima di trasmetterli.
 
 ## Portarle da un altro programma

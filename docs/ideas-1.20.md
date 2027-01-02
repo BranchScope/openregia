@@ -1,6 +1,6 @@
 # Ideas for version 1.20.0: the complete control room
 
-This one is bigger than the others: fifteen ideas, in four chapters. Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.18.0](ideas.md) to [1.19.0](ideas-1.19.md). Then [1.21.0](ideas-1.21.md).
+This one is bigger than the others: fifteen ideas, in four chapters. Ideas, not promises: none of them exists yet, and none comes in without a yes. First comes [1.19.0](ideas.md). Then [1.21.0](ideas-1.21.md).
 
 **In the studio, even from far away**
 

@@ -141,12 +141,12 @@ func (a *App) TrackNumbers(st *model.Station, t *Track) (*TrackNumbers, error) {
 			played().Select("h.started_at AT TIME ZONE ? AS at, h.listen_seconds AS seconds", st.Timezone).Where("h.started_at > now() - interval '13 months'"), n.First, st.Timezone, st.Timezone, st.Timezone, st.Timezone).Scan(&n.Months).Error; err != nil {
 			return nil, err
 		}
-		var hours []struct{ H, N int }
-		if err := played().Select("extract(hour FROM h.started_at AT TIME ZONE ?)::int AS h, count(*) AS n", st.Timezone).Group("1").Scan(&hours).Error; err != nil {
+		var hours []struct{ Hour, N int }
+		if err := played().Select("extract(hour FROM h.started_at AT TIME ZONE ?)::int AS hour, count(*) AS n", st.Timezone).Group("hour").Scan(&hours).Error; err != nil {
 			return nil, err
 		}
 		for _, x := range hours {
-			n.Hours[x.H%24] = x.N
+			n.Hours[x.Hour%24] = x.N
 		}
 		if err := played().Joins("LEFT JOIN playlists p ON p.id = h.playlist_id").
 			Select(`h.id, h.started_at, coalesce(p.name, CASE WHEN h.streamer_id IS NOT NULL THEN 'i18n:["Live shows"]' WHEN h.request_id IS NOT NULL THEN 'i18n:["Requests"]' ELSE '' END) AS source, h.listeners_start AS start, h.listeners_end AS "end", coalesce(h.listen_seconds, 0) AS seconds, h.duration`).
