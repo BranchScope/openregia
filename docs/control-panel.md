@@ -102,6 +102,35 @@ Check the **time zone** first: the schedule, the reports and the history all cou
 
 A **role** is a list of permissions, for some stations or for all of them. Make the role first, for example "Presenters" with the Studio and the messages, and then give it to people. Whoever only goes live with a program doesn't need an account: they are a [DJ](#djs).
 
+### Permissions with an end
+
+_From version 1.20.0._
+
+A role, a DJ and an API key can have a beginning and an end: for a guest of this weekend, somebody who fills in for a week, a program you are only trying. Choose it under each role in **System > Users and roles**, in the form of the [DJ](#djs), or in **My account > API keys**: **Only today**, **This weekend**, until Sunday evening, **For a week**, or the two dates you want. The times are those of the device you choose them from.
+
+- When the time is over the door closes at once, on every device: who has nothing left is signed out, and who has other roles keeps those.
+- **A live show is never cut.** Who is on air finishes the show, with what it takes to run it and nothing else, and then the door closes. If the line drops after the end, there are 20 seconds to come back.
+- The day before, a message tells the person and who looks after the accounts: on their devices, on Telegram, and by email if the server can send it.
+- **Who comes in now, and until when**, at the bottom of the same page, lists people, DJs and keys, first those who are about to leave. **Everybody** also shows who has no end.
+
+Who comes in for a time can't give anybody what lasts longer than their own access, and can't make what opens a door by itself, like a user for the file transfer, a key for a keypad or a computer for the videos. What they set up while they were there, like playlists and shows, stays. An administrator without an end must always remain.
+
+### Two yeses
+
+_From version 1.20.0._
+
+Some things can't be taken back with a click. In **System > Two yeses** you choose which ones are done only after **a second person** has said yes too, within a day. At first everything is off.
+
+- **Delete a station**, **Delete many tracks** (you choose from how many, and it counts also a few at a time within an hour), **Delete a backup, or keep fewer of them**, **Take the whole server back to a moment**, **Change who is an administrator**.
+- As soon as you choose one, the last one is on too: otherwise somebody could make the second person, or take them away. It also covers the email, the password and the two-step verification of an administrator changed by somebody else, and the mail server, where the links for a new password go.
+- A station can ask for it on its own, for itself and for its tracks, in **Station > Two yeses**.
+
+Who asks goes on working: the others get a message, and whoever has the same permission, or is an administrator, says yes or no in the same page. With a yes it is done right away, by who asked. Who asked can withdraw it. After a day without an answer it is closed and nothing happens. Everything is written in the [activity log](undo.md#later).
+
+It holds for the API and for Telegram too, and a program with an API key can never say the second yes: it takes a person who signed in. An account that the person who asks made or changed in the last 7 days doesn't count either.
+
+Nobody gets locked out: if there is no second person, one yes is enough, and the log says so. To turn one of these off takes two yeses; if the second person can't answer any more, whoever has the terminal of the server runs `./openregia.sh one-yes`. That also tells you the limits: it protects from a mistake and from a stolen account, not from who has the terminal. Tracks deleted over the file transfer or directly in the storage don't pass from here, and neither does what the [standby server](standby-server.md) does by itself. And who prepares a second account more than 7 days before can answer themselves: look at **Who comes in now, and until when** every now and then.
+
 ## Your account
 
 **My account**, from your name at the bottom of the menu: name, language, light or dark, and how big everything is on this device.

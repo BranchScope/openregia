@@ -97,6 +97,17 @@ func (s *Server) mediaBatch(c *Ctx) error {
 			done++
 		}
 	case "delete":
+		var names []string
+		for _, m := range ms {
+			names = append(names, path.Base(m.Path))
+		}
+		for _, d := range in.Dirs {
+			names = append(names, path.Base(storage.Clean(d)))
+		}
+		n := max(len(all()), len(names))
+		if err := c.twoTracks(c.Station.ID, n, i18n.Note("delete_n_tracks_names", "n", n, "names", someOf(names))); err != nil {
+			return err
+		}
 		for _, m := range ms {
 			if err := c.App.DeletePath(sid, m.Path); err != nil {
 				fail(path.Base(m.Path), err)

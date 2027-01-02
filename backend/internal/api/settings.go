@@ -104,6 +104,8 @@ func (s *Server) settingsRoutes() {
 	s.handle("PUT", "/api/custom-fields/{id}", "global:custom_fields", "edit_a_field", editField)
 	s.handle("DELETE", "/api/custom-fields/{id}", "global:custom_fields", "delete_a_field", deleteField)
 	s.changeRoutes()
+	s.accessRoutes()
+	s.twoRoutes()
 }
 
 func getSettings(c *Ctx) error {
@@ -117,6 +119,10 @@ func getSettings(c *Ctx) error {
 func putSettings(c *Ctx) error {
 	b, err := io.ReadAll(io.LimitReader(c.R.Body, 1<<20))
 	if err != nil {
+		return err
+	}
+	c.sent = b
+	if err := twoSettings(c, b); err != nil {
 		return err
 	}
 	var old, now core.Settings
@@ -136,6 +142,35 @@ func putSettings(c *Ctx) error {
 	}
 	c.Audit("update", "settings", "", "", diff(settingsView(&old), settingsView(&now)))
 	return c.JSON(settingsView(&now))
+}
+
+// twoSettings stops the settings that would do by themselves what takes two yeses: to keep fewer backups, to empty the bin sooner,
+// or to have the emails of the others, where the links to choose a new password are.
+func twoSettings(c *Ctx, b []byte) error {
+	old := c.App.Settings()
+	n := *old
+	if patch(&n, b) != nil {
+		return nil // it says so later
+	}
+	kind, what := "", []string{}
+	add := func(k, note string) {
+		if need, _ := c.App.NeedsTwo(k, 0); need || c.again() != nil {
+			kind, what = k, append(what, note)
+		}
+	}
+	if n.BinDays < old.BinDays {
+		add("tracks", i18n.Note("keep_deleted_tracks_for_n_days", "n", n.BinDays))
+	}
+	if n.BackupKeep > 0 && (n.BackupKeep < old.BackupKeep || old.BackupKeep <= 0) || n.BackupContinuousDays < old.BackupContinuousDays {
+		add("backup", i18n.Note("keep_n_backups_and_days_of_the_continuous_one", "n", n.BackupKeep, "days", n.BackupContinuousDays))
+	}
+	if core.IsSuper(c.User) && (n.SMTPHost != old.SMTPHost || n.SMTPPort != old.SMTPPort || n.BaseURL != old.BaseURL) {
+		add("admins", i18n.Note("change_the_mail_server_or_the_address", "server", cmp.Or(n.SMTPHost, "-"), "address", cmp.Or(n.BaseURL, "-")))
+	}
+	if kind == "" {
+		return nil
+	}
+	return c.two(kind, 0, together(what))
 }
 
 func testEmail(c *Ctx) error {

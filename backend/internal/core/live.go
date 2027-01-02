@@ -193,7 +193,7 @@ func (a *App) KnownStreamer(stationID uint, user, pass string) (*model.Streamer,
 	if !s.IsActive {
 		return nil, i18n.Err("this_dj_account_is_turned_off")
 	}
-	return &s, nil
+	return &s, a.djNow(a.Engine(stationID), &s)
 }
 
 func (e *Engine) readDJs() (l []model.Streamer, err error) {
@@ -207,6 +207,9 @@ func (e *Engine) DJsChanged() {
 }
 
 func (a *App) streamerAllowed(e *Engine, s *model.Streamer) error {
+	if err := a.djNow(e, s); err != nil {
+		return err
+	}
 	if s.BlockedUntil != nil && s.BlockedUntil.After(time.Now()) {
 		return i18n.Err("this_dj_account_is_blocked_until", "time", i18n.Clock(s.BlockedUntil.In(e.Loc())))
 	}

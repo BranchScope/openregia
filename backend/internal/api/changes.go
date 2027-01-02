@@ -15,9 +15,27 @@ func (s *Server) changeRoutes() {
 	s.handle("GET", "/api/audit", "global:logs", "activity_log", activityLog)
 	s.handle("GET", station+"/activity", "station:logs", "activity_log", activityLog)
 	s.handle("POST", "/api/changes/{change}/undo", "user", "put_a_change_back", putBack)
-	s.handle("POST", "/api/storage/{id}/bin/empty", "global:storage", "empty_the_bin", func(c *Ctx) error {
-		return c.JSON(map[string]int{"deleted": s.app.EmptyBin(c.ID("id"), time.Now())})
-	})
+	s.handle("POST", "/api/storage/{id}/bin/empty", "global:storage", "empty_the_bin", emptyBin)
+}
+
+func emptyBin(c *Ctx) error {
+	var l model.StorageLocation
+	if err := c.DB.Select("id", "name").First(&l, c.ID("id")).Error; err != nil {
+		return err
+	}
+	st := uint(0)
+	var users []uint // a station that wants two yeses for its tracks wants them here too
+	c.DB.Model(&model.Station{}).Where("media_storage_id = ?", l.ID).Order("id").Pluck("id", &users)
+	for _, id := range users {
+		if need, _ := c.App.NeedsTwo("tracks", id); need {
+			st = id
+			break
+		}
+	}
+	if err := c.two("tracks", st, i18n.Note("empty_for_good_the_bin_of_name", "name", l.Name)); err != nil {
+		return err
+	}
+	return c.JSON(map[string]int{"deleted": c.App.EmptyBin(l.ID, time.Now())})
 }
 
 // activityLog is what people did: everywhere, or in a station.
@@ -75,6 +93,26 @@ func mayUndo(c *Ctx, x *model.AuditLog) bool {
 	return ok && (x.UserID == c.User.ID || core.CanGlobal(c.User, "logs") || x.StationID > 0 && core.CanStation(c.User, x.StationID, "logs"))
 }
 
+// undoDoors: to put a change back can delete a station or many tracks, or give somebody back what was taken away. It takes what
+// doing the same thing by hand would take.
+func undoDoors(c *Ctx, x *model.AuditLog) error {
+	t := c.App.Touched(x.Change)
+	mine := x.UserID == c.User.ID
+	if t.Roles && !core.IsSuper(c.User.Lasts(nil)) && !(mine && len(c.User.Access) == 0) { // who comes in for a time could stay
+		return errDenied
+	}
+	what := i18n.Note("put_back_what_name_did_what", "name", x.UserName, "what", x.Target)
+	switch {
+	case t.Doors:
+		return c.two("admins", 0, what)
+	case t.Stations > 0:
+		return c.two("station", 0, what)
+	case t.Tracks > 0:
+		return c.twoTracks(x.StationID, t.Tracks, what)
+	}
+	return nil
+}
+
 func putBack(c *Ctx) error {
 	var in struct {
 		Force bool `json:"force"`
@@ -92,6 +130,9 @@ func putBack(c *Ctx) error {
 		}
 	}
 	first := l[0]
+	if err := undoDoors(c, &first); err != nil {
+		return err
+	}
 	c.change.Access = first.Access // to go back again takes the same
 	r, err := c.App.Undo(first.Change, in.Force)
 	if err != nil {

@@ -19,9 +19,10 @@ interface Entry {
   can_undo: boolean
   undone_at: string | null
 }
+const YESES = ['ask', 'confirm', 'refuse', 'expire'] // what they are about says it all
 /** A sentence for each: languages put who, what and the verb in different places. */
 const said = (op: string, parts: Parameters<typeof rich>[1]) =>
-  op === 'create' ? rich('who_created_what', parts) : op === 'delete' ? rich('who_deleted_what', parts) : op === 'action' ? rich('who_ran_what', parts) : op === 'undo' ? rich('who_put_what_back', parts) : rich('who_edited_what', parts)
+  op === 'create' ? rich('who_created_what', parts) : op === 'delete' ? rich('who_deleted_what', parts) : op === 'action' ? rich('who_ran_what', parts) : op === 'undo' ? rich('who_put_what_back', parts) : op === 'ask' ? rich('who_asked_for_a_second_yes', parts) : op === 'confirm' ? rich('who_gave_the_second_yes', parts) : op === 'refuse' ? rich('who_said_no_or_withdrew', parts) : op === 'expire' ? rich('nobody_gave_the_second_yes', parts) : rich('who_edited_what', parts)
 const show = (v: any): string => (v === null || v === undefined || v === '' ? t('empty') : v === true ? t('yes_lowercase') : v === false ? t('no') : typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : String(v).slice(0, 160))
 
 export function AuditPage() {
@@ -64,7 +65,7 @@ export function Activity({ base, tz }: { base: string; tz?: string }) {
                       who: a.user_name || t('system'),
                       what: (
                         <>
-                          {inside(a.class)} <strong className="font-semibold">{a.target}</strong>
+                          {!YESES.includes(a.operation) && inside(a.class)} <strong className="font-semibold">{a.target}</strong>
                         </>
                       ),
                     })}

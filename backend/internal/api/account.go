@@ -70,7 +70,7 @@ func meView(c *Ctx) map[string]any {
 			global = append(global, a[0])
 		}
 	}
-	return map[string]any{"user": c.User, "global": global, "stations": stations, "locked": c.App.SomeLocked() && core.IsSuper(c.User), "small": c.App.Cfg.Small}
+	return map[string]any{"user": c.User, "global": global, "stations": stations, "until": c.User.Until(), "waiting": c.App.WaitingTwo(c.User), "locked": c.App.SomeLocked() && core.IsSuper(c.User), "small": c.App.Cfg.Small}
 }
 
 // signedIn guards what decides who can sign in as this person: an API key, which often lives in a script, isn't enough.
@@ -305,18 +305,26 @@ func createKey(c *Ctx) error {
 	if err := signedIn(c); err != nil {
 		return err
 	}
-	var in struct{ Comment string }
+	var in struct {
+		Comment  string
+		StartsAt *time.Time `json:"starts_at"`
+		EndsAt   *time.Time `json:"ends_at"`
+	}
 	if err := c.Bind(&in); err != nil {
 		return err
 	}
 	if strings.TrimSpace(in.Comment) == "" {
 		return bad("write_what_the_key_is_for")
 	}
+	if err := checkSpan(model.Stay{}, model.Stay{From: in.StartsAt, Until: in.EndsAt}); err != nil {
+		return err
+	}
 	sec := core.Token(24)
-	k := &model.ApiKey{ID: strings.ToLower(core.HashToken(core.Token(8))[:12]), UserID: c.User.ID, Hash: core.HashToken(sec), Comment: in.Comment, CreatedAt: time.Now()}
+	k := &model.ApiKey{ID: strings.ToLower(core.HashToken(core.Token(8))[:12]), UserID: c.User.ID, Hash: core.HashToken(sec), Comment: in.Comment, CreatedAt: time.Now(), StartsAt: in.StartsAt, EndsAt: in.EndsAt}
 	if err := c.DB.Omit("User").Create(k).Error; err != nil {
 		return err
 	}
+	c.App.DoorsChanged()
 	k.Secret = k.ID + ":" + sec
 	c.Audit("create", "api_key", k.ID, k.Comment, nil)
 	return c.JSON(k)

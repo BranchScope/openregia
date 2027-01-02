@@ -185,10 +185,17 @@ func (a *App) UserByAPIKey(key string) (*model.User, error) {
 	if subtle.ConstantTimeCompare([]byte(k.Hash), []byte(HashToken(secret))) != 1 {
 		return nil, gorm.ErrRecordNotFound
 	}
+	if s := (model.Stay{From: k.StartsAt, Until: k.EndsAt}); !s.Now(time.Now()) {
+		return nil, i18n.Err("this_key_is_out_of_its_time")
+	}
 	if k.LastUsed == nil || time.Since(*k.LastUsed) > time.Minute {
 		a.DB.Model(&k).Update("last_used", time.Now())
 	}
-	return a.UserByID(k.UserID)
+	u, err := a.UserByID(k.UserID)
+	if err == nil {
+		err = a.Barred(u)
+	}
+	return u, err
 }
 
 // ---------------------------------------------------------------- limit on attempts
@@ -250,28 +257,3 @@ func NetOf(ip string) string {
 }
 
 func (l *Limiter) Reset(key string) { l.mu.Lock(); delete(l.hits, key); l.mu.Unlock() }
-
-// Covers tells whether u already has every permission of the given roles: only then can u assign them or edit someone who has them.
-func Covers(u *model.User, roles []model.Role) bool {
-	if IsSuper(u) {
-		return true
-	}
-	for _, r := range roles {
-		if r.IsSuper {
-			return false
-		}
-		for _, g := range r.Global {
-			if !CanGlobal(u, g) {
-				return false
-			}
-		}
-		for _, p := range r.Permissions {
-			for _, a := range p.Actions {
-				if !CanStation(u, p.StationID, a) {
-					return false
-				}
-			}
-		}
-	}
-	return true
-}

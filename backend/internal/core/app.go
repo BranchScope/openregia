@@ -174,6 +174,8 @@ type appState struct {
 	cleaning   cleaning
 	tapes      tapes
 	opened     archiveWork
+	entries    entries // who comes in for a time
+	two        twoDesk
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
 		mu sync.Mutex
@@ -366,6 +368,7 @@ func New(cfg Config) (*App, error) {
 	}
 	a.Geo = NewGeo(a.Path("geo"))
 	a.one = make(chan struct{}, 1)
+	a.entries.wake = make(chan struct{}, 1)
 	a.Jobs = newJobs(a)
 	a.find.program.Dir = a.Path("find")
 	a.relays.m = map[uint]relayStat{}
@@ -469,6 +472,7 @@ func (a *App) Start() {
 	go a.runMoments()
 	go a.TendPhones()
 	go a.TendHomes()
+	go a.watchDoors()
 	a.EyesChanged()
 	if s := a.standby.Load(); s != nil {
 		go a.runStandby(s)

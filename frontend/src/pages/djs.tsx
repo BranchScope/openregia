@@ -5,9 +5,10 @@ import { useOpen } from '@/lib/open'
 import type { ReactNode } from 'react'
 import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { bytes, hour, span } from '@/lib/format'
+import { bytes, dateTime, hour, span } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
 import type { Streamer } from '@/lib/types'
+import { SpanPicker, spanText } from '@/ui/span'
 import { Art, Button, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Notice, Page, Panel, Segmented, Select, Switch, Table, Tag, Textarea, confirm, copy, toast, useAction, useForm, useNarrow } from '@/ui'
 import { ScheduleEditor, slotText } from '@/ui/schedule-editor'
 import { SeasonNote } from '@/ui/season-note'
@@ -113,7 +114,7 @@ export function DjsPage() {
                     </div>
                   </td>
                   <td className="max-w-80 text-muted max-md:hidden">{d.enforce_schedule ? d.schedule?.length ? d.schedule.map((x, i) => <div key={i}>{slotText(x)}</div>) : t('never_a_time_slot_is_missing') : t('whenever_they_like')}</td>
-                  <td>{live?.streamer_id === d.id ? <Tag tone="lamp">{t('live')}</Tag> : !d.is_active ? <Tag>{t('turned_off')}</Tag> : blocked ? <Tag tone="amber">{t('blocked_until_time', { time: hour(d.blocked_until!) })}</Tag> : <Tag tone="ok">{t('active')}</Tag>}</td>
+                  <td>{live?.streamer_id === d.id ? <Tag tone="lamp">{t('live')}</Tag> : !d.is_active ? <Tag>{t('turned_off')}</Tag> : d.ends_at && Date.parse(d.ends_at) < Date.now() ? <Tag title={t('ended_at_time', { time: dateTime(d.ends_at) })}>{t('their_time_is_over')}</Tag> : d.starts_at && Date.parse(d.starts_at) > Date.now() ? <Tag title={spanText({ from: d.starts_at, until: d.ends_at })}>{t('not_yet')}</Tag> : blocked ? <Tag tone="amber">{t('blocked_until_time', { time: hour(d.blocked_until!) })}</Tag> : <Tag tone="ok">{t('active')}</Tag>}</td>
                   <td className="text-right whitespace-nowrap">
                     <span className="mr-1 max-sm:hidden">
                       <Button small icon={<Cable className="size-4" />} onClick={() => setHow({ d })}>
@@ -292,6 +293,7 @@ function DjForm({ d, onClose, again, onKey }: { d: Partial<Streamer>; onClose: (
         </div>
       </div>
       <Switch {...f.flag('is_active')} label={t('can_connect')} />
+      {f.v.is_active && <SpanPicker label={t('when_they_come_in')} value={{ from: f.v.starts_at, until: f.v.ends_at }} onChange={(x) => f.setV((o) => ({ ...o, starts_at: x.from ?? null, ends_at: x.until ?? null }))} />}
       <Switch {...f.flag('enforce_schedule')} label={t('only_at_set_times')} help={t('outside_these_times_the_connection')} />
       <div className="grid gap-2">
         <p className="text-sm font-semibold">{t('times')}</p>

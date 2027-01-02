@@ -395,7 +395,7 @@ func (c *chat) do(method, path string, body io.Reader, out any) error {
 	r.RemoteAddr = "127.0.0.1:0"
 	w := httptest.NewRecorder()
 	c.s.mux.ServeHTTP(w, r)
-	if w.Code >= 300 {
+	if w.Code >= 300 || w.Code == http.StatusAccepted { // the second: it waits for somebody else, see two.go
 		var e struct {
 			Error string `json:"error"`
 		}

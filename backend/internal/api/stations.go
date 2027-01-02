@@ -202,6 +202,13 @@ func deleteStation(c *Ctx) error {
 	if c.Q("confirm") != st.ShortName {
 		return bad("to_confirm_type_the_stations_short")
 	}
+	what := i18n.Note("delete_the_station_name", "name", st.Name)
+	if c.Q("files") == "1" {
+		what = i18n.Note("delete_the_station_name_and_its_files", "name", st.Name)
+	}
+	if err := c.two("station", st.ID, what); err != nil {
+		return err
+	}
 	if err := c.App.DeleteStation(st.ID, c.Q("files") == "1"); err != nil {
 		return err
 	}

@@ -1,7 +1,9 @@
 package api
 
 import (
+	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -30,11 +32,15 @@ type Ctx struct {
 	Session *model.Session
 	Station *model.Station
 	lang    string
-	code    int          // the status of the answer, when it is not the usual one
-	change  *core.Change // what they are doing, when it can be put back
-	about   string       // and the name of what they did it to
-	tab     string       // the page that listens: see samepage.go
-	quiet   bool         // what changes is told in another way to whoever has it open
+	code    int             // the status of the answer, when it is not the usual one
+	change  *core.Change    // what they are doing, when it can be put back
+	about   string          // and the name of what they did it to
+	tab     string          // the page that listens: see samepage.go
+	quiet   bool            // what changes is told in another way to whoever has it open
+	key     string          // the API key that asks, if it is one
+	held    context.Context // of a connection that stays open: it ends when its owner may not stay any more
+	sent    []byte          // what was asked: see two
+	access  string          // the permission that this address takes
 }
 
 type Handler func(c *Ctx) error
@@ -90,7 +96,8 @@ func (c *Ctx) Lang() string {
 func (c *Ctx) OK() error { return c.JSON(map[string]bool{"ok": true}) }
 
 func (c *Ctx) Bind(v any) error {
-	if err := json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, 8<<20)).Decode(v); err != nil {
+	b, err := io.ReadAll(http.MaxBytesReader(c.W, c.R.Body, 8<<20))
+	if c.sent = b; err != nil || json.NewDecoder(bytes.NewReader(b)).Decode(v) != nil {
 		return bad("invalid_data")
 	}
 	return nil

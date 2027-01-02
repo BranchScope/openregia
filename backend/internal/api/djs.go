@@ -84,11 +84,22 @@ var streamers = resource[model.Streamer]{
 		if n > 0 {
 			return bad("a_dj_with_this_username_already")
 		}
+		was := &model.Streamer{}
+		if old != nil {
+			was = old
+		}
+		if err := checkSpan(was.Span(), d.Span()); err != nil {
+			return err
+		}
+		if (old == nil || d.PasswordHash != was.PasswordHash || d.IsActive && !was.IsActive || !sameTime(d.EndsAt, was.EndsAt)) && !core.CanStation(c.User.Lasts(d.EndsAt), c.Station.ID, "streamers") {
+			return bad("your_own_access_ends_before")
+		}
 		return checkSchedule(d.Schedule)
 	},
 	saved: func(_ *Ctx, tx *gorm.DB, _, d *model.Streamer) error { return saveSchedule(tx, nil, &d.ID, d.Schedule) },
 	after: func(c *Ctx, old, d *model.Streamer) {
 		c.App.Engine(c.Station.ID).DJsChanged()
+		c.App.DoorsChanged()
 		if old == nil || d != nil && (d.IsActive || !old.IsActive) {
 			return
 		}
@@ -246,7 +257,10 @@ func connectionDetails(c *Ctx) error {
 
 var sftpUsers = resource[model.SftpUser]{
 	path: "sftp-users", perm: "media", class: "sftp_user", name: func(u *model.SftpUser) string { return u.Username },
-	check: func(_ *Ctx, old, u *model.SftpUser) error {
+	check: func(c *Ctx, old, u *model.SftpUser) error {
+		if err := c.lasting("media"); err != nil {
+			return err
+		}
 		if !userName.MatchString(u.Username) {
 			return bad("the_username_can_contain_letters_numbers")
 		}

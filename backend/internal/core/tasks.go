@@ -110,6 +110,7 @@ func (a *App) runScheduler() {
 			a.tidyPosters()
 			a.tidyPosts()
 			a.tendArchive()
+			a.tendTwo()
 		})},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}

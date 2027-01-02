@@ -320,6 +320,9 @@ func (s *Server) talk(c *Ctx, most int, hello func(roomMsg, *seat) error, each f
 	ws.SetReadLimit(256 << 10)
 	ctx, cancel := context.WithCancel(context.WithoutCancel(c.R.Context()))
 	defer cancel()
+	if c.held != nil {
+		defer context.AfterFunc(c.held, cancel)()
+	}
 	p := &seat{out: make(chan packet, 256), leave: cancel}
 	write := func(m packet) error {
 		w, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)

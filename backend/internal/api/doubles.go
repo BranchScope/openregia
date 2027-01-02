@@ -1,6 +1,8 @@
 package api
 
 import (
+	"path"
+
 	"openregia/internal/core"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -80,6 +82,18 @@ func keepCopies(c *Ctx) error {
 		return bad("invalid_data")
 	}
 	sid := c.Station.MediaStorageID
+	var drop []uint
+	for _, g := range in.Groups {
+		drop = append(drop, g.Drop...)
+	}
+	var names []string
+	c.DB.Model(&model.Media{}).Where("storage_id = ? AND id IN ?", sid, drop).Order("path").Pluck("path", &names)
+	for i := range names {
+		names[i] = path.Base(names[i])
+	}
+	if err := c.twoTracks(c.Station.ID, len(names), i18n.Note("delete_n_tracks_names", "n", len(names), "names", someOf(names))); err != nil {
+		return err
+	}
 	done, failed := 0, []string{}
 	for _, g := range in.Groups {
 		var before []model.Media

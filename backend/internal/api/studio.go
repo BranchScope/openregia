@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"gorm.io/gorm"
 
 	"openregia/internal/audio"
 	"openregia/internal/core"
@@ -53,6 +54,9 @@ func (s *Server) sse(c *Ctx, station uint, may func(*core.Event) bool, hello fun
 	for {
 		select {
 		case <-c.R.Context().Done():
+			if context.Cause(c.R.Context()) == core.ErrDoor {
+				_ = write("door", []byte("{}"))
+			}
 			return nil
 		case <-beat.C:
 			if write("ping", []byte("{}")) != nil {
@@ -125,6 +129,9 @@ func (s *Server) stationEvents(c *Ctx) error {
 }
 
 func (s *Server) studioLive(c *Ctx) error {
+	if c.Session != nil && len(c.User.Access) > 0 && c.Session.Air != c.Station.ID { // if their time ends during the show, this device stays until the end of it
+		c.DB.Model(&model.Session{}).Where("user_id = ?", c.User.ID).Update("air", gorm.Expr("CASE WHEN id = ? THEN ? ELSE 0 END", c.Session.ID, c.Station.ID))
+	}
 	return s.webDJ(c, func(helloMsg) (*model.Streamer, error) { return c.studioDJ() })
 }
 

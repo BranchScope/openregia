@@ -704,10 +704,13 @@ func (a *App) tellAdmins(subject, text string) {
 	if !a.MailReady() {
 		return
 	}
-	var to []string
-	a.DB.Raw("SELECT DISTINCT u.email FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.is_super").Scan(&to)
-	for _, x := range to {
-		if err := a.SendMail([]string{x}, subject, text); err != nil {
+	var us []model.User
+	a.DB.Omit("Panel").Preload("Roles").Find(&us)
+	for i := range us {
+		if !IsSuper(&us[i]) {
+			continue
+		}
+		if err := a.SendMail([]string{us[i].Email}, subject, text); err != nil {
 			slog.Warn("notice not sent", "err", err)
 		}
 	}
