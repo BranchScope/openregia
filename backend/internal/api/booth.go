@@ -170,7 +170,10 @@ func (s *Server) booth(c *Ctx, who func(roomMsg) (string, uint, bool, error)) {
 		x := &aide{id: core.Token(seatID * 3 / 4), name: clip(name, 40), as: "read", dj: dj, seat: p}
 		if directs && m.As == "direct" {
 			x.as = "direct"
-		} else if m.As == "next" && dj != 0 {
+		} else if m.As == "next" && dj != 0 { // they hear everybody in the show of somebody else: only who can really take the line
+			if err := s.app.StillDJ(id, dj, true); err != nil {
+				return err
+			}
 			x.as = "next"
 		}
 		if err := s.booths.come(id, x); err != nil {
@@ -178,9 +181,7 @@ func (s *Server) booth(c *Ctx, who func(roomMsg) (string, uint, bool, error)) {
 		}
 		me = x
 		p.send(roomMsg{Type: "in", ID: x.id, Name: x.name, N: int(dj)})
-		if directs {
-			go s.watch(c, me, gone)
-		}
+		go s.watch(c, me, gone, directs)
 		go s.booths.look(id)
 		return nil
 	}, func(m roomMsg) { s.booths.hear(c, id, me, m) }, func([]byte) {})
@@ -190,14 +191,21 @@ func (s *Server) booth(c *Ctx, who func(roomMsg) (string, uint, bool, error)) {
 	}
 }
 
-// watch sends away who has lost the permission in the meantime: they would go on hearing what happens in there.
-func (s *Server) watch(c *Ctx, me *aide, gone <-chan struct{}) {
+// watch sends away who has lost the permission in the meantime: they would go on hearing what happens in there. Who came in with the
+// name of a DJ needs that DJ to be still good.
+func (s *Server) watch(c *Ctx, me *aide, gone <-chan struct{}, directs bool) {
 	for t := time.NewTicker(30 * time.Second); ; {
 		select {
 		case <-gone:
 			t.Stop()
 			return
 		case <-t.C:
+		}
+		if !directs && me.dj != 0 {
+			if s.app.StillDJ(c.Station.ID, me.dj, false) != nil {
+				me.seat.leave()
+			}
+			continue
 		}
 		var no *Error
 		if errors.As(s.authorize(&Ctx{W: c.W, R: c.R, S: s, App: c.App, DB: c.DB}, "station:studio"), &no) {

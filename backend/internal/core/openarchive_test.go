@@ -1,8 +1,8 @@
 package core
 
 import (
-	"slices"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
