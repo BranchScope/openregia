@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -322,5 +323,46 @@ func TestSFTPWalkCut(t *testing.T) {
 	n = 0
 	if err := d.Walk(t.Context(), count); err != nil || n != 3 {
 		t.Errorf("afterwards: %d files, %v", n, err)
+	}
+}
+
+// What is left of a file that stopped arriving goes away after a day. Everything else stays.
+func TestLeftovers(t *testing.T) {
+	dir := t.TempDir()
+	old := time.Now().Add(-25 * time.Hour)
+	for n, at := range map[string]time.Time{".openregia-123": old, ".openregia-dk3f9a": old, ".openregia-9": time.Now(), ".openregia-5-was": old, ".openregia-AbC.mp3": old, ".hidden": old, "song.mp3": old} {
+		f := filepath.Join(dir, n)
+		if err := errors.Join(os.WriteFile(f, nil, 0o600), os.Chtimes(f, at, at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := (&Local{Root: dir}).Walk(t.Context(), func(Info) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	var left []string
+	es, _ := os.ReadDir(dir)
+	for _, e := range es {
+		left = append(left, e.Name())
+	}
+	if want := []string{".hidden", ".openregia-5-was", ".openregia-9", ".openregia-AbC.mp3", "song.mp3"}; !slices.Equal(left, want) {
+		t.Errorf("%v", left)
+	}
+}
+
+// An upload that the line cuts halfway leaves nothing behind.
+func TestSFTPPutCut(t *testing.T) {
+	s := &shelf{}
+	l := s.serve(t)
+	d, _ := newSFTP(&l, &cache{dir: t.TempDir()})
+	s.drop.Store(true)
+	if err := d.Put("backup.tar.gz", write(t, strings.Repeat("x", 1<<20))); err == nil {
+		t.Fatal("the line dropped, and it did not say so")
+	}
+	c, err := d.(*sftpDriver).client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left, err := c.ReadDir("/"); err != nil || len(left) != 0 {
+		t.Errorf("%v, %v", left, err)
 	}
 }

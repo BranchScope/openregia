@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -187,6 +188,9 @@ func (l *Local) Walk(ctx context.Context, fn func(Info) error) error {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
+			if fi, err := d.Info(); err == nil && leftover(fi) {
+				_ = os.Remove(p)
+			}
 			return nil
 		}
 		fi, err := d.Info()
@@ -206,6 +210,15 @@ func (l *Local) Stat(p string) (Info, error) {
 }
 
 func (l *Local) Open(p string) (io.ReadSeekCloser, error) { return os.Open(l.abs(p)) }
+
+// unfinished is the name of a file while it arrives. What steps aside for another one, or has an extension, is not among these.
+var unfinished = regexp.MustCompile(`^\.openregia-[0-9a-z]+$`)
+
+// leftover recognizes what is left of a file that stopped arriving, because the line dropped or the server was turned off: nobody sees it, and
+// a few backups cut halfway fill a storage.
+func leftover(fi fs.FileInfo) bool {
+	return fi.Mode().IsRegular() && unfinished.MatchString(fi.Name()) && time.Since(fi.ModTime()) > 24*time.Hour
+}
 
 // Put writes to a hidden temporary file in the same folder and then renames it: readers see
 // either the old file or the complete new one, never half of it.

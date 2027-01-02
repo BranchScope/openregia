@@ -393,6 +393,8 @@ func (d *sftpDriver) Walk(ctx context.Context, fn func(Info) error) error {
 		if strings.HasPrefix(fi.Name(), ".") {
 			if fi.IsDir() {
 				w.SkipDir()
+			} else if leftover(fi) {
+				_ = c.Remove(w.Path())
 			}
 			continue
 		}
@@ -458,7 +460,9 @@ func (d *sftpDriver) Put(p, f string) error {
 		}
 	}
 	if err != nil {
-		_ = c.Remove(tmp)
+		if c, e := d.client(); e == nil { // another one, if the line dropped: half a backup that nobody sees takes the room of the next ones
+			_ = c.Remove(tmp)
+		}
 	}
 	return err
 }
