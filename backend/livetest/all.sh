@@ -169,7 +169,7 @@ close() {
 again_now() { # a test that failed is tried again at once, in the same copy: we know sooner whether it is real
   cp "$R/$1.log" "$R/$1.first.log"; calm; fresh
   if run "$1"; then echo "$1 failed, passed when tried again at once:"; grep FAIL "$R/$1.first.log" | cut -c1-300 | head -3
-  else echo "######## $1 FAILS TWICE"; grep 'FAIL\|Traceback' -A3 "$R/$1.log" | cut -c1-400 | head -12; echo "$1" >> $R/again; fi # and once more at the end, alone
+  else echo "######## $1 FAILS TWICE"; why() { grep 'FAIL\|Traceback' -A3 "$1" | cut -c1-400 | head -12; }; echo "the first time:"; why "$R/$1.first.log"; echo "the second:"; why "$R/$1.log"; echo "$1" >> $R/again; fi # and once more at the end, alone
 }
 lane() {
   L=$1; if [ -z "$L" ] && [ -n "$opened" ]; then export L; N=openregia-ci; else open || return; fi

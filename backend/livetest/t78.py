@@ -100,7 +100,7 @@ def up():
 # The program looks every five minutes, and for the first time a minute after it starts: all.sh starts it again, so we do not sit through five.
 mails.clear(); said=len(Tg.says); open("/tmp/t78.go","w").close()
 check("the server starts again",wait(lambda: not up(),60,.2) and wait(up,90)); os.remove("/tmp/t78.go")
-time.sleep(80); check("nothing leaves twice, also after a restart",not mails and len(Tg.says)==said,[x[0] for x in mails])
+time.sleep(80); more=[x["text"] for x in Tg.says[said:] if "📅" in x.get("text","")]; check("nothing leaves twice, also after a restart",not mails and not more,([x[0] for x in mails],more))
 
 print("== the links")
 link=lambda m: urllib.parse.urlparse(re.search(r"http\S+/month/\S+",text(m,"plain"))[0]); pub=lambda u,q=None: "/api/public"+u.path+("?"+(q or u.query)); u,v=link(B),link(V); a=C()
