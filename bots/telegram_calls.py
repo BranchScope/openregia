@@ -15,7 +15,7 @@ from pytgcalls.types.raw import AudioParameters, AudioStream, Stream, VideoParam
 from common import Account, Problem
 from relay import Relay
 
-SOUND = AudioParameters(48000, 2, 510_000)  # the most that Opus, the format of the calls, can do
+SOUND = 510  # kbit/s, the most that Opus, the format of the calls, can do: when OpenRegia does not say
 # The picture travels as it is, but the library sets how fast it may leave from the size it is told. Up to 1080p it allows about 2.5 Mbit/s:
 # the complete picture of every second is heavier than the others, so it left too slowly and those behind it waited, a small freeze every
 # second. Told the largest size, it allows what the video really needs.
@@ -289,16 +289,16 @@ class TelegramAccount(Account):
     async def _listen(self, call):
         """The sound of the station, and its picture if the call shows it, ready to be sent."""
         s = call.settings
-        relay = Relay(self.api.http, s["url"], s["video_url"] if s["video"] else "")
+        relay = Relay(self.api.http, s["url"], s["video_url"] if s["video"] else "", bool(s.get("joined")))
         try:
             await relay.open()
         except TimeoutError:
             raise Problem("the_station_cannot_be_heard") from None
         return relay
 
-    async def _send(self, chat, relay):
+    async def _send(self, chat, relay, kbps):
         """Joins the call, or changes what we send if we are in there already."""
-        sound = AudioStream(MediaSource.SHELL, relay.sound_command, SOUND, Format.OGG)
+        sound = AudioStream(MediaSource.SHELL, relay.sound_command, AudioParameters(48000, 2, (kbps or SOUND) * 1000), Format.PCM)
         picture = VideoStream(MediaSource.SHELL, relay.picture_command, PICTURE, Format.MATROSKA) if relay.picture else None
         await self.tg.play(chat, Stream(microphone=sound, camera=picture), GroupCallConfig(auto_start=True))
 
@@ -309,7 +309,7 @@ class TelegramAccount(Account):
         try:
             for invited in (False, True):
                 try:
-                    await self._send(chat, relay)
+                    await self._send(chat, relay, call.settings.get("sound"))
                     break
                 except (errors.ChatAdminRequired, call_errors.NoActiveGroupCall):
                     raise Problem("start_the_call_or_make_the_account_admin") from None
@@ -335,7 +335,7 @@ class TelegramAccount(Account):
                     continue
                 relay, old, stream = new, relay, call.stream
                 try:
-                    await self._send(chat, new)
+                    await self._send(chat, new, call.settings.get("sound"))
                 finally:
                     await old.close()
                 if not call.gone:

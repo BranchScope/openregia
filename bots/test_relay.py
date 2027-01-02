@@ -10,10 +10,12 @@ import math
 import os
 import pathlib
 import random
+import struct
 import subprocess
 import sys
 import tempfile
 import time
+import zlib
 
 import aiohttp
 import numpy as np
@@ -21,7 +23,33 @@ from aiohttp import web
 
 import relay
 
-LONG, FPS, W, H = 60, 30, 640, 360
+_mirror = bytes(int(f"{i:08b}"[::-1], 2) for i in range(256))
+
+
+def checksum(page: bytes) -> int:
+    """The one of Ogg has the same polynomial as the one of zlib, with the bits in the other order."""
+    return int(f"{zlib.crc32(page.translate(_mirror), 0xFFFFFFFF) ^ 0xFFFFFFFF:032b}"[::-1], 2)
+
+
+class Ogg:
+    """Writes one packet on each page."""
+
+    def __init__(self):
+        self.pages = self.samples = 0
+
+    def page(self, packet: bytes, flags: int = 0) -> bytes:
+        self.samples += 0 if packet[:4] == b"Opus" else relay.samples(packet)
+        laces = bytes([255] * (len(packet) // 255) + [len(packet) % 255])
+        head = struct.pack("<4sBBqII", b"OggS", 0, flags, self.samples, 1, self.pages)
+        tail = bytes([len(laces)]) + laces + packet
+        self.pages += 1
+        return head + struct.pack("<I", checksum(head + bytes(4) + tail)) + tail
+
+    def opening(self) -> bytes:
+        return self.page(b"OpusHead" + struct.pack("<BBHIhB", 1, 2, 312, 48000, 0, 0), 2) + self.page(b"OpusTags" + struct.pack("<I", 9) + b"OpenRegia" + bytes(4))
+
+
+LONG, FPS, W, H = 100, 30, 640, 360
 OPUS = "-c:a libopus -b:a 510k -vbr off -application audio -frame_duration 20"
 HERE = pathlib.Path(tempfile.mkdtemp())
 
@@ -93,7 +121,7 @@ class Station:
         date = self.zero - 0.7 if time.time() - self.zero > self.cut else self.zero  # another carrier has another date for the same sound
         r = web.StreamResponse(headers={"X-Zero": str(round(date * 1000))})
         await r.prepare(request)
-        ogg, now = relay.Ogg(), time.time() - self.zero
+        ogg, now = Ogg(), time.time() - self.zero
         first = max(round((now - float(request.query.get("back", 2))) * 50), 0)
         await r.write(ogg.opening())
         ogg.samples = first * 960
@@ -149,7 +177,7 @@ def probe(file, kind):
 
 
 async def call(http, port, s):
-    files = HERE / f"{s.n}.ogg", HERE / f"{s.n}.mkv"
+    files = HERE / f"{s.n}.raw", HERE / f"{s.n}.mkv"
     r = relay.Relay(http, f"http://127.0.0.1:{port}/{s.n}/voice", f"http://127.0.0.1:{port}/{s.n}/video.m3u8")
     await r.open()
     readers = [asyncio.create_task(drink(c, f)) for c, f in zip((r.sound_command, r.picture_command), files)]
@@ -176,12 +204,9 @@ async def ear(http, port, s):
 
 
 def look(s, files, first, end, holes):
-    sound, bad = probe(files[0], "a")
-    at = [float(p["pts_time"]) for p in sound["packets"]]
-    assert not bad and max(np.diff(at)) < 0.0201 and min(np.diff(at)) > 0.0199, (s.n, bad, max(np.diff(at)))
-    got = [p for _, p in relay.Pages().feed(files[0].read_bytes())]
-    n = round(first * 50)
-    wrong = [i for i, p in enumerate(got) if p != s.packet(n + i)]
+    sound, long, n, plain = files[0].read_bytes(), 3840, round(first * 50), relay.Plain()
+    got = [sound[i : i + long] for i in range(0, len(sound) // long * long, long)]
+    wrong = [i for i, x in enumerate(got) if x != plain.sound(s.packet(n + i))]
     assert not wrong and len(got) > (end - first - 6) * 50, (s.n, "the sound is not the one of the station", len(got), (end - first) * 50, n, wrong[:5], len(wrong))
     film_, bad = probe(files[1], "v")
     at = np.array([float(p["pts_time"]) for p in film_["packets"]])

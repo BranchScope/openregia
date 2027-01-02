@@ -15,7 +15,6 @@ import re
 import struct
 import tempfile
 import time
-import zlib
 
 import aiohttp
 
@@ -32,13 +31,6 @@ SILENCE = b"\xfc\xff\xfe"  # a packet of Opus that says nothing, in stereo
 
 # ---------------------------------------------------------------- the sound: Ogg
 
-_mirror = bytes(int(f"{i:08b}"[::-1], 2) for i in range(256))
-
-
-def checksum(page: bytes) -> int:
-    """The one of Ogg has the same polynomial as the one of zlib, with the bits in the other order."""
-    return int(f"{zlib.crc32(page.translate(_mirror), 0xFFFFFFFF) ^ 0xFFFFFFFF:032b}"[::-1], 2)
-
 
 def samples(packet: bytes) -> int:
     """How long a packet of Opus lasts, at 48 kHz."""
@@ -50,24 +42,6 @@ def joined(a: bytes, b: bytes) -> bytes:
     """One packet out of two of half the length."""
     n = len(a) - 1
     return bytes([a[0] | 2]) + (bytes([n]) if n < 252 else bytes([252 + (n & 3), (n - 252 - (n & 3)) // 4])) + a[1:] + b[1:]
-
-
-class Ogg:
-    """Writes one packet on each page."""
-
-    def __init__(self):
-        self.pages = self.samples = 0
-
-    def page(self, packet: bytes, flags: int = 0) -> bytes:
-        self.samples += 0 if packet[:4] == b"Opus" else samples(packet)
-        laces = bytes([255] * (len(packet) // 255) + [len(packet) % 255])
-        head = struct.pack("<4sBBqII", b"OggS", 0, flags, self.samples, 1, self.pages)
-        tail = bytes([len(laces)]) + laces + packet
-        self.pages += 1
-        return head + struct.pack("<I", checksum(head + bytes(4) + tail)) + tail
-
-    def opening(self) -> bytes:
-        return self.page(b"OpusHead" + struct.pack("<BBHIhB", 1, 2, 312, 48000, 0, 0), 2) + self.page(b"OpusTags" + struct.pack("<I", 9) + b"OpenRegia" + bytes(4))
 
 
 class Pages:
@@ -524,6 +498,35 @@ class Picture:
 # ---------------------------------------------------------------- one call
 
 
+class Plain:
+    """Takes the sound out of its packets, in stereo. The library compresses it again, at the rate of the call, and it has to be so: given
+    packets that are ready, it throws one away whenever the processor makes it wait for 20 milliseconds, and on a busy server that
+    is heard. At 510 kbit/s what the second time adds stays far below what an ear can notice."""
+
+    def __init__(self, joined: bool = False):
+        self.joined = joined  # the same sound on the left and on the right
+        self.opus = ctypes.CDLL("libopus.so.0")
+        self.opus.opus_decoder_create.restype = ctypes.c_void_p
+        self.opus.opus_decode.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int32, ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+        self.opus.opus_decoder_destroy.argtypes = [ctypes.c_void_p]
+        self.decoder, self.size = self.opus.opus_decoder_create(48000, 2, None), round(48000 * STEP)
+        self.room = (ctypes.c_int16 * (2 * self.size))()
+
+    def sound(self, packet: bytes) -> bytes:
+        """Always as long as a packet: what cannot be read is silence."""
+        import numpy as np
+
+        if self.opus.opus_decode(self.decoder, packet, len(packet), self.room, self.size, 0) != self.size:
+            return bytes(4 * self.size)
+        if not self.joined:
+            return bytes(self.room)
+        both = np.frombuffer(self.room, np.int16).reshape(-1, 2).astype(np.int32)
+        return np.repeat((both[:, :1] + both[:, 1:]) >> 1, 2, 1).astype(np.int16).tobytes()
+
+    def __del__(self):
+        self.opus.opus_decoder_destroy(self.decoder)
+
+
 class Pipe(asyncio.BaseProtocol):
     """One end is here, the library reads the other one with a command."""
 
@@ -561,8 +564,8 @@ class Pipe(asyncio.BaseProtocol):
 class Relay:
     """The two pipes of a call: between open() and close(), the library can read sound_command and picture_command."""
 
-    def __init__(self, http: aiohttp.ClientSession, voice: str, video: str = ""):
-        self.sound = Sound(http, voice)
+    def __init__(self, http: aiohttp.ClientSession, voice: str, video: str = "", joined: bool = False):
+        self.sound, self.plain = Sound(http, voice), Plain(joined)
         self.picture = Picture(http, video, self.sound) if video else None
         self.tasks: list[asyncio.Task] = []
         self.pipes: list[Pipe] = []
@@ -615,10 +618,9 @@ class Relay:
         try:
             await asyncio.gather(*(p.open() for p in self.pipes))
             self._begin()  # joining the call took its time
-            loop, ogg, film = asyncio.get_running_loop(), Ogg(), Matroska()
+            loop, film = asyncio.get_running_loop(), Matroska()
             began, start = loop.time(), self.start
             sent = start  # when the packet that comes next leaves. It is late on its own moment if there was a hole
-            self.pipes[0].write(ogg.opening())
             if p := self.picture:
                 while p.line[0].at < start:
                     p.line.popleft()
@@ -632,7 +634,7 @@ class Relay:
                         if sent > played + 0.2:
                             break  # it is still in time
                         packet = SILENCE
-                    self.pipes[0].write(ogg.page(packet))
+                    self.pipes[0].write(self.plain.sound(packet))
                     sent += STEP
                 while p and (s := p.due(until, played, sent - self.sound.heard)):
                     self.pipes[1].write(film.write(s))

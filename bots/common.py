@@ -124,6 +124,8 @@ class Account:
 
 
 class Call:
+    STREAM = ("url", "video", "video_url", "sound", "joined")  # what it takes another sound or picture for, without leaving
+
     def __init__(self, account: Account, settings: dict):
         self.account, self.settings = account, settings
         self.status, self.error, self.detail, self.since = "connecting", "", "", 0
@@ -134,14 +136,14 @@ class Call:
     @property
     def stream(self) -> tuple:
         """What the call plays, whatever the volume."""
-        return tuple(self.settings.get(k) for k in ("url", "video", "video_url"))
+        return tuple(self.settings.get(k) for k in self.STREAM)
 
     def outdated(self, new: dict) -> bool:
         """Changing the place means leaving. So does anything else before we are in there: it tries again at once."""
         return new["place"] != self.settings["place"] or self.status != "on_air" and self._differs(new)
 
     def _differs(self, new: dict) -> bool:
-        return any(new.get(k) != self.settings.get(k) for k in ("url", "video", "video_url", "volume"))
+        return any(new.get(k) != self.settings.get(k) for k in (*self.STREAM, "volume"))
 
     def update(self, new: dict) -> None:
         changed, self.settings = self._differs(new), new
