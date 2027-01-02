@@ -971,8 +971,11 @@ function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolea
   let inside = ctx.row
   let after = false // it only comes when something is done: "Import finished"
   for (const state of new Set(ctx.wait?.map((x) => x.state))) {
-    const good = state.buttons.filter((b) => ctx.wait!.every((w) => w.state !== state || w.ok(b.arg)))
-    const b = good.sort((x, y) => Number(x.row) - Number(y.row) || Number(x.arg === MAYBE) - Number(y.arg === MAYBE) || x.steps[0].length - y.steps[0].length)[0]
+    // A button that is there only when this is already open does not open it: it changes what somebody is writing.
+    const within = (x: Ctx) => !!x.wait?.some((w) => w.state === state && ctx.wait!.includes(w))
+    const good = state.buttons.filter((b) => !within(b.ctx) && ctx.wait!.every((w) => w.state !== state || w.ok(b.arg)))
+    const again = (x: (typeof good)[number]) => Number(!!x.ctx.wait?.some((w) => w.state === state)) // it is behind itself: the last resort
+    const b = good.sort((x, y) => again(x) - again(y) || Number(x.row) - Number(y.row) || Number(x.arg === MAYBE) - Number(y.arg === MAYBE) || x.steps[0].length - y.steps[0].length)[0]
     if (!b || deep > 4) {
       after ||= !b && !state.on && !state.hints.length && !state.buttons.some((x) => x.arg)
       // Who can press none of the buttons never sees it.
@@ -984,7 +987,7 @@ function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolea
     }
     if (b.row) inside = true
     const before = reach(b.ctx, deep + 1)
-    steps = [...steps, ...before.steps.filter((s) => !steps.some((x) => x.join() === s.join())), ...b.steps]
+    for (const s of [...before.steps, ...b.steps]) if (!steps.some((x) => x.join() === s.join())) steps = [...steps, s]
     need = both(need, both(before.need, b.ctx.need))
     maybe ||= before.maybe
     inside ||= before.inside
