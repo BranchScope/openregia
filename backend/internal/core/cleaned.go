@@ -310,22 +310,29 @@ func (a *App) editAgain(l *model.LiveSession) {
 	}
 }
 
-// cleanApart runs the program, and stops it for as long as there is something more urgent.
 func (a *App) cleanApart(ctx context.Context, job clean.Job, turn *bool, said func(p float64, paused bool)) (rep clean.Report, err error) {
+	if err = a.byItself(ctx, "clean", job, job.Length, turn, said, &rep); err == nil && rep.Way == "" {
+		err = errors.New("no answer")
+	}
+	return rep, err
+}
+
+// byItself runs the program for one of its long works, and stops it for as long as there is something more urgent. The answer goes in rep.
+func (a *App) byItself(ctx context.Context, work string, job any, length float64, turn *bool, said func(p float64, paused bool), rep any) error {
 	me, err := os.Executable()
 	if err != nil {
-		return rep, err
+		return err
 	}
 	done, err := a.heavy(ctx)
 	if err != nil {
-		return rep, err
+		return err
 	}
 	defer done()
 	b, err := json.Marshal(job)
 	if err != nil {
-		return rep, err
+		return err
 	}
-	cmd := exec.CommandContext(ctx, "nice", "-n", "19", me, "clean")
+	cmd := exec.CommandContext(ctx, "nice", "-n", "19", me, work)
 	cmd.Env = append(os.Environ(), "GOMAXPROCS=1", "GOGC=50")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 	all := func(s syscall.Signal) error { return syscall.Kill(-cmd.Process.Pid, s) } // the decoders too
@@ -334,21 +341,22 @@ func (a *App) cleanApart(ctx context.Context, job clean.Job, turn *bool, said fu
 	cmd.Stdin, cmd.Stderr = bytes.NewReader(b), &wrong
 	out, err := cmd.StdoutPipe()
 	if err != nil {
-		return rep, err
+		return err
 	}
 	if err := cmd.Start(); err != nil {
-		return rep, err
+		return err
 	}
 	lines := make(chan string)
 	go func() {
 		defer close(lines)
-		for s := bufio.NewScanner(out); s.Scan(); {
+		s := bufio.NewScanner(out)
+		for s.Buffer(nil, 16<<20); s.Scan(); { // the parts of a long tape are on one line
 			lines <- s.Text()
 		}
 	}()
 	look := time.NewTicker(cleanLook)
 	defer look.Stop()
-	worked, most := time.Duration(0), 10*time.Minute+time.Duration(job.Length*4)*time.Second
+	worked, most := time.Duration(0), 10*time.Minute+time.Duration(length*4)*time.Second
 	p, late := 0.0, false
 	for open := true; open; {
 		select {
@@ -360,7 +368,7 @@ func (a *App) cleanApart(ctx context.Context, job clean.Job, turn *bool, said fu
 				p = v
 				said(p, !*turn)
 			} else {
-				_ = json.Unmarshal([]byte(s), &rep)
+				_ = json.Unmarshal([]byte(s), rep)
 			}
 		case <-look.C:
 			switch free := a.spare(); {
@@ -384,24 +392,30 @@ func (a *App) cleanApart(ctx context.Context, job clean.Job, turn *bool, said fu
 	err = cmd.Wait()
 	switch {
 	case late:
-		return rep, i18n.Err("it_took_too_long")
+		return i18n.Err("it_took_too_long")
 	case err != nil:
-		return rep, fmt.Errorf("%w: %.300s", err, strings.TrimSpace(wrong.String()))
-	case rep.Way == "":
-		return rep, errors.New("no answer")
+		return fmt.Errorf("%w: %.300s", err, strings.TrimSpace(wrong.String()))
 	}
-	return rep, nil
+	return nil
 }
 
-// CleanApart is the other side of it: openregia clean.
+// CleanApart is the other side of it: openregia clean, and openregia tape.
 func CleanApart(ctx context.Context, in io.Reader, out io.Writer) error {
-	var j clean.Job
+	return otherSide(ctx, in, out, clean.Run)
+}
+
+func MendApart(ctx context.Context, in io.Reader, out io.Writer) error {
+	return otherSide(ctx, in, out, clean.Mend)
+}
+
+func otherSide[J, R any](ctx context.Context, in io.Reader, out io.Writer, work func(context.Context, J, func(float64)) (R, error)) error {
+	var j J
 	if err := json.NewDecoder(in).Decode(&j); err != nil {
 		return err
 	}
 	last := -1.0
-	rep, err := clean.Run(ctx, j, func(p float64) {
-		if p >= last+0.005 {
+	rep, err := work(ctx, j, func(p float64) {
+		if p >= last+0.002 {
 			last = p
 			fmt.Fprintf(out, "%.3f\n", p)
 		}

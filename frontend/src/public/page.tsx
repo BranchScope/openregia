@@ -376,7 +376,7 @@ export function PageView({ d, theme: given, player, arrange, bar }: { d: PageDat
                   </Suspense>
                 )}
               </main>
-              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} year={pub.year} artists={pub.artists} />
+              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} year={pub.year} archive={pub.archive} artists={pub.artists} />
             </>
           )}
         </div>

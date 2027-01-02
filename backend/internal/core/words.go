@@ -325,10 +325,11 @@ func (s *sentences) answers(has []uint16, need uint16, weight []float64) (out []
 
 // Spoken is a recording or an episode whose words are written, or could be.
 type Spoken struct {
-	Kind    string         `json:"kind"` // recording, episode
+	Kind    string         `json:"kind"` // recording, episode, tape
 	ID      uint           `json:"id"`
 	Title   string         `json:"title"`
 	Date    time.Time      `json:"date"`
+	Day     string         `json:"day,omitempty"` // of an old tape: it can be only a year
 	Podcast uint           `json:"podcast,omitempty"`
 	Here    bool           `json:"here"`              // its sound is there
 	Clean   bool           `json:"clean"`             // a recording with a better copy
@@ -401,6 +402,19 @@ func (a *App) spokenIn(station uint) (written, blank []Spoken, err error) {
 			at = *e.PublishAt
 		}
 		add(Spoken{Kind: "episode", ID: e.ID, Title: e.Title, Date: at, Podcast: e.PodcastID, key: episodeKey(e.ID), long: e.Length, Here: e.MediaPath != "" || e.MediaID != nil})
+	}
+	var ts []model.Tape
+	if err := a.DB.Select("id", "title", "day", "clean_path", "clean_long", "created_at").Where("station_id = ?", station).Find(&ts).Error; err != nil {
+		return nil, nil, err
+	}
+	for _, t := range ts { // the others are in a queue of their own
+		if k := tapeKey(t.ID); have[k] {
+			at, ok := DayTime(t.Day, time.Local)
+			if !ok {
+				at = t.CreatedAt
+			}
+			written = append(written, Spoken{Kind: "tape", ID: t.ID, Title: t.Title, Date: at, Day: t.Day, Here: t.CleanPath != "", key: k, long: t.CleanLong, file: t.CleanPath})
+		}
 	}
 	for _, l := range [][]Spoken{written, blank} {
 		slices.SortStableFunc(l, func(x, y Spoken) int { return y.Date.Compare(x.Date) })

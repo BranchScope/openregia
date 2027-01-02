@@ -80,7 +80,8 @@ func Run(ctx context.Context, j Job, said func(float64)) (r Report, err error) {
 	if err := render(ctx, j, vs, p, func(p float64) { said(0.6 + p*0.3) }); err != nil {
 		return r, err
 	}
-	return r, finish(ctx, j)
+	_, err = finish(ctx, j, "")
+	return r, err
 }
 
 // stream is a file decoded as it goes: samples can be taken again for a while after they have been read.

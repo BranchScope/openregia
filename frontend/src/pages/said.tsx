@@ -9,12 +9,14 @@ import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import { Button, Choice, Empty, ErrorBox, Input, Loading, Meter, Notice, Page, Pager, Panel, Switch, Tag, cx, useAction } from '@/ui'
 import { Cost } from '@/ui/cost'
+import { pastDay } from '@/ui/past-day'
 
 interface Hit {
-  kind: 'recording' | 'episode'
+  kind: 'recording' | 'episode' | 'tape'
   id: number
   title: string
   date: string
+  day?: string
   podcast?: number
   here: boolean
   clean: boolean
@@ -131,7 +133,8 @@ function Answer({ h }: { h: Hit }) {
   const s = useStation()
   const pv = usePreview()
   const own = h.kind === 'recording'
-  const file = own ? `/api${s.base}/broadcasts/${h.id}/audio${h.clean ? '?clean=1' : ''}` : `/api${s.base}/podcasts/${h.podcast}/episodes/${h.id}/audio`
+  const tape = h.kind === 'tape'
+  const file = tape ? `/api${s.base}/tapes/${h.id}/audio` : own ? `/api${s.base}/broadcasts/${h.id}/audio${h.clean ? '?clean=1' : ''}` : `/api${s.base}/podcasts/${h.podcast}/episodes/${h.id}/audio`
   const from = Math.max(0, h.from - 0.3)
   const src = `${file}#t=${from}` // each sentence is a sound of its own for the player
   const on = pv.is(src)
@@ -153,11 +156,11 @@ function Answer({ h }: { h: Hit }) {
           <span className="text-muted">{marked(h.before)}</span> {marked(h.text)} <span className="text-muted">{marked(h.after)}</span>
         </p>
         <p className="num flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-          <span className="wrap-anywhere">{[h.title, day(h.date, s.overview?.station.timezone), clock(h.from)].join(' · ')}</span>
+          <span className="wrap-anywhere">{[h.title, h.day ? pastDay(h.day) : day(h.date, s.overview?.station.timezone), clock(h.from)].join(' · ')}</span>
           {h.music && <Tag>{t('with_music_under')}</Tag>}
         </p>
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
-          <Link to={s.link(own ? `shows/recordings/${h.id}/words?at=${h.from}` : `podcasts/${h.podcast}/episodes/${h.id}?at=${h.from}`)} className="underline underline-offset-4">
+          <Link to={s.link(tape ? `tapes/${h.id}?at=${h.from}` : own ? `shows/recordings/${h.id}/words?at=${h.from}` : `podcasts/${h.podcast}/episodes/${h.id}?at=${h.from}`)} className="underline underline-offset-4">
             {t('open_it_there')}
           </Link>
           {e && e.at !== null && (

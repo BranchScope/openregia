@@ -93,6 +93,8 @@ func main() {
 		err = core.WaitHeard()
 	case "clean": // not for people: the server runs it to clean a recording
 		err = core.CleanApart(context.Background(), os.Stdin, os.Stdout)
+	case "tape": // not for people: the server runs it to mend an old recording
+		err = core.MendApart(context.Background(), os.Stdin, os.Stdout)
 	case "recovery-code":
 		err = recoveryCode()
 	case "unlock":

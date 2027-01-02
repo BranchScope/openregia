@@ -172,6 +172,8 @@ type appState struct {
 	rays       map[uint]*ray  // X-rays of the files, the same
 	seeking    map[uint]*seek // and searches for the missing details
 	cleaning   cleaning
+	tapes      tapes
+	opened     archiveWork
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
 		mu sync.Mutex
@@ -320,6 +322,7 @@ func Migrate(db *gorm.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_listeners_open ON listeners (station_id) WHERE ended_at IS NULL`,
 		`CREATE INDEX IF NOT EXISTS idx_hist_open ON song_histories (station_id) WHERE ended_at IS NULL`,
 		`DROP INDEX IF EXISTS idx_media_search`, // up to 1.8.1: no search ever used it
+		`DROP INDEX IF EXISTS idx_memory`,       // up to 1.19: the memory had no old tapes
 		`CREATE INDEX IF NOT EXISTS idx_requests_open ON song_requests (station_id) WHERE played_at IS NULL`,
 		// Up to version 1.0 the delay was fixed: 5 seconds for listeners and 4 for DJs.
 		`UPDATE stations SET broadcast = broadcast || jsonb_build_object('listen_buffer', 2, 'dj_buffer', CASE WHEN broadcast->>'dj_buffer' = '4' THEN 1 ELSE coalesce((broadcast->>'dj_buffer')::float, 1) END)

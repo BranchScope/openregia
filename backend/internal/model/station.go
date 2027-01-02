@@ -61,6 +61,7 @@ type Station struct {
 	Forecast       ForecastConfig  `gorm:"serializer:json;type:jsonb" json:"-" file:"name=forecast"`
 	Swap           *Swap           `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // the experiment going on
 	Privacy        Privacy         `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // it has a page of its own
+	Archive        OpenArchive     `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // so has this
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id" file:"-"`

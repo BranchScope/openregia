@@ -281,6 +281,10 @@ type MemoryView struct {
 	Words     bool          `json:"words"` // and its words
 	Podcast   uint          `json:"podcast"`
 	Published uint          `json:"published"` // its episode
+	Tape      uint          `json:"tape"`      // it is a piece of this old tape
+	Start     float64       `json:"start"`     // and this is where
+	Day       string        `json:"day"`       // it can be only a year
+	Open      uint          `json:"open"`      // it is in the open archive: this is its number there
 }
 
 // MemoryOf lists the entries, the newest first: those with some words in them, or of a person.
@@ -310,9 +314,9 @@ func (a *App) memoryViews(l []model.MemoryEntry) []MemoryView {
 	if len(l) == 0 {
 		return out
 	}
-	ids, lives, eps := []uint{}, []uint{}, []uint{}
+	ids, lives, eps, old := []uint{}, []uint{}, []uint{}, []uint{}
 	for i := range l {
-		ids, lives, eps = append(ids, l[i].ID), append(lives, l[i].SessionID), append(eps, l[i].EpisodeID)
+		ids, lives, eps, old = append(ids, l[i].ID), append(lives, l[i].SessionID), append(eps, l[i].EpisodeID), append(old, l[i].PieceID)
 	}
 	var vs []struct {
 		EntryID, ID uint
@@ -333,14 +337,33 @@ func (a *App) memoryViews(l []model.MemoryEntry) []MemoryView {
 	}
 	var es []model.Episode
 	a.DB.Select("id", "podcast_id", "title", "recording_id").Where("id IN ? OR recording_id IN ?", eps, slices.DeleteFunc(slices.Clone(lives), func(id uint) bool { return id == 0 })).Order("id").Find(&es)
+	var ps []struct {
+		ID, TapeID uint
+		Start      float64
+		Day        string
+		Here       bool
+	}
+	a.DB.Raw(`SELECT p.id, p.tape_id, p.start, p.day, coalesce(t.clean_path, '') <> '' AS here FROM archive_pieces p JOIN tapes t ON t.id = p.tape_id WHERE p.id IN ?`, old).Scan(&ps)
+	var open []model.ArchiveItem
+	a.DB.Select("id", "entry_id").Where("entry_id IN ?", ids).Find(&open)
 	for i := range l {
 		v := MemoryView{MemoryEntry: l[i], People: people[l[i].ID], Here: here[l[i].SessionID]}
+		for _, x := range open {
+			if x.EntryID == v.ID {
+				v.Open = x.ID
+			}
+		}
 		if v.People == nil {
 			v.People = []MemoryGuest{}
 		}
 		key := recordingKey(v.SessionID)
 		if v.SessionID == 0 {
 			key, v.Here = episodeKey(v.EpisodeID), false
+		}
+		for _, p := range ps {
+			if p.ID == v.PieceID {
+				key, v.Tape, v.Start, v.Day, v.Here = tapeKey(p.TapeID), p.TapeID, p.Start, p.Day, p.Here
+			}
 		}
 		if _, err := os.Stat(a.transcriptPath(key)); err == nil {
 			v.Words = true

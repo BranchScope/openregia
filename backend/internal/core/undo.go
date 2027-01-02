@@ -143,7 +143,7 @@ func tellChanges(db *gorm.DB) error {
 // undoTables are those of what people set up. For each one, the columns that the program writes by itself: they are not put back.
 // Not here: what happened (who listened, what was played), what is happening (the queue), and what lets people in.
 var undoTables = map[string][]string{
-	"ad_sales": {"last"}, "alarms": nil, "announcements": nil, "auditions": {"yes", "no"}, "automations": {"last_run", "last_error"}, "beds": nil, "board_items": {"reminded"}, "bot_accounts": {"session", "open"}, "bot_calls": {"asked"}, "bulletin_plans": nil,
+	"ad_sales": {"last"}, "alarms": nil, "announcements": nil, "archive_pieces": nil, "archive_items": {"state", "error", "of", "made", "path", "size", "length", "left_out", "made_at"}, "auditions": {"yes", "no"}, "automations": {"last_run", "last_error"}, "beds": nil, "board_items": {"reminded"}, "bot_accounts": {"session", "open"}, "bot_calls": {"asked"}, "bulletin_plans": nil,
 	"campaigns": nil, "clips": nil, "clocks": nil, "computers": {"seen_at", "codec", "card", "system", "upload"}, "custom_fields": nil, "deck_keys": {"key", "hash", "used_at"}, "episodes": nil, "events": {"reminded_at", "went"}, "experiments": {"results"},
 	"eyes": {"seen_at", "system", "state", "until", "deaf", "error", "own_hash"}, "feeds": {"key", "key_hash", "bare"}, "gift_doors": nil, "given_shows": {"listeners", "on_air", "seen_at", "page", "partner", "key", "hash"}, "goals": nil, "hls_streams": nil,
 	"jingles": nil, "languages": {"key", "key_hash"}, "live_sessions": {"ended_at", "clean_path", "clean_size", "clean_way", "clean_state", "clean_error", "clean_first"}, "live_videos": nil, "match_steps": nil,
@@ -160,6 +160,7 @@ var undoTables = map[string][]string{
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "support_plans": nil, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme", "panel"}, "webhooks": {"last_error", "last_sent"},
 	"seasons":     {"told"},
+	"tapes":       {"clean_path", "clean_size", "clean_long", "found", "parts", "days", "state", "error", "sound_took", "words_took", "words_long", "done_at"},
 	"templates":   nil,
 	"year_pages":  nil,
 	"submissions": {"mailed_at", "size", "problem", "kind", "kbps", "rate", "bits", "length", "sum"},
@@ -721,6 +722,9 @@ func (u *undoing) refresh() {
 	}
 	if u.touched["eyes"] {
 		a.EyesChanged()
+	}
+	if u.touched["archive_items"] {
+		go a.archivePutBack()
 	}
 }
 

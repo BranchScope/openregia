@@ -55,6 +55,7 @@ export interface Pub {
   podcasts: number
   shows: number
   events: number
+  archive?: boolean
   djs: boolean
   synthetic?: boolean
   recommends: boolean

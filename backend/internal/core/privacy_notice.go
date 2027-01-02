@@ -113,6 +113,9 @@ var noticeParts = []noticePart{
 		}
 		return out
 	}},
+	{"archive", i18n.Key("notice_archive_title"), func(n *noticeNow) bool { return n.st.Archive.On }, func(n *noticeNow) string {
+		return n.t("notice_archive") + "\n" + n.t("notice_archive_asks", "n", int(askKept.Hours()/24))
+	}},
 	{"artists", i18n.Key("notice_artists_title"), func(n *noticeNow) bool { return n.st.Submit.On || n.in.Artists }, texts(i18n.Key("notice_artists"))},
 	{"phone", i18n.Key("notice_phone_title"), func(n *noticeNow) bool { return n.in.Phone }, texts(i18n.Key("notice_phone"))},
 	{"comments", i18n.Key("notice_comments_title"), func(n *noticeNow) bool { return n.in.Lives }, texts(i18n.Key("notice_comments"))},
