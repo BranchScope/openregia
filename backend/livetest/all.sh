@@ -157,7 +157,7 @@ lane() {
   [ -z "$L" ] || close
 }
 
-[ $LANES -gt "$(grep -c . $R/queue)" ] && LANES=$(grep -c . $R/queue); [ $LANES -lt 1 ] && LANES=1
+[ "$LANES" -gt "$(grep -c . $R/queue)" ] && LANES=$(grep -c . $R/queue); [ $LANES -lt 1 ] && LANES=1
 echo "$LANES copies"
 ahead() { calm; fresh; run "$1" || again_now "$1"; }
 opened=; solo=(); for t in t53 t72 t73 t61 "${all[@]}"; do [[ $alone == *" $t "* && " ${all[*]} " == *" $t "* && " ${solo[*]} " != *" $t "* ]] && solo+=("$t"); done
@@ -167,6 +167,7 @@ export L=''; N=openregia-ci
 for t in "${solo[@]}"; do ahead "$t"; done
 bad=0
 for t in $(sort -u $R/again); do # once more, with the computer all for itself
+  [ "$LANES" = 1 ] && { bad=1; continue; } # it already had it, both times
   calm; fresh; cp "$R/$t.log" "$R/$t.first.log"
   if run "$t"; then echo "$t failed among the others, passed alone:"; grep FAIL "$R/$t.first.log" | cut -c1-300 | head -3
   else bad=1; echo "######## $t FAILED TWICE"; grep 'FAIL\|Traceback' -A3 "$R/$t.log" | cut -c1-400 | head -20; [ -s "$R/$t.log" ] || echo "no output"; fi

@@ -79,6 +79,9 @@ jobs:
         run: bash all.sh $TESTS 2>&1 | tee out.txt; exit "${PIPESTATUS[0]}"
       - if: always()
         run: mkdir -p part-${{ matrix.part }} && cp -r backend/livetest/.results/. backend/livetest/out.txt part-${{ matrix.part }}/
+      - name: What went wrong in this part
+        if: failure()
+        run: bash backend/livetest/sum.sh . 0 || true
       - if: always()
         uses: actions/upload-artifact@v6
         with: { name: "part-${{ matrix.part }}", path: "part-${{ matrix.part }}", retention-days: 7 }
