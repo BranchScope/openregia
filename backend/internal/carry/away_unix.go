@@ -314,7 +314,7 @@ func (p *Porter) showNotice(r *request) []byte {
 		f = n.Faces[""]
 	}
 	lang := n.speaks(r.Header.Get("Accept-Language"), f.Lang)
-	word := func(id string) string {
+	named := func(id string) string {
 		for l, k := lang, 0; l != "" && k < 4; l, k = n.Then[l], k+1 {
 			if s := n.Words[l][id]; s != "" {
 				return s
@@ -323,13 +323,13 @@ func (p *Porter) showNotice(r *request) []byte {
 		return n.Words["en"][id]
 	}
 	panel := slices.Contains(inPanel, first)
-	said := cmp.Or(f.Said, word("said"))
+	said := cmp.Or(f.Said, named("said"))
 	if f.Listen == "" {
-		said = cmp.Or(f.Said, word("quiet"), said)
+		said = cmp.Or(f.Said, named("quiet"), said)
 	}
 	values := map[string]string{"lang": lang, "name": f.Name, "accent": f.Accent, "logo": f.Logo, "listen": f.Listen, "said": said}
 	if panel {
-		values["said"], values["listen"] = word("panel_said"), ""
+		values["said"], values["listen"] = named("panel_said"), ""
 	}
 	if f.Logo == "" {
 		values["logo"] = "data:,"
@@ -338,7 +338,7 @@ func (p *Porter) showNotice(r *request) []byte {
 		id := s[2 : len(s)-2]
 		v, ok := values[id]
 		if !ok {
-			v = word(id)
+			v = named(id)
 		}
 		return html.EscapeString(v)
 	}))

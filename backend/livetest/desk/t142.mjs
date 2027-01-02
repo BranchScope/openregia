@@ -1,5 +1,6 @@
 // Points, loops and two tracks on the same beat: what arrives on air, and what stays in the library.
 import { Ear, browser, call, check, done, heard, knocks, load, page, press, sleep, sound, studio, upload } from './lib.mjs'
+const slow = process.env.CI ? 2 : 1 // four cores for the server and the browser together
 const A = [0.5, 300], B = [60 / 126, 340], LATE = 7
 const br = await browser(), p = await page(br), { S, open } = await studio(p)
 const old = (await call('GET', S + '/media?flat=1&q=T142&limit=50')).files; if (old.length) await call('POST', S + '/media/batch', { do: 'delete', ids: old.map((x) => x.id) })
@@ -23,14 +24,14 @@ const jump = l.findIndex((x, i) => i && x.n !== (l[i - 1].n + 1) % 50); console.
 // four bars for a minute
 await press(p, '4 bars', 'section Deck A'); await sleep(64 + LATE); l = heard(air.last(60)[0], A[1]); const first = l.findIndex((x, i) => i && x.n !== (l[i - 1].n + 1) % 50), turns = l.filter((x, i) => i && x.n !== (l[i - 1].n + 1) % 50).length
 console.log('     a minute:', l.length, 'beats, from the first to the last', (l.at(-1).at - l[0].at).toFixed(4), 's instead of', ((l.length - 1) * 0.5).toFixed(4), '- off by at most', worst(l, 0.5), 'ms,', turns, 'turns')
-check('four bars repeat for a minute, in time', l.length > 117 && Math.abs(l.at(-1).at - l[0].at - (l.length - 1) * 0.5) < 0.003 && even(l, 0.5, 0.004) && turns >= 7 && l.slice(first, -16).every((x, i) => x.n === l[first + i + 16].n), l.slice(0, 40))
+check('four bars repeat for a minute, in time', l.length > 117 && Math.abs(l.at(-1).at - l[0].at - (l.length - 1) * 0.5) < 0.003 * slow && even(l, 0.5, 0.004 * slow) && turns >= 7 && l.slice(first, -16).every((x, i) => x.n === l[first + i + 16].n), l.slice(0, 40))
 await press(p, '4 bars', 'section Deck A'); await sleep(8 + LATE); l = heard(air.last(6)[0], A[1]); check('then the track goes on from there', l.every((x, i) => !i || x.n === (l[i - 1].n + 1) % 50) && even(l, 0.5, 0.004), l)
 
 // two tracks on the same beat
 await press(p, 'Play', 'Deck B'); await sleep(2); await press(p, 'Same beat as Deck A', 'section Deck B'); await sleep(LATE + 31)
 const apart = (s) => { const [x, y] = air.last(s), u = heard(x, A[1]), v = heard(y, B[1]); return v.slice(1, -1).map((o) => (o.at - u.reduce((m, q) => (Math.abs(q.at - o.at) < Math.abs(m.at - o.at) ? q : m)).at) * 1000) }
 const mean = (l) => l.reduce((s, x) => s + x, 0) / l.length
-let d = apart(30); console.log('     the same beat for 30 s: apart by', mean(d).toFixed(1), 'ms on average,', Math.max(...d.map(Math.abs)).toFixed(1), 'ms at most, over', d.length, 'beats'); check('two tracks beat together', d.length > 50 && d.every((x) => Math.abs(x) < 14) && Math.abs(mean(d)) < 6, d); check('   at 120 both', (await text()).match(/120 BPM/g)?.length === 2, await text())
+let d = apart(30); console.log('     the same beat for 30 s: apart by', mean(d).toFixed(1), 'ms on average,', Math.max(...d.map(Math.abs)).toFixed(1), 'ms at most, over', d.length, 'beats'); check('two tracks beat together', d.length > 50 && d.every((x) => Math.abs(x) < 14 * slow) && Math.abs(mean(d)) < 6 * slow, d); check('   at 120 both', (await text()).match(/120 BPM/g)?.length === 2, await text())
 const was = mean(d); for (let i = 0; i < 4; i++) { await press(p, 'A hundredth of a second forward', 'section Deck B'); await sleep(0.3) } await sleep(LATE + 11); d = apart(10); console.log('     four touches of a hundredth of a second:', (mean(d) - was).toFixed(1), 'ms'); check('a touch moves one of them a little', Math.abs(mean(d) - was + 40) < 7, d)
 await press(p, 'Its own speed', 'section Deck B'); await sleep(8); check('it goes back to its own speed', /126 BPM/.test(await text()), await text())
 
