@@ -1,5 +1,5 @@
 import { Ticket } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '@/lib/api'
 import { day, money } from '@/lib/format'
@@ -47,17 +47,20 @@ export function Supporter({ short, gives, perk }: { short: string; gives: Gives;
   const [code, setCode] = useState('')
   const [wrong, setWrong] = useState('')
   const [busy, setBusy] = useState(false)
+  const box = useRef<HTMLElement>(null)
+  /** The button that was pressed goes away: who uses the keyboard goes on from here. */
+  const turn = (v: boolean) => (setOpen(v), box.current?.focus())
   const send = async () => {
     setBusy(true)
     setWrong('')
     await api.post<Perk>(`/public/${short}/supporter`, { code }).then(
-      (x) => (keepCode(short, x.code), setOpen(false)),
+      (x) => (keepCode(short, x.code), turn(false)),
       (e) => setWrong(say(e)),
     )
     setBusy(false)
   }
   return (
-    <section aria-labelledby="supporter" className="mb-12 grid gap-3 rounded-panel border border-line p-5 @min-[40rem]:p-6">
+    <section ref={box} tabIndex={-1} aria-labelledby="supporter" className="mb-12 grid outline-none gap-3 rounded-panel border border-line p-5 @min-[40rem]:p-6">
       <h2 id="supporter" className="flex items-center gap-2 text-lg font-extrabold">
         <Ticket className="size-5" aria-hidden />
         {perk ? t('thank_you_for_your_support') : t('for_who_supports_us')}
@@ -66,10 +69,10 @@ export function Supporter({ short, gives, perk }: { short: string; gives: Gives;
         <>
           <p>{perk.good ? [perk.no_ads && t('you_hear_music_instead_of_ads'), perk.until && t('it_is_good_until', { day: day(perk.until) })].filter(Boolean).join(' ') : t('this_code_is_over')}</p>
           <p className="flex flex-wrap gap-x-6 text-sm">
-            <button type="button" className={link} onClick={() => setOpen(true)}>
+            <button type="button" className={link} onClick={() => turn(true)}>
               {t('show_my_code')}
             </button>
-            <button type="button" className={link} onClick={() => keepCode(short, '')}>
+            <button type="button" className={link} onClick={() => (keepCode(short, ''), turn(false))}>
               {t('forget_it_on_this_device')}
             </button>
           </p>
@@ -78,7 +81,7 @@ export function Supporter({ short, gives, perk }: { short: string; gives: Gives;
         <>
           <MyCode perk={perk} />
           <p>
-            <button type="button" className={link} onClick={() => setOpen(false)}>
+            <button type="button" className={link} onClick={() => turn(false)}>
               {t('close')}
             </button>
           </p>
