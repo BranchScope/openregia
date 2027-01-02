@@ -354,6 +354,9 @@ class TelegramAccount(Account):
                     await asyncio.sleep(5)
                     call.again()
                     continue
+                if call.gone:  # somebody closed it meanwhile: joining would open it again
+                    await new.close()
+                    break
                 call.behind = False
                 relay, last = new, relay
                 try:
