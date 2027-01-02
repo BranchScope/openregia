@@ -39,6 +39,7 @@ Usage: .\openregia.ps1 COMMAND
   bots on | off                         play the station in Telegram and Discord calls
   http3 on | off                        whoever changes network goes on listening (UDP port 443)
   updates on | off                      update from the control panel, with a button
+  card on | off                         let the NVIDIA card of this computer make the live videos
   uninstall                             stop everything; asks before deleting data
 
 Install options: -Version 1.8.0|latest|edge, -HttpPort N, -HttpsPort N, -Unsigned
@@ -48,6 +49,7 @@ Every version is signed: -Unsigned installs one even if its signature can't be c
 
 $FromSource = (Test-Path Dockerfile) -and (Test-Path backend)
 $EnvFile = Join-Path (Get-Location) '.env'
+$CardFile = 'docker-compose.card.yml'
 
 function Get-Setting($key) {
   if (-not (Test-Path $EnvFile)) { return '' }
@@ -369,6 +371,55 @@ function Set-Http3 { # on its own, and not with the rest: if the port is taken n
   }
 }
 
+function Set-ExtraFile($name, [bool]$on) { # one more Compose file, next to those already in use
+  $s = Get-Setting 'COMPOSE_PATH_SEPARATOR'; if (-not $s) { $s = ';' } # the one of Windows
+  $own = @('compose.override.yml', 'compose.override.yaml', 'docker-compose.override.yml', 'docker-compose.override.yaml' | Where-Object { Test-Path $_ } | Select-Object -First 1)
+  $usual = (@('docker-compose.yml') + $own) -join $s # what Compose reads when nobody says anything
+  $now = Get-Setting 'COMPOSE_FILE'; if (-not $now) { $now = $usual }
+  $l = @($now.Split($s) | Where-Object { $_ -and $_ -ne $name })
+  if ($on) { $l += $name }
+  $new = $l -join $s
+  if ($new -ne $usual) { Set-Setting 'COMPOSE_PATH_SEPARATOR' $s; Set-Setting 'COMPOSE_FILE' $new }
+  else { [IO.File]::WriteAllText($EnvFile, (@([IO.File]::ReadAllLines($EnvFile) | Where-Object { -not $_.StartsWith('COMPOSE_FILE=') }) -join "`n") + "`n", $Utf8) }
+}
+
+function Test-Card { # Docker Desktop hands over the cards of NVIDIA, and no others
+  $image = docker compose config --images | Where-Object { $_ -notmatch 'postgres|nginx|carrier|bots|updater' } | Select-Object -First 1
+  docker run --rm --gpus all --entrypoint true $image | Out-Null
+  $LASTEXITCODE -eq 0
+}
+function Start-Up { # a card that is no longer there must not keep the station off the air
+  docker compose up -d --wait
+  if ($LASTEXITCODE -eq 0 -or -not (Test-Path $CardFile) -or (Test-Card)) { return }
+  Set-ExtraFile $CardFile $false; Remove-Item $CardFile
+  Write-Host 'The graphics card does not answer: going on without it. When it is back: .\openregia.ps1 card on'
+  docker compose up -d --wait
+}
+
+function Set-Card {
+  if ($Argument -notin 'on', 'off') { Show-Usage; exit 1 }
+  Assert-Docker
+  if (-not (Test-Path $EnvFile)) { Stop-Script 'OpenRegia is not installed here: use .\openregia.ps1 install' }
+  if ($Argument -eq 'on') {
+    if (-not (Test-Card)) { Stop-Script 'Docker cannot hand a graphics card over, and nothing was changed: it needs an NVIDIA card, with its driver up to date, and Docker Desktop with WSL 2. The videos go on as before.' }
+    [IO.File]::WriteAllText((Join-Path (Get-Location) $CardFile), @'
+# Written by .\openregia.ps1 card on: it hands the graphics card of this computer to OpenRegia. .\openregia.ps1 card off takes it away.
+services:
+  openregia:
+    environment: { NVIDIA_DRIVER_CAPABILITIES: "video,compute,utility" }
+    deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
+'@, $Utf8)
+    Set-ExtraFile $CardFile $true
+    Start-Again
+    Write-Host 'OpenRegia can use the graphics card. Now turn it on in the control panel, under Integrations > Live video.'
+  } else {
+    Set-ExtraFile $CardFile $false
+    Remove-Item $CardFile -ErrorAction SilentlyContinue
+    Start-Again
+    Write-Host 'The processor makes the videos again.'
+  }
+}
+
 function Set-Updates {
   if ($Argument -notin 'on', 'off') { Show-Usage; exit 1 }
   Assert-Docker
@@ -400,12 +451,12 @@ function Uninstall-Radio {
 switch ($Command) {
   'install' { Install-Radio }
   'update' { Update-Radio }
-  'start' { Assert-Docker; docker compose up -d --wait; Show-Address }
+  'start' { Assert-Docker; Start-Up; Show-Address }
   'stop' { Assert-Docker; docker compose stop }
   'restart' { # not the carrier, nginx and the bots, which keep listeners, lives and calls connected
     Assert-Docker
     $on = @(docker compose ps --services | Where-Object { $_ -notin 'carrier', 'nginx', 'http3', 'bots' })
-    if ($on) { docker compose restart @on; Update-Front } else { docker compose up -d --wait }
+    if ($on) { docker compose restart @on; Update-Front } else { Start-Up }
     Show-Address
   }
   'status' { Assert-Docker; docker compose ps }
@@ -417,6 +468,7 @@ switch ($Command) {
   'bots' { Set-Bots }
   'http3' { Set-Http3 }
   'updates' { Set-Updates }
+  'card' { Set-Card }
   'uninstall' { Uninstall-Radio }
   default { Show-Usage }
 }

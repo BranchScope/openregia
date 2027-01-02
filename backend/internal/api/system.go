@@ -30,6 +30,7 @@ func (s *Server) systemRoutes() {
 	s.handle("POST", "/api/system/bots", "super", "turn_the_bots_on_or_off", turnBots)
 	s.handle("GET", "/api/system/http3", "super", "http3_and_whether_it_gets_through", func(c *Ctx) error { return c.JSON(c.App.HTTP3(c.R.Context())) })
 	s.handle("POST", "/api/system/http3", "super", "turn_http3_on_or_off", turnHTTP3)
+	s.handle("PUT", "/api/system/card", "global:settings", "turn_the_graphics_card_on_or_off", turnCard)
 	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", systemLog)
 	s.handle("GET", "/api/system", "user", "server_status", systemStatus)
 	s.handle("GET", "/api/system/crowd", "user", "how_many_listeners_the_server_can_take", func(c *Ctx) error {
@@ -121,6 +122,17 @@ func turnHTTP3(c *Ctx) error {
 
 func systemLog(c *Ctx) error {
 	return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
+}
+func turnCard(c *Ctx) error {
+	var in struct{ On bool }
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if err := c.App.UseCard(c.R.Context(), in.On); err != nil {
+		return err
+	}
+	c.Audit("update", "system", "", "GPU: "+strconv.FormatBool(in.On), nil)
+	return c.OK()
 }
 
 func startCrowd(c *Ctx) error {

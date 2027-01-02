@@ -40,7 +40,7 @@ func (e *Engine) pace(id, choice string) int {
 	case automatic:
 		n, ok := e.paces.got[id]
 		if !ok {
-			if v := e.video.Load(); v != nil && v.Helper() != nil || e.app.room() {
+			if f := e.Helper(); f != nil && !f.Here || e.app.room() {
 				n = quickest
 			}
 			if e.paces.got == nil {

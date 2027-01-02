@@ -74,6 +74,7 @@ func (a *App) runScheduler() {
 		{60, 2, guard("updates", a.checkUpdates)},
 		{1, 0, guard("updates at night", a.tendNight)},
 		{5, 0, guard("HTTP/3", a.tendHTTP3)},
+		{10, 1, guard("graphics card", a.tendCard)},
 		{5, 1, guard("page of the month", a.PostMonths)},
 		{1, 0, guard("weekly letter", a.Bulletins)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
@@ -103,6 +104,7 @@ func (a *App) runScheduler() {
 		go a.tendHTTP3()
 		a.resumeMoves()
 		a.resumeClips()
+		go a.tendCard()
 		go a.resumeDoubles()
 		go a.resumeXrays()
 		go a.resumeDetails()

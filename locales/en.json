@@ -4191,7 +4191,8 @@
     "first_fill_in_what_is_missing": "First fill in what is missing in the notice: it is marked in the text",
     "choose_what_to_delete": "Choose what to delete",
     "nothing_found_about_this_person": "There is nothing about this person",
-    "write_an_email_address": "Write a whole email address, such as name@example.com"
+    "write_an_email_address": "Write a whole email address, such as name@example.com",
+    "no_graphics_card_works_here": "No graphics card works here, so the processor goes on making the videos. Check that the driver is installed on the server, then run ./openregia.sh card on in the folder of OpenRegia and try again."
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -4528,7 +4529,8 @@
     "change_the_privacy_notice": "Change the privacy notice",
     "find_the_data_of_a_person": "Find the data of a person",
     "download_the_data_of_a_person": "Download the data of a person",
-    "delete_the_data_of_a_person": "Delete the data of a person"
+    "delete_the_data_of_a_person": "Delete the data of a person",
+    "turn_the_graphics_card_on_or_off": "Turn the graphics card of the server on or off"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -6170,7 +6172,16 @@
     "for_example_the_guest_on_the_left": "For example: the guest on the left",
     "what_the_microphone_of_a_camera_is_for": "The phone also asks for the microphone, only to measure how loud it is there, so the video can follow who speaks. What it hears never leaves the phone.",
     "this_server_cannot_take_phones_as_cameras": "This server can't take phones as cameras: its line for the guests is off.",
-    "there_are_already_n_cameras": "There are already {n} phones filming: close one first."
+    "there_are_already_n_cameras": "There are already {n} phones filming: close one first.",
+    "the_graphics_card_of_the_server": "The graphics card of the server",
+    "make_the_videos_with_the_card": "Make the videos with the card",
+    "openregia_tries_it_with_a_second_of_video": "OpenRegia tries it first with a second of video. If the card stops halfway, the processor goes on and the live is not interrupted. It applies to every station.",
+    "trying_the_card": "Trying the card, a few seconds…",
+    "the_card_works_and_makes_the_videos": "The card works",
+    "it_is_making_list": "It is making {list}",
+    "nothing_to_do_now": "Nothing to do now",
+    "the_card_stopped_at_time": "The card stopped on {time}, and the processor took over. OpenRegia tries the card again by itself.",
+    "hand_the_card_over_with_a_command": "If this server has a graphics card, even the one inside an Intel or AMD processor, it can make the videos. Run <c>./openregia.sh card on</c> in the folder of OpenRegia, then come back here."
   },
   "bots": {
     "calls_tab": "Calls",

@@ -59,7 +59,7 @@ func (q Quality) alone(codec string, light bool) []string {
 	args := []string{"-hide_banner", "-loglevel", "error", "-nostats"}
 	add := func(a ...string) { args = append(args, a...) }
 	if strings.HasSuffix(codec, "_vaapi") {
-		add("-vaapi_device", "/dev/dri/renderD128")
+		add("-vaapi_device", vaapi)
 	}
 	add("-thread_queue_size", "4", "-probesize", "32", "-analyzeduration", "0")
 	if q.Steady {

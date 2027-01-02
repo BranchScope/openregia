@@ -538,7 +538,18 @@ export interface VideoQuality {
   audio: number
 }
 export interface VideoInfo {
+export interface ServerCard {
+  seen: boolean
+  on: boolean
+  works: boolean
+  card: string
+  newer: NewerCodec[]
+  makes: string[]
+  failed_at: string | null
+  why: string
+}
   /** What the platforms get when they share one video. */
+  card: ServerCard
   shared: { quality: string; shape: 'horizontal' | 'vertical'; codec: '' | NewerCodec; video: number; audio: number; lives: number[]; frames: string }[] | null
   settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; page_frames?: string; keep_shows: boolean; show_quality: string; show_frames?: string; one_video: boolean; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]

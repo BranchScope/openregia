@@ -15,8 +15,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"sync"
-	"time"
 
 	"openregia/internal/video"
 )
@@ -123,38 +121,6 @@ func unpack(all, sum, name, to string) error {
 	return errors.New(name + " is not in the archive")
 }
 
-var cards = map[string]string{"h264_nvenc": "NVIDIA", "h264_qsv": "Intel Quick Sync", "h264_amf": "AMD", "h264_videotoolbox": "Apple", "h264_vaapi": "VA-API"}
-
-// choose tries the encoders, from the best one, until one works. It returns it with the name of the graphics card.
-func choose(ctx context.Context, wanted string) (codec, card string) {
-	for _, c := range video.Codecs {
-		if wanted != "" && c != wanted {
-			continue
-		}
-		if err := video.Try(ctx, c); err != nil {
-			if wanted != "" {
-				fmt.Println("         ", err)
-			}
-			continue
-		}
-		name := cards[c]
-		if c == "h264_nvenc" {
-			short, done := context.WithTimeout(ctx, 5*time.Second)
-			if b, err := exec.CommandContext(short, "nvidia-smi", "--query-gpu=name", "--format=csv,noheader").Output(); err == nil {
-				if first, _, _ := strings.Cut(strings.TrimSpace(string(b)), "\n"); first != "" {
-					name = strings.TrimSpace(first)
-				}
-			}
-			done()
-		}
-		if name == "" {
-			name = "CPU"
-		}
-		return c, name
-	}
-	return "", ""
-}
-
 // named are the encoders that somebody chose, each for its codec.
 func named(with string) map[string]string {
 	out := map[string]string{}
@@ -163,35 +129,6 @@ func named(with string) map[string]string {
 			out[video.FamilyOf(c)] = c
 		}
 	}
-	return out
-}
-
-// newer tries the encoders of the newer codecs, and returns the first one that works for each.
-func newer(ctx context.Context, wanted map[string]string) map[string]string {
-	out := map[string]string{}
-	var mu sync.Mutex
-	var all sync.WaitGroup
-	for codec, list := range video.Newer {
-		one := wanted[codec]
-		if one != "" {
-			list = []string{one}
-		}
-		all.Go(func() {
-			for _, c := range list {
-				err := video.Try(ctx, c)
-				if err == nil {
-					mu.Lock()
-					out[codec] = c
-					mu.Unlock()
-					return
-				}
-				if one != "" {
-					fmt.Println("         ", err)
-				}
-			}
-		})
-	}
-	all.Wait()
 	return out
 }
 

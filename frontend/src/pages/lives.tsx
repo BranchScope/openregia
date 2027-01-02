@@ -5,9 +5,10 @@ import { inside, plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago, dec, int, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
-import type { LiveVideo, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
+import type { LiveVideo, NewerCodec, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
 import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
 import { Computers, codecs, useComputers } from '@/ui/computers'
+import { GraphicsCard } from '@/ui/card'
 import { Frames } from '@/ui/frames'
 
 const shapes = () => [
@@ -161,6 +162,7 @@ export function Lives() {
       )}
       <Computers needs={needs} />
       {info.late > 60 && <Notice tone="lamp">{t('the_processor_cannot_keep_up')}</Notice>}
+      <GraphicsCard card={info.card} again={again} />
 
       <Panel title={t('what_people_see')} actions={<Segmented label={t('shape')} value={shape} onChange={setShape} options={shapes()} />}>
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -255,16 +257,16 @@ export function Lives() {
         </ul>
         <p className="mt-4 text-note text-muted">{t('your_music_licenses_may_not_cover')}</p>
       </Dialog>
-      {edit && <LiveForm l={edit} p={platform(edit.platform!)!} qualities={info.qualities} onClose={() => setEdit(null)} again={again} shared={info.settings.one_video} />}
+      {edit && <LiveForm l={edit} p={platform(edit.platform!)!} qualities={info.qualities} onClose={() => setEdit(null)} again={again} shared={info.settings.one_video} card={info.card.newer} />}
     </>
   )
 }
 
-function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown; shared: boolean }) {
+function LiveForm({ l, p, qualities, onClose, again, shared, card }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown; shared: boolean; card: NewerCodec[] }) {
   const s = useStation()
   const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, frames: l.frames ?? '', codec: l.codec ?? '', together: l.together ?? '', channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
   const put = (v: Partial<typeof f>) => setF({ ...f, ...v })
-  const makes = useComputers()?.flatMap((c) => (c.online && c.newer) || []) ?? []
+  const makes = [...card, ...(useComputers()?.flatMap((c) => (c.online && c.newer) || []) ?? [])]
   return (
     <FormDialog
       open

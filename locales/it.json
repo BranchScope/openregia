@@ -4191,7 +4191,8 @@
     "first_fill_in_what_is_missing": "Prima completa quello che manca nell’informativa: nel testo è evidenziato",
     "choose_what_to_delete": "Scegli che cosa eliminare",
     "nothing_found_about_this_person": "Non c’è niente su questa persona",
-    "write_an_email_address": "Scrivi un indirizzo email intero, come nome@example.com"
+    "write_an_email_address": "Scrivi un indirizzo email intero, come nome@example.com",
+    "no_graphics_card_works_here": "Qui non funziona nessuna scheda grafica, quindi i video continua a farli il processore. Controlla che sul server ci sia il driver, poi esegui ./openregia.sh card on nella cartella di OpenRegia e riprova."
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -4528,7 +4529,8 @@
     "change_the_privacy_notice": "Modifica l’informativa sulla privacy",
     "find_the_data_of_a_person": "Trova i dati di una persona",
     "download_the_data_of_a_person": "Scarica i dati di una persona",
-    "delete_the_data_of_a_person": "Elimina i dati di una persona"
+    "delete_the_data_of_a_person": "Elimina i dati di una persona",
+    "turn_the_graphics_card_on_or_off": "Accendi o spegni la scheda grafica del server"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -6170,7 +6172,16 @@
     "for_example_the_guest_on_the_left": "Per esempio: l'ospite a sinistra",
     "what_the_microphone_of_a_camera_is_for": "Il telefono chiede anche il microfono, solo per misurare quanto forte si parla lì, così il video può seguire chi parla. Quello che sente non esce mai dal telefono.",
     "this_server_cannot_take_phones_as_cameras": "Questo server non può usare i telefoni come telecamere: la sua linea per gli ospiti è spenta.",
-    "there_are_already_n_cameras": "Ci sono già {n} telefoni che riprendono: prima chiudine uno."
+    "there_are_already_n_cameras": "Ci sono già {n} telefoni che riprendono: prima chiudine uno.",
+    "the_graphics_card_of_the_server": "La scheda grafica del server",
+    "make_the_videos_with_the_card": "Fai i video con la scheda",
+    "openregia_tries_it_with_a_second_of_video": "OpenRegia la prova prima con un secondo di video. Se la scheda si ferma a metà continua il processore, e la diretta non si interrompe. Vale per tutte le stazioni.",
+    "trying_the_card": "Sto provando la scheda, qualche secondo…",
+    "the_card_works_and_makes_the_videos": "La scheda funziona",
+    "it_is_making_list": "Sta facendo {list}",
+    "nothing_to_do_now": "Niente da fare ora",
+    "the_card_stopped_at_time": "La scheda si è fermata il {time} e ha continuato il processore. OpenRegia la riprova da solo.",
+    "hand_the_card_over_with_a_command": "Se questo server ha una scheda grafica, anche quella dentro un processore Intel o AMD, può fare lei i video. Esegui <c>./openregia.sh card on</c> nella cartella di OpenRegia, poi torna qui."
   },
   "bots": {
     "calls_tab": "Chiamate",

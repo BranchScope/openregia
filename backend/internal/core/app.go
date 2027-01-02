@@ -125,6 +125,7 @@ type appState struct {
 	vitals   vitals
 	proxy    frontProxy
 	bots     bots
+	gpu      gpu
 	upd      updates
 	speech   speech
 	viewers  viewers
@@ -541,6 +542,7 @@ type Settings struct {
 	SMTPPassword string `json:"smtp_password,omitempty"`
 	SMTPFrom     string `json:"smtp_from"`
 	SMTPFromName string `json:"smtp_from_name"`
+	VideoCard    bool   `json:"video_card"` // the graphics card of this server makes the live videos: see card.go
 
 	StunURL      string `json:"stun_url"` // for the guests of the live shows. Empty: DefaultStun; "none": no server
 	TurnURL      string `json:"turn_url"`

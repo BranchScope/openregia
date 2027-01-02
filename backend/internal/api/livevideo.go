@@ -73,7 +73,7 @@ func getVideo(c *Ctx) error {
 	states, late := c.App.Engine(c.Station.ID).VideoStates()
 	var lives []model.LiveVideo
 	c.DB.Where("station_id = ?", c.Station.ID).Order("id").Find(&lives)
-	return c.JSON(map[string]any{"shared": core.SharedVideos(lives), "settings": c.Station.Video, "platforms": core.VideoPlatforms, "qualities": core.VideoQualities, "page": states["page"], "late": late})
+	return c.JSON(map[string]any{"shared": core.SharedVideos(lives), "settings": c.Station.Video, "platforms": core.VideoPlatforms, "qualities": core.VideoQualities, "page": states["page"], "late": late, "card": c.App.Engine(c.Station.ID).ServerCard()})
 }
 
 // checkVideo keeps the settings of the live video within what it can do.

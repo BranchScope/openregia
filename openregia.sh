@@ -30,6 +30,7 @@ usage() {
   bots on | off                         play the station in Telegram and Discord calls
   http3 on | off                        whoever changes network goes on listening (UDP port 443)
   updates on | off                      update from the control panel, with a button
+  card on | off                         let the graphics card of this server make the live videos
   uninstall                             stop everything; asks before deleting data
 
 Install options: --version 1.8.0|latest|edge, --http-port N, --https-port N, --unsigned
@@ -38,6 +39,7 @@ Every version is signed: --unsigned installs one even if its signature can't be 
 
 DOCKER=docker BEFORE='' IMAGES='' STARTED='' SAVED='' UNSIGNED='' CHECKED=''
 COSIGN=ghcr.io/sigstore/cosign/cosign@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d # v3.1.7: it checks the signatures
+CARD_FILE=docker-compose.card.yml
 from_source() { [ -f Dockerfile ] && [ -d backend ]; }
 get() { # the value of a KEY, without the quotes and the carriage return that an editor may have left
   [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1 | tr -d '\r' | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
@@ -54,6 +56,16 @@ $1"
   put COMPOSE_PROFILES "$(printf '%s\n' "$l" | sed '/^$/d' | paste -sd , -)"
 }
 random() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+
+extra_file() { # extra_file FILE on|off: one more Compose file, next to those already in use
+  local s l f x='' out; s=$(get COMPOSE_PATH_SEPARATOR); s=${s:-:}; l=$(get COMPOSE_FILE)
+  for f in compose.override.yml compose.override.yaml docker-compose.override.yml docker-compose.override.yaml; do [ -n "$x" ] || [ ! -f "$f" ] || x="$s$f"; done
+  x=docker-compose.yml$x # what Compose reads when nobody says anything
+  out=$(printf '%s' "${l:-$x}" | tr "$s" '\n' | { grep -vxF "$1" || true; } | paste -sd "$s" -)
+  [ "$2" != on ] || out=$out$s$1
+  if [ "$out" != "$x" ]; then put COMPOSE_PATH_SEPARATOR "$s"; put COMPOSE_FILE "$out"; return; fi
+  sed '/^COMPOSE_FILE=/d' .env > .env.new && cat .env.new > .env; rm -f .env.new
+}
 
 need_docker() {
   if ! command -v docker >/dev/null 2>&1; then
@@ -126,9 +138,20 @@ fetch() {
   rm -rf "$t"
 }
 
+rise() { # after a stop: nginx noticed that the station was off, and Compose would not wait for somebody who is unwell
+  if [ $# -gt 0 ]; then dc up -d --wait "$@"; else dc up -d && dc up -d --wait openregia; fi
+}
+raise() { # a card that is no longer there must not keep the station off the air
+  rise "$@" && return
+  [ -f "$CARD_FILE" ] && [[ $(get COMPOSE_FILE) == *"$CARD_FILE"* ]] && ! card_works || return 1
+  extra_file "$CARD_FILE" off; rm -f "$CARD_FILE"
+  say "The graphics card does not answer: going on without it. When it is back: ./openregia.sh card on" >&2
+  rise "$@"
+}
+
 up() {
   local extra=(); if from_source; then extra=(--build); else dc pull; signed || die "The signature is not right: nothing was started. $WHY"; fi
-  dc up -d --wait --remove-orphans ${extra[@]+"${extra[@]}"} || die "
+  raise --remove-orphans ${extra[@]+"${extra[@]}"} || die "
 It did not start. If you see \"address already in use\" or \"port is already allocated\" above, another program owns that port: change it in the .env file and try again. Otherwise look at ./openregia.sh logs"
 }
 
@@ -295,8 +318,6 @@ cmd_backup() {
   SAVED=backups/$f; say "Backup saved to $SAVED"
 }
 
-rise() { dc up -d && dc up -d --wait openregia; } # nginx noticed that the station was off, and Compose would not wait for somebody who is unwell
-
 again() { # from here on the station is off: whatever happens, it goes back on air
   trap 'exit 130' INT TERM HUP
   trap '{ say "Interrupted: starting the station again." >&2; } || true; rise' EXIT
@@ -360,6 +381,41 @@ cmd_updates() {
   esac
 }
 
+card_works() { # does Docker hand the card over? The same image as OpenRegia, so nothing is downloaded
+  local a=(); [[ $(cat "$CARD_FILE" 2>/dev/null) != *nvidia* ]] || a=(--gpus all)
+  [[ $(cat "$CARD_FILE" 2>/dev/null) != */dev/dri* ]] || a+=(--device /dev/dri)
+  $DOCKER run --rm "${a[@]}" --entrypoint true "$(dc config --images | grep -v -e postgres -e nginx -e carrier -e bots -e updater | sed -n 1p)" >/dev/null
+}
+
+cmd_card() {
+  need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
+  local g nvidia='' dri=''
+  case "${1:-}" in
+    on)
+      ! nvidia-smi -L >/dev/null 2>&1 || nvidia=1
+      ! ls /dev/dri/renderD* >/dev/null 2>&1 || dri=1
+      [ -n "$nvidia$dri" ] || die "There is no graphics card that Docker can use here: neither nvidia-smi nor /dev/dri answers. Install the driver of your card and run this again. The videos go on as before."
+      g=$({ stat -c %g /dev/dri/renderD* /dev/dri/card* 2>/dev/null || true; } | sort -u | sed 's/.*/"&"/' | paste -sd , -) # who may use it
+      (umask 022; {
+        say "# Written by ./openregia.sh card on: it hands the graphics card of this server to OpenRegia. ./openregia.sh card off takes it away.
+services:
+  openregia:"
+        [ -z "$nvidia" ] || say "    environment: { NVIDIA_DRIVER_CAPABILITIES: \"video,compute,utility\" }
+    deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }"
+        [ -z "$dri" ] || say "    devices: [\"/dev/dri:/dev/dri\"]
+    group_add: [$g]"
+      } > "$CARD_FILE")
+      if ! card_works; then
+        rm -f "$CARD_FILE"; extra_file "$CARD_FILE" off
+        die "Docker cannot hand the card over, and nothing was changed. For an NVIDIA card install the NVIDIA Container Toolkit and run this again: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html"
+      fi
+      extra_file "$CARD_FILE" on; raise
+      say "OpenRegia can use the graphics card. Now turn it on in the control panel, under Integrations > Live video." ;;
+    off) extra_file "$CARD_FILE" off; rm -f "$CARD_FILE"; raise; say "The processor makes the videos again." ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
 cmd_uninstall() {
   need_docker
   dc --profile bots --profile http3 --profile updates down --remove-orphans
@@ -371,11 +427,11 @@ main() {
   case "${1:-}" in
     install) shift; cmd_install "$@" ;;
     update) shift; cmd_update "$@" ;;
-    start) need_docker; moved; dc up -d --wait; finish ;;
+    start) need_docker; moved; raise; finish ;;
     stop) need_docker; dc stop ;;
     restart) # not the carrier, nginx and the bots, which keep listeners, lives and calls connected
       need_docker
-      if [ -n "$(dc ps -q openregia)" ]; then dc ps --services | grep -vx -e carrier -e nginx -e http3 -e bots | xargs $DOCKER compose restart; front; else dc up -d --wait; fi
+      if [ -n "$(dc ps -q openregia)" ]; then dc ps --services | grep -vx -e carrier -e nginx -e http3 -e bots | xargs $DOCKER compose restart; front; else raise; fi
       finish ;;
     status) need_docker; dc ps ;;
     logs) need_docker; dc logs -f --tail 100 ;;
@@ -386,6 +442,7 @@ main() {
     bots) cmd_bots "${2:-}" ;;
     http3) cmd_http3 "${2:-}" ;;
     updates) cmd_updates "${2:-}" ;;
+    card) cmd_card "${2:-}" ;;
     uninstall) cmd_uninstall ;;
     *) usage ;;
   esac

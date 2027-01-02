@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"time"
 
 	"openregia/internal/flv"
@@ -116,17 +115,8 @@ func (a *App) ShowComputers(station uint, list []*model.Computer) {
 		if c.ID != f.ID {
 			continue
 		}
-		c.Online, c.Up, c.Down, c.Makes, c.Newer = true, f.Got.Read().Kbps, f.Sent.Read().Kbps, []string{}, f.Codecs()
-		for _, x := range v.Encoders() {
-			if x.By != "" {
-				c.Works++
-				name := strconv.Itoa(min(x.Quality.Size.W, x.Quality.Size.H)) + "p" + strconv.Itoa(x.Quality.FPS())
-				if x.Quality.Codec != "" {
-					name += " " + flv.Names[x.Quality.Codec]
-				}
-				c.Makes = append(c.Makes, name)
-			}
-		}
+		c.Online, c.Up, c.Down, c.Makes, c.Newer = true, f.Got.Read().Kbps, f.Sent.Read().Kbps, madeElsewhere(v), f.Codecs()
+		c.Works = len(c.Makes)
 	}
 }
 

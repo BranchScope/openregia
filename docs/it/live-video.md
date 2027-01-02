@@ -238,6 +238,27 @@ Il computer aveva una NVIDIA RTX 5070 Ti. Da lì al server partono i video finit
 
 Finora è stato provato con una scheda NVIDIA, con il programma per Linux. Quello per Windows è stato aperto con Wine, che fa le veci di Windows su Linux: scarica FFmpeg, fa il video, parte con il computer e si aggiorna da solo. Su un Windows vero non è ancora stato provato. Quello per Mac nasce dallo stesso codice ed è stato compilato, ma non aperto. Se li provi, [raccontaci com'è andata](https://github.com/BranchScope/openregia/issues).
 
+## Creato dalla scheda grafica del server
+
+_Dalla versione 1.17.0._ Se il server ha una scheda grafica sua, può essere lei a codificare le dirette video al posto del processore. È spenta finché non la accendi.
+
+1. Affida la scheda a OpenRegia: nella cartella dove l'hai installato esegui `./openregia.sh card on` (su Windows `.\openregia.ps1 card on`). Cerca una scheda NVIDIA, oppure una Intel o AMD, prova se Docker riesce a passarla, e scrive quello che serve in un file a parte, `docker-compose.card.yml`. Se non si può fare dice perché, e non cambia niente.
+2. Accendi **Integrazioni > Diretta video > La scheda grafica del server > Fai i video con la scheda**. OpenRegia prova la scheda con un secondo di video: se non funziona l'interruttore resta spento, e leggi il motivo.
+
+Da quel momento la scheda crea tutte le dirette video di tutte le stazioni. **Se si ferma nel mezzo di una diretta, continua il processore** nel giro di un secondo o due, e le piattaforme non si accorgono di nulla: la pagina dice quando è successo e perché. OpenRegia riprova la scheda ogni dieci minuti. Un [computer tuo](#creato-dal-tuo-computer), se c'è, viene prima della scheda.
+
+**Quando conviene.** Più grande è l'immagine, più lavoro la scheda toglie al processore. Con la copertina e le barre, fino a 1080p il processore lavora più o meno uguale con o senza, perché disegnare l'immagine e passarla costa quanto codificarla. A 2160p lavora circa un terzo in meno. La scheda fa anche usare meno memoria al server.
+
+**Buono a sapersi**
+
+- Una scheda NVIDIA ha bisogno del suo driver e di [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) sul server. A quelle Intel e AMD non serve altro, su un server con processore Intel o AMD.
+- Su Windows funzionano solo le schede NVIDIA, perché Docker Desktop non ne passa altre.
+- La scheda codifica soltanto: l'immagine la disegna sempre il processore, ed è la stessa.
+- Una scheda più recente crea anche [HEVC e AV1](#hevc-e-av1-metà-del-peso), e la pagina lo dice.
+- Prima di togliere la scheda dal server esegui `./openregia.sh card off`. Se te ne dimentichi, `./openregia.sh start` si accorge che la scheda non c'è più e va avanti senza.
+
+È stata provata con una NVIDIA RTX 5070 Ti. Per Intel e AMD c'è tutto, ma nessuno l'ha ancora provata su una scheda vera: se lo fai, [raccontaci com'è andata](https://github.com/BranchScope/openregia/issues).
+
 ## Cosa serve al server
 
 Con un processore recente, una diretta a 720p usa circa l'8% di un core, 1080p il 13%, 1440p il 20% e 2160p il 39%, con la copertina e le barre. A [60 fotogrammi al secondo](#50-o-60-fotogrammi-al-secondo) sono il 15%, il 25%, il 40% e il 78%, e a 50 un po' meno. Prima della versione 1.7.1 era circa la metà in più. Una telecamera o il video di un brano chiedono di più finché ci sono: un film che riempie l'immagine in 2160p a 60 tiene occupati quasi quattro core. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una, a meno che non [ne condividano uno](#un-video-per-più-piattaforme). Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità e gli stessi fotogrammi.

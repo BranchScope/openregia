@@ -141,22 +141,20 @@ func main() {
 	video.FontDir = filepath.Join(home, "fonts")
 	can, ok := asBefore(cfg.With)
 	if !ok {
-		wanted := named(cfg.With)
-		can.Codec, can.Card = choose(ctx, wanted[flv.H264])
+		h := video.Find(ctx, named(cfg.With), func(err error) { fmt.Println("         ", err) })
+		can.Codec, can.Card, can.Newer = h.Codec, h.Card, h.Newer
 		if can.Codec == "" {
 			stop(fmt.Sprintf(words["pc_no_codec"], cfg.With))
 		}
-		can.Newer = newer(ctx, wanted)
 	}
 	can.With = cfg.With
 	d.can = can
-	codec, card, more := can.Codec, can.Card, can.Newer
-	what := card + ", H.264"
-	for _, c := range slices.Sorted(maps.Keys(more)) {
+	what := can.Card + ", H.264"
+	for _, c := range slices.Sorted(maps.Keys(can.Newer)) {
 		what += ", " + flv.Names[c]
 	}
 	say("pc_which", what)
-	p := &program{cfg: &cfg, door: d, hello: video.FarHello{Protocol: video.FarProtocol, Version: Version, System: system(), Codec: codec, Card: card, Newer: more}}
+	p := &program{cfg: &cfg, door: d, hello: video.FarHello{Protocol: video.FarProtocol, Version: Version, System: system(), Codec: can.Codec, Card: can.Card, Newer: can.Newer}}
 	lost := time.Time{}
 	for wait := time.Duration(0); ctx.Err() == nil; {
 		again, err := p.work(ctx)

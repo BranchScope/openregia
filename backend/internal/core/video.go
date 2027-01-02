@@ -461,7 +461,8 @@ func (e *Engine) syncVideo() {
 	if v := e.video.Load(); v != nil {
 		v.Expect(e.computers.get(livesKept, func() (n int64, err error) {
 			return n, e.app.DB.Model(&model.Computer{}).Where("station_id = ? AND is_enabled", e.id).Count(&n).Error
-		}) > 0)
+		}) > 0 || e.app.gpu.ready() != nil)
+		e.withCard(v, len(want) > 0)
 		v.Set(want, watched)
 		e.keepUp(v)
 	}
@@ -558,7 +559,9 @@ func (e *Engine) stopVideo(back bool) {
 	defer e.vmu.Unlock()
 	if v := e.video.Load(); v != nil && back {
 		v.Leave()
+		e.withCard(v, false)
 	} else if v != nil {
+		e.withCard(v, false)
 		v.Close()
 		e.app.quick.free(e.dir("video"))
 		e.app.quick.free(e.dir("calls"))

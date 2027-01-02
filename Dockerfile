@@ -73,9 +73,11 @@ RUN if [ "$TARGETARCH" = arm64 ] && [ "$(uname -m)" != aarch64 ]; then to=aarch6
 # 5. Audio engine and tools (also used on its own by the tests: docker build --target base)
 FROM savonet/liquidsoap:v2.4.7 AS base
 USER root
-# The postgresql-client version must match the database in docker-compose.yml.
+# The postgresql-client version must match the database in docker-compose.yml. The last three packages let the graphics cards of Intel and AMD
+# make the live videos; what NVIDIA needs comes from its driver, on the server.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg fonts-dejavu-core fonts-droid-fallback fonts-nanum postgresql-client-17 quickjs tzdata \
+    $([ "$(dpkg --print-architecture)" != amd64 ] || echo intel-media-va-driver libmfx-gen1.2 mesa-va-drivers) \
  && rm -rf /var/lib/apt/lists/* \
  && find /usr/share/fonts/truetype/nanum -type f ! -name NanumGothic.ttf ! -name NanumGothicBold.ttf -delete \
  && install -d -o liquidsoap -g liquidsoap /var/openregia \

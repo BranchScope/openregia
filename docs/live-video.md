@@ -238,6 +238,27 @@ The computer had an NVIDIA RTX 5070 Ti. From there to the server go the finished
 
 So far it has been tried with an NVIDIA card, with the program for Linux. The one for Windows has been run under Wine, which stands in for Windows on Linux: it gets FFmpeg, makes the video, starts with the computer and updates itself. It has not been tried on real Windows yet. The one for Mac comes from the same code and has been built, but not run. If you try them, [tell us how it went](https://github.com/BranchScope/openregia/issues).
 
+## Made by the graphics card of the server
+
+_From version 1.17.0._ If the server itself has a graphics card, that card can encode the live videos in place of the processor. It is off until you turn it on.
+
+1. Hand the card over to OpenRegia: in the folder where you installed it, run `./openregia.sh card on` (on Windows `.\openregia.ps1 card on`). It looks for an NVIDIA card, or for one of Intel or AMD, tries whether Docker can pass it on, and writes what is needed in a file of its own, `docker-compose.card.yml`. If it cannot be done it says why, and nothing changes.
+2. Turn on **Integrations > Live video > The graphics card of the server > Make the videos with the card**. OpenRegia tries the card with a second of video: if it does not work the switch stays off, and you read the reason.
+
+From then on the card makes every live video of every station. **If it stops in the middle of a live, the processor takes over** within a second or two, and the platforms notice nothing: the page says when it happened and why. OpenRegia looks at the card again every ten minutes. A [computer of yours](#made-by-your-computer), if there is one, comes before the card.
+
+**When it is worth it.** The bigger the picture, the more the card takes off the processor. With the cover and the bars, up to 1080p the processor works about the same with or without it, because drawing the picture and handing it over costs as much as encoding it. At 2160p it works about a third less. The card also takes less memory of the server.
+
+**Good to know**
+
+- An NVIDIA card needs its driver and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) on the server. Those of Intel and AMD need nothing more, on a server with an Intel or AMD processor.
+- On Windows only NVIDIA cards work, because Docker Desktop passes on no others.
+- The card only encodes: the picture is still drawn by the processor, and looks the same.
+- A newer card also makes [HEVC and AV1](#hevc-and-av1-half-the-weight), and the page says so.
+- Before you take the card out of the server, run `./openregia.sh card off`. If you forget, `./openregia.sh start` notices that the card is gone and goes on without it.
+
+It has been tried with an NVIDIA RTX 5070 Ti. For Intel and AMD everything is there, but nobody has tried it on a real card yet: if you do, [tell us how it went](https://github.com/BranchScope/openregia/issues).
+
 ## What the server needs
 
 On a recent processor, one live at 720p takes about 8% of a core, 1080p 13%, 1440p 20% and 2160p 39%, with the cover and the bars. At [60 frames per second](#50-or-60-frames-per-second) it is 15%, 25%, 40% and 78%, and at 50 a little less. Before version 1.7.1 it was about half as much again. A camera or the video of a track asks for more while it is on: a film that fills the picture in 2160p at 60 keeps almost four cores busy. Each platform gets a video made for its own limits, so count each one, unless they [share one](#one-video-for-several-platforms). The calls and the video the server makes for the public page share the same picture when they have the same quality and the same frames.

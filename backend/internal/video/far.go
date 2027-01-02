@@ -67,6 +67,7 @@ type FarHello struct {
 	Newer map[string]string `json:"newer,omitempty"`
 
 	ID    uint `json:"-"`
+	Here  bool `json:"-"` // it is the graphics card of this server
 	Limit int  `json:"-"` // kbps its line can send. 0: all it needs
 }
 
@@ -152,7 +153,7 @@ type Far struct {
 
 // Serve gives the videos of the station to a computer, until it goes away.
 func (e *Engine) Serve(ctx context.Context, p Pipe, hello FarHello) error {
-	if old := e.Helper(); old != nil {
+	if old := e.Helper(); old != nil && (!old.Here || hello.Here) { // a computer takes the place of the card of this server
 		ask, done := context.WithTimeout(ctx, 3*time.Second)
 		alive := old.pipe.Alive(ask)
 		done()
