@@ -255,7 +255,7 @@ La memoria è misurata con queste impostazioni accese, il processore è uno rece
 
 _Dalla versione 1.17.0._ OpenRegia tiene tutto, tranne la musica, in un database PostgreSQL, che finora restava con le impostazioni con cui arriva. In **Sistema > Stato del server > Database** c'è un interruttore, **Il database si cura da solo**. È acceso nelle installazioni nuove, e spento in quelle fatte prima: accendilo quando vuoi.
 
-- **Riceve la sua parte della memoria del server**, a ogni avvio di OpenRegia. Quello che hai impostato tu, nel suo file, sulla riga di comando o con `ALTER SYSTEM`, resta com'è: **Mostra le sue impostazioni** dice quali sono le tue. Due o tre valgono dal prossimo avvio del database, e la pagina lo dice.
+- **Riceve la sua parte della memoria del server**, a ogni avvio di OpenRegia, e mai più di quanta ne serve a quello che contiene. Quello che hai impostato tu, nel suo file, sulla riga di comando o con `ALTER SYSTEM`, resta com'è: **Mostra le sue impostazioni** dice quali sono le tue. Due o tre valgono dal prossimo avvio del database, e la pagina lo dice.
 - **Ogni notte viene ripulito**, nell'ora tra mezzanotte e le sette con meno ascoltatori, e mai vicino a una diretta: le righe che non servono più restituiscono il loro posto, e gli indici che pesano più del doppio del dovuto vengono rifatti. Tutto succede mentre le tabelle sono in uso, quindi nessuno si deve fermare. **Fai la manutenzione ora** lo fa subito.
 - Se lo spegni si riprende le impostazioni che aveva scritto, e solo quelle.
 

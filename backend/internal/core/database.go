@@ -95,10 +95,15 @@ type DBSetting struct {
 }
 
 // wishes are the settings for a computer with so many MB of memory, which the database shares with OpenRegia and with the sound.
-func wishes(memory int, small bool) map[string]string {
+// size: how big the database is, in MB. To keep in memory more than there is to read would only cost memory.
+func wishes(memory, size int, small bool) map[string]string {
 	mb := func(n, low, high int) string { return strconv.Itoa(min(max(n, low), high)) + "MB" }
+	useful := 128 // in steps, so that it does not change at every start
+	for useful < size*3/2 {
+		useful *= 2
+	}
 	w := map[string]string{
-		"shared_buffers":                        mb(memory/8, 32, 2048),
+		"shared_buffers":                        mb(min(memory/8, useful), 32, 2048),
 		"effective_cache_size":                  mb(memory/2, 128, 1<<20),
 		"work_mem":                              mb(memory/256, 4, 32),
 		"maintenance_work_mem":                  mb(memory/16, 32, 512),
@@ -142,13 +147,13 @@ func theirs(lines []written, command string, own map[string]string, names []stri
 }
 
 // dbFiles reads how the database is set. An error: it is not ours to change.
-func (a *App) dbFiles() (lines []written, command string, memory int, err error) {
+func (a *App) dbFiles() (lines []written, command string, memory, size int, err error) {
 	var super bool
 	if err = a.DB.Raw(`SELECT rolsuper FROM pg_roles WHERE rolname = current_user`).Row().Scan(&super); err != nil {
 		return
 	}
 	if !super {
-		return nil, "", 0, errNotOurs
+		return nil, "", 0, 0, errNotOurs
 	}
 	if err = a.DB.Raw(`SELECT name, coalesce(setting, '') AS setting, sourcefile AS file FROM pg_file_settings WHERE name IS NOT NULL ORDER BY seqno`).Scan(&lines).Error; err != nil {
 		return
@@ -159,10 +164,10 @@ func (a *App) dbFiles() (lines []written, command string, memory int, err error)
 	}
 	lines = append(lines, set...)
 	var info, group string
-	if err = a.DB.Raw(`SELECT coalesce(pg_read_file('postmaster.opts', 0, 20000, true), ''), coalesce(pg_read_file('/proc/meminfo', 0, 4000, true), ''), coalesce(pg_read_file('/sys/fs/cgroup/memory.max', 0, 100, true), '')`).Row().Scan(&command, &info, &group); err != nil {
+	if err = a.DB.Raw(`SELECT coalesce(pg_read_file('postmaster.opts', 0, 20000, true), ''), coalesce(pg_read_file('/proc/meminfo', 0, 4000, true), ''), coalesce(pg_read_file('/sys/fs/cgroup/memory.max', 0, 100, true), ''), pg_database_size(current_database()) / 1048576`).Row().Scan(&command, &info, &group, &size); err != nil {
 		return
 	}
-	return lines, command, dbMemory(info, group), nil
+	return lines, command, dbMemory(info, group), size, nil
 }
 
 var errNotOurs = fmt.Errorf("the user of the database may not change its settings")
@@ -207,7 +212,7 @@ func (a *App) SetDatabase(on bool) error {
 	if !on && len(n.Ours) == 0 {
 		return nil
 	}
-	lines, command, memory, err := a.dbFiles()
+	lines, command, memory, size, err := a.dbFiles()
 	if err != nil {
 		if err == errNotOurs {
 			return nil
@@ -221,7 +226,7 @@ func (a *App) SetDatabase(on bool) error {
 	}
 	want := map[string]string{}
 	if on && memory > 0 {
-		want = wishes(memory, a.Cfg.Small)
+		want = wishes(memory, size, a.Cfg.Small)
 	}
 	names := slices.Sorted(maps.Keys(maps.Collect(func(yield func(string, bool) bool) {
 		for _, m := range []map[string]string{want, n.Ours} {
@@ -278,12 +283,12 @@ func (a *App) Database() *DatabaseView {
 	a.care.at.Lock()
 	v.Busy = a.care.busy
 	a.care.at.Unlock()
-	lines, command, memory, err := a.dbFiles()
+	lines, command, memory, size, err := a.dbFiles()
 	if err != nil {
 		return v
 	}
 	v.Own, v.Memory = true, memory
-	want := wishes(memory, a.Cfg.Small)
+	want := wishes(memory, size, a.Cfg.Small)
 	names := slices.Sorted(maps.Keys(want))
 	not := theirs(lines, command, n.Ours, names)
 	var now []struct {

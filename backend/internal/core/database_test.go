@@ -9,12 +9,13 @@ import (
 func TestWishes(t *testing.T) {
 	for _, x := range []struct {
 		memory  int
+		size    int
 		small   bool
 		buffers string
 		work    string
-	}{{985, true, "32MB", "4MB"}, {985, false, "123MB", "4MB"}, {3900, false, "487MB", "15MB"}, {16000, false, "2000MB", "32MB"}, {128000, false, "2048MB", "32MB"}} {
-		if w := wishes(x.memory, x.small); w["shared_buffers"] != x.buffers || w["work_mem"] != x.work {
-			t.Errorf("%d MB: %v", x.memory, w)
+	}{{985, 9000, true, "32MB", "4MB"}, {985, 9000, false, "123MB", "4MB"}, {3900, 9000, false, "487MB", "15MB"}, {16000, 20, false, "128MB", "32MB"}, {16000, 300, false, "512MB", "32MB"}, {16000, 9000, false, "2000MB", "32MB"}, {128000, 9000, false, "2048MB", "32MB"}} {
+		if w := wishes(x.memory, x.size, x.small); w["shared_buffers"] != x.buffers || w["work_mem"] != x.work {
+			t.Errorf("%d MB for %d: %v", x.memory, x.size, w)
 		}
 	}
 }

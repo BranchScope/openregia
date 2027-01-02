@@ -255,7 +255,7 @@ The memory was measured with these settings on, the processor on a recent one: a
 
 _From version 1.17.0._ OpenRegia keeps everything except the music in a PostgreSQL database, which until now was left with the settings it comes with. In **System > Server status > Database** there is a switch, **The database looks after itself**. It is on in new installations, and off in those made before: turn it on when you like.
 
-- **It gets its share of the memory of the server**, at each start of OpenRegia. What you have set yourself, in its file, on its command line or with `ALTER SYSTEM`, stays as it is: **Show its settings** tells which ones are yours. Two or three of them count from the next start of the database, and the page says so.
+- **It gets its share of the memory of the server**, at each start of OpenRegia, and never more than what it holds can use. What you have set yourself, in its file, on its command line or with `ALTER SYSTEM`, stays as it is: **Show its settings** tells which ones are yours. Two or three of them count from the next start of the database, and the page says so.
 - **Every night it is cleaned**, in the hour between midnight and seven with the fewest listeners, and never near a live: the rows that are no longer needed give their place back, and the indexes that weigh more than twice what they should are made again. It all happens while the tables are in use, so nobody has to stop. **Look after it now** does it at once.
 - Turned off, it takes back the settings it had written, and only those.
 

@@ -96,7 +96,7 @@ export function useLive(short: string, first?: NowPlaying) {
     const timer = setTimeout(() => setThanks(null), 12_000)
     return () => clearTimeout(timer)
   }, [thanks])
-  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, match: setMatch, thanks: setThanks, room }, () => room(null)) : undefined), [short])
+  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => (np.online && radio().rate(np.sample_rate || 44100), setV({ np, skew: Date.parse(np.time) - Date.now() })), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, match: setMatch, thanks: setThanks, room }, () => room(null)) : undefined), [short])
   const now = v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
   const np = now?.np
   const shown = useMemo(() => np && (ballot?.open ? { ...np, next: null } : np), [np, ballot?.open]) // while people choose the next track, nobody knows it

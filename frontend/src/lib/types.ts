@@ -440,7 +440,7 @@ export interface NowPlaying {
   hls_url: string
   low_delay?: boolean
   aside?: number // seconds a phone can stay behind, to have something to play in a tunnel
-  sample_rate?: number // of hls_url, when it is not 44100
+  sample_rate?: number // of the sound, when it is not 44100
   /** When people can watch the station: the address of a video, or it is drawn right here. */
   video_url?: string
   video_on_device?: boolean

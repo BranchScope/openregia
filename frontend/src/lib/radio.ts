@@ -90,6 +90,7 @@ class RadioPlayer {
   /** Tells the server which connection this is: see heard. */
   private tag = ''
   private asked = '' // the address this sound comes from: see spare.ts
+  private hz = 0
   /** Where in the past this connection starts from, in milliseconds. */
   private from: { url: string; at: number } | null = null
   /** What was playing here before the sound went to a speaker or a TV. */
@@ -175,6 +176,15 @@ class RadioPlayer {
     this.from = { url, at }
     this.set({ file: null, time: 0, length: 0, past: true })
     void this.connect()
+  }
+  /** The station went from 44.1 to 48 kHz, or back. Apple's browsers go on playing at the speed of before, out of tune: they start
+   *  again, once nothing of before is left to hear. The others notice by themselves. */
+  rate(hz: number) {
+    const was = this.hz
+    this.hz = hz
+    if (!was || was === hz || !('getStartDate' in this.el)) return
+    const { turn } = this
+    setTimeout(() => this.turn === turn && this.want && !this.s.file && !this.from && void this.connect(), 1000 * (this.src?.aside ? this.src.aside + 10 : this.src?.hls ? 15 : 3))
   }
   subscribe = (f: () => void) => {
     this.subs.add(f)
