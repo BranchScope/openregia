@@ -9,6 +9,7 @@ R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/
 all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t99 t100 t101 t102 t103 t104 t105 t106 t108 t109 t110 t111 t112 t113 t114 t115 t116 t117 t118 t119 t120 t121 t122 t123 t124 t125 t126 t127 t128 t129 t130 t131 t132 t133 t134 t135 t136 t137 t138 t139 t140 t141 t142 t143 t144 t145 t147 t148 t149 t150 t191 t192 t193)
 alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 t141 t142 t143 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
+first=" t53 t72 t73 t61 t66 t32 t54 t63 t68 t65 t19 t93 t94 t87 t88 t89 t95 t29 t84 t62 t118 t144 t149 t50 t134 " # the carrier, the calls, the lives, updates and HLS: if they are broken, we know at once
 
 docker image inspect openregia-ci-tool >/dev/null 2>&1 || docker build -q -t openregia-ci-tool . >/dev/null
 bash ci.sh build || exit 1
@@ -20,7 +21,7 @@ if [ -z "${LANES:-}" ]; then
 fi
 
 took() { awk -v t="$1" '$1==t{print $2}' .times 2>/dev/null | tail -1; } # seconds, the last time it ran
-queue=$(for t in "${all[@]}"; do [[ $alone == *" $t "* ]] || { [ "$t" = t1 ] || [ "$t" = t2 ]; } || echo "$(took "$t" | grep . || echo 100) $t"; done | sort -rn | cut -d' ' -f2) # the long ones first
+queue=$(for t in "${all[@]}"; do [[ $alone == *" $t "* ]] || [ "$t" = t1 ] || [ "$t" = t2 ] && continue; s=$(took "$t" | grep . || echo 100); if [[ $first == *" $t "* ]]; then echo "0 $s $t"; else echo "1 -$s $t"; fi; done | sort -k1,1n -k2,2n | cut -d' ' -f3) # those of "first" ahead, the short ones before; then the long ones first
 echo "$queue" > $R/queue
 take() { # the next test of the queue
   until mkdir $R/lock 2>/dev/null; do sleep .2; done
@@ -110,7 +111,7 @@ one() { # one test, with what it needs around it
     t78) # two months of a station, made up
       a=$(try t78.py new); echo "$a"; read -r _ st pl ev sto shop rival _ <<< "$(echo "$a" | grep '^STATION ')"
       docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v playlist="$pl" -v evening="$ev" -v storage="$sto" -v shop="$shop" -v rival="$rival" < t78.sql
-      T=600 try t78.py month ;;
+      T=600 during /tmp/t78.go "docker restart -t 20 $N-app" t78.py month; healthy ;;
     t33) # the database freezes
       (sleep 6; docker pause "$N-db"; sleep 50; docker unpause "$N-db") >/dev/null & T=300 try t33.py; wait $! ;;
     t59|t61) try "$1.py"; try "$1.py" far ;; # made by the server, then by a computer somewhere else
@@ -133,17 +134,25 @@ close() {
   errors; [ -z "$L" ] && return # the first copy stays, to look at it
   docker rm -f -v "$N-app" "$N-db" "$N-tool" "$N-carrier" >/dev/null 2>&1; docker volume rm "$N-data" "$N-bots" "$N-updates" "$N-carrier" >/dev/null 2>&1; docker network rm "openregia-test$L" >/dev/null 2>&1; rm -f ".pass$L"
 }
+again_now() { # a test that failed is tried again at once, in the same copy: we know sooner whether it is real
+  cp "$R/$1.log" "$R/$1.first.log"; calm; fresh
+  if run "$1"; then echo "$1 failed, passed when tried again at once:"; grep FAIL "$R/$1.first.log" | cut -c1-300 | head -3
+  else echo "######## $1 FAILS TWICE"; grep 'FAIL\|Traceback' -A3 "$R/$1.log" | cut -c1-400 | head -12; echo "$1" >> $R/again; fi # and once more at the end, alone
+}
 lane() {
-  L=$1; open || return
-  while take; do calm; fresh; run "$t" || echo "$t" >> $R/again; done
+  L=$1; if [ -z "$L" ] && [ -n "$opened" ]; then export L; N=openregia-ci; else open || return; fi
+  while take; do calm; fresh; run "$t" || again_now "$t"; done
   [ -z "$L" ] || close
 }
 
 [ $LANES -gt "$(grep -c . $R/queue)" ] && LANES=$(grep -c . $R/queue); [ $LANES -lt 1 ] && LANES=1
 echo "$LANES copies"
+ahead() { calm; fresh; run "$1" || again_now "$1"; }
+opened=; solo=(); for t in t53 t72 t73 t61 "${all[@]}"; do [[ $alone == *" $t "* && " ${all[*]} " == *" $t "* && " ${solo[*]} " != *" $t "* ]] && solo+=("$t"); done
+if [[ " ${solo[*]} " == *" t53 "* ]]; then L=''; open && { opened=1; ahead t53; }; solo=("${solo[@]:1}"); fi # an update with the lives on, before everything else
 for i in $(seq 1 $((LANES - 1))); do lane "$i" & sleep 4; done; lane ""; wait
 export L=''; N=openregia-ci
-for t in "${all[@]}"; do [[ $alone == *" $t "* ]] && { calm; fresh; run "$t" || echo "$t" >> $R/again; }; done
+for t in "${solo[@]}"; do ahead "$t"; done
 bad=0
 for t in $(sort -u $R/again); do # once more, with the computer all for itself
   calm; fresh; cp "$R/$t.log" "$R/$t.first.log"

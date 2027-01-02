@@ -2,7 +2,7 @@
 links, and the sending by itself, once only, also when the server was off that morning and when the mail does not work.
   t78.py new      makes the station
   t78.sql         fills it
-  t78.py month    everything else. It waits for the program to send by itself: up to six minutes"""
+  t78.py month    everything else. It waits for the program to send by itself: up to six minutes, then starts it again (all.sh)"""
 from lib import *
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -94,7 +94,13 @@ check("the mail of the station","% more than in " in text(B,"plain") and "T78 Ra
 V=by["shop@example.test"]; check("the mail of the sponsor says only what is theirs","Shop" in V["Subject"] and str(D) in text(V,"plain") and "ival" not in V.as_string() and "hours" not in text(V,"plain") and "The evening" not in text(V,"plain"),text(V,"plain"))
 T=[x["text"] for x in Tg.says[said:] if "📅" in x.get("text","")]; check("and on Telegram, once","300" in "".join(T) and len(T)==1,Tg.says[said:])
 g=c.get(f"{S}/reports/month/post?m={name(LAST)}"); z={x["dest"]:x for x in g["sent"]}; check("what arrived and what did not is written",len(z)==4 and z["boss@example.test"]["sent_at"] and not z["partner@example.test"]["sent_at"] and "451" in z["partner@example.test"]["error"] and z["partner@example.test"]["tries"]==1,z)
-mails.clear(); said=len(Tg.says); time.sleep(75 if "fast" in sys.argv else 330); check("nothing leaves twice",not mails and len(Tg.says)==said,[x[0] for x in mails])
+def up():
+    try: a=C(); a.get("/api/status"); return a.status==200
+    except Exception: return False
+# The program looks every five minutes, and for the first time a minute after it starts: all.sh starts it again, so we do not sit through five.
+mails.clear(); said=len(Tg.says); open("/tmp/t78.go","w").close()
+check("the server starts again",wait(lambda: not up(),60,.2) and wait(up,90)); os.remove("/tmp/t78.go")
+time.sleep(80); check("nothing leaves twice, also after a restart",not mails and len(Tg.says)==said,[x[0] for x in mails])
 
 print("== the links")
 link=lambda m: urllib.parse.urlparse(re.search(r"http\S+/month/\S+",text(m,"plain"))[0]); pub=lambda u,q=None: "/api/public"+u.path+("?"+(q or u.query)); u,v=link(B),link(V); a=C()
