@@ -1,6 +1,6 @@
 # Idee per la versione 1.24.0: la bottega del suono, e niente di nascosto
 
-Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.23.0](ideas-1.23.md). Poi la [1.25.0](ideas-1.25.md).
+Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.21.0](ideas.md) alla [1.23.0](ideas-1.23.md). Poi la [1.25.0](ideas-1.25.md).
 
 Due liste diventate una, quindi venti idee: cose da fare con il suono, e i tuoi numeri, i tuoi dati e la tua storia in bella vista.
 

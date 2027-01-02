@@ -1,6 +1,6 @@
 # Ideas for version 1.23.0: who listens, outside the studio, for years
 
-Ideas, not promises: none of them exists yet. First come the versions from [1.20.0](ideas.md) to [1.22.0](ideas-1.22.md). Then [1.24.0](ideas-1.24.md).
+Ideas, not promises: none of them exists yet. First come the versions from [1.21.0](ideas.md) to [1.22.0](ideas-1.22.md). Then [1.24.0](ideas-1.24.md).
 
 Three lists that became one, so there are thirty ideas: what reaches who listens, the radio that leaves the studio, and the one that lasts. The last four prepare the leap to [2.0.0](ideas-2.0.md).
 

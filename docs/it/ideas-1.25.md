@@ -1,6 +1,6 @@
 # Idee per la versione 1.25.0: la parola
 
-Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.24.0](ideas-1.24.md). Poi la [1.26.0](ideas-1.26.md).
+Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.21.0](ideas.md) alla [1.24.0](ideas-1.24.md). Poi la [1.26.0](ideas-1.26.md).
 
 Per chi racconta, chiede e spiega: la redazione, le interviste, e una radio che si segue anche senza sentirla.
 

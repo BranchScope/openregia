@@ -1,6 +1,6 @@
 # Idee per la versione 1.23.0: chi ascolta, fuori dallo studio, negli anni
 
-Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.22.0](ideas-1.22.md). Poi la [1.24.0](ideas-1.24.md).
+Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.21.0](ideas.md) alla [1.22.0](ideas-1.22.md). Poi la [1.24.0](ideas-1.24.md).
 
 Tre liste diventate una, quindi trenta idee: quello che arriva a chi ascolta, la radio che esce dallo studio e quella che dura. Le ultime quattro preparano il salto alla [2.0.0](ideas-2.0.md).
 

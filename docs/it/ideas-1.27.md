@@ -1,6 +1,6 @@
 # Idee per la versione 1.27.0: la radio che si guarda
 
-Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.26.0](ideas-1.26.md).
+Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.21.0](ideas.md) alla [1.26.0](ideas-1.26.md).
 
 Un video in diretta fatto da pochi che sembra fatto da tanti: immagini, grafica, e qualcuno che ci pensa mentre tu parli. È tutto spento finché non lo accendi, perché le immagini costano processore.
 

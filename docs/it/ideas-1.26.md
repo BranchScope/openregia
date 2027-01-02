@@ -1,6 +1,6 @@
 # Idee per la versione 1.26.0: giocare insieme
 
-Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.20.0](ideas.md) alla [1.25.0](ideas-1.25.md). Poi la [1.27.0](ideas-1.27.md).
+Idee, non promesse: nessuna è ancora realizzata. Prima escono le versioni dalla [1.21.0](ideas.md) alla [1.25.0](ideas-1.25.md). Poi la [1.27.0](ideas-1.27.md).
 
 Motivi per tornare domani: giochi, appuntamenti e piccoli favori tra la radio e chi ascolta. Quello che la gente scrive o chiede aspetta sempre il tuo sì.
 

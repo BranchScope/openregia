@@ -1,30 +1,24 @@
-# Idee per la versione 1.20.0: la regia completa
+# Idee per la versione 1.21.0: tutto quello che la radio possiede
 
-Questa è più grande delle altre: quindici idee, in quattro capitoli. Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. La [1.19.0](../../CHANGELOG.md#1190) è uscita con tutte le sue idee. Dopo questa viene la [1.21.0](ideas-1.21.md).
+Idee, non promesse: nessuna è ancora realizzata. La [1.20.0](../../CHANGELOG.md#1200) è uscita con tutte le sue idee. Dopo questa arriva la [1.22.0](ideas-1.22.md).
 
-**In studio, anche da lontano**
+È il primo di tre passi verso la [2.0.0](ideas-2.0.md): musica, voci e video vengono descritti, sistemati e messi al sicuro, così quello che arriva dopo li trova pronti.
 
-1. 🎧 **La cuffia del regista**: parli nelle orecchie di chi conduce, e in onda non si sente niente. Ci sono anche i tasti pronti: «stringi», «trenta secondi», «ospite in linea».
-2. 🎛️ **Tasti veri**: una tastiera MIDI, uno Stream Deck o un pedale comandano lo Studio. Premi il tasto, scegli che cosa deve fare, finito.
-3. 🤝 **Il cambio della guardia**: chi viene dopo entra, ascolta in cuffia e vede il conto alla rovescia. Al momento giusto prende lui la linea, senza un secondo di vuoto.
-4. 🎤 **Il pubblico in sala**: un codice da inquadrare sullo schermo del locale. Chi è lì vota, applaude e manda messaggi dal telefono, e tutto appare dal vivo.
+**Le novità grosse**
 
-**Un palinsesto che si regge da solo**
+1. 🧠 **Cerca la musica da come suona**: «pianoforte lento, notte fonda», oppure «altri come questo», e saltano fuori i brani giusti, anche se nessuno li ha mai descritti. Il tuo PC ascolta tutta la libreria una volta sola. Può sbagliare, quindi confermi tu. Le frasi libere rendono meglio in inglese, le parole già pronte sono nella tua lingua.
+2. 🎬 **Puntate da guardare**: un programma con le telecamere diventa una puntata video, sulla tua pagina e nelle app di podcast che li accettano. Cancelli una frase dal testo e sparisce anche dalle immagini. Occupa molto più spazio dell'audio: la qualità la scegli tu.
+3. 🌙 **Il tuo PC fa il turno di notte**: le parole delle registrazioni, la pulizia e i video brevi aspettano in una sola coda, e li fa la scheda video di casa mentre dormi. Se è spento ci pensa il server, come oggi.
 
-5. 🧩 **Una settimana in dieci minuti**: rispondi a poche domande e OpenRegia prepara il palinsesto intero, con fasce, orologi e playlist prese dalla tua musica. Lo correggi, e solo dopo va in onda.
-6. 🛟 **Il piano B**: il conduttore non arriva? Dopo i minuti che dici tu parte quello che avevi scelto: una replica, una playlist, un messaggio. Quando arriva, si riprende da lì.
-7. 📆 **Stagioni**: i programmi hanno puntate numerate, pause estive e ritorni. Chi li segue riceve un avviso quando ricominciano.
-8. 📓 **Il diario del turno**: a fine puntata trovi già scritto che cosa è andato in onda, chi ha scritto, che cosa si è rotto. Aggiungi due righe e lo legge chi viene dopo.
+**Ogni brano al suo meglio**
 
-**La radio fuori di casa**
+4. ✂️ **La versione radio**: togli una parola, un'introduzione lunga o tre minuti di assolo. Il taglio cade a tempo, e lo senti prima di salvare. Il tuo file resta intero.
+5. 🌤️ **Pulita di giorno, originale di notte**: OpenRegia legge i testi che hai e segna i brani con parole forti. Nelle ore che scegli suona la versione pulita, o un altro brano. Se il testo non c'è, li segni tu.
+6. 🔎 **Che cosa c'era nel set**: un DJ mixa per un'ora e i titoli escono da soli, sulla pagina e nel rapporto per i diritti. Riconosce solo i brani della tua libreria, e non quelli accelerati di molto.
+7. 🖼️ **I raggi X alle immagini**: trova le copertine sfocate, i video con le bande nere e quelli fuori tempo con l'audio. Cerca una copertina più grande in un archivio libero, e tu dici sì.
 
-9. 🏪 **La radio in negozio**: una pagina per il tablet di un bar o di un negozio. Parte da sola, non si spegne mai, ha gli annunci di quel posto, e tu vedi se sta suonando.
-10. 🧭 **Fatti trovare**: le schede per gli elenchi delle radio, già compilate, e un controllo che dice dove sei scritto male. Con i dati per le autoradio che leggono nome, logo e titolo da internet.
-11. 🔊 **Come suona da loro**: ascolti la tua radio come esce da un telefonino, da un'auto o da una cassa economica, prima che lo scoprano loro.
+**Al sicuro**
 
-**Le cose che restano**
-
-12. 📼 **Trent'anni di cassette**: carichi le vecchie registrazioni e OpenRegia le pulisce, separa le canzoni dal parlato, trova le date e le rende cercabili.
-13. 🏛️ **L'archivio aperto**: scegli che cosa della vecchia radio mostrare a tutti, con foto e racconti di chi c'era. La musica resta fuori, se non ne hai i diritti.
-14. 🔑 **Permessi a tempo**: un tecnico o un DJ ospite entra solo per il fine settimana, poi la porta si chiude da sola. Per le cose pericolose servono due sì.
-15. 📣 **Come sta la stazione**: una pagina pubblica che dice se tutto funziona, che cosa si è fermato e quando torna. Così non te lo chiedono in cento.
+8. 🧬 **I file che si guastano**: un disco può rovinare un file senza dirlo. Una volta al mese, di notte, OpenRegia li rilegge tutti e riprende quelli rovinati dalla seconda copia. Se non ce l'hai, ti dice quali sono.
+9. 🔒 **Il backup che nessuno può cancellare**: per i giorni che scegli resta lì, anche se qualcuno entra nel server o sbagli tu. Serve un magazzino che sappia bloccare i file: diversi S3 lo fanno.
+10. 🧳 **Tutto in mano tua**: storico, voti, programmi, puntate e numeri in una cartella, come tabelle, calendari e playlist che si aprono con qualsiasi programma. Si legge ancora fra dieci anni, anche senza OpenRegia.

@@ -1,6 +1,6 @@
 # Ideas for version 1.24.0: the workshop of sound, and nothing hidden
 
-Ideas, not promises: none of them exists yet. First come the versions from [1.20.0](ideas.md) to [1.23.0](ideas-1.23.md). Then [1.25.0](ideas-1.25.md).
+Ideas, not promises: none of them exists yet. First come the versions from [1.21.0](ideas.md) to [1.23.0](ideas-1.23.md). Then [1.25.0](ideas-1.25.md).
 
 Two lists that became one, so there are twenty ideas: things to make with sound, and your numbers, your data and your history in plain sight.
 

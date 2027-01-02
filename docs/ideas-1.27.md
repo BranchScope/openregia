@@ -1,6 +1,6 @@
 # Ideas for version 1.27.0: the radio you look at
 
-Ideas, not promises: none of them exists yet. First come the versions from [1.20.0](ideas.md) to [1.26.0](ideas-1.26.md).
+Ideas, not promises: none of them exists yet. First come the versions from [1.21.0](ideas.md) to [1.26.0](ideas-1.26.md).
 
 A live video made by few people that looks made by many: pictures, graphics, and somebody who looks after them while you talk. Everything is off until you turn it on, because pictures cost processor.
 
