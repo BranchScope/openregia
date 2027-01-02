@@ -496,7 +496,7 @@ function Prompter({ x, onClose, onDone }: { x: Cast; onClose: () => void; onDone
         </div>
       }
     >
-      <div className="mx-auto grid max-w-[36ch] gap-7 py-2 text-[clamp(1.35rem,5.5vw,2rem)] leading-snug font-semibold">
+      <div tabIndex={0} className="mx-auto grid max-w-[36ch] gap-7 py-2 text-[clamp(1.35rem,5.5vw,2rem)] leading-snug font-semibold">
         {fixed.opening_now && <p className="text-muted">{fixed.opening_now}</p>}
         {fixed.news.map((n) => (
           <p key={n.id}>{n.text}</p>

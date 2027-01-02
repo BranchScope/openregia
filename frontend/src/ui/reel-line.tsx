@@ -210,7 +210,7 @@ export function ReelLine({
             <Ruler x={x} wide={wide} scale={scale} />
           </div>
           {tracks.map((tr) => (
-            <section key={tr.key} aria-label={tr.name} className={cx('border-b border-line/60', (tr.mute || (only.size > 0 && !only.has(tr.key))) && 'opacity-55')} ref={(el) => void (el ? lanes.current.set(tr.key, el) : lanes.current.delete(tr.key))}>
+            <section key={tr.key} aria-label={tr.name} className="border-b border-line/60" ref={(el) => void (el ? lanes.current.set(tr.key, el) : lanes.current.delete(tr.key))}>
               <div className={cx('sticky left-0 z-20 flex h-9 items-center gap-1 pl-2', track === tr.key ? 'bg-brand-soft' : 'bg-surface')} style={{ width: wide }}>
                 <button type="button" aria-pressed={track === tr.key} className="flex min-h-8 min-w-0 items-center gap-2 rounded-ctl px-2 text-note font-bold hover:bg-sunken" onClick={() => onTrack(tr.key)}>
                   <KindIcon kind={tr.kind} />
@@ -224,7 +224,7 @@ export function ReelLine({
                 </Toggle>
               </div>
               <div
-                className="relative isolate bg-sunken/50"
+                className={cx('relative isolate bg-sunken/50', (tr.mute || (only.size > 0 && !only.has(tr.key))) && 'opacity-55')}
                 style={{ height: TALL }}
                 onClick={(e) => {
                   if (e.target !== e.currentTarget) return

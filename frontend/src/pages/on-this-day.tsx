@@ -95,7 +95,7 @@ export function OnThisDayPage() {
               {d.listeners > 1 && d.peak_at && <p>{t('most_listeners_of_the_day', { n: d.listeners, time: hour(d.peak_at, s.overview?.station.timezone), title: d.peak })}</p>}
               {!!d.kept && <p>{plural(d.kept, 'n_shows_are_not_offered')}</p>}
             </div>
-            <ul>
+            <ul tabIndex={-1} className="outline-none">
               {d.moments.map((m) => (
                 <Row key={m.key} m={m} d={d} again={again} />
               ))}
@@ -162,7 +162,10 @@ function Row({ m, d, again }: { m: Moment; d: PastDay; again: () => unknown }) {
           )}
         </div>
       </div>
-      <IconButton label={t('do_not_offer_it_again')} disabled={!!busy} onClick={() => void run('hide', () => api.post(`${s.base}/on-this-day/hide`, { date: d.date, key: m.key }).then(again))}>
+      <IconButton label={t('do_not_offer_it_again')} disabled={!!busy} onClick={(e) => {
+        const list = e.currentTarget.closest('ul') // the row goes away: who uses the keyboard goes on from the others
+        void run('hide', () => api.post(`${s.base}/on-this-day/hide`, { date: d.date, key: m.key }).then(again)).then(() => list?.focus({ preventScroll: true }))
+      }}>
         <EyeOff className="size-4" />
       </IconButton>
       {ask && <NameForm m={m} when={ask.when} onClose={() => setAsk(null)} send={send} />}
@@ -181,6 +184,9 @@ function NameForm({ m, when, onClose, send }: { m: Moment; when: When; onClose: 
     </FormDialog>
   )
 }
+
+/** It takes the place of the button that was pressed. */
+const focus = (e: HTMLElement | null) => e?.focus({ preventScroll: true })
 
 /** As it will go on air, with the voice before it. */
 function Hear({ m, d }: { m: Moment; d: PastDay }) {
@@ -201,7 +207,7 @@ function Hear({ m, d }: { m: Moment; d: PastDay }) {
     setBusy(false)
   }
   return url ? (
-    <audio src={url} controls autoPlay className="h-10 w-full max-w-sm" />
+    <audio ref={focus} src={url} controls autoPlay className="h-10 w-full max-w-sm" />
   ) : (
     <Button small busy={busy} icon={<Volume2 className="size-4" />} onClick={() => void hear()}>
       {t('listen')}

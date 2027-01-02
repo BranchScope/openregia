@@ -235,8 +235,16 @@ function Desk({ first, base, again }: { first: Reel; base: string; again: () => 
     change(l)
     setClip(l.flatMap((x) => x.clips).find((c) => c.at === at && (!inside || chosen.track.clips.every((y) => y.key !== c.key)))?.key)
   }
+  /** What was chosen goes away with its buttons: who uses the keyboard goes on from the panels, and not from the top of the page. */
+  const panels = useRef<HTMLDivElement>(null)
+  const leaves = useRef(false)
+  useEffect(() => {
+    if (leaves.current && (!document.activeElement || document.activeElement === document.body)) panels.current?.focus({ preventScroll: true })
+    leaves.current = false
+  }, [tracks])
   const drop = (close: boolean) => {
     if (!chosen) return
+    leaves.current = true
     const next = chosen.track.clips[chosen.track.clips.indexOf(chosen.clip) + 1]
     change(remove(tracks, clip!, close))
     setClip(next?.key)
@@ -417,11 +425,11 @@ function Desk({ first, base, again }: { first: Reel; base: string; again: () => 
             </Button>
           </div>
         </section>
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div ref={panels} tabIndex={-1} className="grid items-start gap-5 outline-none lg:grid-cols-2">
           {chosen ? (
             <ClipPanel key={chosen.clip.key} base={base} c={chosen.clip} tr={chosen.track} tracks={tracks} change={change} here={here} cut={cutHere} twin={twin} drop={drop} />
           ) : active ? (
-            <TrackPanel key={active.key} tr={active} tracks={tracks} change={change} gone={() => setTrack(undefined)} />
+            <TrackPanel key={active.key} tr={active} tracks={tracks} change={change} gone={() => ((leaves.current = true), setTrack(undefined))} />
           ) : (
             <Panel>
               <Empty title={t('choose_a_sound_or_a_track')} />
