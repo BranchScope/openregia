@@ -177,7 +177,7 @@ _Dalla versione 1.20.0._ Per una serata con la gente davanti, in un locale, in u
 
 **Durante la serata**
 
-- **Voti.** Premi **Chiedi alla sala**, scrivi una domanda e da due a sei risposte. Le barre si muovono sullo schermo mentre la gente vota. **Chiudi il voto** lascia lì il risultato, **Togli dallo schermo** lo fa sparire. Un [quiz](listeners.md#quiz-e-premi), e il voto per il prossimo brano se lo usi, compaiono da soli sullo schermo e sui telefoni.
+- **Voti.** Premi **Chiedi alla sala**, scrivi una domanda e da due a sei risposte. Le barre si muovono sullo schermo mentre la gente vota. **Chiudi il voto** lascia lì il risultato, **Togli dallo schermo** lo fa sparire. Una domanda lunga con molte risposte prende il posto dei messaggi, che tornano dopo. Un [quiz](listeners.md#quiz-e-premi), e il voto per il prossimo brano se lo usi, compaiono da soli sullo schermo e sui telefoni.
 - **Applausi.** Ogni telefono ha un grande pulsante. La barra cresce con quante persone stanno applaudendo in quel momento, non con la velocità di chi tocca: quando applaudono tutti è piena.
 - **Messaggi.** Ognuno aspetta te: va sullo schermo solo quando premi **Sullo schermo**. Dallo stesso telefono ne possono aspettare al massimo tre. Se qualcuno esagera, il menu accanto al messaggio ha **Basta messaggi da questo telefono**. Con **Possono scrivere** i messaggi si spengono.
 

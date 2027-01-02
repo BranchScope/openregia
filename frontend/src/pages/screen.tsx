@@ -62,13 +62,14 @@ export function ScreenPage() {
         </button>
       </header>
       <div className="grid min-h-0 gap-[4vmin] lg:grid-cols-[1fr_auto]">
-        <div className="grid min-h-0 content-start gap-[3vmin] overflow-hidden">
+        <div className="flex min-h-0 flex-col gap-[3vmin] overflow-hidden">
           {quizOn ? <QuizCard q={quizOn} /> : q && <Asked q={q} />}
           {lines.length ? (
-            <ul className="grid gap-[2vmin]">
+            // A message is there whole or not at all: one that does not fit goes to a second column, which is out of sight.
+            <ul className="flex min-h-0 flex-1 flex-col flex-wrap gap-[2vmin] overflow-hidden before:-mb-[2vmin] before:w-full before:content-['']">
               {lines.slice(0, q || quizOn ? 2 : 5).map((x, i) => (
-                <li key={x.id} className={cx('rounded-panel bg-white/10 px-[2.5vmin] py-[1.8vmin]', i > 0 && 'opacity-75')}>
-                  <p className={cx('line-clamp-3 leading-snug font-semibold break-words', i ? 'text-[clamp(1rem,3vmin,3rem)]' : 'text-[clamp(1.1rem,4.2vmin,4.2rem)]')}>{x.text}</p>
+                <li key={x.id} className={cx('w-full rounded-panel bg-white/10 px-[2.5vmin] py-[1.8vmin]', i > 0 && 'opacity-75')}>
+                  <p className={cx('leading-snug font-semibold break-words', i || q || quizOn ? 'text-[clamp(1rem,3vmin,3rem)]' : 'text-[clamp(1.1rem,4.2vmin,4.2rem)]')}>{x.text}</p>
                   {x.name && <p className="text-[clamp(0.9rem,2.4vmin,2.4rem)] text-white/75">{x.name}</p>}
                 </li>
               ))}
@@ -78,9 +79,9 @@ export function ScreenPage() {
           )}
         </div>
         <aside className="grid content-start justify-items-center gap-[1.5vmin] text-center">
-          <img src={c.image} alt={t('qr_code_of_the_link')} className="w-[clamp(11rem,38vmin,44rem)] rounded-panel bg-white p-[1.2vmin]" style={{ imageRendering: 'pixelated' }} />
+          <img src={c.image} alt={t('qr_code_of_the_link')} className="w-[clamp(11rem,min(38vmin,24vw),44rem)] rounded-panel bg-white p-[1.2vmin]" style={{ imageRendering: 'pixelated' }} />
           <p className="text-[clamp(0.9rem,2.4vmin,2.4rem)] font-semibold break-all">{c.address}</p>
-          <p className="num wide text-[clamp(1.75rem,7vmin,7rem)] leading-none font-extrabold tracking-[0.12em]">
+          <p className="num wide text-[clamp(1.75rem,min(7vmin,4.4vw),7rem)] leading-none font-extrabold tracking-[0.12em]">
             <span aria-hidden>{c.code}</span>
             <span className="sr-only">{t('code_letters', { code: c.code.split('').join(' ') })}</span>
           </p>
@@ -97,7 +98,7 @@ export function ScreenPage() {
 /** The vote for the next track looks the same as a question of the station. */
 const asQuestion = (b: Ballot): VenueQuestion => ({ id: 0, text: b.winner >= 0 ? t('you_chose_the_next_track') : t('choose_the_next_track'), choices: b.choices.map((c) => t('track_by_artist', { title: c.title, artist: c.artist })), votes: b.choices.map((c) => c.votes), total: b.total, open: b.open })
 
-const Title = ({ children }: { children: string }) => <h2 className="wide text-[clamp(1.4rem,6vmin,6rem)] leading-tight font-extrabold text-balance break-words">{children}</h2>
+const Title = ({ children }: { children: string }) => <h2 className="wide text-[clamp(1.4rem,min(6vmin,3.4vw),6rem)] leading-tight font-extrabold text-balance break-words">{children}</h2>
 
 const Asked = ({ q }: { q: VenueQuestion }) => (
   <section className="grid gap-[2.5vmin]">
