@@ -75,26 +75,25 @@ type removal struct {
 	n  int
 }
 
-func (t *tally) recent(key string) (n int) {
+// take counts n more, unless with those of the last hour they are as many as take a second person. It looks and counts in one go:
+// two requests that arrive together would both find room.
+func (t *tally) take(key string, n, many int) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	l := slices.DeleteFunc(t.l[key], func(x removal) bool { return time.Since(x.at) > time.Hour })
-	if delete(t.l, key); len(l) > 0 {
-		t.l[key] = l
-	}
+	l, sum := slices.DeleteFunc(t.l[key], func(x removal) bool { return time.Since(x.at) > time.Hour }), n
 	for _, x := range l {
-		n += x.n
+		sum += x.n
 	}
-	return n
-}
-
-func (t *tally) add(key string, n int) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+	if sum < many {
+		l = append(l, removal{time.Now(), n})
+	}
 	if t.l == nil {
 		t.l = map[string][]removal{}
 	}
-	t.l[key] = append(t.l[key], removal{time.Now(), n})
+	if t.l[key] = l; len(l) == 0 {
+		delete(t.l, key)
+	}
+	return sum < many
 }
 
 // twoTracks is two for taking n tracks away from a station, or from a storage with 0.
@@ -104,10 +103,9 @@ func (c *Ctx) twoTracks(station uint, n int, what string) error {
 		return nil
 	}
 	key := fmt.Sprint(c.User.ID, "-", station)
-	if c.again() != nil || n+c.S.removed.recent(key) >= many {
+	if c.again() != nil || !c.S.removed.take(key, n, many) {
 		return c.two("tracks", station, what)
 	}
-	c.S.removed.add(key, n)
 	return nil
 }
 
