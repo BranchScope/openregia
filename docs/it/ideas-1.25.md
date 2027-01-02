@@ -1,6 +1,6 @@
 # Idee per la versione 1.25.0: una radio che dura
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima esce la [1.24.0](ideas-1.24.md).
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima esce la [1.24.0](ideas-1.24.md). Poi la [1.26.0](ideas-1.26.md).
 
 Una radio vive per anni se i conti tornano, se chi arriva impara in fretta e se chi se ne va non si porta via le chiavi.
 

@@ -1,6 +1,6 @@
 # Ideas for version 1.25.0: a radio that lasts
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First comes [1.24.0](ideas-1.24.md).
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First comes [1.24.0](ideas-1.24.md). Then [1.26.0](ideas-1.26.md).
 
 A radio lives for years if the numbers add up, if whoever arrives learns quickly and if whoever leaves doesn't take the keys along.
 
