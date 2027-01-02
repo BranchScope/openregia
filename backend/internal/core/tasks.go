@@ -68,6 +68,9 @@ func (a *App) runScheduler() {
 		{10, 4, guard("missing details", a.resumeDetails)},
 		{10, 7, guard("practices", a.inLine(a.measurePractices))},
 		{10, 7, guard("shows in pieces", a.inLine(a.makeShows))},
+		{10, 7, guard("practices", a.measurePractices)},
+		{10, 7, guard("shows in pieces", a.makeShows)},
+		{10, 7, guard("editing desk", a.makeReels)},
 		{10, 3, guard("board", a.remindBoard)},
 		{10, 2, guard("experiments", a.tendExperiments)},
 		{10, 9, guard("where the singing starts", a.inLine(a.resumeSinging))},
@@ -114,6 +117,7 @@ func (a *App) runScheduler() {
 		go a.resumeSinging()
 		go a.measurePractices()
 		go a.makeShows()
+		go a.makeReels()
 		go a.resumeWords()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
@@ -233,6 +237,7 @@ func (a *App) cleanup() {
 	a.tendNotices()
 	a.tendPractices()
 	a.tendShows()
+	a.tendReels()
 	a.tendAsks()
 	a.DB.Where("opened_at < ?", now.AddDate(-heartsKept, 0, 0)).Delete(&model.HeartList{})
 	a.DB.Where("until < ?", now.AddDate(0, -2, 0)).Delete(&model.Shift{})

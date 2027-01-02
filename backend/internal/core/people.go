@@ -75,6 +75,7 @@ var people = []Personal{
 	{Table: "air_parts", What: i18n.Key("people_air"), Told: "airlog", Apart: i18n.Key("people_apart_voices")},
 	{Table: "clips", What: i18n.Key("people_clips"), Told: "guests", Apart: i18n.Key("people_apart_voices")},
 	{Table: "prepared_shows", What: i18n.Key("people_prepared"), Told: "guests", Find: []string{"by"}, Show: []string{"created_at", "title"}, Page: "prepared"},
+	{Table: "reels", What: i18n.Key("people_reels"), Told: "guests", Find: []string{"by"}, Show: []string{"created_at", "title"}, Page: "reels"},
 	{Table: "episodes", What: i18n.Key("people_episodes"), Told: "guests", Words: []string{"title", "description"}, Of: "t.podcast_id IN (SELECT id FROM podcasts WHERE station_id = @station)", Show: []string{"created_at"}, Page: "podcasts"},
 
 	// who pays, and who gets what the station sends

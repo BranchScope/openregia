@@ -55,7 +55,7 @@ func IsBackup(name string) bool {
 }
 
 // alwaysKept are the folders that every backup takes with it. The words of the recordings took hours of work to write.
-var alwaysKept = []string{"art", "branding", "keys", "pieces", "transcripts"}
+var alwaysKept = []string{"art", "branding", "keys", "pieces", "reels", "transcripts"}
 
 type keepOpen struct{ io.Writer }
 
