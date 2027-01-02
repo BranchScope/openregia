@@ -16,6 +16,7 @@ In the database, and so in every backup:
 - the bots of [Telegram and Discord](calls.md), their sessions, and the [remote control](remote-control.md);
 - the settings of the [integrations](notifications.md), with their tokens;
 - the passwords of [external storages](storage.md), relays, the email server and the relay for the guests;
+- the password of the broker of a [smart home](smart-home.md), and the addresses of the keys of a Stream Deck;
 - the secrets of two-step verification.
 
 The passwords of accounts and DJs were never stored in a readable form: only a hash is kept.

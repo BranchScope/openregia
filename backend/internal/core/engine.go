@@ -81,6 +81,7 @@ type Engine struct {
 	paused   *OnAir // the same track, when it goes on after the live show
 	pausedAt time.Time
 	silent   bool
+	desk     desk // of who is live from the Studio
 
 	pmu       sync.Mutex  // process
 	on        atomic.Bool // the process is alive; written with pmu held

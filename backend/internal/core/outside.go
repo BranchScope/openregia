@@ -39,9 +39,9 @@ func (a *App) allowed(ip netip.Addr, port string) error {
 	return nil
 }
 
-// outside makes a client that only goes where it may. The check is on the address in use, not on the one written.
-func (a *App) outside(timeout time.Duration) *http.Client {
-	d := &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
+// outDialer only goes where it may. The check is on the address in use, not on the one written.
+func (a *App) outDialer() *net.Dialer {
+	return &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
 		to, err := netip.ParseAddrPort(address)
 		if err != nil {
 			return err
@@ -49,7 +49,11 @@ func (a *App) outside(timeout time.Duration) *http.Client {
 		_, port, _ := net.SplitHostPort(address)
 		return a.allowed(to.Addr().WithZone(""), port)
 	}}
-	return &http.Client{Timeout: timeout, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: d.DialContext, ForceAttemptHTTP2: true, MaxIdleConns: 50, IdleConnTimeout: 90 * time.Second,
+}
+
+// outside makes a client that goes through it.
+func (a *App) outside(timeout time.Duration) *http.Client {
+	return &http.Client{Timeout: timeout, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: a.outDialer().DialContext, ForceAttemptHTTP2: true, MaxIdleConns: 50, IdleConnTimeout: 90 * time.Second,
 		TLSHandshakeTimeout: 10 * time.Second, ExpectContinueTimeout: time.Second}}
 }
 

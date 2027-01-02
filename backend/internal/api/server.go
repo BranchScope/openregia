@@ -307,6 +307,7 @@ func New(app *core.App) *Server {
 	s.shiftRoutes()
 	s.automationRoutes()
 	s.alarmRoutes()
+	s.homeRoutes()
 	s.podcastRoutes()
 	s.programRoutes()
 	s.gameRoutes()

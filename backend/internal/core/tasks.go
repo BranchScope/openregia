@@ -55,6 +55,7 @@ func (a *App) runScheduler() {
 		{1, 0, guard("alerts", shows)},
 		{1, 0, relays},
 		{1, 0, a.TendPhones}, // even on a standby server: there they have to be closed
+		{1, 0, a.TendHomes},  // the same
 		{1, 0, guard("backup", a.scheduledBackup)},
 		{1, 0, guard("integrations", a.firePeriodic)},
 		{10, 0, guard("waiting tracks", a.Jobs.requeue)},

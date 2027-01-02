@@ -16,6 +16,7 @@ Nel database, e quindi in ogni backup:
 - i bot di [Telegram e Discord](calls.md), le loro sessioni, e il [telecomando](remote-control.md);
 - le impostazioni delle [integrazioni](notifications.md), con i loro token;
 - le password di [archivi esterni](storage.md), ripetitori, server email e ponte per gli ospiti;
+- la password del broker di una [casa domotica](smart-home.md), e gli indirizzi dei tasti di uno Stream Deck;
 - i segreti della verifica in due passaggi.
 
 Le password degli account e dei DJ non sono mai state salvate in modo leggibile: ne resta solo un'impronta.

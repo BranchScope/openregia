@@ -91,6 +91,8 @@ const KINDS: Record<string, string> = {
   bot_accounts: t('telegram_and_discord_calls'),
   webhooks: t('integrations'),
   relays: t('relays'),
+  smart_homes: t('smart_home'),
+  deck_keys: t('deck_keys'),
   storage_locations: t('storage'),
   users: t('two_step_verification'),
   smtp: t('email_server'),

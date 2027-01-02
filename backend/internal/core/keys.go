@@ -238,6 +238,8 @@ var lockable = map[string]struct{ name, station, off string }{
 	"gift_doors":        {"''", "station_id", ""},
 	"webhooks":          {"name", "station_id", "is_enabled = false"},
 	"relays":            {"display_name", "station_id", ""},
+	"smart_homes":       {"address", "station_id", "is_enabled = false"},
+	"deck_keys":         {"name", "station_id", ""},
 	"storage_locations": {"name", "0", ""},
 	"users":             {"email", "0", ""},
 }

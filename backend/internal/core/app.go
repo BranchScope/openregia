@@ -179,6 +179,7 @@ type appState struct {
 	crowd      pretenders
 	trying     atomic.Pointer[TrialWork] // the trial of the backups
 	lines      lines
+	homes      homes
 	quick      quick
 	leaving    leaving
 	airSending sync.Mutex // the files of what goes on air leave one at a time
@@ -461,6 +462,7 @@ func (a *App) Stop() {
 	a.stop()
 	a.SavePlays()
 	if d := a.doors.Load(); d != nil { // who comes in from now on waits for the next one
+	go a.TendHomes()
 		d.Close()
 	}
 	kept := []uint{0}
@@ -481,6 +483,7 @@ func (a *App) Stop() {
 	a.DB.WithContext(ctx).Model(&model.Listener{}).Where("ended_at IS NULL AND station_id NOT IN ?", kept).Update("ended_at", now)
 }
 
+	wg.Go(a.TendHomes)
 // Engines are the stations of this server, in order.
 func (a *App) Engines() []*Engine {
 	a.emu.RLock()

@@ -272,6 +272,7 @@ export class Mixer implements Table {
     if (on && !this.mic) await this.openMic(deviceId)
     this.micOn = on
     this.apply()
+    this.say({ type: 'mic', on })
   }
   async openMic(deviceId?: string) {
     let stream: MediaStream
@@ -381,9 +382,17 @@ export class Mixer implements Table {
     return b
   }
   /** Gets the short ones ready, so they start without waiting. */
+  private pads: Pad[] = []
   prepare(pads: Pad[]) {
+    this.pads = pads
     for (const p of pads) if (p.length <= SHORT) void this.sound(p).catch(() => undefined)
     for (const id of this.sounds.keys()) if (!pads.some((p) => p.media_id === id)) this.sounds.delete(id)
+  }
+  /** What was pressed on a keypad, or at home: see core/home.go. */
+  private outside(m: { [k: string]: any }) {
+    const p = m.do === 'pad' && this.pads.find((x) => x.id === m.pad)
+    if (m.do === 'mic') void this.setMic(!this.micOn).catch(() => undefined)
+    else if (p) void this.press(p)
   }
   async press(p: Pad) {
     const was = this.playing.get(p.id)
@@ -742,6 +751,7 @@ export class Mixer implements Table {
       }
       if (m.type === 'after') this.back(m.back)
       if (m.type === 'state' || m.type === 'rescued') this.safer(m)
+      if (m.type === 'press') this.outside(m)
     }
     l.onend = (why) => {
       if (this.wire !== l) return void (l.close(), (this.leaving = 0), this.onchange())
@@ -830,6 +840,7 @@ export class Mixer implements Table {
       if (m.type === 'ended' && !m.again) ended = t('the_live_show_was_closed')
       if (m.type === 'after') this.back(m.back)
       if (m.type === 'safety' || m.type === 'rescued') this.safer(m)
+      if (m.type === 'press') this.outside(m)
     }
     ws.onclose = over
   }
@@ -875,6 +886,7 @@ export class Mixer implements Table {
     this.tell()
   }
   private tell() {
+    this.say({ type: 'mic', on: this.micOn })
     if (this.said.title) this.say({ type: 'title', ...this.said })
   }
   stop() {
