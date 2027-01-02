@@ -5098,7 +5098,8 @@
     "the_email_of_name_becomes_other": "Нова пошта для {name}: {other}",
     "a_new_password_for_name": "Новий пароль для {name}",
     "name_without_two_step_verification": "{name} без двоетапної перевірки",
-    "people_two_yeses": "Прохання та відповіді в розділі «Два „так“»"
+    "people_two_yeses": "Прохання та відповіді в розділі «Два „так“»",
+    "you_took_it_from_who_could_say_yes": ""
   },
   "api_reference": {
     "change_the_settings": "Змінити налаштування",

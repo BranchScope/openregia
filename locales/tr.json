@@ -4984,7 +4984,8 @@
     "the_email_of_name_becomes_other": "{name} için yeni e-posta: {other}",
     "a_new_password_for_name": "{name} için yeni parola",
     "name_without_two_step_verification": "{name}, iki adımlı doğrulama olmadan",
-    "people_two_yeses": "İki onayda istedikleri ya da yanıtladıkları"
+    "people_two_yeses": "İki onayda istedikleri ya da yanıtladıkları",
+    "you_took_it_from_who_could_say_yes": ""
   },
   "api_reference": {
     "change_the_settings": "Ayarları değiştir",

@@ -4984,7 +4984,8 @@
     "the_email_of_name_becomes_other": "O e-mail de {name} passa a ser {other}",
     "a_new_password_for_name": "Uma nova senha para {name}",
     "name_without_two_step_verification": "{name} sem verificação em duas etapas",
-    "people_two_yeses": "O que pediram ou responderam nos dois sins"
+    "people_two_yeses": "O que pediram ou responderam nos dois sins",
+    "you_took_it_from_who_could_say_yes": ""
   },
   "api_reference": {
     "change_the_settings": "Mudar as configurações",

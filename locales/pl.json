@@ -5098,7 +5098,8 @@
     "the_email_of_name_becomes_other": "Nowy e-mail dla {name}: {other}",
     "a_new_password_for_name": "Nowe hasło dla {name}",
     "name_without_two_step_verification": "{name} bez weryfikacji dwuetapowej",
-    "people_two_yeses": "O co prosili lub co odpowiedzieli przy dwóch zgodach"
+    "people_two_yeses": "O co prosili lub co odpowiedzieli przy dwóch zgodach",
+    "you_took_it_from_who_could_say_yes": ""
   },
   "api_reference": {
     "change_the_settings": "Zmień ustawienia",

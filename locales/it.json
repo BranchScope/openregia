@@ -3763,7 +3763,7 @@
     "what_the_server_wants_it": "{what} (il server lo vuole per ogni stazione)",
     "from_how_many_tracks": "Da quanti brani",
     "also_a_few_at_a_time_within_an_hour": "Conta anche se li elimini pochi alla volta, in un’ora.",
-    "to_ask_for_less_takes_two_yeses_too": "Anche per spegnere una di queste servono due sì. Se non c’è più una seconda persona, basta un sì.",
+    "to_ask_for_less_takes_two_yeses_too": "Anche per spegnere una di queste servono due sì. Se non c’è più una seconda persona basta un sì, ma non nei 7 giorni dopo che le hai tolto tu il permesso.",
     "there_is_no_second_person_yet": "Non c’è nessun altro che possa dire di sì: prima dai un account a una seconda persona.",
     "who_comes_in": "Chi",
     "who_asked_for_a_second_yes": "<b>{who}</b> ha chiesto un secondo sì: {what}",
@@ -4984,7 +4984,8 @@
     "the_email_of_name_becomes_other": "L’email di {name} diventa {other}",
     "a_new_password_for_name": "Una nuova password per {name}",
     "name_without_two_step_verification": "{name} senza verifica in due passaggi",
-    "people_two_yeses": "Quello che hanno chiesto o risposto nei due sì"
+    "people_two_yeses": "Quello che hanno chiesto o risposto nei due sì",
+    "you_took_it_from_who_could_say_yes": "Negli ultimi 7 giorni hai tolto il permesso a chi poteva dare il secondo sì, perciò non puoi ancora farlo senza un’altra persona. Finisce da sé dopo 7 giorni da allora. Prima, sul server, ./openregia.sh one-yes spegne i due sì"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",

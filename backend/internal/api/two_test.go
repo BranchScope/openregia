@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -108,6 +109,8 @@ func TestNobodyMakesThemselvesAlone(t *testing.T) {
 		do()
 		if code, said := remove(); code != 400 {
 			t.Errorf("%s: then it is done alone: %d %s", what, code, said)
+		} else if !strings.Contains(said, "7 days") || !strings.Contains(said, "one-yes") {
+			t.Errorf("%s: it does not say why, for how long and how to get out of it: %s", what, said)
 		}
 	}
 

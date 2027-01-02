@@ -57,7 +57,7 @@ func (c *Ctx) two(kind string, station uint, what string) error {
 		if alone, err := c.App.MadeAlone(x); err != nil {
 			return err
 		} else if alone {
-			return bad("there_is_no_second_person_for_this")
+			return bad("you_took_it_from_who_could_say_yes")
 		}
 		c.App.Audit(c.User, "action", "two_yeses", "", i18n.Note("one_yes_was_enough_for", "what", what), station, nil)
 		return nil

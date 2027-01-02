@@ -3763,7 +3763,7 @@
     "what_the_server_wants_it": "{what} (the server wants it for every station)",
     "from_how_many_tracks": "From how many tracks",
     "also_a_few_at_a_time_within_an_hour": "It counts also a few at a time, within an hour.",
-    "to_ask_for_less_takes_two_yeses_too": "To turn one of these off takes two yeses too. If there is no second person any more, one yes is enough.",
+    "to_ask_for_less_takes_two_yeses_too": "To turn one of these off takes two yeses too. If there is no second person any more, one yes is enough, but not in the 7 days after you took the permission away from them.",
     "there_is_no_second_person_yet": "There is nobody else who could say yes: first give an account to a second person.",
     "who_comes_in": "Who",
     "who_asked_for_a_second_yes": "<b>{who}</b> asked for a second yes: {what}",
@@ -4984,7 +4984,8 @@
     "the_email_of_name_becomes_other": "The email of {name} becomes {other}",
     "a_new_password_for_name": "A new password for {name}",
     "name_without_two_step_verification": "{name} without two-step verification",
-    "people_two_yeses": "What they asked or answered in the two yeses"
+    "people_two_yeses": "What they asked or answered in the two yeses",
+    "you_took_it_from_who_could_say_yes": "In the last 7 days you took the permission away from whoever could say the second yes, so you can't do this alone yet. It ends by itself 7 days after that. Before then, on the server, ./openregia.sh one-yes turns the two yeses off"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
