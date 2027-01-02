@@ -52,7 +52,7 @@ async function press(step: string[], stop: () => boolean) {
 
 export type Reached = 'here' | 'by' | 'inside' | 'near' | 'no'
 /** here: it is the one. Otherwise what is lit is the nearest thing: what makes it appear, the list it is in, or its page. */
-export async function reveal(s: Setting, stop: () => boolean): Promise<Reached> {
+export async function reveal(s: Setting, stop: () => boolean, say: (how: Reached) => void): Promise<void> {
   let ok = true
   for (const step of s.steps) ok &&= await press(step, stop)
   let how: Reached = 'here'
@@ -70,7 +70,7 @@ export async function reveal(s: Setting, stop: () => boolean): Promise<Reached> 
       const e = look(x, 1, [])
       if (e) return e
     }
-    return (s.inside && [...place().querySelectorAll<HTMLElement>('table, main ul')].find(seen)) || place().querySelector<HTMLElement>('h1') || undefined
+    return (s.inside && [...place().querySelectorAll<HTMLElement>('table, main ul')].find(seen)) || place().querySelector<HTMLElement>('h1, h2') || undefined
   }
   let e = ok ? find() : undefined
   // The page may still be asking for what it shows.
@@ -81,9 +81,10 @@ export async function reveal(s: Setting, stop: () => boolean): Promise<Reached> 
     e = find()
   }
   e ??= near()
-  if (!e || stop()) return 'no'
+  if (stop()) return
+  if (!e) return say('no')
+  say(how) // together with the light
   await show(e, () => (how === 'here' ? find() : near()), stop)
-  return how
 }
 
 /** Two seconds of light. What arrives late above it does not push it away, unless somebody has already moved. */

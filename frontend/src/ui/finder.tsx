@@ -56,12 +56,13 @@ export function Finder() {
     void Promise.all([import('@/lib/find'), import('@/lib/reveal')]).then(async ([f, r]) => {
       const s = f.asked(at.pathname, key)
       if (!s || gone()) return
-      const how = await r.reveal(s, gone)
+      await r.reveal(s, gone, (how) => {
+        if (how !== 'here') toast(t(how === 'by' ? 'name_shows_up_when_you_change_this' : how === 'inside' ? 'name_is_inside_open_one_of_these' : 'name_is_not_here_now', { name: s.name }))
+      })
       if (gone()) return
       now.current = null
       done.add(at.key)
       last = what
-      if (how !== 'here') toast(t(how === 'by' ? 'name_shows_up_when_you_change_this' : how === 'inside' ? 'name_is_inside_open_one_of_these' : 'name_is_not_here_now', { name: s.name }))
     })
   }, [at.key]) // eslint-disable-line
   useEffect(() => () => void (now.current = null), [])

@@ -84,7 +84,7 @@ function declare(d: Node, scope: Scope, params?: Record<string, Node>) {
       scope.vars.set(id.name, lazy ? { lazy: v.arguments[0], name: lazy as string, scope } : { node: v, scope })
     } else if (id.type === 'ArrayPattern' && call === 'useState') {
       const first = v.arguments[0] && bare(v.arguments[0])
-      const state: State = { on: first ? (constant(first, scope) ?? (first.type === 'Identifier' && first.name === 'undefined' ? undefined : MAYBE)) : undefined, buttons: [], hints: [] }
+      const state: State = { on: !first || (first.type === 'Identifier' && first.name === 'undefined') ? undefined : first.type === 'Literal' && first.value === null ? null : (constant(first, scope) ?? MAYBE), buttons: [], hints: [] }
       if (id.elements[0]) scope.vars.set(id.elements[0].name, { state })
       if (id.elements[1]) scope.vars.set(id.elements[1].name, { setter: state })
     } else if (id.type === 'ObjectPattern' && call === 'useParams' && params) {
@@ -118,7 +118,7 @@ function functionOf(n: Node, scope: Scope, deep = 0): { node: Node; scope: Scope
     if ('node' in b) {
       const f = functionOf(b.node, b.scope, deep + 1)
       if (f || bare(b.node).type !== 'MemberExpression') return f
-      for (const v of values(b.node, b.scope)) if (v.node !== b.node && v.node?.type === 'Identifier') return functionOf(v.node, v.scope, deep + 1) // a component kept in a list
+      for (const v of values(b.node, b.scope)) if (isFn(v.node)) return v // a component kept in a list
     }
     if ('from' in b) return named(b.from, b.name)
     if ('lazy' in b) {
@@ -938,19 +938,24 @@ export function build(): Index {
     for (const { ctx, node, ...e } of w.out) {
       if (!plain(e.id)) continue
       const way = reach(ctx)
-      const by = [...e.by, ...(way.by ?? []), ...(ctx.by ?? []).flatMap((x) => x.scope.named(x.key) ?? [])].filter((x) => x !== e.id && plain(x))
+      if (way.after && /^(Form)?Dialog$/.test(tagOf(node))) continue
+      const by = [...[...e.by, ...(ctx.by ?? []).flatMap((x) => x.scope.named(x.key) ?? [])].filter((x) => x !== e.id), ...(way.by ?? [])].filter(plain)
       all.push({ ...e, in: n, path: e.path.filter(plain), help: e.help.filter(plain), steps: way.steps, need: both(e.need, way.need), maybe: e.maybe || way.maybe || undefined, inside: way.inside, by: [...new Set(by)], node, order })
     }
   })
-  // The same window opens from many pages: one is enough, the one where it is always there.
+  // The same window opens from many pages: one is enough. First where it is always there, then the page
+  // of the menu before those inside it, then where it is known what to press or to turn on.
   const best = new Map<string, (typeof all)[number]>()
-  const rate = (x: (typeof all)[number]) => (x.inside ? 400 : 0) + (x.maybe ? 200 : 0) + x.order + x.steps.length / 10
+  const rate = (x: (typeof all)[number]) => (x.inside || x.maybe ? 400 : 0) + (menu.some((m) => m.to === x.page) ? 0 : 200) * Number(!!(x.inside || x.maybe)) + (x.inside ? 40 : x.maybe && !x.by.length && !x.steps.length ? 60 : 0) + x.order + x.steps.length / 10
   for (const x of all) {
     const k = x.at ? `${x.at} ${x.id}` : x.page
     const old = best.get(k)
     if (!old || rate(x) < rate(old)) best.set(k, x)
   }
-  const entries = [...new Map([...best.values()].reverse().map((x) => [[x.page, x.id, ...x.path].join(), x])).values()].reverse().map(({ node, order, ...e }) => e)
+  // A title with the name of its page is the page.
+  const first = [...best.values()].sort((a, b) => a.in - b.in || Number(b.kind === 'page') - Number(a.kind === 'page'))
+  const entries = [...new Map(first.reverse().map((x) => [[x.page, x.id, ...x.path].join(), x])).values()].reverse().map(({ node, order, ...e }) => e)
+  pages.forEach((p, i) => entries.some((e) => e.in === i && e.kind === 'page') || problems.push(`${p.to}: the page itself is not in the index`))
   return { pages, entries, outside: missed(), problems: [...problems, ...lost()] }
 }
 const defaultView = (fn: Node): string => {
@@ -958,16 +963,21 @@ const defaultView = (fn: Node): string => {
   return ''
 }
 /** The buttons to press before it is there. */
-function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolean; inside?: boolean; by?: string[] } {
+function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolean; inside?: boolean; by?: string[]; after?: boolean } {
   const by: string[] = []
   let steps: Step[] = []
   let need: Need | undefined
   let maybe = ctx.maybe
   let inside = ctx.row
+  let after = false // it only comes when something is done: "Import finished"
   for (const state of new Set(ctx.wait?.map((x) => x.state))) {
     const good = state.buttons.filter((b) => ctx.wait!.every((w) => w.state !== state || w.ok(b.arg)))
     const b = good.sort((x, y) => Number(x.row) - Number(y.row) || Number(x.arg === MAYBE) - Number(y.arg === MAYBE) || x.steps[0].length - y.steps[0].length)[0]
     if (!b || deep > 4) {
+      after ||= !b && !state.on && !state.hints.length && !state.buttons.some((x) => x.arg)
+      // Who can press none of the buttons never sees it.
+      const some = b || deep > 2 ? undefined : state.buttons.filter((x) => x.arg !== null && x.arg !== false).map((x) => both(x.ctx.need, reach(x.ctx, deep + 1).need))
+      if (some?.length && some.every((x) => x?.length)) need = both(need, [[...new Set(some.flatMap((x) => x!.flat()))]])
       by.push(...state.hints.filter((h) => ctx.wait!.every((w) => w.state !== state || w.ok(h.arg))).map((h) => h.id))
       maybe = true
       continue
@@ -979,7 +989,7 @@ function reach(ctx: Ctx, deep = 0): { steps: Step[]; need?: Need; maybe?: boolea
     maybe ||= before.maybe
     inside ||= before.inside
   }
-  return { steps: inside ? [] : steps, need, maybe: maybe || inside, inside, by }
+  return { steps: inside ? [] : steps, need, maybe: maybe || inside, inside, by, after }
 }
 
 const NAMED = ['Field', 'Switch', 'Checkbox', 'Segmented', 'Choice', 'Section', 'Fold']
@@ -1005,6 +1015,7 @@ const missed = () => written().filter((x) => !seen.has(x.node)).map((x) => `${re
 function lost() {
   const out = new Set<string>(LISTENERS)
   for (const r of routes()) if (OUTSIDE[r.path] || /:(?!station|view\?)/.test(r.path)) out.add(r.fn.scope.mod.file)
+  for (const f of LISTENERS) for (const b of read(join(src, f)).top.vars.values()) if ('from' in b) out.add(b.from) // and what those are made of
   const is = (file: string) => [...out].some((f) => f === file || relative(join(src, f), file) === '')
   const all = new Map<string, boolean>()
   for (const { file, node } of written()) all.set(file, all.get(file) || seen.has(node))

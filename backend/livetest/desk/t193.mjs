@@ -2,17 +2,17 @@
 //   node t193.mjs          all of them, in a few windows at a time: some minutes
 //   node t193.mjs audio    only the pages with this in the address        LIST=1: say where each one led
 import { B, browser, call, check, done, sleep } from './lib.mjs'
-const only = process.argv[2] ?? '', WINDOWS = Number(process.env.WINDOWS ?? 4)
+const only = process.argv[2] ?? '', WINDOWS = Number(process.env.WINDOWS ?? 2)
 const br = await browser(), errors = new Map()
 const r = await fetch(B + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-OpenRegia': '1' }, body: JSON.stringify({ email: 'admin@example.test', password: process.env.ADMIN_PASS }) })
 if (!r.ok) throw new Error('login ' + r.status)
 const cookie = r.headers.getSetCookie()[0].split(';')[0], [name, value] = cookie.split(/=(.*)/)
-await br.setCookie({ name, value, domain: new URL(B).hostname, path: '/' })
+const inside = async (b) => (await b.setCookie({ name, value, domain: new URL(B).hostname, path: '/' }), b); await inside(br)
 const api = async (method, path, body) => (await fetch(B + '/api' + path, { method, headers: { 'Content-Type': 'application/json', 'X-OpenRegia': '1', Cookie: cookie }, body: body && JSON.stringify(body) })).json().catch(() => null)
 await api('PUT', '/me', { locale: 'en' })
 const st = (await api('GET', '/stations'))[0], home = `/station/${st.uuid}`
-async function open(path = home, size = { width: 1280, height: 900 }) {
-  const p = await br.newPage(); await p.setViewport(size); await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+async function open(path = home, b = br) {
+  const p = await b.newPage(); await p.setViewport({ width: 1280, height: 900 }); await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   p.on('pageerror', (e) => errors.set(e.message, p.url()))
   await p.goto(B + path); await p.waitForSelector('main h1', { timeout: 30000 }); return p
 }
@@ -40,12 +40,22 @@ check('the light goes out', await p.waitForSelector('[data-lit]', { hidden: true
 await p.goBack(); await sleep(0.8); check('back goes back', new URL(p.url()).pathname === home, p.url())
 await p.close(); p = await open(address.slice(B.length)); check('the address opens it again, in another window', (await lit(p)) === 'Blocked countries', p.url())
 
+// ---- somebody who only takes care of the music
+const mail = `find-${Date.now()}@example.test`, secret = 'sample-Find-2027'
+const role = await api('POST', '/roles', { name: mail, stations: [{ station_id: st.id, actions: ['media'] }] }), person = await api('POST', '/users', { name: 'Music only', email: mail, password: secret, role_ids: [role.id] })
+const theirs = (await fetch(B + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-OpenRegia': '1' }, body: JSON.stringify({ email: mail, password: secret }) })).headers.getSetCookie()[0].split(';')[0].split(/=(.*)/)
+const own = await br.createBrowserContext(); await own.setCookie({ name: theirs[0], value: theirs[1], domain: new URL(B).hostname, path: '/' })
+const q = await open(home, own); await q.keyboard.press('/'); await q.waitForSelector('dialog[open] [role=combobox]'); await sleep(0.8)
+l = await ask(q, 'upload'); check('who takes care of the music finds the music', l.some((x) => /Music/.test(x[1] + x[0])), l.slice(0, 4))
+for (const x of ['blocked countries', 'smtp', 'backup', 'bitrate (aac)']) { l = await ask(q, x); check(`and does not find what they cannot open: ${x}`, !l.some((y) => y[0].toLowerCase().includes(x) || /^System/.test(y[1])), l.slice(0, 4)) }
+await own.close(); await api('DELETE', '/users/' + person.id); await api('DELETE', '/roles/' + role.id)
+
 // ---- every one of them
 await p.keyboard.press('Escape'); await p.keyboard.down('Control'); await p.keyboard.press('k'); await p.keyboard.up('Control'); await p.waitForSelector('dialog[open] [role=combobox]'); await sleep(1)
 const url = (await files())
 const all = await p.evaluate(async (urls) => { for (const u of urls) { const m = await import(u); if (m.settings) return m.settings.map((s, i) => ({ i, ...s, to: m.addressOf(s, location.pathname.split('/')[2]) })) } return [] }, url)
 check('the index is there', all.length > 500, [all.length, url]); await p.close()
-const list = all.filter((s) => s.to.includes(only)), queue = [...list], ways = { here: [], by: [], inside: [], near: [], no: [] }
+const list = all.filter((s) => s.to.includes(only)), queue = list.toSorted((a, b) => (a.i % 17) - (b.i % 17)), ways = { here: [], by: [], inside: [], near: [], no: [] }
 async function look(p, s) {
   await p.evaluate(() => { history.pushState({ key: 'away' + Math.random(), idx: 1 }, '', '/account/api'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })) }); await p.waitForFunction(() => location.pathname === '/account/api' && document.querySelector('main h1') && !document.querySelector('dialog[open]'), { timeout: 15000 })
   await p.evaluate((to) => { for (const b of document.querySelectorAll('[popover] button')) b.click(); history.pushState({ key: 'k' + Math.random(), idx: 1 }, '', to); dispatchEvent(new PopStateEvent('popstate', { state: history.state })) }, s.to)
@@ -66,14 +76,15 @@ async function look(p, s) {
 }
 const t0 = Date.now()
 await Promise.all(Array.from({ length: WINDOWS }, async () => {
-  let p = await open('/account/api')
+  const b = await inside(await browser()) // a browser each: what is behind another window is not drawn
+  let p = await open('/account/api', b)
   for (let s; (s = queue.shift()); ) {
     let how = await look(p, s).catch((e) => 'no: ' + e.message.slice(0, 80))
-    if (how.startsWith('no')) { await p.close().catch(() => {}); p = await open('/account/api'); how = await look(p, s).catch((e) => 'no: ' + e.message.slice(0, 80)) } // once more, in a new window: the computer may have been busy
+    if (how.startsWith('no')) { await p.close().catch(() => {}); p = await open('/account/api', b); how = await look(p, s).catch((e) => 'no: ' + e.message.slice(0, 80)) } // once more, in a new window: the computer may have been busy
     ;(ways[how.split(':')[0]] ?? ways.no).push(Object.assign(s, { how }))
     if (process.env.LIST) console.log('    ', how.padEnd(7), s.to.replace(home, '~'), '|', [...s.way, s.name].join(' > '))
   }
-  await p.close()
+  await b.close()
 }))
 const say = (l) => l.slice(0, 40).map((s) => `\n       ${s.to.replace(home, '~')} | ${[...s.way, s.name].join(' > ')} | ${s.how}`).join('')
 console.log(`     ${list.length} settings and pages in ${((Date.now() - t0) / 1000).toFixed(0)} s: ${ways.here.length} lit, ${ways.by.length} on what makes them appear, ${ways.inside.length} on the list they are in, ${ways.near.length} on the nearest thing`)
