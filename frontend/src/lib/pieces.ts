@@ -20,6 +20,7 @@ export interface PreparedShow {
   by: string
   title: string
   pieces: ShowPiece[]
+  rev: string // changes each time the pieces do
   air_at: string | null
   state: '' | 'waiting' | 'making' | 'ready' | 'failed'
   progress: number
@@ -34,6 +35,23 @@ export const isTalk = (p?: ShowPiece) => !!p && !p.media_id
 /** How a voice begins and ends over the tracks until somebody chooses: a jingle, or a few words, would be covered. */
 export const joint = (before: ShowPiece | undefined, long: number) => ({ over: before && before.length > 30 ? 4 : 0, under: long > 12 ? 4 : long > 6 ? 2 : 0 })
 export const newKey = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, '0')).join('')
+
+/** The pieces changed here and somewhere else, starting from the same ones: what each side added, took away or moved. Nothing that was said is lost. */
+export function merge(was: ShowPiece[], mine: ShowPiece[], theirs: ShowPiece[]): ShowPiece[] {
+  const of = (l: ShowPiece[], key: string) => l.find((x) => x.key === key)
+  const order = (l: ShowPiece[], in_: ShowPiece[]) => l.filter((x) => of(in_, x.key)).map((x) => x.key).join()
+  const [lead, rest] = order(mine, was) !== order(was, mine) ? [mine, theirs] : [theirs, mine] // who moved something decides the order
+  const out = lead.filter((x) => of(rest, x.key) || !of(was, x.key))
+  rest.forEach((x, i) => {
+    if (of(out, x.key) || of(was, x.key)) return
+    const before = rest.slice(0, i).findLast((y) => of(out, y.key))
+    out.splice(before ? out.findIndex((y) => y.key === before.key) + 1 : 0, 0, x)
+  })
+  return out.map(({ key }) => {
+    const a = of(mine, key), b = of(theirs, key), o = of(was, key)
+    return a && b ? (JSON.stringify(a) === JSON.stringify(o) ? b : a) : (a ?? b)!
+  })
+}
 
 /** When each piece begins. The server does the same. */
 export function layOut(l: ShowPiece[], cross: number): { at: number[]; length: number } {

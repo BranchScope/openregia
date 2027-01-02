@@ -6699,6 +6699,7 @@
     "no_i_begin_when_it_ends": "No, I begin when it ends",
     "n_seconds_before_it_ends": "{n} seconds before it ends",
     "the_next_track_begins_under_you": "The next track begins while you talk",
+    "this_show_was_changed_on_another_page": "This show was changed on another page",
     "voices_are_leaving_this_device": "What you said is still on this device, and it is leaving. Keep this page open. If you close it, it goes on the next time.",
     "the_line_is_down_it_is_kept": "The last changes have not been saved yet: the line is down. Keep this page open, they leave as soon as it is back.",
     "a_voice_was_still_on_this_device": "Something you recorded was still on this device: it is back in its place",

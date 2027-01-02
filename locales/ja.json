@@ -6579,6 +6579,7 @@
     "no_i_begin_when_it_ends": "いいえ、曲が終わってから話す",
     "n_seconds_before_it_ends": "曲が終わる{n}秒前",
     "the_next_track_begins_under_you": "話している間に次の曲が始まる",
+    "this_show_was_changed_on_another_page": "この番組は別のページで変更されました",
     "voices_are_leaving_this_device": "話した内容はまだこの端末にあり、送信中です。このページを開いたままにしてください。閉じても次回送信されます。",
     "the_line_is_down_it_is_kept": "回線が切れているため、最後の変更はまだ保存されていません。このページを開いたままにすれば、戻り次第送られます。",
     "a_voice_was_still_on_this_device": "録音がこの端末に残っていたため、元の場所に戻しました",

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"crypto/rand"
 	"net/http"
 	"os"
 	"regexp"
@@ -24,7 +25,7 @@ func (s *Server) preparedRoutes() {
 	})
 	s.handle("POST", base, "station:studio", "begin_a_show_in_pieces", func(c *Ctx) error {
 		p := model.PreparedShow{StationID: c.Station.ID, By: c.User.Name, Pieces: []model.ShowPiece{}, CreatedAt: time.Now()}
-		if err := readPrepared(c, &p); err != nil {
+		if _, err := readPrepared(c, &p); err != nil {
 			return err
 		}
 		if err := c.DB.Create(&p).Error; err != nil {
@@ -61,12 +62,19 @@ func (s *Server) preparedRoutes() {
 		}{p, cross})
 	})
 	one("PUT", "", i18n.Note("change_a_show_in_pieces"), func(c *Ctx, p *model.PreparedShow) error {
-		if err := readPrepared(c, p); err != nil {
+		on, err := readPrepared(c, p)
+		if err != nil {
 			return err
 		}
 		p.Changed = p.State != ""
-		if err := c.DB.Model(p).Select("Title", "Pieces", "Changed").Updates(p).Error; err != nil { // the rest may be changing now
-			return err
+		q, set := c.DB.Model(p), []string{"Title", "Changed"} // the rest may be changing now
+		if on != p.Rev {
+			q, set = q.Where("COALESCE(rev, '') = ?", on), append(set, "Pieces", "Rev")
+		}
+		if r := q.Select(set).Updates(p); r.Error != nil {
+			return r.Error
+		} else if r.RowsAffected == 0 {
+			return &Error{409, i18n.Err("this_show_was_changed_on_another_page"), "changed"}
 		}
 		return c.JSON(p)
 	})
@@ -139,26 +147,29 @@ func (s *Server) preparedRoutes() {
 
 var pieceKey = regexp.MustCompile(`^[a-z0-9]{12,40}$`)
 
-// readPrepared takes the title and the pieces. What is known of a track is read from the music.
-func readPrepared(c *Ctx, p *model.PreparedShow) error {
+// readPrepared takes the title and the pieces. What is known of a track is read from the music. It returns the revision the new
+// pieces were made from: without pieces, or without saying which, it is the one that is there.
+func readPrepared(c *Ctx, p *model.PreparedShow) (on string, err error) {
+	on = p.Rev
 	var in struct {
 		Title  *string
 		Pieces []model.ShowPiece
+		On     *string
 	}
 	if err := c.Bind(&in); err != nil {
-		return err
+		return on, err
 	}
 	if in.Title != nil {
 		p.Title = clip(*in.Title, 120)
 	}
 	if strings.TrimSpace(p.Title) == "" {
-		return bad("give_the_show_a_name")
+		return on, bad("give_the_show_a_name")
 	}
 	if in.Pieces == nil {
-		return nil
+		return on, nil
 	}
 	if len(in.Pieces) > core.PreparedMost {
-		return bad("too_many_items")
+		return on, bad("too_many_items")
 	}
 	var ids []uint
 	for _, x := range in.Pieces {
@@ -174,7 +185,7 @@ func readPrepared(c *Ctx, p *model.PreparedShow) error {
 	for i := range in.Pieces {
 		x := &in.Pieces[i]
 		if !pieceKey.MatchString(x.Key) || seen[x.Key] {
-			return bad("invalid_upload")
+			return on, bad("invalid_upload")
 		}
 		seen[x.Key] = true
 		if x.Talk() {
@@ -186,6 +197,9 @@ func readPrepared(c *Ctx, p *model.PreparedShow) error {
 			*x = model.ShowPiece{Key: x.Key, MediaID: x.MediaID, Title: clip(x.Title, 200), Artist: clip(x.Artist, 200), Length: clamp(x.Length, 0, 36000)} // deleted from the music: the page says so when it is put together
 		}
 	}
-	p.Pieces = in.Pieces
-	return nil
+	if in.On != nil {
+		on = *in.On
+	}
+	p.Pieces, p.Rev = in.Pieces, rand.Text()
+	return on, nil
 }

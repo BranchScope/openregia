@@ -10,6 +10,7 @@ type PreparedShow struct {
 	By        string      `json:"by"` // who talks
 	Title     string      `json:"title"`
 	Pieces    []ShowPiece `gorm:"serializer:json;type:jsonb" json:"pieces"`
+	Rev       string      `json:"rev"` // changes each time the pieces do: two pages open on the same show do not overwrite each other
 	AirAt     *time.Time  `json:"air_at"`
 
 	State      string      `json:"state"` // empty, waiting, making, ready, failed

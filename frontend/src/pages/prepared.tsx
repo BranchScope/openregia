@@ -5,9 +5,10 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { useAwake, useStay } from '@/lib/awake'
 import { api } from '@/lib/api'
+import type { ApiError } from '@/lib/api'
 import { clock, dayShort, hour, instant, wall } from '@/lib/format'
 import { mixerSupported } from '@/lib/mixer'
-import { Recorder, forgetTake, hearJoint, isTalk, joint, layOut, newKey, soundOf, takesOf } from '@/lib/pieces'
+import { Recorder, forgetTake, hearJoint, isTalk, joint, layOut, merge, newKey, soundOf, takesOf } from '@/lib/pieces'
 import type { PreparedShow, ShowPiece, Take } from '@/lib/pieces'
 import { useNow, useStation } from '@/lib/station'
 import { Button, Empty, ErrorBox, Field, IconButton, Input, Loading, Menu, Meter, Notice, Page, Panel, Select, Tag, confirm, cx, toast, useAction } from '@/ui'
@@ -82,15 +83,24 @@ export function PreparedShowPage() {
   const q = useQuery({ queryKey: [s.id, 'prepared', id], queryFn: () => api.get<PreparedShow>(base), refetchInterval: (x) => (/waiting|making/.test(x.state.data?.state ?? '') ? 1500 : false) })
   const [pieces, show] = useState<ShowPiece[]>()
   const now = useRef<ShowPiece[]>([])
+  const was = useRef<{ pieces: ShowPiece[]; rev: string }>({ pieces: [], rev: '' }) // the last ones that were the same here and on the server
   const [title, setTitle] = useState('')
   const [picking, setPicking] = useState<number | null>(null) // where the tracks go
   const [talking, setTalking] = useState<{ at: number; again?: boolean } | null>(null)
   const [waiting, setWaiting] = useState<string[]>([]) // voices that are only on this device
-  const [behind, setBehind] = useState(false) // the server does not have the last changes
+  const [behind, setBehind] = useState('') // why the server does not have the last changes
   const alive = useRef(true)
   useEffect(() => ((alive.current = true), () => void (alive.current = false)), [])
+  const speaks = useRef(false)
+  speaks.current = !!talking
+  /** What somebody else changed, or the same person on another device, comes together with what was changed here. Not while somebody talks: the pieces would move under them. */
+  const takeIn = useCallback((r: PreparedShow) => {
+    now.current = merge(was.current.pieces, now.current, r.pieces)
+    was.current = r
+    show(now.current)
+  }, [])
 
-  // ---- what changes goes to the server at once. One request at a time, and the last one wins.
+  // ---- what changes goes to the server at once. One request at a time.
   const busy = useRef(false)
   const dirty = useRef(false)
   const push = useCallback(async () => {
@@ -100,13 +110,24 @@ export function PreparedShowPage() {
     while (dirty.current) {
       dirty.current = false
       try {
-        const r = await api.put<PreparedShow>(base, { pieces: now.current })
-        setBehind(false)
+        const sent = now.current
+        const r = await api.put<PreparedShow>(base, { pieces: sent, on: was.current.rev })
+        await qc.cancelQueries({ queryKey: [s.id, 'prepared', id] }) // one that left before would bring back the old pieces
+        was.current = { pieces: sent, rev: r.rev }
+        setBehind('')
         qc.setQueryData<PreparedShow>([s.id, 'prepared', id], (o) => o && { ...o, ...r, cross: o.cross })
       } catch (e: any) {
-        if (e.status && e.status < 500) toast(e.message, 'error')
+        if (e.code === 'changed') {
+          while (speaks.current && alive.current) await new Promise((r) => setTimeout(r, 500))
+          const r = await api.get<PreparedShow>(base).catch(() => null)
+          if (r) takeIn(r)
+          dirty.current = true
+          if (r) continue
+        }
+        const refused = e.status >= 400 && e.status < 500 && e.status !== 429 && e.code !== 'changed'
+        setBehind(refused ? e.message : t('the_line_is_down_it_is_kept'))
+        if (refused) void q.refetch() // it may not be there anymore
         else dirty.current = true
-        setBehind(true)
         if (!dirty.current || !alive.current) break
         await new Promise((r) => setTimeout(r, 4000))
       }
@@ -169,12 +190,18 @@ export function PreparedShowPage() {
   useEffect(() => {
     if (!q.data || pieces) return
     now.current = q.data.pieces ?? []
+    was.current = { pieces: now.current, rev: q.data.rev }
     show(now.current)
     setTitle(q.data.title)
     void send()
   }, [loaded]) // eslint-disable-line
-  useStay(behind || !!talking || waiting.length > 0)
-  if (q.error) return <ErrorBox error={q.error} retry={() => void q.refetch()} />
+  const rev = q.data?.rev
+  useEffect(() => {
+    if (q.data && pieces && !busy.current && !talking && rev !== was.current.rev) takeIn(q.data)
+  }, [rev, talking]) // eslint-disable-line
+  useStay(!!behind || !!talking || waiting.length > 0)
+  // With the line down what is here stays, or who is recording would be cut.
+  if (q.error && (!pieces || (q.error as ApiError).status === 404)) return <ErrorBox error={q.error} retry={() => void q.refetch()} />
   if (!q.data || !pieces) return <Loading />
   const p = q.data
   const { at, length } = layOut(pieces, p.cross)
@@ -207,7 +234,7 @@ export function PreparedShowPage() {
     >
       <div className="grid max-w-3xl gap-5">
         {!mixerSupported() && <Notice tone="amber">{t('browsers_only_allow_the_microphone')}</Notice>}
-        {(behind || waiting.length > 0) && <Notice tone="amber">{t(waiting.length ? 'voices_are_leaving_this_device' : 'the_line_is_down_it_is_kept')}</Notice>}
+        {(behind || waiting.length > 0) && <Notice tone="amber">{waiting.length ? t('voices_are_leaving_this_device') : behind}</Notice>}
         <Panel>
           <Field label={t('title')}>
             <Input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onBlur={() => title.trim() && title !== p.title && void api.put<PreparedShow>(base, { title }).then(() => q.refetch(), (e) => toast(e.message, 'error'))} />
@@ -263,7 +290,7 @@ export function PreparedShowPage() {
         <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setPicking(pieces.length)}>
           {t('add_tracks')}
         </Button>
-        <OnAir p={p} base={base} length={length} off={!pieces.length || behind || waiting.length > 0 || !!talking} refresh={() => q.refetch()} />
+        <OnAir p={p} base={base} length={length} off={!pieces.length || !!behind || waiting.length > 0 || !!talking} refresh={() => q.refetch()} />
       </div>
       {picking !== null && (
         <SongPicker

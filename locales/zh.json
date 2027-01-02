@@ -6579,6 +6579,7 @@
     "no_i_begin_when_it_ends": "不，等它放完再说",
     "n_seconds_before_it_ends": "结束前 {n} 秒",
     "the_next_track_begins_under_you": "你说话时下一首曲目开始播放",
+    "this_show_was_changed_on_another_page": "这个节目已在另一个页面上被修改",
     "voices_are_leaving_this_device": "你说的内容还在本设备上，正在上传。请保持页面打开。如果关闭，下次会继续上传。",
     "the_line_is_down_it_is_kept": "最后的修改还没保存：线路断了。请保持页面打开，恢复后会立即发送。",
     "a_voice_was_still_on_this_device": "你录的一段内容还留在本设备上：已放回原处",

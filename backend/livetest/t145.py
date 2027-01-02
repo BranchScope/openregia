@@ -64,6 +64,11 @@ full=[tone("show.mp3",HZ[0],a+8,4),tone("show.mp3",HZ[1],b0+9,4),tone("show.mp3"
 low=tone("show.mp3",HZ[0],t1+1,1.5); print("     A while somebody talks:",round(low-full[0],1),"dB"); check("the track goes down under the voice",-15.5<low-full[0]<-12.5,(low,full[0])); check("B is not there before its time",tone("show.mp3",HZ[1],b0+.6,1)-tone("show.mp3",HZ[1],b0-1.5,1)>6,(tone("show.mp3",HZ[1],b0-1.5,1),tone("show.mp3",HZ[1],b0+.6,1))); check("two tracks cross where nobody talks",tone("show.mp3",HZ[1],c0+.8,.3)>-40 and tone("show.mp3",HZ[2],c0+1.5,.3)>-40 and tone("show.mp3",HZ[1],c0+3.5,1)<-60)
 r=c.put(I,{"title":"T145 show two"}); check("changing it tells that the file is the old one",r["changed"],r)
 
+print("== two people on the same show")
+a=c.get(I); b=c.put(I,{"pieces":a["pieces"][:-1],"on":a["rev"]},want=200); check("each change has its own number",b["rev"]!=a["rev"] and len(b["pieces"])==len(L)-1,(a["rev"],b["rev"]))
+r=c.put(I,{"pieces":a["pieces"][1:],"on":a["rev"]}); check("who started from the old pieces is told, and nothing is lost",c.status==409 and r.get("code")=="changed" and c.get(I)["pieces"]==b["pieces"],(c.status,r))
+r=c.put(I,{"title":"T145 show two"}); check("a new name is not in the way",c.status==200 and r["rev"]==b["rev"] and r["pieces"]==b["pieces"],r); r=c.put(I,{"pieces":a["pieces"],"on":b["rev"]}); check("and then it is saved",c.status==200 and len(r["pieces"])==len(L),r)
+
 print("== who may")
 role=c.post("/api/roles",{"name":"T145","stations":[{"station_id":sid,"actions":["studio"]}]}); u=c.post("/api/users",{"email":"t145@example.test","name":"Eve","password":"sample-T145-2026","role_ids":[role["id"]]}); e=C(); e.post("/api/auth/login",{"email":"t145@example.test","password":"sample-T145-2026"}); e.get(I); check("who uses the studio can prepare it",e.status==200,(e.status,u)); r=e.post(I+"/make",{"air_at":(datetime.now(timezone.utc)+timedelta(hours=3)).isoformat()}); check("but not choose when it goes on air",e.status==403,(e.status,r)); o=C(); o.get(I); check("strangers see nothing",o.status==401,o.status); c.get(f"/api/stations/999/prepared/{p['id']}"); check("nor from another station",c.status==404,c.status)
 
