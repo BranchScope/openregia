@@ -63,8 +63,8 @@ async function look(p, s) {
   if (here) await p.evaluate(() => document.querySelectorAll('[data-lit]').forEach((e) => delete e.dataset.lit))
   else if (was === '') { await p.goto(B + '/account/api'); await p.waitForSelector('main h1', { timeout: 15000 }) } // something is open: its page may ask before leaving
   else await p.evaluate(() => { history.pushState({ key: 'away' + Math.random(), idx: 1 }, '', '/account/api'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })) }).then(() => p.waitForFunction(() => location.pathname === '/account/api' && document.querySelector('main h1') && !document.querySelector('dialog[open]'), { timeout: 15000 }))
-  await p.evaluate((to) => { for (const b of document.querySelectorAll('[popover] button')) b.click(); history.pushState({ key: 'k' + Math.random(), idx: 1 }, '', to); dispatchEvent(new PopStateEvent('popstate', { state: history.state })) }, s.to)
-  if (!s.kind) return (await p.waitForFunction((n, path) => location.pathname === path && document.querySelector('main h1') && !document.querySelector('main [aria-busy=true]'), { timeout: 15000 }, s.name, s.to).then(() => 'here', () => 'no'))
+  await p.evaluate((to) => { window.old = document.querySelector('h1'); for (const b of document.querySelectorAll('[popover] button')) b.click(); history.pushState({ key: 'k' + Math.random(), idx: 1 }, '', to); dispatchEvent(new PopStateEvent('popstate', { state: history.state })) }, s.to)
+  if (!s.kind) return (await p.waitForFunction((path) => { const h = document.querySelector('h1'); return location.pathname === path && h && h !== window.old && !document.querySelector('main [aria-busy=true]') }, { timeout: 15000 }, s.to).then(() => 'here', () => 'no'))
   const e = await p.waitForSelector('[data-lit]', { timeout: 15000 }).catch(() => null)
   if (!e) return 'no'
   await sleep(0.15)

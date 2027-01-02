@@ -70,7 +70,7 @@ export async function reveal(s: Setting, stop: () => boolean, say: (how: Reached
       const e = look(x, 1, [])
       if (e) return e
     }
-    return (s.inside && [...place().querySelectorAll<HTMLElement>('table, main ul')].find(seen)) || place().querySelector<HTMLElement>('h1, h2') || undefined
+    return (s.inside && [...place().querySelectorAll<HTMLElement>('table, main ul')].find(seen)) || place().querySelector<HTMLElement>('h1, h2') || document.querySelector<HTMLElement>('h1') || undefined
   }
   let e = ok ? find() : undefined
   // The page may still be asking for what it shows.
