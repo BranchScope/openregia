@@ -3,12 +3,15 @@ import { ArrowLeft, BadgeEuro, Check, Copy, Download, FileText, Mail, MoreVertic
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '@/lib/api'
-import { DAYS, addDays, day, dayShort, int, isoDay, money, timeRange } from '@/lib/format'
+import { DAYS, addDays, day, dayShort, int, isoDay, money, timeOfDay, timeRange } from '@/lib/format'
 import { LANGUAGES, plural, t } from '@/lib/i18n'
 import { useStation } from '@/lib/station'
 import { Button, Empty, ErrorBox, Field, FormDialog, IconButton, Input, LinkButton, Loading, Menu, NumberInput, Page, Panel, Select, Switch, Table, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
 import { DayButtons } from '@/ui/schedule-editor'
 import { CURRENCIES } from './goals'
+
+/** The button that goes away with its line leaves the keyboard on the one that adds another. */
+const next = (b: HTMLElement) => b.closest('fieldset')?.querySelector<HTMLElement>(':scope > div:last-child button:last-child')?.focus()
 
 interface Band {
   from: number
@@ -247,14 +250,14 @@ function Prices({ d, again }: { d: Data; again: () => Promise<unknown> }) {
                 <Field label={t('from_time')} className="w-28">
                   <Select value={b.from} onChange={(e) => put(i, { from: +e.target.value, to: Math.max(b.to, +e.target.value + 1) })}>
                     {HOURS.slice(0, 24).map((h) => (
-                      <option key={h} value={h}>{`${h}:00`}</option>
+                      <option key={h} value={h}>{timeOfDay(h)}</option>
                     ))}
                   </Select>
                 </Field>
                 <Field label={t('to_time')} className="w-28">
                   <Select value={b.to} onChange={(e) => put(i, { to: +e.target.value })}>
                     {HOURS.slice(b.from + 1).map((h) => (
-                      <option key={h} value={h}>{`${h}:00`}</option>
+                      <option key={h} value={h}>{timeOfDay(h)}</option>
                     ))}
                   </Select>
                 </Field>
@@ -262,11 +265,11 @@ function Prices({ d, again }: { d: Data; again: () => Promise<unknown> }) {
                   <NumberInput required min={0} step="any" unit={f.v.currency} value={b.price / 100} onValue={(v) => put(i, { price: Math.round((v ?? 0) * 100) })} />
                 </Field>
                 {suggested(b) > 0 && suggested(b) !== b.price && (
-                  <Button small type="button" className="mb-1" onClick={() => put(i, { price: suggested(b) })}>
+                  <Button small type="button" className="mb-1" onClick={(e) => (e.currentTarget.parentElement?.querySelector('input')?.focus(), put(i, { price: suggested(b) }))}>
                     {t('use_amount', { amount: money(suggested(b), f.v.currency) })}
                   </Button>
                 )}
-                <IconButton type="button" className="mb-0.5 ml-auto" label={t('take_it_off')} onClick={() => f.set('bands', f.v.bands.filter((_, j) => j !== i))}>
+                <IconButton type="button" className="mb-0.5 ml-auto" label={t('take_it_off')} onClick={(e) => (next(e.currentTarget), f.set('bands', f.v.bands.filter((_, j) => j !== i)))}>
                   <X className="size-4" />
                 </IconButton>
               </div>
@@ -483,7 +486,7 @@ function QuoteForm({ x, d, onClose, saved }: { x: Partial<Quote>; d: Data; onClo
                 ) : (
                   <b className="text-sm">{nameOf(l)}</b>
                 )}
-                <IconButton type="button" label={t('take_it_off')} onClick={() => drop(i)}>
+                <IconButton type="button" label={t('take_it_off')} onClick={(e) => (next(e.currentTarget), drop(i))}>
                   <X className="size-4" />
                 </IconButton>
               </div>

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, ExternalLink, Search, Trash2, UserSearch } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '@/lib/api'
 import { date, dateTime, listed } from '@/lib/format'
@@ -75,6 +75,7 @@ function Writing({ v }: { v: View }) {
   const s = useStation()
   const qc = useQueryClient()
   const { busy, run } = useAction()
+  const below = useRef<HTMLDivElement>(null) // the keyboard goes on from here when the notice above goes away
   const [p, setP] = useState(v.privacy)
   const set = (x: Partial<Privacy>) => setP({ ...p, ...x })
   const save = (x: Privacy, seen = false) =>
@@ -91,7 +92,7 @@ function Writing({ v }: { v: View }) {
         <Notice
           tone="amber"
           action={
-            <Button small busy={busy === 'seen'} onClick={() => void save(v.privacy, true)}>
+            <Button small busy={busy === 'seen'} onClick={() => (below.current?.focus({ preventScroll: true }), void save(v.privacy, true))}>
               {t('privacy_i_read')}
             </Button>
           }
@@ -99,7 +100,7 @@ function Writing({ v }: { v: View }) {
           {plural(fresh, 'privacy_news')}
         </Notice>
       )}
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div ref={below} tabIndex={-1} className="grid items-start gap-6 outline-none xl:grid-cols-2">
         <Panel title={t('privacy_only_you_know')}>
           <form
             className="grid max-w-3xl gap-5"

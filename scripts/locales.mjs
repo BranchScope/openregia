@@ -71,7 +71,7 @@ function used() {
     const src = fs.readFileSync(f, 'utf8')
     for (const m of src.matchAll(/(?<![\w.$])(t|rich|plural)\(/g)) for (const id of literals(src, m.index + m[1].length, m[1] === 'plural' ? 1 : 0)) found.set(id, m[1] === 'plural')
   }
-  for (const f of walk(path.join(root, 'backend')).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go') && !f.endsWith('i18n.go'))) {
+  for (const f of walk(path.join(root, 'backend')).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go') && !f.endsWith('i18n.go') && !/[\\/]carry[\\/]/.test(f))) { // who holds the doors says nothing to people
     const src = fs.readFileSync(f, 'utf8')
     for (const [call, arg, plural = false] of SERVER) for (const m of src.matchAll(new RegExp(`(?<!func )(?<![\\w.])${call}\\(`, 'g'))) for (const id of literals(src, m.index + m[0].length - 1, arg)) found.set(id, found.get(id) ?? plural)
     for (const m of src.matchAll(/\bclass: "([^"]+)"/g)) found.set(m[1], false)

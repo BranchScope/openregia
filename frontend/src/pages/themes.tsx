@@ -89,7 +89,7 @@ export function ThemePicker({ short, v, apply }: { short: string; v: Branding; a
 
 const Card = ({ on, busy, name, about, picture, use, children }: { on: boolean; busy: boolean; name: string; about: string; picture: ReactNode; use: () => void; children: ReactNode }) => (
   <li className={cx('flex overflow-hidden rounded-panel border-2 bg-surface sm:flex-col', on ? 'border-brand' : 'border-line')}>
-    <button type="button" aria-pressed={on} aria-label={name} onClick={use} disabled={on} className="block w-full disabled:cursor-default max-sm:mt-3.5 max-sm:ml-3.5 max-sm:w-28 max-sm:shrink-0 max-sm:self-start max-sm:overflow-hidden max-sm:rounded-ctl">
+    <button type="button" aria-pressed={on} aria-label={name} onClick={on ? undefined : use} className="block w-full aria-pressed:cursor-default max-sm:mt-3.5 max-sm:ml-3.5 max-sm:w-28 max-sm:shrink-0 max-sm:self-start max-sm:overflow-hidden max-sm:rounded-ctl">
       {picture}
     </button>
     <div className="flex min-w-0 flex-1 flex-col gap-3 p-3.5">
@@ -103,7 +103,7 @@ const Card = ({ on, busy, name, about, picture, use, children }: { on: boolean; 
             <Check className="size-4" /> {t('in_use')}
           </span>
         ) : (
-          <Button small variant="primary" busy={busy} onClick={use}>
+          <Button small variant="primary" busy={busy} onClick={(e) => (e.currentTarget.closest('li')?.querySelector('button')?.focus(), use())}>
             {t('use_this_theme')}
           </Button>
         )}
