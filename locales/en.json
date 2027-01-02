@@ -8881,7 +8881,7 @@
     "read_it_yourself": "Read it yourself",
     "throw_the_recording_away": "Throw the recording away",
     "the_news_stay_in_the_newsroom": "The news stay in the newsroom.",
-    "newscast_opening": "It's {time}. This is the news on {station}.",
+    "newscast_opening": "{time} This is the news on {station}.",
     "newscast_closing": "That was the news. Back to the music.",
     "the_news_at_noon": "The news at noon",
     "another_time": "Another time",

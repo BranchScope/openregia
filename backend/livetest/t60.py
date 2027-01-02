@@ -55,7 +55,11 @@ c.put(f"{S}/clocks/{k['id']}",{"slots":[{"at":max(0,m-1),"do":"playlist","playli
 q=wait(lambda: next((x for x in c.get(S+"/queue") if x["playlist_id"]==hit),None),20); check("the due moment is in the queue",q,[(x["title"],x["playlist_id"]) for x in c.get(S+"/queue")])
 check("and it says why",q and "minute" in " ".join(q.get("log") or []),q and q.get("log"))
 old={k:v for k,v in c.get(S).items() if k in ("enable_requests","request_delay","request_threshold")}; c.put(S,{"enable_requests":True,"request_delay":0,"request_threshold":0})
-g=C(); ask=next(x for x in g.get(P+"/requests?limit=50")["rows"] if x["title"] not in (media[0]["title"],media[1]["title"])); g.post(P+"/requests",{"id":ask["id"],"name":"t60"}); check("a listener asks for a song",g.status==200,g.status)
+g=C(); free=[x for x in g.get(P+"/requests?limit=50")["rows"] if x["title"] not in (media[0]["title"],media[1]["title"])]
+for ask in free[:8]: # one that is on air or already asked for is refused
+    g.post(P+"/requests",{"id":ask["id"],"name":"t60"})
+    if g.status==200: break
+check("a listener asks for a song",g.status==200,g.status)
 w=next(x for x in c.get(S+"/reports/requests") if x["name"]=="t60"); c.post(S+"/skip"); time.sleep(3); m=now().minute
 c.put(f"{S}/clocks/{k['id']}",{"slots":[{"at":m,"do":"playlist","playlist_id":hit,"count":2}]}); c.post(f"{S}/reports/requests/{w['id']}/accept",{}); c.delete(S+"/queue")
 def lined():
@@ -67,7 +71,7 @@ for _ in range(4):
     c.post(S+"/skip") # a queue of one or two shows only what comes first
 check("the clock comes first, then the request",q is not None and all(q),(q,[(x["title"],x["playlist_id"],x["request_id"]) for x in c.get(S+"/queue")])); c.put(S,old)
 c.post(S+"/skip"); time.sleep(4); c.post(S+"/skip"); soon=now()+D.timedelta(seconds=75); at=soon.minute
-if at==0: time.sleep(60); at=1
+if at==0: time.sleep(60); soon+=D.timedelta(minutes=1); at=1
 c.put(f"{S}/clocks/{k['id']}",{"slots":[{"at":at,"do":"playlist","playlist_id":hit,"count":1,"sharp":True}]})
 due=soon.replace(second=0,microsecond=0)
 def struck():

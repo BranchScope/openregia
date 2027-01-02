@@ -88,6 +88,14 @@ export async function reveal(s: Setting, stop: () => boolean, say: (how: Reached
   await show(e, () => (how === 'here' ? find() : near()), stop)
 }
 
+/** Out of the window, or under the buttons at the foot of a dialog. */
+function hidden(e: HTMLElement) {
+  const r = e.getBoundingClientRect()
+  if (r.bottom < 60 || r.top > innerHeight - 40) return true
+  const over = document.elementFromPoint(r.left + Math.min(r.width / 2, 200), Math.max(r.top + Math.min(r.height / 2, 30), 1))
+  return !over || over.matches('dialog') || !(e.contains(over) || over.contains(e))
+}
+
 /** Two seconds of light. What arrives late above it does not push it away, unless somebody has already moved. */
 async function show(e: HTMLElement, again: () => HTMLElement | undefined, stop: () => boolean) {
   let moved = false
@@ -109,8 +117,7 @@ async function show(e: HTMLElement, again: () => HTMLElement | undefined, stop: 
       const x = again()
       if (x) put((e = x))
     } else if (!moved) {
-      const r = e.getBoundingClientRect()
-      if (r.bottom < 60 || r.top > innerHeight - 40) put(e)
+      if (hidden(e)) put(e)
     }
   }
   delete e.dataset.lit

@@ -9046,7 +9046,7 @@
     "read_it_yourself": "Прочитайте самі",
     "throw_the_recording_away": "Викинути запис",
     "the_news_stay_in_the_newsroom": "Новини лишаються в редакції.",
-    "newscast_opening": "Зараз {time}. Це новини {station}.",
+    "newscast_opening": "{time} Це новини {station}.",
     "newscast_closing": "Це були новини. Повертаємося до музики.",
     "the_news_at_noon": "Новини опівдні",
     "another_time": "Інший час",

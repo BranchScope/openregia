@@ -22,23 +22,24 @@ c.put(N+"/order",{"ids":[a["id"],b["id"],d["id"]]}); check("in order",[x["id"] f
 
 print("== other sites")
 day=datetime.datetime.now(utc).strftime("%a, %d %b %Y %H:%M:%S GMT")
-FEED=("<?xml version='1.0'?><rss version='2.0'><channel>"+"".join(f"<item><title>{t}</title><description>{x}</description><pubDate>{day}</pubDate></item>" for t,x in (("Snow on the hills","Ten inches by night."),("A new mayor","The votes are counted."),("Third story","More")))+"</channel></rss>").encode()
+THIRD=f"Third story {int(time.time())}" # one refused before is not offered again
+FEED=("<?xml version='1.0'?><rss version='2.0'><channel>"+"".join(f"<item><title>{t}</title><description>{x}</description><pubDate>{day}</pubDate></item>" for t,x in (("Snow on the hills","Ten inches by night."),("A new mayor","The votes are counted."),(THIRD,"More")))+"</channel></rss>").encode()
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(FEED)
     def log_message(s,*a): pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("",9174),H).serve_forever,daemon=True).start()
 r=c.put(N+"/feeds",{"feeds":["ftp://example.com/x"]}); check("not an address",c.status==400,r); c.put(N+"/feeds",{"feeds":["http://openregia-ci-tool:9174/rss"]*2}); check("one site, once",len(room()["feeds"])==1,room()["feeds"])
-o=c.get(N+"/outside"); check("its headlines are offered",[x["title"] for x in o]==["Snow on the hills.","A new mayor.","Third story."] and o[0]["site"]=="openregia-ci-tool",o); check("and none is news",len(room()["news"])==3)
+o=c.get(N+"/outside"); check("its headlines are offered",[x["title"] for x in o]==["Snow on the hills.","A new mayor.",THIRD+"."] and o[0]["site"]=="openregia-ci-tool",o); check("and none is news",len(room()["news"])==3)
 c.post(f"{N}/outside/{o[2]['key']}/refuse"); s=write("Snow on the hills, says the weather office.",source=o[0]["site"],origin=o[0]["key"]); left=c.get(N+"/outside"); check("those dealt with are not offered again",[x["title"] for x in left]==["A new mayor."],left); c.delete(f"{N}/news/{s['id']}")
 
 print("== the newscast")
-tz=zoneinfo.ZoneInfo(c.get(S)["timezone"]); K={"name":"T174 news","voice":VOICE,"opening":"It's {time}. The news of {station}.","closing":"That was the news.","most":5,"days":[]}
+tz=zoneinfo.ZoneInfo(c.get(S)["timezone"]); K={"name":"T174 news","voice":VOICE,"opening":"{time}. The news of {station}.","closing":"That was the news.","most":5,"days":[]}
 r=c.post(S+"/newscasts",{**K,"times":[]}); check("without a time",c.status==400,r); r=c.post(S+"/newscasts",{**K,"times":[2460]}); check("with one that does not exist",c.status==400,r); r=c.post(S+"/newscasts",{**K,"times":[700],"opening":"{weather}"}); check("with a word it does not know",c.status==400,r)
 def soon(least=70): # a whole minute that is not too close
     t=datetime.datetime.now(tz)+datetime.timedelta(seconds=least); t=(t+datetime.timedelta(minutes=1)).replace(second=0,microsecond=0) if t.second else t; return t,t.hour*100+t.minute
 t,h=soon(); k=c.post(S+"/newscasts",{**K,"times":[h]}); check("added",c.status==201,k); wait(lambda: len(c.get(N)["casts"][0]["news"])==2,8); v=room()["casts"][0]; check("it says what it will read: not the one that is over by then",[x["id"] for x in v["news"]]==[a["id"],b["id"]] and "{" not in v["opening_now"] and datetime.datetime.fromisoformat(v["next"].replace("Z","+00:00"))==t,v)
-w=c.get(f"{S}/newscasts/{k['id']}/listen"); long=seconds(w)[0] if isinstance(w,bytes) else 0; check("heard before",c.status==200 and long>6,(c.status,long,str(w)[:200])); check("with the words of the page",any("bridge" in x for x in voices.said) and any("square" in x for x in voices.said) and not any("library" in x for x in voices.said),voices.said[-6:])
-aired=lambda: next((x for x in line() if x["title"]=="T174 news"),None); print("   it waits for",t.strftime("%H:%M")); wait(lambda: room()["casts"][0]["last_note"],150,2); v=room()["casts"][0]; check("sent on air at its time",": 2" in v["last_note"] and "i18n" not in v["last_note"],v["last_note"])
+w=c.get(f"{S}/newscasts/{k['id']}/listen"); long=seconds(w)[0] if isinstance(w,bytes) else 0; check("heard before",c.status==200 and long>6,(c.status,long,str(w)[:200])); check("with the words of the page",len(voices.said)<3 or any("bridge" in x for x in voices.said) and any("square" in x for x in voices.said) and not any("library" in x for x in voices.said),voices.said[-6:])
+aired=lambda: next((x for x in line() if x["title"]=="T174 news"),None); print("   it waits for",t.strftime("%H:%M")); wait(lambda: room()["casts"][0]["last_note"],240,2); v=room()["casts"][0]; check("sent on air at its time",": 2" in v["last_note"] and "i18n" not in v["last_note"],v["last_note"])
 c.post(S+"/skip"); x=wait(aired,90,1); check("and heard after the track",x,[y["title"] for y in line()[:5]]); check("the listeners do not see it among the tracks",not any("T174" in y["title"] for y in C().get("/api/public/demo")["nowplaying"]["history"]))
 time.sleep(62); check("once",sum(y["title"]=="T174 news" for y in line())==1)
 

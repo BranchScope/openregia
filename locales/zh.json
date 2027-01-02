@@ -8716,7 +8716,7 @@
     "read_it_yourself": "自己朗读",
     "throw_the_recording_away": "丢弃录音",
     "the_news_stay_in_the_newsroom": "新闻会留在新闻编辑室。",
-    "newscast_opening": "现在是 {time}。这是 {station} 的新闻。",
+    "newscast_opening": "{time}这是 {station} 的新闻。",
     "newscast_closing": "新闻播报到此结束。现在回到音乐。",
     "the_news_at_noon": "中午新闻",
     "another_time": "另一个时间",

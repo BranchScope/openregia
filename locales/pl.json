@@ -9046,7 +9046,7 @@
     "read_it_yourself": "Przeczytaj sam",
     "throw_the_recording_away": "Wyrzuć nagranie",
     "the_news_stay_in_the_newsroom": "Wiadomości zostają w redakcji.",
-    "newscast_opening": "Jest {time}. To wiadomości z {station}.",
+    "newscast_opening": "{time} To wiadomości z {station}.",
     "newscast_closing": "To były wiadomości. Wracamy do muzyki.",
     "the_news_at_noon": "Wiadomości o południu",
     "another_time": "Inna godzina",

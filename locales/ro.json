@@ -9046,7 +9046,7 @@
     "read_it_yourself": "Citește-l tu",
     "throw_the_recording_away": "Aruncă înregistrarea",
     "the_news_stay_in_the_newsroom": "Știrile rămân în redacție.",
-    "newscast_opening": "Este {time}. Aceasta este știrea de la {station}.",
+    "newscast_opening": "{time} Acestea sunt știrile de la {station}.",
     "newscast_closing": "Asta au fost știrile. Revenim la muzică.",
     "the_news_at_noon": "Știrile de amiază",
     "another_time": "Altă oră",

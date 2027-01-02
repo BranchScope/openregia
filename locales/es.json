@@ -8881,7 +8881,7 @@
     "read_it_yourself": "Léelo tú",
     "throw_the_recording_away": "Tirar la grabación",
     "the_news_stay_in_the_newsroom": "Las noticias se quedan en la redacción.",
-    "newscast_opening": "Son las {time}. Estas son las noticias de {station}.",
+    "newscast_opening": "{time} Estas son las noticias de {station}.",
     "newscast_closing": "Han sido las noticias. Volvemos a la música.",
     "the_news_at_noon": "Las noticias del mediodía",
     "another_time": "Otra hora",

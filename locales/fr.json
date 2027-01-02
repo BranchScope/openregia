@@ -8881,7 +8881,7 @@
     "read_it_yourself": "Lis-le toi-même",
     "throw_the_recording_away": "Jeter l'enregistrement",
     "the_news_stay_in_the_newsroom": "Les infos restent à la rédaction.",
-    "newscast_opening": "Il est {time}. Voici les infos de {station}.",
+    "newscast_opening": "{time} Voici les infos de {station}.",
     "newscast_closing": "Voilà les infos. On retourne à la musique.",
     "the_news_at_noon": "Les infos de midi",
     "another_time": "Une autre heure",

@@ -354,7 +354,7 @@ func (e *Engine) parts(ctx context.Context, n *model.Announcement, at time.Time)
 		lang = i18n.Match(v.Lang)
 	}
 	at = at.In(e.Loc())
-	known := []string{"{station}", e.st.Load().Name, "{time}", spokenTime(lang, at), "{day}", i18n.T(lang, []string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}[at.Weekday()])}
+	known := []string{"{station}", e.st.Load().Name, "{time}.", spokenTime(lang, at), "{time}", spokenTime(lang, at), "{day}", i18n.T(lang, []string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}[at.Weekday()])}
 	cities := n.Cities
 	if len(cities) == 0 && n.City != "" {
 		cities = []model.Place{{Name: n.City, Lat: n.Lat, Lon: n.Lon}}

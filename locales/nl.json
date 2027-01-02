@@ -8881,7 +8881,7 @@
     "read_it_yourself": "Lees het zelf voor",
     "throw_the_recording_away": "De opname weggooien",
     "the_news_stay_in_the_newsroom": "Het nieuws blijft in de redactie.",
-    "newscast_opening": "Het is {time}. Dit is het nieuws van {station}.",
+    "newscast_opening": "{time} Dit is het nieuws van {station}.",
     "newscast_closing": "Dat was het nieuws. Terug naar de muziek.",
     "the_news_at_noon": "Het nieuws van twaalf uur",
     "another_time": "Een ander tijdstip",

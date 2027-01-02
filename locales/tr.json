@@ -8881,7 +8881,7 @@
     "read_it_yourself": "Sen oku",
     "throw_the_recording_away": "Kaydı at",
     "the_news_stay_in_the_newsroom": "Haberler haber masasında kalır.",
-    "newscast_opening": "Saat {time}. Bu, {station} haberleri.",
+    "newscast_opening": "{time} Bu, {station} haberleri.",
     "newscast_closing": "Haberler bitti. Müziğe dönüyoruz.",
     "the_news_at_noon": "Öğle haberleri",
     "another_time": "Başka bir saat",

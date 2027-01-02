@@ -8881,7 +8881,7 @@
     "read_it_yourself": "Lies sie selbst",
     "throw_the_recording_away": "Die Aufnahme wegwerfen",
     "the_news_stay_in_the_newsroom": "Die Nachrichten bleiben in der Redaktion.",
-    "newscast_opening": "Es ist {time}. Das sind die Nachrichten von {station}.",
+    "newscast_opening": "{time} Das sind die Nachrichten von {station}.",
     "newscast_closing": "Das waren die Nachrichten. Zurück zur Musik.",
     "the_news_at_noon": "Die Nachrichten um zwölf",
     "another_time": "Eine andere Uhrzeit",

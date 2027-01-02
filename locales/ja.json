@@ -8716,7 +8716,7 @@
     "read_it_yourself": "自分で読む",
     "throw_the_recording_away": "録音を削除",
     "the_news_stay_in_the_newsroom": "ニュースはニュース編集部に残ります。",
-    "newscast_opening": "{time} です。{station} のニュースです。",
+    "newscast_opening": "{time}{station} のニュースです。",
     "newscast_closing": "ニュースは以上です。音楽に戻ります。",
     "the_news_at_noon": "正午のニュース",
     "another_time": "別の時刻",

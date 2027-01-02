@@ -16,6 +16,7 @@ async function open(path = home, b = br) {
   const p = await b.newPage(); await p.setViewport({ width: 1280, height: 900 }); await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   p.on('dialog', (d) => d.accept().catch(() => {})) // "Leave without saving?"
   p.on('pageerror', (e) => errors.set(e.message, p.url()))
+  await p.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(2000)) // the pages read ahead are more than the 250 that a browser writes down
   await p.goto(B + path); await p.waitForSelector('main h1', { timeout: 30000 }); return p
 }
 const text = (p, q) => p.$$eval(q, (l) => l.map((e) => e.innerText.replace(/\s+/g, ' ').trim()))

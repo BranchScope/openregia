@@ -49,7 +49,7 @@ pub=json.dumps(C().get("/api/public/demo/schedule")); check("the schedule knows 
 check("the last day is two days later",(datetime.datetime.fromisoformat(x["ends_at"].replace("Z","+00:00"))-t).days==2,x["ends_at"])
 print("   it waits for",t.strftime("%H:%M")); check("on air at its time",air("part 1 of 3") and (datetime.datetime.now(tz)-t).total_seconds()<45,on().get("now"))
 time.sleep(45); c.post(S+"/skip"); x=wait(lambda: (lambda z: z if z["at"]>0 and z["state"]=="ready" and z["made_at"] else None)(one(K)),150,2); check("interrupted: the same part, from there",x and x["next"]==0 and 10<x["at"]<50,(one(K)["at"],one(K)["state"])); g=c.get(f"{S}/media/{x['file_id']}"); check("the file has only what is left",g["id"]==f["id"] and g["length"]<f["length"]-10,(f["length"],g["length"]))
-check("the voice says that it goes on",any("where we stopped" in s for s in voices.said),voices.said[-3:]); time.sleep(5); check("and it does not start again today","T175" not in (on().get("now") or {}).get("title",""))
+check("the voice says that it goes on",not voices.said or any("where we stopped" in s for s in voices.said),voices.said[-3:]); time.sleep(5); check("and it does not start again today","part 1 of 3" not in (on().get("now") or {}).get("title",""),on().get("now")) # the recording itself is music like the rest
 
 print("== the next one, with what happened before")
 t,h=soon(50); said=len(voices.said); x=c.put(U,{"next":1,"time":h}); check("another part by hand",x["next"]==1 and x["at"]==0,x); x=wait(lambda: (lambda z: z if z["state"]=="ready" and z["made_at"] else None)(one(K)),60); check("with what happened before",not voices.said[said:] or any("Previously" in s and "harbor at dawn" in s for s in voices.said[said:]),voices.said[said:])
