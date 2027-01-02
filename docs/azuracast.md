@@ -74,6 +74,7 @@ This page compares OpenRegia 1.15.0 with AzuraCast 0.24.5, both as they were in 
 | [A recording of everything that goes on air](reports.md#a-recording-of-everything-that-goes-on-air) | Private, to go back to any minute | No |
 | [Test channel](clock.md#the-test-channel) | A hidden address to hear what is not on air yet | No |
 | [Updates by itself, at night](upkeep.md#by-itself-at-night) | In the hour with the fewest listeners, and back if a station is not heard | No |
+| [Updates while you are on air](upkeep.md#who-is-listening-does-not-notice) | Listeners, live videos and calls go on, and pages wait a few seconds | The container is replaced, and who listens has to connect again |
 | [HTTP/3](upkeep.md#whoever-changes-network-goes-on-listening) | Who goes from Wi-Fi to 5G does not hear a gap | No |
 | [An eye from outside](notifications.md#an-eye-from-outside) | A computer on another line tells you when the server is gone | No |
 | [The settings in a file](backups.md#the-settings-in-a-file) | One text that people can read, to compare or copy to another station | No |

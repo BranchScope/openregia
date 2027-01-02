@@ -74,6 +74,7 @@ Questa pagina confronta OpenRegia 1.15.0 con AzuraCast 0.24.5, com'erano a genna
 | [Una registrazione di tutto quello che va in onda](reports.md#una-registrazione-di-tutto-quello-che-va-in-onda) | Privata, per tornare a qualsiasi minuto | No |
 | [Canale di prova](clock.md#il-canale-di-prova) | Un indirizzo nascosto per ascoltare quello che non è ancora in onda | No |
 | [Si aggiorna da solo, di notte](upkeep.md#da-solo-di-notte) | Nell'ora con meno ascoltatori, e torna indietro se una stazione non si sente | No |
+| [Aggiornamenti mentre sei in onda](upkeep.md#chi-ascolta-non-se-ne-accorge) | Ascoltatori, dirette video e chiamate vanno avanti, e le pagine aspettano qualche secondo | Il contenitore viene sostituito, e chi ascolta deve ricollegarsi |
 | [HTTP/3](upkeep.md#chi-cambia-rete-continua-ad-ascoltare) | Chi passa dal Wi-Fi al 5G non sente un buco | No |
 | [Un occhio da fuori](notifications.md#un-occhio-da-fuori) | Un computer su un'altra linea ti avvisa quando il server sparisce | No |
 | [Le impostazioni in un file](backups.md#le-impostazioni-in-un-file) | Un testo che si legge, da confrontare o copiare su un'altra stazione | No |
