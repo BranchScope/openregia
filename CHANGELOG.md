@@ -30,6 +30,14 @@ All ten ideas planned for this version are here. Whoever goes live today finds t
 - 🎙️ [A show recorded in pieces](docs/going-live.md#a-show-recorded-in-pieces): you record only when you talk, from the phone too. OpenRegia puts the tracks in between, and each one counts as a play. In **Live shows > Shows in pieces**
 - 🌐 [The show in other languages](docs/languages.md): an interpreter listens to you from a link and talks over you, at an address of its own. People choose the language on your page. In **Live shows > Other languages**
 
+**Updates that nobody notices**
+
+- 🔄 [Update while you are on air](docs/upkeep.md#who-is-listening-does-not-notice): listeners, live videos and the calls on Telegram and Discord stay connected, and the sound does not stop. In our tests, an update of 1.14.1 took the calls away for 20 seconds and put a card over the live video for 15: now it is zero for both. Whoever opens a page or saves something waits a few seconds, with no error
+- 🎼 [Waiting music](docs/upkeep.md#the-waiting-music): if the program crashes, or takes too long to come back, people hear music of your choice and not silence. In **Audio > Live shows and delay > Waiting music**
+- 📣 A notice with the name and the colors of the station, in the language of whoever reads it, when a page has to wait more than eight seconds. It has a button to listen meanwhile, and you can write your own words
+
+**The update to 1.15.0 itself is the last one that disturbs**: this once, listeners, live videos and calls stop for a few seconds and connect again by themselves. The command tells you before it starts. Do it when nobody is live
+
 **In the whole panel**
 
 - 🔎 [Find a setting](docs/upkeep.md#find-a-setting): write a word and each result shows the way to get there, such as **Station > Settings > Who can listen**. Press it: the page opens where the setting is, and the setting lights up. At the top of the menu, or with Ctrl+K from any page
