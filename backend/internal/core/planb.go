@@ -382,7 +382,7 @@ func (e *Engine) tellPlan(r *model.PlanRun, host string, sh *model.Show, err err
 	}
 	var d model.Streamer
 	if a.DB.First(&d, r.StreamerID).Error == nil {
-		if u := ofAccount(&d); u != 0 {
+		if u := OfAccount(&d); u != 0 {
 			a.TellDevices(TeamNews{Station: e.id, Kind: "team", User: u, Place: "studio", Text: mine})
 		}
 	}

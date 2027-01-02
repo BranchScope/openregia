@@ -991,7 +991,9 @@
     "at_time_the_line_is_yours": "В {time} эфир сам перейдёт к вам. С этого момента будет слышно то, что вы говорите и ставите.",
     "name_is_on_air_now": "Теперь в эфире {name}. Ваш эфир закончен.",
     "nobody_is_ready_to_take_over": "Никто не готов принять эфир",
-    "name_is_ready_already": "{name} уже готовится принять эфир: только по одному"
+    "name_is_ready_already": "{name} уже готовится принять эфир: только по одному",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Вход отменён",
@@ -5098,7 +5100,9 @@
     "the_email_of_name_becomes_other": "Новая почта для {name}: {other}",
     "a_new_password_for_name": "Новый пароль для {name}",
     "name_without_two_step_verification": "{name} без двухэтапной проверки",
-    "people_two_yeses": "Просьбы и ответы в разделе «Два „да“»"
+    "people_two_yeses": "Просьбы и ответы в разделе «Два „да“»",
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "Изменить настройки",

@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "A las {time} te toca a ti automáticamente. Lo que dices y pones se oye desde ese momento.",
     "name_is_on_air_now": "Ahora está en antena {name}. Tu programa ha terminado.",
     "nobody_is_ready_to_take_over": "Nadie está listo para tomar el relevo",
-    "name_is_ready_already": "{name} ya está esperando para tomar el relevo: de uno en uno"
+    "name_is_ready_already": "{name} ya está esperando para tomar el relevo: de uno en uno",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Acceso cancelado",
@@ -4984,7 +4986,9 @@
     "the_email_of_name_becomes_other": "El correo de {name} pasa a ser {other}",
     "a_new_password_for_name": "Una contraseña nueva para {name}",
     "name_without_two_step_verification": "{name} sin verificación en dos pasos",
-    "people_two_yeses": "Lo que pidieron o respondieron en el doble sí"
+    "people_two_yeses": "Lo que pidieron o respondieron en el doble sí",
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "Cambiar los ajustes",

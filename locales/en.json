@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "At {time} the line is yours by itself. What you say and play is heard from then on.",
     "name_is_on_air_now": "{name} has the line now. Your show is over.",
     "nobody_is_ready_to_take_over": "Nobody is ready to take over",
-    "name_is_ready_already": "{name} is ready to take over already: one at a time"
+    "name_is_ready_already": "{name} is ready to take over already: one at a time",
+    "only_name_who_is_on_air_can_answer": "Only {name}, who is on air, can answer. If that is you, leave and come in with the user name you are live with.",
+    "only_name_from_the_studio_can_answer": "Only {name}, who is on air from the Studio, can answer. If that is you, sign in to the control panel on this device, then leave and come in with the user name empty."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Sign-in canceled",
@@ -3763,7 +3765,7 @@
     "what_the_server_wants_it": "{what} (the server wants it for every station)",
     "from_how_many_tracks": "From how many tracks",
     "also_a_few_at_a_time_within_an_hour": "It counts also a few at a time, within an hour.",
-    "to_ask_for_less_takes_two_yeses_too": "To turn one of these off takes two yeses too. If there is no second person any more, one yes is enough.",
+    "to_ask_for_less_takes_two_yeses_too": "To turn one of these off takes two yeses too. If there is no second person any more, one yes is enough, but not in the 7 days after you took the permission away from them.",
     "there_is_no_second_person_yet": "There is nobody else who could say yes: first give an account to a second person.",
     "who_comes_in": "Who",
     "who_asked_for_a_second_yes": "<b>{who}</b> asked for a second yes: {what}",
@@ -4984,7 +4986,9 @@
     "the_email_of_name_becomes_other": "The email of {name} becomes {other}",
     "a_new_password_for_name": "A new password for {name}",
     "name_without_two_step_verification": "{name} without two-step verification",
-    "people_two_yeses": "What they asked or answered in the two yeses"
+    "people_two_yeses": "What they asked or answered in the two yeses",
+    "you_took_it_from_who_could_say_yes": "In the last 7 days you took the permission away from whoever could say the second yes, so you can't do this alone yet. It ends by itself 7 days after that. Before then, on the server, ./openregia.sh one-yes turns the two yeses off",
+    "nobody_can_say_yes_to_all_of_these": "Nobody else can say yes to all of these together: turn them off one at a time"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",

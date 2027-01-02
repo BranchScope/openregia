@@ -252,7 +252,7 @@ func (a *App) EmptyBin(storageID uint, before time.Time) (n int) {
 			}
 		}
 		// Without its files a change cannot be put back.
-		a.DB.Exec(`DELETE FROM openregia_undo WHERE change = (SELECT change FROM openregia_undo WHERE id = ?) AND (tbl NOT LIKE '@%' OR id = ?)`, r.ID, r.ID)
+		_ = forgetChanges(a.DB, `change = (SELECT change FROM openregia_undo WHERE id = ?) AND (tbl NOT LIKE '@%' OR id = ?)`, r.ID, r.ID)
 		n++
 	}
 	return n

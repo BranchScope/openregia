@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "À {time}, l'antenne est à vous, toute seule. Ce que vous dites et passez s'entend à partir de là.",
     "name_is_on_air_now": "L'antenne est maintenant à {name}. Votre direct est terminé.",
     "nobody_is_ready_to_take_over": "Personne n'est prêt à prendre le relais",
-    "name_is_ready_already": "{name} attend déjà pour prendre le relais : une personne à la fois"
+    "name_is_ready_already": "{name} attend déjà pour prendre le relais : une personne à la fois",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Connexion annulée",
@@ -4984,7 +4986,9 @@
     "the_email_of_name_becomes_other": "L'e-mail de {name} devient {other}",
     "a_new_password_for_name": "Un nouveau mot de passe pour {name}",
     "name_without_two_step_verification": "{name} sans vérification en deux étapes",
-    "people_two_yeses": "Ce qu'ils ont demandé ou répondu dans le double oui"
+    "people_two_yeses": "Ce qu'ils ont demandé ou répondu dans le double oui",
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "Modifier les réglages",

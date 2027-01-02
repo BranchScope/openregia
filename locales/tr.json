@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "Saat {time} olunca yayın kendiliğinden sana geçer. Söylediklerin ve çaldıkların o andan itibaren duyulur.",
     "name_is_on_air_now": "Yayın artık {name} elinde. Programın bitti.",
     "nobody_is_ready_to_take_over": "Devralmaya hazır kimse yok",
-    "name_is_ready_already": "{name} devralmaya zaten hazır: birer birer"
+    "name_is_ready_already": "{name} devralmaya zaten hazır: birer birer",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Giriş iptal edildi",
@@ -4984,7 +4986,9 @@
     "the_email_of_name_becomes_other": "{name} için yeni e-posta: {other}",
     "a_new_password_for_name": "{name} için yeni parola",
     "name_without_two_step_verification": "{name}, iki adımlı doğrulama olmadan",
-    "people_two_yeses": "İki onayda istedikleri ya da yanıtladıkları"
+    "people_two_yeses": "İki onayda istedikleri ya da yanıtladıkları",
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "Ayarları değiştir",

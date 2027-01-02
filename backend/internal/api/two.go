@@ -49,19 +49,73 @@ func (c *Ctx) two(kind string, station uint, what string) error {
 	if need, _ := c.App.NeedsTwo(kind, station); !need {
 		return nil
 	}
+	x := c.asking(kind, station, what, c.access)
+	if len(c.App.Seconds(x, false)) == 0 {
+		if alone, err := c.App.MadeAlone(x); err != nil {
+			return err
+		} else if alone {
+			return bad("you_took_it_from_who_could_say_yes")
+		}
+		return c.oneYes(x)
+	}
+	return c.askTwo(x)
+}
+
+func (c *Ctx) asking(kind string, station uint, what, access string) *model.TwoAsk {
+	return &model.TwoAsk{StationID: station, Kind: kind, What: what, Access: access, Method: c.R.Method, Path: c.R.URL.RequestURI(), Body: string(c.sent), UserID: c.User.ID, UserName: cmp.Or(c.User.Name, c.User.Email)}
+}
+
+// oneYes goes on alone, because there is nobody else.
+func (c *Ctx) oneYes(x *model.TwoAsk) error {
+	c.App.Audit(c.User, "action", "two_yeses", "", i18n.Note("one_yes_was_enough_for", "what", x.What), x.StationID, nil)
+	return nil
+}
+
+func (c *Ctx) askTwo(x *model.TwoAsk) error {
 	if len(c.sent) > 1<<20 {
 		return bad("invalid_data")
-	}
-	x := &model.TwoAsk{StationID: station, Kind: kind, What: what, Access: c.access, Method: c.R.Method, Path: c.R.URL.RequestURI(), Body: string(c.sent), UserID: c.User.ID, UserName: cmp.Or(c.User.Name, c.User.Email)}
-	if len(c.App.Seconds(x, false)) == 0 {
-		c.App.Audit(c.User, "action", "two_yeses", "", i18n.Note("one_yes_was_enough_for", "what", what), station, nil)
-		return nil
 	}
 	if err := c.App.AskTwo(x); err != nil {
 		return err
 	}
-	c.App.Audit(c.User, "ask", "two_yeses", itoa(x.ID), what, station, nil)
+	c.App.Audit(c.User, "ask", "two_yeses", itoa(x.ID), x.What, x.StationID, nil)
 	return &Error{http.StatusAccepted, i18n.Err("a_second_person_has_to_say_yes"), "two"}
+}
+
+// twoLess is two for asking for two yeses less often. The second yes is of somebody who could say it to everything that is turned
+// off: otherwise who wants to do one of those things alone would turn it off first.
+func (c *Ctx) twoLess(station uint, off []string) error {
+	what, all := i18n.Note("ask_for_two_yeses_less_often"), []string{}
+	for _, k := range off {
+		ways := []string{twoAccess[k]}
+		if k == "tracks" && station == 0 { // who can for every station, or else for some
+			ways = append(ways, "somewhere:media")
+		}
+		i := slices.IndexFunc(ways, func(w string) bool { return len(c.App.Seconds(c.asking("rules", station, what, w), false)) > 0 })
+		if i >= 0 {
+			if !slices.Contains(all, ways[i]) {
+				all = append(all, ways[i])
+			}
+		} else if alone, err := c.App.MadeAlone(c.asking("rules", station, what, ways[len(ways)-1])); err != nil {
+			return err
+		} else if alone {
+			return bad("you_took_it_from_who_could_say_yes")
+		}
+	}
+	x := c.asking("rules", station, what, strings.Join(all, "+"))
+	if y := c.again(); y != nil {
+		if y.Kind == x.Kind && y.StationID == x.StationID && y.Access == x.Access {
+			return nil
+		}
+		return bad("it_has_changed_since_it_was_asked")
+	}
+	if len(all) == 0 {
+		return c.oneYes(x)
+	}
+	if len(c.App.Seconds(x, false)) == 0 {
+		return bad("nobody_can_say_yes_to_all_of_these")
+	}
+	return c.askTwo(x)
 }
 
 // tally counts how many tracks each person took away in the last hour: one at a time, a thousand times, is a thousand too.
@@ -193,17 +247,16 @@ func saveTwo(c *Ctx) error {
 	if st == 0 && len(now.Kinds) > 0 && !slices.Contains(now.Kinds, "admins") {
 		now.Kinds = append(now.Kinds, "admins")
 	}
-	less := now.Many > old.Many && slices.Contains(old.Kinds, "tracks")
-	for _, k := range old.Kinds {
-		less = less || !slices.Contains(now.Kinds, k)
-	}
+	off := slices.DeleteFunc(slices.Clone(old.Kinds), func(k string) bool {
+		return slices.Contains(now.Kinds, k) && !(k == "tracks" && now.Many > old.Many)
+	})
 	for _, k := range now.Kinds {
 		if !slices.Contains(old.Kinds, k) && len(c.App.Seconds(&model.TwoAsk{Kind: k, StationID: st, Access: twoAccess[k], UserID: c.User.ID}, true)) == 0 {
 			return bad("there_is_no_second_person_for_this")
 		}
 	}
-	if less {
-		if err := c.two("rules", st, i18n.Note("ask_for_two_yeses_less_often")); err != nil {
+	if len(off) > 0 {
+		if err := c.twoLess(st, off); err != nil {
 			return err
 		}
 	}
@@ -268,6 +321,9 @@ func (s *Server) answerTwo(c *Ctx) error {
 		c.App.DB.Model(&model.TwoAsk{}).Where("id = ?", x.ID).Updates(map[string]any{"result": x.Result, "error": x.Error})
 		c.App.ToldTwo(&x)
 		return &Error{409, i18n.Err("it_was_not_done_error", "error", x.Error), ""}
+	}
+	if n := w.Header().Get("X-Change"); n != "" { // two people did it: see core.MadeAlone
+		c.App.DB.Exec(`UPDATE audit_logs SET changes = CASE WHEN jsonb_typeof(changes) = 'object' THEN changes ELSE '{}' END || jsonb_build_object('second', ?::text) WHERE change = ?::bigint`, x.SecondName, n)
 	}
 	c.App.ToldTwo(&x)
 	return c.OK()

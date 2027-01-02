@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"strings"
 	"time"
 
@@ -65,12 +66,16 @@ func activityLog(c *Ctx) error {
 	for _, n := range can {
 		kept[n] = true
 	}
+	roles, beyond, err := c.App.BeyondSome(can, c.User)
+	if err != nil {
+		return err
+	}
 	for i := range out {
 		x := &out[i]
 		if x.Class == i18n.Note("broadcast") { // up to 1.4 these were written without a mark
 			x.Target = i18n.Note(x.Target)
 		}
-		x.CanUndo = kept[x.Change] && x.UndoneAt == nil && mayUndo(c, x)
+		x.CanUndo = kept[x.Change] && x.UndoneAt == nil && mayUndo(c, x) && !beyond[x.Change] && (!roles[x.Change] || mayUndoRoles(c, x))
 	}
 	return c.JSON(map[string]any{"total": total, "rows": out})
 }
@@ -93,13 +98,23 @@ func mayUndo(c *Ctx, x *model.AuditLog) bool {
 	return ok && (x.UserID == c.User.ID || core.CanGlobal(c.User, "logs") || x.StationID > 0 && core.CanStation(c.User, x.StationID, "logs"))
 }
 
+// mayUndoRoles is for a change about who may do what: of others, or by who comes in for a time and could stay, it takes an
+// administrator.
+func mayUndoRoles(c *Ctx, x *model.AuditLog) bool {
+	return core.IsSuper(c.User.Lasts(nil)) || x.UserID == c.User.ID && len(c.User.Access) == 0
+}
+
 // undoDoors: to put a change back can delete a station or many tracks, or give somebody back what was taken away. It takes what
 // doing the same thing by hand would take.
 func undoDoors(c *Ctx, x *model.AuditLog) error {
 	t := c.App.Touched(x.Change)
-	mine := x.UserID == c.User.ID
-	if t.Roles && !core.IsSuper(c.User.Lasts(nil)) && !(mine && len(c.User.Access) == 0) { // who comes in for a time could stay
+	if t.Roles && !mayUndoRoles(c, x) {
 		return errDenied
+	}
+	if t.Roles && !core.IsSuper(c.User.Lasts(nil)) { // before asking anybody for a second yes
+		if err := c.App.MayUndo(x.Change, c.User); err != nil {
+			return beyond(err)
+		}
 	}
 	what := i18n.Note("put_back_what_name_did_what", "name", x.UserName, "what", x.Target)
 	switch {
@@ -111,6 +126,13 @@ func undoDoors(c *Ctx, x *model.AuditLog) error {
 		return c.twoTracks(x.StationID, t.Tracks, what)
 	}
 	return nil
+}
+
+func beyond(err error) error {
+	if errors.Is(err, core.ErrBeyond) {
+		return errDenied
+	}
+	return err
 }
 
 func putBack(c *Ctx) error {
@@ -134,9 +156,9 @@ func putBack(c *Ctx) error {
 		return err
 	}
 	c.change.Access = first.Access // to go back again takes the same
-	r, err := c.App.Undo(first.Change, in.Force)
+	r, err := c.App.Undo(first.Change, in.Force, c.User)
 	if err != nil {
-		return err
+		return beyond(err)
 	}
 	if len(r.Changed) == 0 {
 		c.App.Audit(c.User, "undo", "", first.TargetID, first.Target, first.StationID, map[string]any{"undone": first.ID})

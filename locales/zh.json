@@ -939,7 +939,9 @@
     "at_time_the_line_is_yours": "{time} 会自动切换到你。从那时起，你说的话和播放的内容才会被听到。",
     "name_is_on_air_now": "现在由 {name} 直播。你的直播已结束。",
     "nobody_is_ready_to_take_over": "还没有人准备好接替",
-    "name_is_ready_already": "{name} 已在准备接替：一次只能一位"
+    "name_is_ready_already": "{name} 已在准备接替：一次只能一位",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "已取消登录",
@@ -4870,7 +4872,9 @@
     "the_email_of_name_becomes_other": "{name} 的邮箱改为 {other}",
     "a_new_password_for_name": "{name} 的新密码",
     "name_without_two_step_verification": "{name} 不使用两步验证",
-    "people_two_yeses": "两人同意中的请求和答复"
+    "people_two_yeses": "两人同意中的请求和答复",
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "更改设置",

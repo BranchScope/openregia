@@ -965,7 +965,9 @@
     "at_time_the_line_is_yours": "",
     "name_is_on_air_now": "",
     "nobody_is_ready_to_take_over": "",
-    "name_is_ready_already": ""
+    "name_is_ready_already": "",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Trasuta annullata",
@@ -4984,7 +4986,9 @@
     "the_email_of_name_becomes_other": "",
     "a_new_password_for_name": "",
     "name_without_two_step_verification": "",
-    "people_two_yeses": ""
+    "people_two_yeses": "",
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "",

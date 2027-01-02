@@ -297,7 +297,7 @@ func saveRole(c *Ctx, r *model.Role) error {
 	}
 	user := c.User
 	if r.ID > 0 { // what is added lasts as long as who has the role
-		if until, held := roleEnd(c.DB, r.ID); held {
+		if until, held := core.RoleEnd(c.DB, r.ID); held {
 			user = c.User.Lasts(until)
 		}
 	}
@@ -339,22 +339,6 @@ func saveRole(c *Ctx, r *model.Role) error {
 		}
 		return nil
 	})
-}
-
-// roleEnd is when the last of who has a role stops having it. Nil: never.
-func roleEnd(db *gorm.DB, role uint) (until *time.Time, held bool) {
-	var us []model.User
-	db.Select("id", "access").Where("id IN (SELECT user_id FROM user_roles WHERE role_id = ?)", role).Find(&us)
-	for _, u := range us {
-		end := u.Access[role].Until
-		if end == nil {
-			return nil, true
-		}
-		if until == nil || end.After(*until) {
-			until = end
-		}
-	}
-	return until, len(us) > 0
 }
 
 func createRole(c *Ctx) error {

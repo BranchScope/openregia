@@ -46,7 +46,7 @@ func TestNextTurn(t *testing.T) {
 
 func TestOfAccount(t *testing.T) {
 	for name, want := range map[string]uint{"studio-12": 12, "studio-anna": 0, "anna": 0, "12": 0} {
-		if got := ofAccount(&model.Streamer{Username: name}); got != want {
+		if got := OfAccount(&model.Streamer{Username: name}); got != want {
 			t.Errorf("%s: %d", name, got)
 		}
 	}

@@ -939,7 +939,9 @@
     "at_time_the_line_is_yours": "{time}に自動であなたに切り替わります。そこから、あなたの話と流す曲が放送されます。",
     "name_is_on_air_now": "{name}さんに切り替わりました。あなたの生放送は終わりです。",
     "nobody_is_ready_to_take_over": "引き継ぐ準備のできた人がいません",
-    "name_is_ready_already": "すでに{name}さんが引き継ぐ準備をしています。一度に1人だけです"
+    "name_is_ready_already": "すでに{name}さんが引き継ぐ準備をしています。一度に1人だけです",
+    "only_name_who_is_on_air_can_answer": "",
+    "only_name_from_the_studio_can_answer": ""
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "ログインをキャンセルしました",
@@ -4870,7 +4872,9 @@
     "the_email_of_name_becomes_other": "{name}さんのメールアドレスを{other}に変更",
     "a_new_password_for_name": "{name}さんの新しいパスワード",
     "name_without_two_step_verification": "{name}さんの2段階認証をオフ",
-    "people_two_yeses": "2人の承認での依頼と回答"
+    "people_two_yeses": "2人の承認での依頼と回答",
+    "you_took_it_from_who_could_say_yes": "",
+    "nobody_can_say_yes_to_all_of_these": ""
   },
   "api_reference": {
     "change_the_settings": "設定を変更する",
