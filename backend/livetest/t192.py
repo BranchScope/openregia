@@ -1,6 +1,6 @@
-"""Another server that freezes with the connection open: the station does not stop with it."""
+"""Other servers that freeze with the connection open, or that stumble: the station does not stop with them, and what it says keeps its order."""
 from lib import *
-import http.client, threading, uuid
+import http.client, http.server, threading, uuid
 c=admin(); ME=os.popen("hostname -i").read().split()[0]; os.makedirs("snd",exist_ok=True)
 for x in c.get("/api/stations"):
     if x["short_name"].startswith("t192"): c.delete(f"/api/stations/{x['short_name']}?files=1&confirm={x['short_name']}")
@@ -46,4 +46,14 @@ def talk(k): # an Icecast that plays for 25 seconds, and then nothing, with the 
 server(9193,talk)
 q=c.post(T+"/playlists",{"name":"Far","type":"default","source":"remote","remote_type":"stream","remote_url":f"http://{ME}:9193/x","is_enabled":True}); check("added",c.status==201,q); check("on air",on_air())
 check("it plays",wait(lambda: froze,40)); g=longest(60); check("it froze meanwhile",froze and froze[0]>0,froze); check("the music of the station comes in at once",g<4,g)
+
+print("== an integration that stumbles"); heard=[]; fell=[]
+class Hook(http.server.BaseHTTPRequestHandler):
+    def log_message(s,*a): pass
+    def do_POST(s):
+        e=json.loads(s.rfile.read(int(s.headers["Content-Length"])))["event"]; bad=e=="station_offline" and not fell # the first one goes wrong: it is sent again three seconds later
+        (fell if bad else heard).append(e); s.send_response(500 if bad else 200); s.end_headers()
+h=http.server.ThreadingHTTPServer(("",9194),Hook); threading.Thread(target=h.serve_forever,daemon=True).start()
+c.delete(f"{T}/playlists/{q['id']}"); r=c.post(T+"/webhooks",{"name":"t192","type":"generic","is_enabled":True,"triggers":["station_online","station_offline"],"config":{"url":f"http://{ME}:9194/"}}); check("added",c.status==201,r)
+check("the station starts again",on_air()); wait(lambda: len(heard)>1,20); check("it hears that the station stopped, and then that it is back",fell and heard==["station_offline","station_online"],(fell,heard)); h.shutdown()
 c.delete(T+"?files=1&confirm="+n); done()

@@ -389,8 +389,11 @@ func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
 		if np == nil {
 			np = a.Engine(station).NowPlaying()
 		}
+		before, said := a.order.take(storyOf(h.ID, trigger))
 		go func() {
 			defer caught("webhooks")
+			defer said()
+			<-before
 			done, ok := a.hooks.turn(h.ID, trigger == "periodic")
 			if !ok {
 				slog.Warn("an integration does not keep up: something was not sent", "name", h.Name, "type", h.Type, "event", trigger)
@@ -419,6 +422,50 @@ func (a *App) sendHook(h *model.Webhook, t *WebhookType, trigger string, np *Now
 	}
 	a.DB.Model(&model.Webhook{}).Where("id = ?", h.ID).Updates(up)
 	return err
+}
+
+// stories are the events that only make sense one after the other: who hears that the station is off after it came back thinks that it is off.
+var stories = map[string]string{"station_online": "air", "station_offline": "air", "live_connect": "live", "live_disconnect": "live", "silence": "silence", "silence_end": "silence",
+	"song_changed": "song", "song_changed_live": "song"}
+
+func storyOf(hook uint, trigger string) string {
+	if s := stories[trigger]; s != "" {
+		return utoa(hook) + " " + s
+	}
+	return ""
+}
+
+// inOrder lets things out in the order they came in, those with the same name.
+type inOrder struct {
+	mu   sync.Mutex
+	last map[string]chan struct{}
+}
+
+// take gives a place: wait ends when it is its turn, and whoever comes next waits for done. Without a name there is nobody to wait for.
+func (o *inOrder) take(name string) (wait <-chan struct{}, done func()) {
+	nobody, mine := make(chan struct{}), make(chan struct{})
+	close(nobody)
+	if name == "" {
+		return nobody, func() {}
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	before := o.last[name]
+	if before == nil {
+		before = nobody
+	}
+	if o.last == nil {
+		o.last = map[string]chan struct{}{}
+	}
+	o.last[name] = mine
+	return before, func() {
+		close(mine)
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		if o.last[name] == mine {
+			delete(o.last, name)
+		}
+	}
 }
 
 // hookTurns keep what each integration has to say from piling up. A service that answers slowly, when a thousand listeners come

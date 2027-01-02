@@ -163,6 +163,7 @@ type appState struct {
 	lyrics     lyricsDesk
 	moments    Moments
 	hooks      hookTurns
+	order      inOrder
 	apart      apart
 	crowd      pretenders
 	trying     atomic.Pointer[TrialWork] // the trial of the backups

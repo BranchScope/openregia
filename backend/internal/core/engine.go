@@ -558,7 +558,10 @@ func (e *Engine) shutdown(back bool) {
 }
 
 func (e *Engine) announce(trigger string) {
+	wait, done := e.app.order.take("station " + utoa(e.id))
 	go func() {
+		defer done()
+		<-wait
 		e.app.Bus.Publish(e.id, "status", e.Status(), false)
 		e.publish()
 		e.app.Fire(e.id, trigger, nil)

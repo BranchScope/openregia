@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -80,6 +81,38 @@ func TestSeveral(t *testing.T) {
 	var n atomic.Int32
 	if err := several(list, func(int) error { n.Add(1); return errors.New("no") }); err == nil || n.Load() > 10 {
 		t.Errorf("%v: it insisted %d times", err, n.Load())
+	}
+}
+
+// What tells one story goes out in its order, even if the first one takes longer. The rest waits for nobody.
+func TestInOrder(t *testing.T) {
+	var o inOrder
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	var got []int
+	for i := range 20 {
+		wait, done := o.take(storyOf(7, []string{"station_offline", "station_online"}[i%2]))
+		wg.Go(func() {
+			defer done()
+			<-wait
+			time.Sleep(time.Duration(20-i) * time.Millisecond / 4)
+			mu.Lock()
+			defer mu.Unlock()
+			got = append(got, i)
+		})
+	}
+	for _, other := range []string{storyOf(8, "station_online"), storyOf(7, "live_connect"), storyOf(7, "message")} {
+		wait, done := o.take(other)
+		select {
+		case <-wait:
+		case <-time.After(time.Second):
+			t.Errorf("%q waits for something that is not its business", other)
+		}
+		done()
+	}
+	wg.Wait()
+	if !slices.IsSorted(got) || len(got) != 20 || len(o.last) != 0 {
+		t.Errorf("%v, %d left", got, len(o.last))
 	}
 }
 
