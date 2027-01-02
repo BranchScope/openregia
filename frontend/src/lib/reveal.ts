@@ -29,7 +29,8 @@ function look(name: string, kind: number, path: string[]) {
 
 /** Presses a button that only opens something: which ones, the index knows. */
 async function press(step: string[], stop: () => boolean) {
-  const named = (e: Element, x: string) => clean(e.getAttribute('aria-label') ?? e.textContent) === x
+  // A card says more after its name: then the name is the first piece of it.
+  const named = (e: Element, x: string) => clean(e.getAttribute('aria-label') ?? e.textContent) === x || (e.childElementCount > 1 && clean(e.firstElementChild!.textContent) === x)
   const button = (x: string, where: ParentNode, what = 'button') => [...where.querySelectorAll<HTMLButtonElement>(what)].find((b) => named(b, x) && seen(b) && !b.disabled)
   for (let i = 0; i < 40 && !stop(); i++) {
     if (step.length === 1) {
