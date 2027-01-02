@@ -127,7 +127,7 @@ var people = []Personal{
 var nobody = []string{"analytics", "announcements", "auditions", "automations", "beds", "bot_calls", "bulletin_issues", "bulletin_plans", "chart_weeks", "clocks", "computers", "custom_fields", "deck_keys", "episode_plays",
 	"events", "experiments", "feeds", "fetches", "gift_doors", "given_shows", "goals", "hls_streams", "instead_plays", "jingles", "languages", "live_videos", "matches", "media", "media_details", "media_energies", "media_pairs",
 	"media_points", "media_singings", "media_sounds", "media_xrays", "memory_visits", "month_pages", "mounts", "music_sources", "news_desks", "pads", "passages", "past_credits", "past_marks", "past_mornings", "playlist_folders",
-	"playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items", "seasons", "serials", "setting_rows", "shop_places", "shop_says", "smart_homes", "social_accounts", "song_histories",
+	"playlist_media", "playlists", "queue_items", "quizzes", "relays", "role_permissions", "roles", "rotation_dates", "rundowns", "schedule_items", "seasons", "serials", "setting_rows", "shop_places", "shop_says", "smart_homes", "social_accounts", "song_histories", "status_stops", "status_works",
 	"storage_locations", "support_plans", "taken_shows", "templates", "track_lyrics", "unprocessable_media", "viewer_samples", "vitals", "webhooks", "year_pages"}
 
 // ---------------------------------------------------------------- who is looked for

@@ -515,7 +515,7 @@ export function Shows({ short, tz, title, empty = null }: { short: string; tz: s
   )
 }
 
-export function Foot({ b, np, short, djs, home, synthetic, hearts, year, artists }: { b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean; hearts?: boolean; year?: number; artists?: boolean }) {
+export function Foot({ b, np, short, djs, home, synthetic, hearts, year, artists, status }: { b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean; hearts?: boolean; year?: number; artists?: boolean; status?: boolean }) {
   const link = 'inline-flex min-h-9 items-center font-semibold underline underline-offset-4'
   const wa = b.whatsapp.replace(/\D/g, '')
   const url = !b.notice && /^https?:\/\//.test(b.privacy.trim())
@@ -562,6 +562,11 @@ export function Foot({ b, np, short, djs, home, synthetic, hearts, year, artists
           <a className={link} href={np.listen_url}>
             {t('link_for_other_players')}
           </a>
+        )}
+        {status && (
+          <Link className={link} to={`/${short}/status`}>
+            {t('does_everything_work')}
+          </Link>
         )}
         {djs && (
           <Link className={link} to={`/${short}/dj`}>

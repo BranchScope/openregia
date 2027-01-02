@@ -319,6 +319,7 @@ func New(app *core.App) *Server {
 	s.numbersRoutes()
 	s.shopRoutes()
 	s.foundRoutes()
+	s.statusRoutes()
 	s.adSalesRoutes()
 	s.bulletinRoutes()
 	s.shiftRoutes()

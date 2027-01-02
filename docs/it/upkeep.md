@@ -107,6 +107,40 @@ scrape_configs:
 
 Tutti i nomi cominciano con `openregia_`: per esempio `openregia_station_listeners`, `openregia_sound_holes_total`, `openregia_video_frames_late_total` e `openregia_machine_cpu_stolen_seconds_total`.
 
+## Una pagina che dice come sta la stazione
+
+_Dalla versione 1.20.0._
+
+Quando la radio si ferma, in cento ti scrivono per sapere se è colpa del loro telefono. **Stazione > Pagina di stato** dà loro una pagina che risponde al posto tuo. È spenta finché non accendi **La pagina è aperta a tutti**, e il suo indirizzo è quello della tua stazione con `/status` in fondo, per esempio `https://radio.example.com/demo/status`. Si apre anche se la pagina pubblica della stazione è spenta. Se quella è accesa, in fondo ha un link a questa: **Funziona tutto?**
+
+Sulla pagina la gente trova:
+
+- **Se adesso funziona tutto**, in una riga, e da quando non funziona.
+- **Una riga da parte tua**, con la sua data. Resta finché non la togli.
+- **Manutenzione programmata**: premi **Programma una manutenzione**, scegli quando comincia e finisce e che cosa può fermarsi. Quello che si ferma in quel tempo non conta come guasto.
+- **Gli ultimi 90 giorni**: una barra per ogni giorno, per la stazione in onda, il suono, la diretta video e la pagina.
+- **Che cosa si è fermato**, da quando a quando, e perché se OpenRegia lo sa: un aggiornamento, un server spento e riacceso. Di ogni fermata puoi premere **Scrivi il perché**, e la gente lo legge lì.
+- **Un feed** in formato Atom, per chi vuole saperlo dal suo lettore di notizie.
+
+Da dove viene:
+
+- **In onda**: se il programma che suona la tua stazione è acceso. Se spegni la stazione, è per scelta: la pagina lo dice, e non conta come guasto. Una stazione che dorme perché nessuno ascolta è in onda.
+- **Suono**: dall'allarme del silenzio della stazione, in **Stazione > Impostazioni**. Se l'allarme è spento, la pagina non parla del suono.
+- **Diretta video**: quella che mandi alle piattaforme. Se anche una sola non funziona, conta. La pagina non dice quale.
+- **La pagina**: se OpenRegia c'era per rispondere. Se hai un computer che ascolta da fuori, conta anche quello che vede lui.
+
+In **Di che cosa parla la pagina** puoi togliere il suono e la diretta video.
+
+Da sapere:
+
+- Conta da quando l'accendi, e non inventa mai quello che non ha visto. I giorni in cui nessuno guardava hanno solo una riga in fondo. Vale anche dopo il ripristino di un backup: il tempo in mezzo non si conosce.
+- Quello che dura meno di 20 secondi non si conta, per esempio un riavvio per cambiare un'impostazione.
+- Durante un aggiornamento chi ascolta continua a sentire la radio: manca solo la pagina, e si conta solo quella. Se non ascolta nessuno, la stazione si ferma insieme al programma, e si conta anche questo.
+- Quando il server cade senza chiudersi, per esempio perché manca la corrente, l'inizio si conosce con un margine di 30 secondi.
+- **Questa pagina è sullo stesso server della radio.** Se tutto il server è spento, è spenta anche questa pagina, e in fondo lo dice. Quando il server torna, il tempo in cui mancava viene contato. L'unico rimedio è un [server di riserva](standby-server.md): con uno pronto, la pagina dice che un altro server è pronto a prendere il posto di questo.
+- Non ci sono mai indirizzi di server, nomi di macchine o versioni.
+- Mentre è accesa, OpenRegia guarda ogni 5 secondi quello che sa già, e scrive nel database ogni 30 secondi. Mentre è spenta, non fa niente.
+
 ## Chiedere aiuto
 
 _Dalla versione 1.17.0._ **Sistema > Chiedi aiuto > Crea il file.** Un solo file di testo con quello che serve a qualcuno per capire il tuo server:

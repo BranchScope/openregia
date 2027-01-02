@@ -107,6 +107,40 @@ scrape_configs:
 
 Every name starts with `openregia_`: for example `openregia_station_listeners`, `openregia_sound_holes_total`, `openregia_video_frames_late_total` and `openregia_machine_cpu_stolen_seconds_total`.
 
+## A page that says how the station is doing
+
+_From version 1.20.0._
+
+When the radio stops, a hundred people write to ask whether it is their phone. **Station > Status page** gives them a page that answers for you. It is off until you turn on **The page is open to everybody**, and its address is the one of your station with `/status` at the end, for example `https://radio.example.com/demo/status`. It opens even if the public page of the station is off. If that is on, it has a link to this one at the bottom: **Does everything work?**
+
+On the page people find:
+
+- **Whether everything works now**, in one line, and since when it does not.
+- **A line from you**, with its date. It stays until you take it away.
+- **Planned maintenance**: press **Plan a maintenance**, choose when it begins and ends and what may stop. What stops in that time is not counted as a fault.
+- **The last 90 days**: a bar for each day, for the station on air, the sound, the live video and the page.
+- **What stopped**, from when to when, and why if OpenRegia knows it: an update, a server that was turned off and on again. Of each stop you can press **Write why**, and people read it there.
+- **A feed** in the Atom format, for who wants to be told by their news reader.
+
+Where it comes from:
+
+- **On air**: whether the program that plays your station is running. If you turn the station off, it is by choice: the page says so, and it is not counted as a fault. A station that sleeps because nobody is listening is on air.
+- **Sound**: from the silence alarm of the station, in **Station > Settings**. If the alarm is off, the page does not speak of the sound.
+- **Live video**: the one that you send to the platforms. If even one of them is not working, it counts. The page does not say which.
+- **The page**: whether OpenRegia was there to answer. If you have a computer that listens from outside, what it sees counts too.
+
+Under **What the page speaks of** you can take away the sound and the live video.
+
+Good to know:
+
+- It counts from when you turn it on, and never makes up what it did not see. The days in which nobody was looking have only a line at the bottom. This is true after you restore a backup too: the time in between is not known.
+- What lasts less than 20 seconds is not counted, for example a restart to change a setting.
+- During an update, who is listening goes on hearing the radio: only the page is away, and only that is counted. If nobody is listening, the station stops with the program, and that is counted too.
+- When the server falls without closing, for example because the electricity goes away, the beginning is known to within 30 seconds.
+- **This page is on the same server as the radio.** If the whole server is off, this page is off too, and the page says so at the bottom. When the server is back, the time it was away is counted. The only remedy is a [standby server](standby-server.md): with one that is ready, the page says that another server is ready to take the place of this one.
+- No address of a server, name of a machine or version is ever on it.
+- While it is on, OpenRegia looks every 5 seconds at what it knows already, and writes to the database every 30 seconds. While it is off, it does nothing.
+
 ## Ask for help
 
 _From version 1.17.0._ **System > Ask for help > Make the file.** One text file with what somebody needs to understand your server:

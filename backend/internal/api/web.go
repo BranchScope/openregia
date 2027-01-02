@@ -62,7 +62,9 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Robots-Tag", "noindex")
 		st = nil
 	}
-	if st != nil && (st.EnablePublicPage || desk) { // preview shown when the link is shared
+	if st != nil && len(seg) == 2 && seg[1] == "status" && st.Status.On { // it is there even when the page of the station is not
+		b = titleTag.ReplaceAllLiteral(b, s.statusHead(st))
+	} else if st != nil && (st.EnablePublicPage || desk) { // preview shown when the link is shared
 		desc := st.Description
 		if desc == "" {
 			desc = s.app.T("listen_to_station_online", "station", st.Name)
