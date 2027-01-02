@@ -434,7 +434,7 @@ class Walk {
     if (p && props) {
       const given = new Map<string, Node>(props.el.openingElement.attributes.filter((a: Node) => a.name).map((a: Node) => [a.name.name, a.value ?? { type: 'Literal', value: true }]))
       const inner = props.el.children.filter((x: Node) => x.type !== 'JSXText' || x.value.trim())
-      if (inner.length) given.set('children', { type: 'JSXFragment', children: inner })
+      if (inner.length) given.set('children', inner.length === 1 && isFn(bare(inner[0])) ? bare(inner[0]) : { type: 'JSXFragment', children: inner }) // a function waits for the data
       if (p.type === 'ObjectPattern')
         for (const x of p.properties) {
           if (x.type === 'RestElement') continue
