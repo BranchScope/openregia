@@ -52,6 +52,9 @@ type Engine struct {
 	calls     kept[[]model.BotCall]
 	computers kept[int64] // how many are registered to make the videos
 	relays    kept[[]model.Relay]
+	djs       kept[[]model.Streamer] // for when the database is away, as the next two
+	webhooks  kept[[]model.Webhook]
+	automatic kept[[]model.Automation]
 	hls       atomic.Pointer[stream.HLS] // the automatic quality
 	songs     kept[airing]
 	pastSongs kept[[]SongView]
@@ -65,6 +68,8 @@ type Engine struct {
 	now      *OnAir
 	visible  *OnAir // last track shown to the public (jingles do not change it)
 	sent     map[uint]model.QueueItem
+	spares   []spare          // what plays while the database is away: see spares.go
+	spareID  uint             // the number of the last one
 	unheard  map[[2]uint]bool // playlist and track of what was passed over because the storage did not answer
 	block    string
 	dirtyAt  time.Time
@@ -80,6 +85,7 @@ type Engine struct {
 	pmu       sync.Mutex  // process
 	on        atomic.Bool // the process is alive; written with pmu held
 	warming   sync.Mutex  // one preparation at a time
+	looking   sync.Mutex  // one look ahead at a time
 	cmd       *exec.Cmd
 	want      bool
 	runHash   string
@@ -450,6 +456,7 @@ func (e *Engine) spawn() error { // with pmu held
 	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND sent", e.id).Update("sent", false)
 	e.mu.Unlock()
 	go e.wait(cmd, e.exited)
+	go e.safely(e.lookAhead)
 	if e.away.Load() == nil && e.nap.Load() == nil {
 		e.announce("station_online")
 	}
@@ -597,8 +604,10 @@ func (e *Engine) command(c string) (string, error) {
 // writeEmergency saves a list of tracks that Liquidsoap can play on its own.
 func (e *Engine) writeEmergency() {
 	var ms []model.Media
-	e.app.DB.Raw(`SELECT DISTINCT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id JOIN playlists p ON p.id = pm.playlist_id
-		WHERE p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.type = 'default' LIMIT 500`, e.id).Scan(&ms)
+	if e.app.DB.Raw(`SELECT DISTINCT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id JOIN playlists p ON p.id = pm.playlist_id
+		WHERE p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.type = 'default' LIMIT 500`, e.id).Scan(&ms).Error != nil {
+		return // the one from the last time is better than an empty one
+	}
 	b := &strings.Builder{}
 	b.WriteString("#EXTM3U\n")
 	for _, m := range ms {
@@ -673,6 +682,7 @@ func (e *Engine) loop() {
 			e.safely(e.tellAir)
 			if n%600 == 599 && e.on.Load() {
 				e.writeEmergency()
+				go e.safely(e.lookAhead)
 			}
 		}
 	}

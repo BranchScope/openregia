@@ -29,12 +29,22 @@ func (e *Engine) next() string {
 	if uri := e.firstTrack(); uri != "" {
 		return uri
 	}
+	if !e.app.behind() {
+		if uri := e.queued(); uri != "" || !e.app.behind() {
+			return uri
+		}
+	}
+	return e.spareTrack()
+}
+
+// queued is the next track of the queue.
+func (e *Engine) queued() string {
 	if e.dry.Load() > 10 && time.Since(time.UnixMilli(e.dryAt.Load())) < 2*time.Second {
 		return "" // a station with nothing to play is asked several times a second: it does not look through everything each time
 	}
 	skip := []uint{0}
 	warned := false
-	for limit, tries := time.Now().Add(35*time.Second), 0; tries < 10 && time.Now().Before(limit); tries++ {
+	for limit, tries := time.Now().Add(35*time.Second), 0; tries < 10 && time.Now().Before(limit) && !e.app.behind(); tries++ {
 		var q model.QueueItem
 		var m *model.Media
 		var d storage.Driver
@@ -77,7 +87,7 @@ func (e *Engine) next() string {
 		var uri string
 		e.locked(func() {
 			if e.app.DB.Where("NOT sent").First(&model.QueueItem{}, q.ID).Error != nil {
-				return // the queue changed in the meantime
+				return // the queue changed in the meantime, or the database is away
 			}
 			if err != nil {
 				e.logf("Track skipped: %s – %s (%v)", q.Artist, q.Title, err)
@@ -105,13 +115,7 @@ func (e *Engine) next() string {
 			}
 			uri = e.annotate(&q, m, file)
 			e.app.DB.Model(&q).Updates(map[string]any{"sent": true, "sent_at": time.Now(), "duration": q.Duration})
-			q.Sent = true
-			e.sent[q.ID] = q
-			for id := range e.sent { // remembering the latest ones is enough
-				if id+40 < q.ID {
-					delete(e.sent, id)
-				}
-			}
+			e.handed(q)
 		})
 		if uri != "" {
 			e.dry.Store(0)
@@ -120,13 +124,27 @@ func (e *Engine) next() string {
 			return uri
 		}
 	}
-	if warned {
+	if warned && !e.app.behind() {
 		time.Sleep(4 * time.Second) // nothing to play: Liquidsoap asks again right away, better not to insist
 	}
 	e.dry.Add(1)
 	e.dryAt.Store(time.Now().UnixMilli())
 	return ""
 }
+
+// handed remembers what Liquidsoap has been given. The latest ones are enough. With e.mu held.
+func (e *Engine) handed(q model.QueueItem) {
+	q.Sent = true
+	e.sent[q.ID] = q
+	for id := range e.sent {
+		if older(id, q.ID) {
+			delete(e.sent, id)
+		}
+	}
+}
+
+// older tells that an item was handed over long before another. The spare ones have numbers of their own.
+func older(id, now uint) bool { return id+40 < now && (id < spareIDs) == (now < spareIDs) }
 
 var errSlowFetch = errors.New("slow download")
 
@@ -203,7 +221,7 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 		old := e.spans
 		e.spans = map[uint]span{}
 		for id, s := range old { // the one on air has to be there
-			if id+40 > q.ID {
+			if !older(id, q.ID) {
 				e.spans[id] = s
 			}
 		}

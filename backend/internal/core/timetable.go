@@ -130,6 +130,9 @@ func (e *Engine) tick() {
 	} else if refresh {
 		_, _ = e.command("openregia.refresh")
 	}
+	if changed {
+		go e.safely(e.lookAhead)
+	}
 	if changed || len(first) > 0 {
 		e.publish()
 		e.app.Bus.Publish(e.id, "queue", nil, false)

@@ -165,6 +165,9 @@ func (e *Engine) fill() { e.fillPast(nil) }
 // fillPast is fill for when some of the tracks waiting cannot play now: they stay, but they do not count.
 func (e *Engine) fillPast(stuck []uint) {
 	defer e.songs.forget()
+	if e.app.behind() { // the queue is not what it was: see spares.go
+		return
+	}
 	rows := e.rows()
 	at := e.currentEnd()
 	if e.now != nil {
@@ -253,12 +256,10 @@ func (e *Engine) fillPast(stuck []uint) {
 				if e.turnMedia(k.Item.MediaID, at, &m) != nil {
 					continue
 				}
-				q = e.itemFor(&m, k.Playlist)
-				if k.Campaign != nil {
-					q.PlaylistID, q.CampaignID, q.Artist = nil, &k.Campaign.ID, cmp.Or(q.Artist, k.Campaign.Name)
-				} else if k.Again {
+				q = e.picked(&m, k)
+				if k.Again {
 					e.app.DB.Exec(`UPDATE playlist_media SET shuffle_pos = floor(random()*2000000000)::int WHERE id = ?`, k.Item.RowID)
-				} else if k.Playlist.Order != model.OrderRandom {
+				} else if k.Campaign == nil && k.Playlist.Order != model.OrderRandom {
 					e.app.DB.Model(&model.PlaylistMedia{}).Where("id = ?", k.Item.RowID).Update("pending", false)
 				}
 			}
@@ -285,6 +286,15 @@ func (e *Engine) itemFor(m *model.Media, pl *model.Playlist) *model.QueueItem {
 	q := &model.QueueItem{MediaID: &m.ID, SongID: m.SongID, Title: m.Title, Artist: m.Artist, Album: m.Album, Duration: out - in, Prepared: strings.HasPrefix(m.Path, PreparedDir+"/")}
 	if pl != nil {
 		q.PlaylistID, q.IsJingle = &pl.ID, pl.IsJingle || IsVoice(m.Path) && out-in < 120 // a few words are not a track, a long talk is
+	}
+	return q
+}
+
+// picked makes the item for a track that the planner has picked.
+func (e *Engine) picked(m *model.Media, k pick) *model.QueueItem {
+	q := e.itemFor(m, k.Playlist)
+	if k.Campaign != nil {
+		q.PlaylistID, q.CampaignID, q.Artist = nil, &k.Campaign.ID, cmp.Or(q.Artist, k.Campaign.Name)
 	}
 	return q
 }

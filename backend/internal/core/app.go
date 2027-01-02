@@ -100,6 +100,7 @@ type appState struct {
 	Cfg   Config
 	Store *storage.Manager
 	Keys  *keyring // seals the secrets in the database
+	gap   *outage  // what happens while the database is away
 
 	standby atomic.Pointer[Standby] // nil on a main server
 	Hub     *stream.Hub
@@ -191,16 +192,22 @@ func (a *App) Path(parts ...string) string {
 
 // OpenDB waits for the database. The keys come with it: without them the secrets could not be read.
 func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
+	db, keys, _, err := openDB(cfg)
+	return db, keys, err
+}
+
+func openDB(cfg Config) (*gorm.DB, *keyring, *outage, error) {
 	keys, err := openKeyring(cfg)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	// ParameterizedQueries: the query ends up in the logs, never the values (passwords, keys, IP addresses).
 	lg := logger.New(slogWriter{}, logger.Config{SlowThreshold: 2 * time.Second, LogLevel: logger.Warn, IgnoreRecordNotFoundError: true, ParameterizedQueries: true})
 	at, err := pgxConfig(cfg.DatabaseURL)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
+	gap := newOutage(at)
 	// Our questions are many and short: preparing machine code for the longer ones takes more than answering them. And on the
 	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using. With
 	// more room than the 4 MB it has by itself, the database reads a month of a large radio through them, and not all the years.
@@ -211,23 +218,23 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 	})
 	var db *gorm.DB
 	for range 200 { // the database may take a while to start. New connections every time: after a failure the old ones are closed for good
-		if db, err = gorm.Open(postgres.New(postgres.Config{Conn: stdlib.OpenDB(*at, ours)}), &gorm.Config{Logger: lg, TranslateError: true}); err == nil {
+		if db, err = gorm.Open(postgres.New(postgres.Config{Conn: sql.OpenDB(door{stdlib.GetConnector(*at, ours), gap})}), &gorm.Config{Logger: lg, TranslateError: true}); err == nil {
 			break
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("database not reachable: %w", err)
+		return nil, nil, nil, fmt.Errorf("database not reachable: %w", err)
 	}
 	if err := tellChanges(db); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if s, err := db.DB(); err == nil {
 		s.SetMaxOpenConns(40)
 		s.SetMaxIdleConns(10)
 		s.SetConnMaxLifetime(30 * time.Minute)
 	}
-	return db, keys, nil
+	return db, keys, gap, nil
 }
 
 func pgxConfig(address string) (*pgx.ConnConfig, error) {
@@ -249,8 +256,8 @@ type slogWriter struct{}
 
 func (slogWriter) Printf(f string, v ...any) {
 	for _, x := range v {
-		if err, ok := x.(error); ok && errors.Is(err, context.Canceled) {
-			return // somebody closed the page before its answer: nothing went wrong
+		if err, ok := x.(error); ok && (errors.Is(err, context.Canceled) || errors.Is(err, errAway)) {
+			return // somebody closed the page before its answer: nothing went wrong. Or the database is away, and that has been said
 		}
 	}
 	slog.Warn("db", "msg", fmt.Sprintf(f, v...))
@@ -310,17 +317,18 @@ func New(cfg Config) (*App, error) {
 			return nil, fmt.Errorf("data folder not writable: %w", err)
 		}
 	}
-	db, keys, err := OpenDB(cfg)
+	db, keys, gap, err := openDB(cfg)
 	if err != nil {
 		return nil, err
 	}
 	if err := Migrate(db); err != nil {
 		return nil, fmt.Errorf("database upgrade: %w", err)
 	}
-	a := &App{DB: db, appState: &appState{Cfg: cfg, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
+	a := &App{DB: db, appState: &appState{Cfg: cfg, Keys: keys, gap: gap, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
 		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}, patient: &http.Client{}}}
 	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
+	gap.watch(a.ctx, db, a.caughtUp)
 	if err := a.fillArtists(); err != nil {
 		return nil, fmt.Errorf("database upgrade: %w", err)
 	}
